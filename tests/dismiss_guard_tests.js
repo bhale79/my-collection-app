@@ -268,7 +268,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // ✕ and Back close it, an outside tap does not.
 // 2026-11-25 (taskinbox): 70 — the task card is drawn INSIDE the Maintenance panel now (its step is
 // BackStack.push/pop in _maintOpenTask/_maintCloseTask); the pop-up's own guard went with the pop-up.
-ok('70 guarded call sites, and ONE helper behind them', sites === 70, String(sites));
+// 2026-11-28 (sheetgone): 71 — "Your collection sheet is in the trash / We can't find your collection sheet"
+// (rr-sheet-gone, app-data.js _rrSgScreen): ✕ / Not now and Back close it, an outside tap does not.
+ok('71 guarded call sites, and ONE helper behind them', sites === 71, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

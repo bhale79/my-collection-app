@@ -1934,6 +1934,27 @@ async function driveReadConfig(retryCount = 0) {
 
 // Fallback: search Drive for the personal sheet by name
 // Used when config file read fails — always works as long as the sheet exists in Drive
+// ── sheetgone (2026-11-28, PLAN_2026-11-28_SHEET_GONE.md) — THE check ──
+// Is this member's collection sheet still in his Drive? One quick question to
+// Drive about that one file. Answers:
+//   'ok'      — Drive has it, not in the trash
+//   'trashed' — Drive has it, in the trash (recoverable)
+//   'gone'    — Drive's own explicit "not found" (404) — nothing else
+//   'unknown' — anything else: offline, a timeout, 401/403/5xx, not signed in,
+//               an answer that doesn't name the file. NEVER read as gone: a
+//               refusal once made an empty sheet over a real one (v0.9.1266).
+async function rrSheetStatus(sheetId) {
+  if (!sheetId) return 'unknown';
+  try {
+    var r = await driveRequest('GET', '/files/' + encodeURIComponent(String(sheetId)) + '?fields=id,trashed&supportsAllDrives=true');   // a sheet in a shared drive answers 404 without the flag
+    if (!r || String(r.id || '') !== String(sheetId)) return 'unknown';
+    return r.trashed === true ? 'trashed' : 'ok';
+  } catch (e) {
+    return (e && e.status === 404) ? 'gone' : 'unknown';
+  }
+}
+if (typeof window !== 'undefined') window.rrSheetStatus = rrSheetStatus;
+
 async function driveFindPersonalSheet() {
   try {
     // v0.9.981 (isolation fix): restrict to spreadsheets the signed-in user

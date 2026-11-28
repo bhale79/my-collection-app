@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2171';
+const APP_VERSION = 'v0.9.2172';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1031,6 +1031,40 @@ if (typeof window !== 'undefined') {
   window.rrSignOutKeeps = rrSignOutKeeps;
   window.rrClearAccountStorage = rrClearAccountStorage;
 }
+
+// ── SHEET GONE (sheetgone, 2026-11-28) ─────────────────────────────────
+// [stated] Brad 2026-11-28 13:21 CT "yes" (plan) → 13:23 CT "yes" (build).
+// Customer Cyg Van deleted the Rail Roster folder and sheet from his Drive;
+// the app kept using the sheet id this device remembered and said "Nothing is
+// lost — it lives safely in your Google Sheet" with a Retry that could never
+// work. PLAN_2026-11-28_SHEET_GONE.md. The words live here; the check is
+// drive.js rrSheetStatus, the screens app-data.js rrSheetGoneCheck.
+const RR_SHEET_GONE = {
+  driveTrashUrl: 'https://drive.google.com/drive/trash',
+  trashTitle:  'Your collection sheet is in the Google Drive trash',
+  trashBody:   'Your Rail Roster collection sheet has been moved to the trash in your Google Drive. Restore it there and your collection comes back just as it was. Google empties the trash on its own after 30 days, so do it soon.',
+  trashOpen:   'Open Google Drive trash',
+  trashRetry:  'I restored it — try again',
+  goneTitle:   'We can’t find your collection sheet',
+  goneBody:    'The collection sheet this device remembers is no longer in your Google Drive.<br><br>If you deleted it on purpose, you can start a new, empty collection.<br><br><b>If you didn’t delete it, don’t start over</b> — tap Get help and we’ll find it with you.',
+  goneOwnerBody: 'The collection sheet this device remembers is no longer in your Google Drive. On an owner account the app never starts over — tap Get help.',
+  goneStart:   'Start a new collection',
+  goneHelp:    'Get help',
+  notNow:      'Not now',
+  confirmTitle: 'Start a new collection?',
+  confirmBody: 'This makes a new, empty collection sheet in your Google Drive. Nothing is deleted — if your old sheet turns up, it is untouched.',
+  confirmOk:   'Start a new collection',
+  confirmNo:   'Go back',
+  working:     'Setting up your new collection…',
+  changed:     'Your old sheet answered again, so nothing was changed. Try opening the app again.',
+  failed:      'The new collection couldn’t be made. Nothing was deleted — open the app again, or tell us with Report a problem.',
+  done:        '✓ Your new collection is ready',
+  // before starting over, the old sheet's id is kept under this name on the
+  // device (and as replacedSheetId in the Drive settings file) — never read by
+  // the app; for Get help / support
+  keptIdKey:    'lv_personal_id_replaced',
+};
+if (typeof window !== 'undefined') window.RR_SHEET_GONE = RR_SHEET_GONE;
 
 // ═══════════════════════════════════════════════════════════════════
 // ROAD_TYPEAHEAD_CONFIG — behavior for the type-to-filter overlay used

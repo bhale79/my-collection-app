@@ -3545,6 +3545,11 @@ async function loadPersonalData() {
     try { if (localStorage.getItem('lv_user')) _pdLoadBanner('link'); } catch (eB) {}
     return;
   }
+  // sheetgone (2026-11-28): once per start, in the background (never delays
+  // the load), ask Drive whether the home sheet is in the trash. Only a
+  // positive "trashed" answer shows anything here; "gone" is decided only
+  // when the load itself has failed (_pdLoadBanner below).
+  try { setTimeout(function () { if (typeof rrSheetGoneCheck === 'function') rrSheetGoneCheck('start').catch(function () {}); }, 0); } catch (eSg) {}
 
   // Cache schema version. Bump this whenever the on-disk shape of any field
   // in lv_personal_cache changes so old caches are skipped (Session 161+: the
@@ -3762,11 +3767,12 @@ async function loadPersonalData() {
   // (or worse, quietly leave every map empty) and the boot showed the failure
   // as an empty collection. Mark it, never cache it, and let the guard below
   // retry and — failing that — say so out loud.
+  var _pdReadSid = state.personalSheetId;   // sheetgone review S4: a failure counts only for the sheet still open
   try {
-    await _loadPersonalFromSheets(state.personalSheetId);
+    await _loadPersonalFromSheets(_pdReadSid);
     _cachePersonalData();
   } catch (eLoad) {
-    window._pdLoadFailed = true;
+    if (state.personalSheetId === _pdReadSid) window._pdLoadFailed = true;
     console.warn('[boot] personal data load failed:', eLoad && eLoad.message);
   }
   _pdEmptyGuard();
@@ -3791,7 +3797,9 @@ function _pdEmptyGuard() {
       return;
     }
     window._pdEmptyRetried = true;
+    var _pdGuardSid = state.personalSheetId;
     setTimeout(async function () {
+      if (state.personalSheetId !== _pdGuardSid) return;   // sheetgone review S4: another sheet is open now
       try {
         await _loadPersonalFromSheets(state.personalSheetId, true);
         if (Object.keys(state.personalData || {}).length) {
@@ -3803,12 +3811,24 @@ function _pdEmptyGuard() {
           var b0 = document.getElementById('pd-load-banner'); if (b0) b0.remove();
           return;
         }
-      } catch (e2) { window._pdLoadFailed = true; }
+      } catch (e2) { if (state.personalSheetId === _pdGuardSid) window._pdLoadFailed = true; }
+      if (state.personalSheetId !== _pdGuardSid) return;
       if (window._pdLoadFailed) _pdLoadBanner('load');
     }, 4000);
   } catch (eG) {}
 }
-function _pdLoadBanner(kind) {
+function _pdLoadBanner(kind, checked) {
+  // sheetgone (2026-11-28): before saying "Nothing is lost — it lives safely
+  // in your Google Sheet", ask Drive whether that sheet still exists. A sheet
+  // in the trash or gone gets its own plain screen; any other answer
+  // (offline, a refusal, a timeout) gets this banner exactly as before.
+  if (kind === 'load' && !checked) {
+    try {
+      rrSheetGoneCheck('load').then(function (shown) { if (!shown) _pdLoadBanner('load', true); },
+                                    function () { _pdLoadBanner('load', true); });
+      return;
+    } catch (eSg) { /* fall through to the banner */ }
+  }
   try {
     if (document.getElementById('pd-load-banner')) return;
     var d = document.createElement('div');
@@ -3825,6 +3845,131 @@ function _pdLoadBanner(kind) {
     document.body.appendChild(d);
   } catch (eB2) {}
 }
+
+// ── sheetgone (2026-11-28) — THE sheet-gone check + its two screens ─────
+// [stated] Brad 2026-11-28 13:21 CT "yes" (plan) → 13:23 CT "yes" (build).
+// PLAN_2026-11-28_SHEET_GONE.md. Customer Cyg Van deleted the Rail Roster
+// folder and sheet from his Drive; the app went on using the id this device
+// remembered, and the only way out (sign out, sign in) was nowhere on screen.
+//   why 'start' — once per start, background: shows the TRASH screen only.
+//   why 'load'  — the collection load failed: TRASH or GONE screen.
+// Returns true when it showed a screen (the caller then shows nothing else).
+// Owner of the answer: drive.js rrSheetStatus ('gone' = Drive's explicit 404
+// only). Words: RR_SHEET_GONE (config.js). Home collection only.
+var _rrSgShown = {};       // sheet id → a screen was shown for it this session
+var _rrSgStartAsked = {};  // sheet id → the start check already ran
+var _rrSgStarting = false; // Start a new collection is running (double-tap guard)
+async function rrSheetGoneCheck(why) {
+  try {
+    var sid = state && state.personalSheetId;
+    if (!sid || !state.user || window._offlineMode) return false;
+    if (typeof rrIsHome === 'function' && !rrIsHome()) return false;
+    if (typeof rrSheetStatus !== 'function' || typeof RR_SHEET_GONE === 'undefined') return false;
+    // Already told (the screen is up, or was closed with Not now / Get help):
+    // a later failed load shows nothing more — never the "Nothing is lost"
+    // banner over or after the screen (independent review S2).
+    var told = function () { return !!(_rrSgShown[sid] || document.getElementById('rr-sheet-gone')); };
+    if (told()) return why === 'load';
+    if (why === 'start') { if (_rrSgStartAsked[sid]) return false; _rrSgStartAsked[sid] = true; }
+    var st = await rrSheetStatus(sid);
+    if (why === 'start' && st === 'unknown') delete _rrSgStartAsked[sid];   // no answer (pass not ready) — ask again on the next load
+    if (state.personalSheetId !== sid) return false;            // another sheet is open now
+    if (told()) return why === 'load';
+    if (st === 'trashed') { _rrSgScreen('trashed', sid); return true; }
+    if (st === 'gone' && why === 'load') { _rrSgScreen('gone', sid); return true; }
+    return false;
+  } catch (e) { return false; }
+}
+function _rrSgScreen(kind, sid) {
+  var W = RR_SHEET_GONE;
+  _rrSgShown[sid] = true;
+  var owner = (typeof rrIsRealOwner === 'function') && rrIsRealOwner();
+  var b0 = document.getElementById('pd-load-banner'); if (b0) b0.remove();
+  // theme colours only (color-count budget): var() with no fixed fallback
+  var btnCss = 'padding:0.6rem 1rem;border-radius:9px;font-family:inherit;font-size:0.92rem;cursor:pointer;';
+  var main = 'border:none;background:var(--accent);color:var(--on-accent);font-weight:700;';
+  var plain = 'border:1px solid var(--border);background:transparent;color:var(--text);';
+  var title, body, btns;
+  if (kind === 'trashed') {
+    title = W.trashTitle; body = W.trashBody;
+    btns = '<a id="rr-sg-open" href="' + W.driveTrashUrl + '" target="_blank" rel="noopener" style="' + btnCss + main + 'text-decoration:none;text-align:center">' + W.trashOpen + '</a>'
+         + '<button id="rr-sg-retry" style="' + btnCss + plain + '">' + W.trashRetry + '</button>';
+  } else {
+    title = W.goneTitle; body = owner ? W.goneOwnerBody : W.goneBody;
+    btns = (owner ? '' : '<button id="rr-sg-start" style="' + btnCss + plain + '">' + W.goneStart + '</button>')
+         + '<button id="rr-sg-help" style="' + btnCss + main + '">' + W.goneHelp + '</button>';
+  }
+  btns += '<button id="rr-sg-later" style="' + btnCss + plain + 'border:none;color:var(--text-dim)">' + W.notNow + '</button>';
+  var ov = document.createElement('div');
+  ov.id = 'rr-sheet-gone';
+  ov.setAttribute('data-kind', kind);
+  ov.style.cssText = 'position:fixed;inset:0;background:var(--scrim);z-index:100050;display:flex;align-items:center;justify-content:center;padding:1rem';
+  ov.innerHTML = '<div role="dialog" aria-modal="true" style="position:relative;max-width:460px;width:100%;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.3rem;color:var(--text);font-family:var(--font-body)">'
+    + '<button id="rr-sg-x" title="Close" aria-label="Close" style="position:absolute;top:0.5rem;right:0.6rem;background:none;border:none;color:var(--text-dim);font-size:1.1rem;cursor:pointer">✕</button>'
+    + '<div style="font-size:1.08rem;font-weight:700;margin-bottom:0.6rem;padding-right:1.6rem">' + title + '</div>'
+    + '<div style="font-size:0.95rem;line-height:1.5;color:var(--text-mid);margin-bottom:1.1rem">' + body + '</div>'
+    + '<div style="display:flex;flex-direction:column;gap:0.5rem">' + btns + '</div></div>';
+  document.body.appendChild(ov);
+  var close = function () { try { ov.remove(); } catch (e) {} };   // BackStack.wire pops its own entry when the box leaves the page
+  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, close);   // a tap outside does nothing; Back closes
+  var q = function (id) { return ov.querySelector('#' + id); };
+  if (q('rr-sg-retry')) q('rr-sg-retry').onclick = function () { location.reload(); };
+  if (q('rr-sg-help')) q('rr-sg-help').onclick = function () { close(); if (typeof errReportOpen === 'function') errReportOpen(); };
+  if (q('rr-sg-later')) q('rr-sg-later').onclick = close;
+  if (q('rr-sg-x')) q('rr-sg-x').onclick = close;
+  if (q('rr-sg-start')) q('rr-sg-start').onclick = function () { rrSheetGoneStartNew(sid, close); };
+}
+// Start a new collection — only after the member's tap AND a second "yes",
+// only when Drive STILL says the old sheet is gone, never on an owner account,
+// never twice at once. Nothing is deleted; the dead id is forgotten on this
+// device (the Drive settings file gets the new id from createPersonalSheet,
+// and again from the first load). The same set-up a new member gets.
+async function rrSheetGoneStartNew(sid, close) {
+  var W = RR_SHEET_GONE;
+  if (_rrSgStarting) return false;
+  if ((typeof rrIsRealOwner === 'function') && rrIsRealOwner()) return false;
+  _rrSgStarting = true;
+  try {
+    var yes = await appConfirm(W.confirmBody, { title: W.confirmTitle, ok: W.confirmOk, cancel: W.confirmNo });
+    if (!yes) return false;
+    if (state.personalSheetId !== sid) return false;
+    if ((await rrSheetStatus(sid)) !== 'gone') { if (close) close(); if (typeof showToast === 'function') showToast(W.changed, 6000); return false; }
+    if (close) close();
+    var _cacheKey = (typeof rrPersonalCacheKey === 'function' ? rrPersonalCacheKey('') : 'lv_personal_cache');
+    // keep the old sheet's id first — if the sheet turns up, or for Get help
+    // (review S3). On this device here, and in the Drive settings file below
+    // (it survives sign-out and reaches every device).
+    try { localStorage.setItem(W.keptIdKey, String(sid)); } catch (e) {}
+    // forget the dead sheet — and the stored copy and folder ids that went with it
+    ['lv_personal_id', 'lv_vault_id', 'lv_photos_id', 'lv_sold_photos_id', _cacheKey,
+     (typeof rrPersonalCacheKey === 'function' ? rrPersonalCacheKey('ts') : 'lv_personal_cache_ts')
+    ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { if (typeof driveCache !== 'undefined' && driveCache) { driveCache.vaultId = null; driveCache.photosId = null; driveCache.soldPhotosId = null; driveCache._validated = false; driveCache.itemFolders = {}; } } catch (e) {}
+    rrSetHomeSheet(null, 'sheet gone');
+    state.personalData = {};
+    // the failed load's flags belong to the dead sheet: an empty NEW collection
+    // must not open with "We couldn't load … Nothing is lost" (review M1)
+    window._pdLoadFailed = false;
+    window._pdEmptyRetried = false;
+    var _b1 = document.getElementById('pd-load-banner'); if (_b1) _b1.remove();
+    if (typeof showToast === 'function') showToast(W.working, 8000);
+    await createPersonalSheet();
+    try { if (typeof driveWriteConfig === 'function') await driveWriteConfig({ replacedSheetId: String(sid) }); } catch (eCfg) { console.warn('[sheetgone] note of the replaced sheet not saved:', eCfg); }
+    await loadAllData();
+    // a "lost its link" banner can be put up while the new sheet was being
+    // made (the home sheet is empty for those seconds) — it belongs to then (review S4)
+    var _b2 = document.getElementById('pd-load-banner'); if (_b2) _b2.remove();
+    if (typeof showToast === 'function') showToast(W.done, 4000);
+    return true;
+  } catch (e) {
+    console.error('[sheetgone] Start a new collection failed:', e);
+    if (typeof showToast === 'function') showToast(W.failed, 8000, true);   // the detail is in the console line above, never in a member's toast
+    return false;
+  } finally {
+    _rrSgStarting = false;
+  }
+}
+if (typeof window !== 'undefined') { window.rrSheetGoneCheck = rrSheetGoneCheck; window.rrSheetGoneStartNew = rrSheetGoneStartNew; }
 
 function _cachePersonalData() {
   // v0.9.2058: never save one collection's lists under another's key.
