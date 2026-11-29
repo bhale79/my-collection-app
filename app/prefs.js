@@ -836,27 +836,129 @@ function _clearCacheOnly() {
   buildPrefsPage();
 }
 
+// 2026-11-29 (fullexport, customer Cyg Van: "the export appears to be
+// incomplete. i dont see many of the data fields"): the columns are EVERY
+// column of the collection sheet, taken from PERSONAL_SCHEMA (app.js) — never a
+// hand-kept list here (it was 22 names of 61, frozen long ago; a column added
+// since was never exported). A field the member can rename (RR_USER_FIELDS —
+// Custom 1-10, Location Detail …) is headed with THEIR name (rrFieldLabel);
+// Purchased From is a Contact ID on the sheet and is written as the contact's
+// name (_ctLabel). A copy tied to a catalog row also gets the catalog's own
+// facts in separate "Catalog …" columns at the END (RR_FULL_EXPORT, config.js)
+// — the copy's own columns are written exactly as stored, never filled from
+// the catalog. The file starts with the UTF-8 mark so Excel reads ä / ’ right.
+// The rows and the cells are worked out by rrFullExportTable (pure-ish, tested);
+// this function only hands the text to the browser.
+function rrFullExportTable(list) {
+  const cfg = (typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT) || { catalog: [] };
+  const uf = {};
+  (window.RR_USER_FIELDS || []).forEach(function (f) { if (f && f.key) uf[f.key] = f; });
+  const named = {};   // field -> the member's own name for it, when they gave one
+  const heads = PERSONAL_SCHEMA.map(function (s) {
+    const f = uf[s.field];
+    let nm = '';
+    try { nm = (f && typeof rrFieldLabel === 'function') ? String(rrFieldLabel(f) || '').trim() : ''; } catch (e) { nm = ''; }
+    if (nm && nm !== (s.header || '')) named[s.field] = true;
+    return nm || s.header || s.field;
+  }).concat(cfg.catalog.map(function (c) { return c.header; }));
+  // review 2026-11-29: a member who names Custom 3 "Notes" would get two "Notes"
+  // columns — the one THEY named says which sheet column it is: "Notes (Custom 3)"
+  const seen = {};
+  heads.forEach(function (h) { const k = String(h).toLowerCase(); seen[k] = (seen[k] || 0) + 1; });
+  PERSONAL_SCHEMA.forEach(function (s, i) {
+    if (named[s.field] && seen[String(heads[i]).toLowerCase()] > 1) heads[i] = heads[i] + ' (' + (s.header || s.field) + ')';
+  });
+  const val = function (pd, field) {
+    const v = pd[field];
+    // only a REAL saved contact becomes a name; anything else (typed by hand, a
+    // contact since deleted) is written exactly as stored — _ctLabel says "a
+    // saved contact" for an id it can't find, which would lose the value
+    if (field === 'purchasedFrom' && v && typeof window._ctLabel === 'function') {
+      const id = String(v).trim();
+      const known = ((state && state.contactsData) || []).some(function (c) { return c && c.id === id; });
+      if (known) { try { const n = window._ctLabel(id); if (n) return n; } catch (e) {} }
+    }
+    // a yes/no the record holds as true/false (Quick Entry) is written the way
+    // the sheet holds it: "Yes", or blank (rrCarryPersonalRow, app.js)
+    if (typeof v === 'boolean') return v ? 'Yes' : '';
+    return v == null ? '' : String(v);
+  };
+  const catVals = function (pd) {
+    let row = null;
+    try {
+      row = (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow(pd) : null;
+      if (row && typeof rrCopyRowView === 'function') row = rrCopyRowView(row, pd);
+    } catch (e) { row = null; }
+    return cfg.catalog.map(function (c) {
+      if (!row) return '';
+      if (c.key === 'maker') {
+        try { if (typeof rrMakerOf === 'function') return String(rrMakerOf({ row: row }) || ''); } catch (e) {}
+        return String(row.manufacturer || '');
+      }
+      const v = row[c.key];
+      return v == null ? '' : String(v);
+    });
+  };
+  const rows = (list || [])
+    .slice()
+    .sort(function (a, b) { return String(a.itemNum || '').localeCompare(String(b.itemNum || ''), undefined, { numeric: true }); })
+    .map(function (pd) { return PERSONAL_SCHEMA.map(function (s) { return val(pd, s.field); }).concat(catVals(pd)); });
+  return { heads: heads, rows: rows };
+}
+function rrCsvText(heads, rows) {
+  const esc = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  return '\uFEFF' + [heads].concat(rows).map(function (r) { return r.map(esc).join(','); }).join('\r\n');
+}
+// review 2026-11-29: the Catalog columns come from the FULL catalog, which loads
+// in the background after the app opens. An export pressed in that window would
+// leave a catalog copy's Catalog columns blank with no word said (the v0.9.1527
+// import trap). So: when a copy that names its catalog can't be found in what
+// has loaded so far, the export waits for the full catalog (starting the load
+// if none is running), up to RR_FULL_EXPORT.waitMs; past that it exports and
+// SAYS the Catalog columns may be short. When every such copy is found already
+// it writes at once — no wait (second review: a download started long after
+// the tap can be refused on iPhone). The copy's own columns never wait.
+var _rrFullExportBusy = false;
+function _rrFullExportNeedsCatalog(owned) {
+  return owned.some(function (pd) {
+    if (!pd || String(pd.era || '') === 'Manual' || !(pd.masterRowId || pd.masterKey || pd.era)) return false;
+    try { return typeof rrCopyCatalogRow === 'function' && !rrCopyCatalogRow(pd); } catch (e) { return true; }
+  });
+}
+function _rrFullExportCatalogReady() {
+  try { return typeof rrCatalogIndexStatus !== 'function' || !!rrCatalogIndexStatus().complete; } catch (e) { return true; }
+}
 function exportFullCollection() {
-  const headers = ['Item #','Variation','Condition','All Original','Price Paid','Box Price','Complete Price','Has Box','Box Condition','Item Photo','Box Photo','Notes','Date Purchased','Est. Worth','Matched To','Set ID','Year Made','Is Error','Error Desc','Inventory ID','Group ID','Location'];
-  const esc = v => `"${(v||'').toString().replace(/"/g,'""')}"`;
-  const rows = Object.values(state.personalData)
-    .filter(pd => pd.owned)
-    .sort((a,b) => (a.itemNum||'').localeCompare(b.itemNum||'', undefined, {numeric:true}))
-    .map(pd => [
-      esc(pd.itemNum), esc(pd.variation||''), esc(pd.condition||''), esc(pd.allOriginal||''),
-      esc(pd.priceItem||''), esc(pd.priceBox||''), esc(pd.priceComplete||''),
-      esc(pd.hasBox||''), esc(pd.boxCond||''), esc(pd.photoItem||''), esc(pd.photoBox||''),
-      esc(pd.notes||''), esc(pd.datePurchased||''), esc(pd.userEstWorth||''),
-      esc(pd.matchedTo||''), esc(pd.setId||''), esc(pd.yearMade||''),
-      esc(pd.isError||''), esc(pd.errorDesc||''), esc(pd.inventoryId||''),
-      esc(pd.groupId||''), esc(pd.location||''),
-    ].join(','));
-  const dateTag = rrToday();
-  const csv = headers.map(h=>`"${h}"`).join(',') + '\n' + rows.join('\n');
-  const blob = new Blob([csv], {type:'text/csv'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download=`my-collection-${dateTag}.csv`; a.click();
-  showToast('✓ Collection exported');
+  if (_rrFullExportBusy) return;   // one export at a time (a second press while waiting does nothing)
+  const cfg = (typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT) || {};
+  const owned = Object.values(state.personalData || {}).filter(function (pd) { return pd && pd.owned; });
+  const write = function (catalogShort) {
+    try {
+      const t = rrFullExportTable(owned);
+      const blob = new Blob([rrCsvText(t.heads, t.rows)], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = (cfg.fileStem || 'my-collection-') + rrToday() + '.csv'; a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+      if (catalogShort) showToast(cfg.doneCatalogShort || cfg.done || '\u2713 Collection exported', 8000);
+      else showToast(cfg.done || '\u2713 Collection exported');
+    } catch (e) {
+      console.warn('[export] full collection export failed:', e && e.message);
+      try { showToast(cfg.failed || 'The export could not be made \u2014 please try again', 5000, true); } catch (e2) {}
+    } finally { _rrFullExportBusy = false; }
+  };
+  _rrFullExportBusy = true;
+  if (!_rrFullExportNeedsCatalog(owned) || _rrFullExportCatalogReady()) { write(false); return; }
+  const limit = (typeof cfg.waitMs === 'number') ? cfg.waitMs : 60000;
+  const t0 = Date.now();
+  try {
+    const st0 = rrCatalogIndexStatus();
+    if (!st0.building && typeof _scheduleLookupIndex === 'function') _scheduleLookupIndex(1);   // 1, not 0: 0 reads as "unset" there (4 s)
+  } catch (eB) {}
+  try { showToast(cfg.waiting || 'Getting the catalog ready\u2026', limit); } catch (eT) {}
+  const poll = setInterval(function () {
+    const ready = _rrFullExportCatalogReady();
+    if (ready || Date.now() - t0 > limit) { clearInterval(poll); write(!ready); }
+  }, 400);
 }
 
 // Apply theme on load

@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2175';
+const APP_VERSION = 'v0.9.2176';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7000,6 +7000,35 @@ if (typeof window !== 'undefined') window.RR_KEEP_OWN = RR_KEEP_OWN;
 // is every pill's letter size.
 const RR_MFR_PILL = { baseRem: 0.62, wholeWordLetters: 14 };
 if (typeof window !== 'undefined') window.RR_MFR_PILL = RR_MFR_PILL;
+
+// ══ 2026-11-29 — FULL EXPORT (fullexport) ═══════════════════════════════════
+// PLAN_2026-11-29_FULL_EXPORT.md ([stated] Brad 09:07 CT "yes" plan, 09:09 CT
+// "yes" build + "emergency ship this if possible"). Customer Cyg Van: Preferences
+// → Export Full Collection "appears to be incomplete" — it wrote a hand-kept
+// 22-field list. Now prefs.js exportFullCollection takes EVERY column from
+// PERSONAL_SCHEMA (app.js); these are only the words it adds: the catalog's own
+// facts for a copy tied to a catalog row, in their OWN columns at the end (the
+// copy's own columns are never filled from the catalog), and the file name.
+const RR_FULL_EXPORT = {
+  fileStem: 'my-collection-',
+  catalog: [
+    { key: 'maker',       header: 'Catalog Maker' },
+    { key: 'itemType',    header: 'Catalog Type' },
+    { key: 'description', header: 'Catalog Description' },
+    { key: 'varDesc',     header: 'Catalog Variation Description' },
+    { key: 'roadName',    header: 'Catalog Road Name' },
+    { key: 'yearProd',    header: 'Catalog Year' },
+    { key: 'gauge',       header: 'Catalog Scale' },
+  ],
+  done: '✓ Collection exported — every column',
+  // review 2026-11-29: the Catalog columns need the full catalog, which loads
+  // in the background after the app opens — the export waits for it this long
+  waitMs: 60000,
+  waiting: 'Getting the catalog ready for your export…',
+  doneCatalogShort: '✓ Collection exported — the catalog was still loading, so some Catalog columns may be blank. Export again in a minute for those.',
+  failed: 'The export could not be made — please try again',
+};
+if (typeof window !== 'undefined') window.RR_FULL_EXPORT = RR_FULL_EXPORT;
 
 // ══ 2026-11-24 — "NOW IN THE CATALOG" (catalognow) ═════════════════════════
 // PLAN_2026-11-24_HAND_TYPED_NOW_IN_CATALOG.md ([stated] Brad 11:30 CT "a
