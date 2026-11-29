@@ -15,6 +15,8 @@
 //   B  a whole-domain entry must END the host: findmylionel.com (14 rows,
 //      not Lionel's site) is not "Lionel". PLANTED: plain indexOf → "Lionel".
 //   C  the config carries no site list of its own any more.
+//   D  (2026-11-25) marklin.com / maerklin.de read "Märklin", lgb.com reads "LGB" —
+//      Märklin's permission asks each item to credit them. PLANTED: entries removed.
 // Runs the REAL code: app/item-search-filters-config.js whole, and the
 // _SITE_LABELS + _externalSiteLabel slice of app/browse.js.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -52,7 +54,9 @@ const LIVE = [
   ['https://web.archive.org/web/2017/http://3rdrail.com/x', 872, 'Web Archive ↗', 'View on Web Archive ↗'],
   ['https://www.readymadetoys.com/rn.html', 416, 'RMT ↗', 'View on RMT ↗'],
   ['https://www.tandem-associates.com/lionel/x.htm', 199, 'Tandem Associates ↗', 'View on Tandem Associates ↗'],
-  ['https://www.marklin.com/x', 7238, 'View ↗', 'View reference ↗'],   // not named yet — honest default
+  ['https://www.marklin.com/products/details/article/37734', 7290, 'Märklin ↗', 'View on Märklin ↗'],
+  ['https://www.lgb.com/products/details/article/20384', 718, 'LGB ↗', 'View on LGB ↗'],
+  ['https://www.maerklin.de/en/service/instructions-spare-parts/spare-parts', 0, 'Märklin ↗', 'View on Märklin ↗'],
 ];
 
 // ── A ──────────────────────────────────────────────────────────────────────
@@ -86,6 +90,18 @@ const LIVE = [
   if (oldBrw === BRW) throw new Error('could not plant the old matcher');
   const o = world(CFG, oldBrw);
   T('B PLANTED: plain indexOf calls findmylionel.com "Lionel"', o._externalSiteLabel('https://www.findmylionel.com/x') === 'Lionel', o._externalSiteLabel('https://www.findmylionel.com/x'));
+}
+
+// ── D ── (2026-11-25) Märklin's permission asks that each item credit Märklin
+{
+  const w = world(CFG, BRW);
+  T('D a look-alike host is not Märklin (notmarklin.com)', w._externalSiteLabel('https://notmarklin.com/x') === 'External', w._externalSiteLabel('https://notmarklin.com/x'));
+  T('D a look-alike host is not LGB (blgb.com)', w._externalSiteLabel('https://www.blgb.com/x') === 'External', w._externalSiteLabel('https://www.blgb.com/x'));
+  const noMk = BRW.replace(/\n  \['marklin\.com'[^\n]*/, '').replace(/\n  \['lgb\.com'[^\n]*/, '');
+  if (noMk === BRW) throw new Error('could not plant the missing Märklin/LGB entries');
+  const o = world(CFG, noMk);
+  T('D PLANTED: without the entries a Märklin link reads "View ↗" again', o.resolveRefLabel('https://www.marklin.com/products/details/article/37734') === 'View ↗', o.resolveRefLabel('https://www.marklin.com/products/details/article/37734'));
+  T('D PLANTED: without the entries an LGB link reads "View ↗" again', o.resolveRefLabel('https://www.lgb.com/products/details/article/20384') === 'View ↗');
 }
 
 // ── C ──────────────────────────────────────────────────────────────────────

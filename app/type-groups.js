@@ -1,6 +1,6 @@
 // type-groups.js
 // Centralized type bucket configuration for The Rail Roster.
-// Single source of truth for the 24 tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888.)
+// Single source of truth for the tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888; Parts 2026-10-31; Reefer 2026-11-28.)
 // Built and verified in Session 118 (2026-05-04) — 100% coverage of 32,571 master items.
 //
 // USAGE:
@@ -50,6 +50,10 @@
     { id: 'Parts',                label: 'Parts'        },   // 2026-10-31 ([stated] Brad "yes"): a part gets its own shelf, so Accessories stays accessories
     { id: 'Passenger Car',        label: 'Passenger',    onTrack: true },
     { id: 'Transformer/Power',    label: 'Power'        },
+    // 2026-11-28 (pauldisplay, [stated] Brad 19:49 CT "yes"): a reefer is its own bucket. Customer
+    // Paul Harris (HO operations) saw his reefers listed as Boxcar — the freight rule used to
+    // file reefer / refrigerator / express reefer words under Boxcar.
+    { id: 'Reefer',               label: 'Reefer',       onTrack: true },
     { id: 'Science Set',          label: 'Science'      },
     { id: 'Service Station Tool', label: 'Service Tool' },
     { id: 'Set',                  label: 'Set',          onTrack: true },
@@ -283,7 +287,10 @@
       if (/hopper|ore car|coalporter|sand car|coal car|ballast car|icebreaker|ice breaker|\bslag\b|with coal load|coal load|rapid discharge/i.test(hay)) return 'Hopper';
       if (/gondola|gon car|low side car/i.test(hay)) return 'Gondola';
       if (/flat[- ]?car|flatcar|pulpwood|coil steel|coil car|stake car|logging car|bulkhead|depressed center|skeleton car|log car|crane flatcar|automobile flat|piggy[- ]?back flat|tofc flat|with trailer|with logs|with fences|with fence|with corvettes|with j\.?b\.? hunt|with stakes|with horses|with crates|with submarine|with usn|with u\.s\.n|with royal navy|with bulldozer|with scraper|with helium|with two corvettes|with wheel|with rail|with wood|with boat|with ladder|with usmc|with u\.s\.m\.c|with two u\.s\.m\.c|with two .*tank|wooden dowel logs|ramp car|center beam|barrel ramp|machine car|with motor|with snowmobile|with tank|with water tank|fire rescue|with farm tractor|with auto|with autos|with automobile|with vans|with truck|with trucks|with car|with sears|with fedex|with red wing|with new holland|with ertl|with corgi|with airplane|with beechcraft|with plymouth|with dodge viper|with caterpillar|with timbers|with bonanza|with vipers|with vw|with volkswagen|with prowler|with sedans|with coupes|with station wagons|with pickups|with auto frames|with two trucks|with two coupes|with mack truck|with tow truck|with milk truck|with load|with tractor|auto loader|boat loader|wheel car|sedan numbered|coupe numbered|with two red sedans|with two wagons|with propellers|with pickup truck|with two autos|with grumman|with campbell|with navajo|with armstrong|with cnw|with chicago.*northwestern|^fences[ ,]|\bbeechcraft\b|\bbonanzas?\b|\bvipers?\b|\bsedans?\b|\bcoupes?\b|station wagons?|\bpickups?\b|tow truck|mack truck|milk truck|touring coupes?|\bdragsters?\b|recovery with|uni[- ]?body|numbered 6411|numbered 6424|numbered 6429|numbered 9823|with a pair|with a ford|with two|wheel load|rail load|safe block|cable reel|numbered 6561|6561.*cable/i.test(hay)) return 'Flatcar';
-      if (/box car|boxcar|reefer|refrigerator|express car|express reefer|merchandise|automobile car|auto car|center partition|airslide|plug door|sliding door|mint car|ammunition car|express trail|overstamped|tca .*car|lots .*car|lcca .*car|holiday boxcar|toy fair|christmas car|holiday car|hi[- ]?cube|mail car|thomas tank|hi-cube|high[- ]cube|beer car|anheuser/i.test(hay)) return 'Boxcar';
+      // 2026-11-28 (pauldisplay): a reefer is its own bucket, read BEFORE the boxcar rule that used to swallow it.
+      // ("ice car" is not here: the operating rule above reads an ice car first — review 2026-11-28)
+      if (/\breefers?\b|refrigerator|refrigerated|express reefer|meat reefer/i.test(hay)) return 'Reefer';
+      if (/box car|boxcar|express car|merchandise|automobile car|auto car|center partition|airslide|plug door|sliding door|mint car|ammunition car|express trail|overstamped|tca .*car|lots .*car|lcca .*car|holiday boxcar|toy fair|christmas car|holiday car|hi[- ]?cube|mail car|thomas tank|hi-cube|high[- ]cube|beer car|anheuser/i.test(hay)) return 'Boxcar';
 
       // Item-number range fallback for Lionel 9000-series
       var n = parseInt(itemNum.replace(/^X/, ''), 10);
@@ -361,8 +368,8 @@
   TYPE_BUCKETS.forEach(function (b) { _BUCKET_IDS[b.id.toLowerCase()] = b.id; });
   var _TYPE_SYNONYMS = {
     // freight bodies the catalog names in its own words
-    'reefer': 'Boxcar', 'refrigerator car': 'Boxcar', 'mint car': 'Boxcar',
-    'ice car': 'Boxcar', 'bunk car': 'Boxcar', 'milk car': 'Operating Freight',
+    'reefer': 'Reefer', 'reefer car': 'Reefer', 'refrigerator car': 'Reefer', 'mint car': 'Boxcar',   // 2026-11-28 pauldisplay: Reefer its own bucket
+    'ice car': 'Reefer', 'bunk car': 'Boxcar', 'milk car': 'Operating Freight',
     'poultry car': 'Stock Car', 'auto carrier': 'Intermodal', 'auto rack': 'Intermodal', 'tank train': 'Tank Car',
     // work / operating cars
     'crane': 'Operating Freight', 'crane car': 'Operating Freight', 'boom car': 'Operating Freight',
@@ -458,6 +465,24 @@
     return id;
   }
 
+  // ── Does a Sub Type say anything the type group doesn't? (2026-11-28) ──
+  // pauldisplay, customer Paul Harris: Type "Freight Car" is filed under the
+  // group "Boxcar", and his Sub Type is "Boxcar" too — the Type cell printed
+  // "Boxcar" twice. The ONE rule for any place that shows the group with the
+  // Sub Type under it: same letters, ignoring capitals, spaces and dashes
+  // ("Box Car" = "box-car" = "Boxcar"), means nothing to add. Blank → false.
+  // Review 2026-11-28: a group's short label and its full name both count —
+  // "Tank" / "Tank Car", "Stock" / "Stock Car", "Vat" / "Vat Car", "Passenger" /
+  // "Passenger Car" — so a Sub Type naming either is nothing to add.
+  function rrSubTypeAddsToGroup(subType, groupLabel) {
+    var k = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+    var s = k(subType);
+    if (!s) return false;
+    var same = [k(groupLabel)];
+    TYPE_BUCKETS.forEach(function (b) { if (k(b.label) === same[0] || k(b.id) === same[0]) { same.push(k(b.label)); same.push(k(b.id)); } });
+    return same.indexOf(s) < 0;
+  }
+
   // ── Wizard quick-entry icon mapping (Session 119) ──
   // Single source of truth for which app-shell icon shows next to the
   // condition slider in Quick Entry. Three icons are available:
@@ -479,6 +504,7 @@
     'Stock':      'freight',
     'Tank':       'freight',
     'Vat':        'freight',
+    'Reefer':     'freight',   // 2026-11-28 pauldisplay
     'Trolley':    'freight',
   };
 
@@ -499,6 +525,7 @@
   window.locoKindFromWords = locoKindFromWords;   // v0.9.1742: one reader for every classifier
   window.locoKindFromPlainWord = locoKindFromPlainWord;   // v0.9.1743
   window.getTypeBucketLabel = getTypeBucketLabel;
+  window.rrSubTypeAddsToGroup = rrSubTypeAddsToGroup;   // 2026-11-28 pauldisplay
   window.BUCKET_TO_ICON = BUCKET_TO_ICON;
   window.getBucketIcon = getBucketIcon;
 })();

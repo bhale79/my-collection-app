@@ -158,7 +158,7 @@ async function open(browser, planted) {
       out.saveBlank = _rrUserFieldValues({ subType: '' });
       _prefSet('lv_subtype_enabled', 'false');
       out.saveOff = _rrUserFieldValues({ subType: 'Repaint' });
-      // the edit panel: with the switch on the user-field loop draws it (and the manual-only box steps aside)
+      // the switch question _rrSubTypeIsUserField answers (since pauldisplay only a fallback — Update Info's ONE Sub Type box asks rrUserFieldsForItem)
       _prefSet('lv_subtype_enabled', 'true');
       out.panelOn = _rrSubTypeIsUserField();
       _prefSet('lv_subtype_enabled', 'false');
@@ -173,7 +173,7 @@ async function open(browser, planted) {
     T('B: typing something else un-lights the chips as you type', r.typedLit, 0);
     T('B: a typed sub type is remembered on change — a chip for it appears, lit', r.typed, { data: 'Weathered', saved: ['Repaint', 'Postwar reissue', 'Weathered'], chips: ['Repaint', 'Postwar reissue', 'Weathered'], lit: ['Weathered'] });
     T('B: the save carries it (trimmed) when on, drops a blank, and never when off', [r.saveOn, r.saveBlank, r.saveOff], [{ subType: 'Repaint' }, {}, {}]);
-    T('B: the edit panel’s one question — is Sub Type drawn by the user-field loop?', [r.panelOn, r.panelOff], [true, false]);
+    T('B: _rrSubTypeIsUserField — is the Sub Type switch on? (the edit panel’s fallback)', [r.panelOn, r.panelOff], [true, false]);
     await pg.close();
   }
 
@@ -239,13 +239,19 @@ async function open(browser, planted) {
   // 2026-11-28 (scaleunlink): Update Info's fields carry a `when` test now — the manual-only
   // Sub Type box is `when: _handNow` (hand-entered, or staged "keep it as my own") and still
   // steps aside while the Sub Type user field is on. Same rule, the new form; planted below.
-  const _stBoxRe = /\.\.\.\(!_rrSubTypeIsUserField\(\) \? \[\{ label: 'Sub Type', key: 'subType'[^\]\n]*when: _handNow \}\] : \[\]\)/;
-  T('SRC: the edit panel offers the saved list and the manual-only box steps aside', /suggest === 'subtypes' && typeof rrSavedSubTypes === 'function'/.test(rd('app-collection.js')) && _stBoxRe.test(rd('app-collection.js')), true);
+  // 2026-11-28 (pauldisplay, customer Paul Harris): Sub Type is ONE box right under Type —
+  // shown for a hand-entered item or whenever the user-field list carries it for this item,
+  // with the saved list when it does — and the user-field loop skips it, so it is never
+  // drawn twice. Same rule (never twice; not on a catalog item unless it is a user field),
+  // the new form; both planted offenders kept. The behaviour itself: tests/paul_display_tests.js U.
+  const _stBoxRe = /key: 'subType', val: pd\.subType \|\| '—', type: 'text',\s*\n\s*suggest: \(_stUser && _stDef\.choices === 'subtypes'\) \? 'subtypes' : '',\s*\n\s*when: function \(\) \{ return _stUser \|\| _handNow\(\); \} \}\]/;
+  const _stSkipRe = /if \(f\.key === 'subType'\) return false;/;
+  T('SRC: the edit panel offers the saved list; Sub Type is one box under Type and the user-field loop skips it', /suggest === 'subtypes' && typeof rrSavedSubTypes === 'function'/.test(rd('app-collection.js')) && _stBoxRe.test(rd('app-collection.js')) && _stSkipRe.test(rd('app-collection.js')), true);
   { const ac = rd('app-collection.js');
-    const noGuard = ac.replace("...(!_rrSubTypeIsUserField() ? [{ label: 'Sub Type'", "...(true ? [{ label: 'Sub Type'");
-    const notManualOnly = ac.replace(/(\[\{ label: 'Sub Type', key: 'subType'[^\]\n]*), when: _handNow \}/, '$1 }');
-    T('SRC PLANTED: the Sub Type box without the user-field guard is caught', noGuard !== ac && _stBoxRe.test(noGuard), false);
-    T('SRC PLANTED: the Sub Type box shown on catalog items too (no when: _handNow) is caught', notManualOnly !== ac && _stBoxRe.test(notManualOnly), false); }
+    const noGuard = ac.replace("      if (f.key === 'subType') return false;", '');
+    const notManualOnly = ac.replace('when: function () { return _stUser || _handNow(); } }]', 'when: function () { return true; } }]');
+    T('SRC PLANTED: the user-field loop drawing Sub Type a second time is caught', noGuard !== ac && _stSkipRe.test(noGuard), false);
+    T('SRC PLANTED: the Sub Type box shown on every catalog item (no _stUser || _handNow test) is caught', notManualOnly !== ac && _stBoxRe.test(notManualOnly), false); }
   T('SRC: the paper sections’ own sub types are untouched (their save still writes _uniSubType)', /subType: _uniSubType,/.test(rd('wizard-save.js')), true);
   T('SRC: the Sub Types manager is guarded like every overlay', /modal\.id = 'st-setup-modal';[\s\S]{0,2200}rrDismissGuard\(modal\);/.test(rd('prefs.js')), true);
 

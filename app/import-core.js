@@ -371,7 +371,8 @@ var RR_IMP_TYPE_RULES = [
   [/\bcaboose\b|\bcabin car\b|\bbobber\b|\bN5C\b|\bwork caboose\b/i, 'Caboose'],
   [/\btender\b/i, 'Tender'],
   [/\bflat ?car\b|\bflatcar\b|depressed cent|\bTOFC\b|piggy ?back|\bbulkhead\b|\bmaxi-?I?V?\b|\bwell car\b|\bcontainer\b|\bskeleton log\b/i, 'Flatcar'],
-  [/\bbox ?car\b|\bboxcar\b|\breefer\b|refrigerat|\bstock car\b|\bcattle car\b|\bmint car\b|\bDD box\b|\bplug door\b|\bhi-?cube\b|\bbunk car\b/i, 'Boxcar'],
+  [/\breefers?\b|refrigerat/i, 'Reefer'],   // 2026-11-28 pauldisplay: its own bucket (Brad); was read as Boxcar
+  [/\bbox ?car\b|\bboxcar\b|\bstock car\b|\bcattle car\b|\bmint car\b|\bDD box\b|\bplug door\b|\bhi-?cube\b|\bbunk car\b/i, 'Boxcar'],
   // v0.9.1526: Lionel's novelty car names carry no body word at all —
   // "TV Car", "Animal Car", "Auto Carrier". Named here or they read as
   // nothing. Combo/combine is a PASSENGER car, so it sits with those.

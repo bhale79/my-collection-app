@@ -513,7 +513,7 @@ ok('1715 every type it can return is one of the 23 TYPE_BUCKETS (that list stays
   return k15.words.every(w => w[0] === 'LOCO' || ids.indexOf(w[0]) >= 0);
 })());
 ok('1715 a body style beats an incidental word — "Light Grey" is not a light, "Historical Art" is not paper',
-   T('GN 1937 AAR Double Door Boxcar #3345 Light Grey Peterson Supply') === 'Boxcar' && T('NYC Historical Art Wood Sided Reefer') === 'Boxcar');
+   T('GN 1937 AAR Double Door Boxcar #3345 Light Grey Peterson Supply') === 'Boxcar' && T('NYC Historical Art Wood Sided Reefer') === 'Reefer');   // 2026-11-28 pauldisplay: a reefer is its own bucket (was Boxcar)
 ok('1715 a "with …" clause names the LOAD, not the car', T('Flatcar with Combine Load') === 'Flatcar'
    && T('BN Depressed Center Flatcar with Black Transformer Load') === 'Flatcar' && T('ATSF Die-cast Hopper with Coal Load') === 'Hopper' && T('UP Flatcar w/ Ertl Green Spreaders') === 'Flatcar');
 ok('1715 a "from …" clause names the parent set, so it never types the row — blank beats wrong', T('6464-125 From #2293 Illinois Central F3 Freight Set') === '');

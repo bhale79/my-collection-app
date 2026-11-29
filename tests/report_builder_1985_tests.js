@@ -184,11 +184,13 @@ const countOf = (list, v) => { const c = Array.isArray(list) ? list.find(x => x.
   T('F5 with nothing picked: "All 11 of your items"', /^All 11 of your items$/.test(f.top) && f.foot === f.top, f);
   await chip(r.pg, 'type', 'Boxcar');
   f = await readFilters(r.pg);
-  T('F4 Boxcar picked: its sub-types are offered — Operating Boxcar (the catalog\'s sub type) 1, Refrigerator Car (the catalog\'s Type word) 1; the plain boxcar has none',
-    Array.isArray(f.facets.sub) && countOf(f.facets.sub, 'Operating Boxcar') === 1 && countOf(f.facets.sub, 'Refrigerator Car') === 1 && f.facets.sub.length === 2, f.facets.sub);
-  T('F5 Boxcar picked: "3 of your 11 items match", top and footer', /^3 of your 11 items match$/.test(f.top) && f.foot === f.top, f);
-  T('F5 the Section counts follow the Type pick (Trains 3), and Type keeps its own counts (Diesel still 2)',
-    countOf(f.facets.section, 'Trains') === 3 && countOf(f.facets.type, 'Diesel Locomotive') === 2, { s: f.facets.section, t: f.facets.type });
+  // 2026-11-28 (pauldisplay): this world's stand-in 6672 is TYPED "Refrigerator Car", so it files as Reefer now (its own bucket) and Boxcar holds 2
+  // with one sub-type. (The real master 6672 is typed Boxcar on the sheet and stays Boxcar until its row is retyped.)
+  T('F4 Boxcar picked: its sub-types are offered — Operating Boxcar (the catalog\'s sub type) 1; the plain boxcar has none; the reefer is not a Boxcar any more',
+    Array.isArray(f.facets.sub) && countOf(f.facets.sub, 'Operating Boxcar') === 1 && countOf(f.facets.sub, 'Refrigerator Car') == null && f.facets.sub.length === 1 && countOf(f.facets.type, 'Reefer') === 1, { sub: f.facets.sub, type: f.facets.type });
+  T('F5 Boxcar picked: "2 of your 11 items match", top and footer', /^2 of your 11 items match$/.test(f.top) && f.foot === f.top, f);
+  T('F5 the Section counts follow the Type pick (Trains 2), and Type keeps its own counts (Diesel still 2)',
+    countOf(f.facets.section, 'Trains') === 2 && countOf(f.facets.type, 'Diesel Locomotive') === 2, { s: f.facets.section, t: f.facets.type });
   await chip(r.pg, 'sub', 'Operating Boxcar');
   f = await readFilters(r.pg);
   T('F5 Operating Boxcar picked: 1 match', /^1 of your 11 items match$/.test(f.top), f.top);

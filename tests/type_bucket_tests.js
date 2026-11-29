@@ -42,7 +42,7 @@ is('compound: Caboose - Work Caboose', label({ itemType: 'Caboose - Work Caboose
 is('compound: Hopper - 4-Bay Hopper', label({ itemType: 'Hopper - 4-Bay Hopper' }), 'Hopper');
 is('pack: Boxcar 2-Pack', label({ itemType: 'Boxcar 2-Pack' }), 'Boxcar');
 is('pack: Passenger Car 4-Pack', label({ itemType: 'Passenger Car 4-Pack' }), 'Passenger');
-is('body name: Reefer', label({ itemType: 'Reefer' }), 'Boxcar');
+is('body name: Reefer (its own bucket since 2026-11-28, pauldisplay)', label({ itemType: 'Reefer' }), 'Reefer');
 is('body name: Mint Car', label({ itemType: 'Mint Car' }), 'Boxcar');
 is('body name: Boom Car', label({ itemType: 'Boom Car' }), 'Operating');
 is('set name: Freight Set', label({ itemType: 'Freight Set' }), 'Set');

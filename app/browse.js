@@ -242,13 +242,35 @@ function _mfrBadge(item) {
     var col = (mc && mc.color) || 'var(--text-dim)';
     // v0.9.1513: class + title so the badge clips inside its own cell and the
     // full maker is still readable on hover (Brad: "CARARAMA" overran Item #).
-    return '<td style="max-width:9rem;overflow:hidden"><span class="mfr-badge" title="'
+    // 2026-11-28 (pauldisplay): a made-up maker with a word too long even for
+    // a widened pill is marked, so My Collection's table may break that one word
+    // rather than lose letters (rrMfrPillSplit). Every one-line pill elsewhere
+    // ignores the mark.
+    var split = (typeof rrMfrPillSplit === 'function') && rrMfrPillSplit(lbl);
+    return '<td style="max-width:9rem;overflow:hidden"><span class="mfr-badge"'
+         + (split ? ' data-pill-split="1"' : '') + ' title="'
          + rrEsc(lbl) + '" style="display:inline-block;padding:0.13rem 0.5rem;'
          + 'border-radius:10px;background:' + col + ';color:' + rrInkOn(col) + ';'   // v0.9.1851: readable letters on any fill
-         + 'font-size:0.62rem;font-weight:700;letter-spacing:0.06em;'
+         + 'font-weight:700;letter-spacing:0.06em;'   /* 2026-11-28 pauldisplay: the letter size is RR_MFR_PILL.baseRem, set by the .mfr-badge rule below — one place */
          + 'text-transform:uppercase;white-space:nowrap;line-height:1.2">'
          + rrEsc(lbl) + '</span></td>';
   } catch(e) { return '<td><span style="color:var(--text-dim);font-size:0.7rem">—</span></td>'; }
+}
+
+// 2026-11-28 (pauldisplay, customer Paul Harris): in My Collection's table a
+// pill widens to its LONGEST word, letters kept at normal size ([stated] Brad
+// 19:32 CT "yes widen" — not smaller letters). Only a word longer than
+// RR_MFR_PILL.wholeWordLetters (a made-up maker; the longest real one is 13)
+// may break inside itself, so no letter is ever cut. Words are what the pill
+// may break between: spaces, and the break a browser allows after a dash
+// ("T- / Reproductions").
+function rrMfrPillSplit(label) {
+  var P = (typeof RR_MFR_PILL !== 'undefined') ? RR_MFR_PILL : null;
+  if (!P) return false;
+  var longest = 0;
+  // dashes a browser breaks after: - ‐ ‒ – — (not U+2011, the no-break hyphen)
+  String(label == null ? '' : label).split(/[\s\-‐‒-—]+/).forEach(function (w) { if (w.length > longest) longest = w.length; });
+  return longest > P.wholeWordLetters;
 }
 
 // v0.9.1513 (Brad, live: "CARARAMA" ran over the Item # column). The badge
@@ -263,8 +285,19 @@ function _mfrBadge(item) {
     // v0.9.1993: in My Collection's table a long maker name WRAPS inside its
     // pill (two short lines, every letter shown) instead of widening the Mfr.
     // column for every row — one "AMERICAN FLYER" made it 129 px wide.
-    st.textContent = '.item-table.collection-view .mfr-badge{white-space:normal!important;max-width:5.5rem;word-break:normal;overflow-wrap:anywhere;text-align:center}' +
-      '.mfr-badge{display:inline-block;max-width:8.5rem;overflow:hidden;' +
+    // 2026-11-28 (pauldisplay, customer Paul Harris): it wraps BETWEEN WORDS
+    // only. `overflow-wrap:anywhere` let the table squeeze the Mfr. column to
+    // almost nothing (a one-letter minimum), so "Walthers" came out
+    // "WALTHE / R'S" and "Walthers Mainline" four lines tall — rows of the same
+    // car at different heights. A single word longer than the pill WIDENS it
+    // (min-width:min-content wins over max-width), letters kept at normal size;
+    // only a made-up word past RR_MFR_PILL.wholeWordLetters may break (_mfrBadge
+    // marks it data-pill-split).
+    // The pill's letter size is RR_MFR_PILL.baseRem (config.js, loaded first) — one place, every pill.
+    var _pb = (typeof RR_MFR_PILL !== 'undefined' && RR_MFR_PILL.baseRem) ? RR_MFR_PILL.baseRem + 'rem' : '';
+    st.textContent = '.item-table.collection-view .mfr-badge{white-space:normal!important;max-width:5.5rem;min-width:min-content;word-break:normal;overflow-wrap:normal;text-align:center}' +
+      '.item-table.collection-view .mfr-badge[data-pill-split]{min-width:0;overflow-wrap:anywhere}' +
+      '.mfr-badge{display:inline-block;max-width:8.5rem;overflow:hidden;' + (_pb ? 'font-size:' + _pb + ';' : '') +
       'text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}' +
       '@media (max-width:820px){.mfr-badge{max-width:5.5rem}}';
     (document.head || document.documentElement).appendChild(st);
@@ -2453,6 +2486,12 @@ var _SITE_LABELS = [
   ['mthtrains',             'MTH'],                // 37,318
   ['lionel.com',            'Lionel'],             // 14,531
   ['trainz.com',            'Trainz'],             // 3,768 — LGB + USA Trains
+  // 2026-11-25: Märklin gave written permission (MARKLIN_PERMISSION_2026-11-25.md) on the
+  // condition each item credits Märklin and links back to its own site — so these links
+  // must say whose site they open, not "External".
+  ['marklin.com',           'Märklin'],            // 7,290 — Marklin H0 / Z / Gauge 1
+  ['maerklin.de',           'Märklin'],            // Märklin's German site (spare parts, pictures)
+  ['lgb.com',               'LGB'],                // 718 — LGB G, since Master Version 3.20
   ['readymadetoys',         'RMT'],                // 416 — RMT's own site
   ['tandem-associates',     'Tandem Associates'],  // 154 — Lionel postwar accessories
   ['web.archive.org',       'Web Archive'],        // 180 — the 3rd Rail reconstruction
@@ -6518,7 +6557,16 @@ function _rrBrowseCore(_co) {
       const _descFull  = rrCollDescText(item);   // 2026-10-31: the ONE description rule, shared with the Workbench's Bench list
       const _descShort = _descFull.length > 110 ? _descFull.substring(0, 108) + '…' : _descFull;   // v0.9.938: column is wide now
       const _varText   = _cv.variation ? ` <span style="font-size:0.72rem;color:var(--text-dim);background:var(--surface2);padding:1px 5px;border-radius:4px;margin-left:3px">${rrEsc(_cv.variation)}</span>` : '';   // 2026-11-08: the copy's own (_cv)
-      const _typeText = rrEsc((typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '') || '<span style="color:var(--text-dim)">—</span>';
+      const _typeLabel = (typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '';
+      const _typeText = rrEsc(_typeLabel) || '<span style="color:var(--text-dim)">—</span>';
+      // 2026-11-28 (pauldisplay, customer Paul Harris): the grey Sub Type line
+      // under the group only when it says something the group doesn't —
+      // "Freight Car" filed as Boxcar with Sub Type "Boxcar" read "Boxcar / Boxcar" —
+      // and never while the Sub Type column is on screen ([stated] Brad 19:44 CT
+      // "yes"): that column already shows it ("Boxcar / Repaint" + "Repaint").
+      const _subColShown = (typeof _collVisibleCols === 'function') && _collVisibleCols().indexOf('subType') >= 0;
+      const _subTypeLine = (pd && pd.subType && !_subColShown && (typeof rrSubTypeAddsToGroup !== 'function' || rrSubTypeAddsToGroup(pd.subType, _typeLabel)))
+        ? '<div style="font-size:0.66rem;opacity:0.8;margin-top:1px">' + rrEsc(pd.subType) + '</div>' : '';
       const _ewNum = pd && pd.userEstWorth ? parseFloat(pd.userEstWorth) : NaN;
       const _estWorth = isFinite(_ewNum) ? _currencySymbol() + _ewNum.toLocaleString() : '<span style="color:var(--text-dim)">—</span>';
       // Phase 3: per-copy detection — direct inventoryId lookup only.
@@ -6602,7 +6650,7 @@ function _rrBrowseCore(_co) {
           </div>
         </td>`;
         _cells['var'] = `<td data-col="var" style="white-space:nowrap;text-align:center">${_cv.variation ? '<span style="font-size:0.78rem;color:var(--text-mid)">' + rrEsc(_cv.variation) + '</span>' : '<span style="color:var(--text-dim)">—</span>'}</td>`;   // 2026-11-08: the copy's own (_cv)
-        _cells.type = `<td data-col="type" style="font-size:0.78rem;color:var(--text-dim)">${_typeText}${(pd && pd.subType) ? '<div style="font-size:0.66rem;opacity:0.8;margin-top:1px">' + rrEsc(pd.subType) + '</div>' : ''}</td>`;
+        _cells.type = `<td data-col="type" style="font-size:0.78rem;color:var(--text-dim)">${_typeText}${_subTypeLine}</td>`;
         _cells.photo = `<td data-col="photo" style="text-align:center;padding:2px 4px"><div id="thumb-${_rrRowDomKey(item)}" class="rr-row-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div></td>`;
         _cells.desc = `<td data-col="desc" style="color:var(--text-mid);font-size:0.85rem" title="${rrEsc(_descFull)}">${rrEsc(_descFull)}${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(item, { block: true }) : ''}</td>`;
         _cells.worth = (function(){

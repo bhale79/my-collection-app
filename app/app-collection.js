@@ -5067,10 +5067,26 @@ function showItemPanel(idx, pdKey, mode) {
       } }]),
     // v0.9.989 (unified inventory Phase 1): optional detail under Type —
     // e.g. 'Drawing' under Paper, 'Advance' under Catalog.
-    // v0.9.1863: when Track Sub Types is on, Sub Type is a user field and the
-    // user-field loop below draws it (with the saved list as suggestions) —
-    // this manual-only box steps aside so it is never shown twice.
-    ...(!_rrSubTypeIsUserField() ? [{ label: 'Sub Type', key: 'subType', val: pd.subType || '—', type: 'text', when: _handNow }] : []),
+    // (v0.9.1863 had the user-field loop draw it while Track Sub Types was on;
+    // since pauldisplay this one box draws it in every case — see below.)
+    // 2026-11-28 (pauldisplay, customer Paul Harris: "would it be desirable
+    // and/or possible to place the fields one after the other"): Sub Type is
+    // ONE box, always right under Type — on a catalog item (no Type box) right
+    // after the Catalog entry line. It is shown for a hand-entered item, and for
+    // any item the user-field list carries it for (Track Sub Types on, or a value
+    // already saved on this item); the user-field loop below skips it, so it is
+    // never drawn twice (before this, Track Sub Types moved it down after
+    // Location, and a saved value on a hand item with the switch off drew it twice).
+    ...(function () {
+      var _stDef = ((window.RR_USER_FIELDS || []).filter(function (f) { return f && f.key === 'subType'; })[0]) || null;
+      var _stUser = !!_stDef && (typeof rrUserFieldsForItem === 'function'
+        ? rrUserFieldsForItem(pd).some(function (f) { return f.key === 'subType'; })
+        : _rrSubTypeIsUserField());
+      return [{ label: (_stDef && typeof rrFieldLabel === 'function') ? rrFieldLabel(_stDef) : 'Sub Type',
+                key: 'subType', val: pd.subType || '—', type: 'text',
+                suggest: (_stUser && _stDef.choices === 'subtypes') ? 'subtypes' : '',
+                when: function () { return _stUser || _handNow(); } }];
+    })(),
     // 2026-11-27 (scaleunlink): an item NOT tied to the catalog keeps its own Scale/Gauge —
     // asked on the Add screen, and until now never changeable afterwards (Paul Harris).
     // The SAME list the Add screen offers (config.js RR_MANUAL_GAUGES); an older value
@@ -5126,6 +5142,7 @@ function showItemPanel(idx, pdKey, mode) {
     // while it still holds text typed before (so that text can be changed or
     // cleared) — a master carton is added as a piece of the group.
     ...((typeof rrUserFieldsForItem === 'function' ? rrUserFieldsForItem(pd) : (typeof rrEnabledUserFields === 'function' ? rrEnabledUserFields() : [])).filter(function (f) {
+      if (f.key === 'subType') return false;   // 2026-11-28 pauldisplay: drawn once, under Type (above)
       return !f.show || String(pd[f.key] || '').trim() !== '';
     }).map(function (f) {
       return { label: (typeof rrFieldLabel === 'function' ? rrFieldLabel(f) : f.label),

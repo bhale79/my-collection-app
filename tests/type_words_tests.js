@@ -72,7 +72,7 @@ T('A18 LEFT AS THEIR OWN WORD on purpose: Premiums, T-Shirt, Separate Sale, MOW 
 T('A18c Part is a bucket now, label "Parts" (2026-10-31)', L('Part') === 'Parts');
 T('A18b Vat Car is a bucket now, label "Vat" (v0.9.1888)', L('Vat Car') === 'Vat');
 T('A19 what worked before still works: packs, the dash form, the catalog\'s own words, the by-words loco kind',
-  L('Boxcar 2-Pack') === 'Boxcar' && L('Flatcar - PS-4 Flatcar') === 'Flatcar' && L('Reefer') === 'Boxcar' && L('Steam Locomotive', 'Hudson') === 'Steam' && L('Steam Locomotive', 'GP-9 diesel') === 'Diesel' && L('Freight Car', 'gondola with canisters') === 'Gondola');
+  L('Boxcar 2-Pack') === 'Boxcar' && L('Flatcar - PS-4 Flatcar') === 'Flatcar' && L('Reefer') === 'Reefer' /* 2026-11-28 pauldisplay: its own bucket */ && L('Steam Locomotive', 'Hudson') === 'Steam' && L('Steam Locomotive', 'GP-9 diesel') === 'Diesel' && L('Freight Car', 'gondola with canisters') === 'Gondola');
 T('A20 a user\'s own word is still the user\'s', W.getTypeBucket({ itemType: 'Wings of Texaco', _personalOnly: true }) === 'Wings of Texaco');
 
 // ── B ────────────────────────────────────────────────────────────────────

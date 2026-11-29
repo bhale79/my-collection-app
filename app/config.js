@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2173';
+const APP_VERSION = 'v0.9.2174';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1499,7 +1499,8 @@ const RR_TYPE_WORDS = [
   ['Stock Car', /\b(?:stock car|cattle car|horse car|elephant car|poultry car)\b/i],
   ['Operating Freight', /\b(?:operating|crane car|searchlight|floodlight|dump car|milk car|giraffe|aquarium|missile|rocket launcher|derrick|snow\s?plow|boom car|cop and hobo|culvert|log dump|mine car|barrel car|tool car|bunk car|work caboose|welding car|fire car)\b/i],
   ['Flatcar', /\b(?:flat\s?car|bulkhead|depressed[-\s]center|log car|pulpwood|coil steel|skeleton car|center\s?beam|ramp car|auto loader|wheel car|flat\b)\b/i],
-  ['Boxcar', /\b(?:box\s?car|reefer|refrigerator|mint car|hi-?cube|high-?cube|plug door|double door|single door|express car|merchandise car|automobile car|wood\s?sided|beer car|airslide|center partition)\b/i],
+  ['Reefer', /\b(?:reefers?|refrigerator(?:\s?car)?|refrigerated|express reefer|meat reefer)\b/i],   // (no "ice car": "Icing Station with Ice Car" is an accessory — review 2026-11-28)   // 2026-11-28 pauldisplay ([stated] Brad 19:49 CT "yes"): its own bucket — before Boxcar, which used to swallow it
+  ['Boxcar', /\b(?:box\s?car|mint car|hi-?cube|high-?cube|plug door|double door|single door|express car|merchandise car|automobile car|wood\s?sided|beer car|airslide|center partition)\b/i],
   ['Transformer/Power', /\b(?:transformer|power\s?supply|powerhouse|controller|power pack|circuit breaker)\b/i, 'head'],
   ['Accessory', /\b(?:figures?|figurine|people pack|building|station\b|billboard|sign\b|water tower|lamp\s?post|gateman|crossing gate|tower\b|bridge|tunnel|platform|tree|trees|greenery|scenery|ballast|bulbs?|shed\b|factory|bakery|supermarket|roundhouse|turntable)\b/i, 'head'],
   ['Paper / Box / Misc', /\b(?:catalog|catalogue|book|books|vol\.?\s?\d|volume|greenbergs?|dvd|video|magazine|service manual|manual\b|brochure|drawing|dwg|poster|blueprint|calendar|print\b|art\b)\b/i, 'head']
@@ -6736,7 +6737,7 @@ if (typeof window !== 'undefined') window.RR_GROUP_ENGINE_BUCKETS = RR_GROUP_ENG
 const RR_COLL_GROUPS = [
   ['Engines',     Object.keys(RR_GROUP_ENGINE_BUCKETS)],
   ['Tenders',     ['Tender']],
-  ['Freight',     ['Boxcar', 'Hopper', 'Tank Car', 'Vat Car', 'Flatcar', 'Gondola', 'Stock Car', 'Intermodal', 'Operating Freight']],   // v0.9.1888: Vat Car
+  ['Freight',     ['Boxcar', 'Reefer', 'Hopper', 'Tank Car', 'Vat Car', 'Flatcar', 'Gondola', 'Stock Car', 'Intermodal', 'Operating Freight']],   // v0.9.1888: Vat Car · 2026-11-28 pauldisplay: Reefer
   ['Passenger',   ['Passenger Car', 'Trolley']],   // Session 123: a trolley rides with the passenger cars
   ['Cabooses',    ['Caboose']],
   ['Accessories', ['Accessory', 'Track', 'Transformer/Power', 'Service Station Tool', 'Parts']],   // 2026-10-31: the Parts shelf rolls up with Accessories on the dashboard
@@ -6987,6 +6988,18 @@ const RR_KEEP_OWN = {
   sharedGroup: 'Saved as your own item. Its group holds another No. {num}, so the group’s boxes and sheets stay as they are.',
 };
 if (typeof window !== 'undefined') window.RR_KEEP_OWN = RR_KEEP_OWN;
+
+// ══ 2026-11-28 — PAUL'S DISPLAY FIXES (pauldisplay) ═════════════════════════
+// PLAN_2026-11-28_PAUL_DISPLAY_FIXES.md ([stated] Brad 18:55 CT "write the plan",
+// 18:57 CT "yes" to building it). Customer Paul Harris, his three Walthers boxcars.
+// The maker pill in My Collection's table wraps between words only (browse.js
+// _mfrBadgeWidthGuard). A single long word WIDENS the pill and its column — the
+// letters stay normal size ([stated] Brad 19:32 CT "yes widen"). Only a word
+// longer than `wholeWordLetters` (a made-up maker; the longest real maker word
+// is 13 letters, INTERMOUNTAIN) may break, so no letter is ever cut. `baseRem`
+// is every pill's letter size.
+const RR_MFR_PILL = { baseRem: 0.62, wholeWordLetters: 14 };
+if (typeof window !== 'undefined') window.RR_MFR_PILL = RR_MFR_PILL;
 
 // ══ 2026-11-24 — "NOW IN THE CATALOG" (catalognow) ═════════════════════════
 // PLAN_2026-11-24_HAND_TYPED_NOW_IN_CATALOG.md ([stated] Brad 11:30 CT "a
