@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2176';
+const APP_VERSION = 'v0.9.2177';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -5954,8 +5954,30 @@ const RR_ADD_PIECE = {
     note: RR_MASTER_CARTON + ' for {num}',
     saved: '✓ ' + RR_MASTER_CARTON + ' for {num} saved!',
   },
+  // 2026-11-29 (updateinfofields, Tony: the Update Info box had no Instruction
+  // Sheet line). The line in the Update Info box (app-collection.js showItemPanel).
+  // Its Yes/No is rrCopyHasIS — the same answer the item page and this box's
+  // piece list give. "Add" opens THIS box's sheet step (rrAddPieceStart 'is').
+  panel: {
+    label: 'Instruction Sheet',
+    yes: 'Yes',
+    no: 'No',
+    add: 'Add instruction sheet',
+    help: 'To remove a sheet, open the sheet itself and delete it there.',
+    failed: 'Could not open the instruction sheet steps — use Add a Piece to Group on the item’s page.',
+    askTitle: 'Save your changes first?',
+    ask: 'You changed something in this box that is not saved yet.\nSave it, then add the instruction sheet?',
+    askOk: 'Save and continue',
+    askCancel: 'Cancel',
+  },
 };
 if (typeof window !== 'undefined') window.RR_ADD_PIECE = RR_ADD_PIECE;
+
+// 2026-11-29 (updateinfofields, Tony: Error Item could be set while adding but
+// never changed afterwards). The two words for the copy's own Is Error /
+// Error Description columns — the item page and the Update Info box read them.
+const RR_ERROR_ITEM = { label: 'Error Item', desc: 'Error Description', yes: 'Yes', no: 'No' };
+if (typeof window !== 'undefined') window.RR_ERROR_ITEM = RR_ERROR_ITEM;
 
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-03 — PUT ITEMS YOU ALREADY OWN INTO A SET / GROUP

@@ -1413,8 +1413,10 @@ function showItemDetailPage(idx, copyInvId, opts) {
                            : ((pd && pd[f.key]) ? String(pd[f.key]).replace(/</g, '&lt;') : null) };
     })),
     { id: 'inventoryId', label: 'Inventory ID', val: pd && pd.inventoryId ? rrEsc(pd.inventoryId) : null },
-    { id: 'instructionSheet', label: 'Instruction Sheet', val: pd ? (((groupMembers && groupMembers.some(function(m){return m._isIS;})) || (state.isData && Object.values(state.isData).some(function(_is){ return _is && _is.linkedItem === it.itemNum; }))) ? '\u2705 Yes' : 'No') : null },
-    { id: 'errorItem', label: 'Error Item', val: pd ? ((pd.isError === 'Yes') ? '\u26a0\ufe0f Yes' + (pd.errorDesc ? ' \u2014 ' + String(pd.errorDesc).replace(/</g,'&lt;') : '') : 'No') : null },
+    // 2026-11-29 (updateinfofields): THE answer (rrCopyHasIS) \u2014 by this copy's group, never by
+    // item number alone (a second copy of the same number borrowed the first copy's sheet)
+    { id: 'instructionSheet', label: (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.panel) ? RR_ADD_PIECE.panel.label : 'Instruction Sheet', val: pd ? (rrCopyHasIS(pd) ? '\u2705 Yes' : 'No') : null },
+    { id: 'errorItem', label: (typeof RR_ERROR_ITEM !== 'undefined' ? RR_ERROR_ITEM.label : 'Error Item'), val: pd ? ((pd.isError === 'Yes') ? '\u26a0\ufe0f Yes' + (pd.errorDesc ? ' \u2014 ' + String(pd.errorDesc).replace(/</g,'&lt;') : '') : 'No') : null },
   ];
   // v0.9.1571: the picker reads the field list THIS page just built \u2014 one
   // source, so custom columns appear under the names Brad gave them. The
@@ -2462,6 +2464,62 @@ function _rrAddPieceKeyOf(inv) {
   var k = window._lastDetailPdKey;
   return (k && pd[k] && pd[k].owned) ? k : null;
 }
+// 2026-11-29 (updateinfofields, PLAN_2026-11-29_UPDATE_INFO_FIELDS.md) — THE
+// answer to "which instruction sheets go with this copy?" and "does it have
+// one?". The item page, the Update Info box and Add a Piece all ask here.
+// Before, the item page and the Update Info box matched a sheet by item NUMBER
+// alone, so a second copy of the same number borrowed the first copy's sheet
+// (Instruction Sheet: Yes) while Add a Piece, which asked by group, still
+// offered to add one. The rule now:
+//   • a sheet that belongs to a group counts only for a copy in THAT group;
+//   • a sheet saved with no group (before groups) names only an item NUMBER, so
+//     it counts for a copy only when that copy is the ONLY one of that number
+//     in the collection — then there is no other copy it could belong to. With
+//     two copies of the number it counts for neither (it is not this copy's
+//     more than the other's), so both can still be given a sheet. (Review
+//     2026-11-29 finding 1: counting it for every copy hid Add a Piece's sheet
+//     choice on the second copy — the borrowing bug again.)
+//   • a sheet entered as its own row in the group (No. 2343-IS) counts too.
+function _rrSheetNum(n) { return String(n || '').trim().replace(/^\x27/, '').toUpperCase(); }   // the sheet's text guard (an apostrophe) is not part of the number
+function rrCopySheets(pd) {
+  if (!pd || !pd.owned || !state.isData) return [];   // review round 2 (a): only a copy in the collection has sheets
+  var gid = String(pd.groupId || '').trim();
+  var num = _rrSheetNum(pd.itemNum);
+  var base = num.replace(/-[PD]$/, '');
+  var pieceRe = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i;
+  var onlyCopy = null;   // worked out once, only if a group-less sheet asks
+  var isOnlyCopy = function () {
+    if (onlyCopy !== null) return onlyCopy;
+    var n = 0;
+    Object.keys(state.personalData || {}).forEach(function (k) {
+      var p = state.personalData[k];
+      if (!p || !p.owned) return;
+      var pn = _rrSheetNum(p.itemNum);
+      if (!pn || pieceRe.test(pn)) return;
+      if (pn === num || pn.replace(/-[PD]$/, '') === base) n++;
+    });
+    onlyCopy = (n <= 1);
+    return onlyCopy;
+  };
+  return Object.keys(state.isData).map(function (k) { return state.isData[k]; }).filter(function (s) {
+    if (!s) return false;
+    var sg = String(s.groupId || '').trim();
+    if (sg) return !!gid && sg === gid;
+    var li = _rrSheetNum(s.linkedItem);
+    return !!li && !!num && (li === num || li === base) && isOnlyCopy();
+  });
+}
+function rrCopyHasIS(pd) {
+  if (!pd) return false;
+  var gid = String(pd.groupId || '').trim();
+  if (gid && Object.keys(state.personalData || {}).some(function (k) {
+    var p = state.personalData[k];
+    return p && p.owned && String(p.groupId || '').trim() === gid && /-IS$/i.test(String(p.itemNum || '').trim());
+  })) return true;
+  return rrCopySheets(pd).length > 0;
+}
+if (typeof window !== 'undefined') { window.rrCopySheets = rrCopySheets; window.rrCopyHasIS = rrCopyHasIS; }
+
 // The pieces this copy's group is missing, in RR_ADD_PIECE order.
 function rrAddPieceMissing(pdOrKey) {
   var C = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
@@ -2476,10 +2534,7 @@ function rrAddPieceMissing(pdOrKey) {
       if (p && p.owned && p.groupId === pd.groupId) nums.push(String(p.itemNum || '').trim().toUpperCase());
     });
   }
-  var hasIS = nums.some(function (n) { return /-IS$/.test(n); });
-  if (!hasIS && pd.groupId && state.isData) {
-    hasIS = Object.keys(state.isData).some(function (k) { var e = state.isData[k]; return e && e.groupId === pd.groupId; });
-  }
+  var hasIS = rrCopyHasIS(pd);   // 2026-11-29 (updateinfofields): THE one answer
   var up = num.toUpperCase();
   return C.pieces.filter(function (pc) {
     if (pc.kind === 'box')  return nums.indexOf(up + '-BOX') < 0;
@@ -5133,6 +5188,27 @@ function showItemPanel(idx, pdKey, mode) {
     { label: 'Notes',         key: 'notes',         val: pd.notes || '—',         type: 'textarea' },
     // v0.9.1531b: suggests the places saved in Preferences (still free text).
     { label: 'Location',      key: 'location',      val: pd.location || '—',      type: 'text', suggest: 'locations' },
+    // 2026-11-29 (updateinfofields, Tony: "some data fields do not appear in the popup
+    // window … 'instruction sheet' and 'error item'"). Brad's parity rule: what the item
+    // page shows can be changed here. Error Item is the copy's own two columns (the
+    // save below already writes both); its description shows only while it is Yes,
+    // as in the Add steps. Turning it to No keeps the words on the row (nothing typed is lost).
+    // The Instruction Sheet line is not a column — a sheet is a piece of the group — so
+    // it says Yes / No (rrCopyHasIS) and, on No, opens the Add a Piece sheet step.
+    ...((function () {
+      var _EI = (typeof RR_ERROR_ITEM !== 'undefined') ? RR_ERROR_ITEM : { label: 'Error Item', desc: 'Error Description', yes: 'Yes', no: 'No' };
+      var _P = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
+      var _pieceIS = (_P && _P.pieceRe) || /-(BOX|MBOX|IS)$/i;
+      var out = [];
+      if (_P && _P.panel) out.push({ label: _P.panel.label, key: null, type: 'sheet',
+        when: function () { return !!_live.owned && !_pieceIS.test(String(_base.itemNum || '').trim()); } });
+      out.push({ label: _EI.label, key: 'isError', val: pd.isError === 'Yes' ? _EI.yes : _EI.no, type: 'select',
+        options: [{ v: 'No', t: _EI.no }, { v: 'Yes', t: _EI.yes }],
+        words: function (v) { return v === 'Yes' ? _EI.yes : _EI.no; } });
+      out.push({ label: _EI.desc, key: 'errorDesc', val: pd.errorDesc || '—', type: 'textarea',
+        when: function () { return pd.isError === 'Yes'; } });
+      return out;
+    })()),
     // v0.9.1514 (Phase 2, Brad's parity rule): the SAME fields the detail
     // page shows are editable here — driven by the same config, so the two
     // can never drift apart.
@@ -5165,7 +5241,9 @@ function showItemPanel(idx, pdKey, mode) {
                 { v: 'postwar', t: 'Postwar (1945–1969)' }, { v: 'modern', t: 'Modern (1970–today)' }] },
     ...(((typeof _itemExternalLinkURL === 'function') ? _itemExternalLinkURL(item) : item.refLink)
       ? [{ label: 'Reference', key: null, val: ((typeof _itemExternalLinkURL === 'function') ? _itemExternalLinkURL(item) : item.refLink), type: 'readonly' }] : []),
-    ...(pd.isError === 'Yes' || item.errorDesc ? [{ label: 'Error', key: null, val: pd.errorDesc || '—', type: 'readonly' }] : []),
+    // (2026-11-29 updateinfofields: the read-only "Error" line is gone — Error Item and
+    // Error Description are editable above and show the same words. Its other trigger,
+    // item.errorDesc, was never set: catalog rows carry no error-text field.)
   ];
 
   // ── Photos section ──
@@ -5255,6 +5333,61 @@ function showItemPanel(idx, pdKey, mode) {
 
   // Track which field is being edited
   let editingKey = null;
+
+  // 2026-11-29 (updateinfofields): the box as it stood when it finished opening (opening
+  // itself fills a blank variation) — what "changed in this box" is measured against —
+  // and the Save button, so "Add instruction sheet" can save first through the ONE save.
+  const _openSnap = Object.assign({}, pd);
+  let _panelSaveBtn = null;
+  let _panelSaveLanded = false;   // set by the save itself, just before it closes the box (review 2026-11-29 finding 2)
+  function _panelHasChanges() {
+    if (pd._newEntry || pd._toOwn) return true;
+    if (editingKey) {
+      const _oi = document.getElementById('panel-inp-' + editingKey);
+      if (_oi && String(_oi.value) !== String(pd[editingKey] == null ? '' : pd[editingKey])) return true;
+    }
+    const _keys = {};
+    Object.keys(pd).concat(Object.keys(_openSnap)).forEach(function (k) { _keys[k] = 1; });
+    return Object.keys(_keys).some(function (k) {
+      if (k.charAt(0) === '_') return false;
+      const a = pd[k], b = _openSnap[k];
+      if ((a && typeof a === 'object') || (b && typeof b === 'object')) return false;
+      return String(a == null ? '' : a) !== String(b == null ? '' : b);
+    });
+  }
+  // Nothing changed → the box closes and the sheet step opens. Something changed →
+  // ask first; "Save and continue" runs Save All Changes and opens the step only once
+  // the save has LANDED (_panelSaveLanded, set by the save itself — closing the box
+  // with ✕ / Cancel / Back during "Saving…" is not a landed save). A refused save
+  // leaves the box open with the typed work in it. Cancel = stay. The button is
+  // locked while it works. The step is aimed by the copy's inventory ID — the button
+  // is never drawn for a copy without one (it would fall back to another copy).
+  async function _panelAddSheet(btn) {
+    if (!btn || btn.disabled) return;
+    const _inv = String(_live.inventoryId || '').trim();
+    if (!_inv) return;
+    btn.disabled = true;
+    const _SW = RR_ADD_PIECE.panel;
+    let _boxGone = false;
+    try {
+      if (_panelHasChanges()) {
+        const _ok = await appConfirm(_SW.ask, { title: _SW.askTitle, ok: _SW.askOk, cancel: _SW.askCancel });   // THE question box (wizard-utils.js), on every start
+        if (!_ok || !_panelSaveBtn || _panelSaveBtn.disabled || typeof _panelSaveBtn.onclick !== 'function') { btn.disabled = false; return; }   // a save already running is never started twice
+        _panelSaveLanded = false;
+        await _panelSaveBtn.onclick();
+        if (!_panelSaveLanded) { btn.disabled = false; return; }
+      } else {
+        overlay.remove();
+      }
+      _boxGone = true;
+      if (typeof rrAddPieceStart === 'function') await rrAddPieceStart(_inv, 'is');
+    } catch (eAS) {
+      console.warn('[update info] add sheet:', eAS && eAS.message);
+      btn.disabled = false;
+      // review 2026-11-29 (13): the box is already closed — say so rather than vanish
+      if (_boxGone && typeof showToast === 'function') showToast(_SW.failed, 5000, true);
+    }
+  }
 
   // 2026-11-13 (boughtfrom): the seller's name needs the contact list. Not read
   // yet this session → read it, then the line says who (not "a saved contact").
@@ -5553,6 +5686,36 @@ function showItemPanel(idx, pdKey, mode) {
         // (v0.9.1318's select-side COTT link moved INTO the variation cards
         // above in v0.9.1319 — one link per card, full text visible.)
 
+      } else if (f.type === 'sheet') {
+        // 2026-11-29 (updateinfofields): Yes / No from THE answer (rrCopyHasIS, on the
+        // live copy); on No, a button into the Add a Piece sheet step for THIS copy.
+        const _SW = RR_ADD_PIECE.panel;
+        const _has = (typeof rrCopyHasIS === 'function') && rrCopyHasIS(_live);
+        row.setAttribute('data-rr-panel-sheet', _has ? 'yes' : 'no');
+        const valEl = document.createElement('span');
+        valEl.style.cssText = 'font-size:0.88rem;color:var(--text)';
+        valEl.textContent = _has ? _SW.yes : _SW.no;
+        valWrap.appendChild(valEl);
+        if (_has) {
+          const help = document.createElement('div');
+          help.style.cssText = 'font-size:0.72rem;color:var(--text-dim);margin-top:0.2rem;line-height:1.4';
+          help.textContent = _SW.help;
+          valWrap.appendChild(help);
+        } else if (mode === 'edit' && String(_live.inventoryId || '').trim()   // review 2026-11-29 (3): aimed by inventory ID or not at all
+            && (typeof rrAddPieceMissing !== 'function' || rrAddPieceMissing(_live).some(function (pc) { return pc.kind === 'is'; }))) {
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.id = 'panel-add-sheet';
+          addBtn.textContent = '📄 ' + _SW.add;
+          addBtn.setAttribute('aria-label', _SW.add);   // the words, for a screen reader and a11y.js (symbol_words_2063)
+          addBtn.style.cssText = 'margin-left:0.6rem;padding:0.25rem 0.6rem;border-radius:6px;border:1px solid #2980b9;background:rgba(41,128,185,0.08);color:var(--t-link);cursor:pointer;font-size:0.78rem;font-family:var(--font-body)';
+          addBtn.onclick = function () { _panelAddSheet(addBtn); };
+          valWrap.appendChild(addBtn);
+        }
+        row.appendChild(lbl);
+        row.appendChild(valWrap);
+        fieldsContainer.appendChild(row);
+        return;
       } else if (f.type === 'link') {
         // External link — render as clickable anchor, no edit
         const a = document.createElement('a');
@@ -5602,11 +5765,9 @@ function showItemPanel(idx, pdKey, mode) {
   renderFields(null);
 
   // Instruction Sheets linked to this item
-  const _liNum = (item.itemNum || '').replace(/-[PD]$/,'').trim();
-  const _linkedIS = Object.values(state.isData || {}).filter(s => {
-    const li = (s.linkedItem || '').trim();
-    return li === _liNum || li === item.itemNum;
-  });
+  // 2026-11-29 (updateinfofields): THE list (rrCopySheets) — by this copy's group, not by
+  // item number alone (another copy's sheet of the same number was listed here too).
+  const _linkedIS = (typeof rrCopySheets === 'function') ? rrCopySheets(_live) : [];
   if (_linkedIS.length) {
     const isSection = document.createElement('div');
     isSection.style.cssText = 'margin-top:0.75rem;padding-top:0.75rem;border-top:2px solid rgba(22,160,133,0.3)';
@@ -5642,6 +5803,7 @@ function showItemPanel(idx, pdKey, mode) {
     saveBtn.className = 'btn btn-primary';
     saveBtn.style.cssText = 'flex:1;background:#2980b9;border-color:#2980b9;font-weight:600';
     saveBtn.textContent = '💾 Save All Changes';
+    _panelSaveBtn = saveBtn;   // 2026-11-29 (updateinfofields): "Add instruction sheet" saves through this one
     saveBtn.onclick = async function() {
       // v0.9.705 (Brad): a field still OPEN in its edit box hasn't been
       // committed to pd yet (that's what the ✓ did) — hitting Save All
@@ -5825,6 +5987,10 @@ function showItemPanel(idx, pdKey, mode) {
         // v0.9.697: keep the offline snapshot in sync — edits were reverting
         // to pre-edit values on the next app load (cache had the old row).
         if (typeof _cachePersonalData === 'function') _cachePersonalData();
+        // 2026-11-29 (updateinfofields, review 2): THE sign the save landed — the box can close other ways.
+        // Landed while the box was still OPEN: a collector who closed it (✕ / Cancel / Back) during
+        // "Saving…" chose to leave, so the sheet step does not open over the page (review round 2, b).
+        _panelSaveLanded = document.body.contains(overlay);
         overlay.remove();
         const _NCw = (typeof RR_CHANGE_NUMBER !== 'undefined') ? RR_CHANGE_NUMBER : null;
         if (_move && _move.change && _NCw && _moveLeft.length) {
