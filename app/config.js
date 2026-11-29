@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2178';
+const APP_VERSION = 'v0.9.2179';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6371,6 +6371,16 @@ const RR_PHONE = { maxWidth: 640, shortHeight: 500 };
 // v0.9.2043: the word on the photo while a crop is being saved to Drive
 // (Brad: "a rotate arrow with the word 'updating' in the top right of the picture").
 const RR_PHOTO_UPDATING_LABEL = 'Updating\u2026';
+// 2026-11-29 (cropnohang, Bob's Android report "Just said loading picture.
+// Never came up."): what the crop screen says when a picture will not open,
+// instead of "Loading photo\u2026" forever. photo-crop.js _showCantOpen / _fail.
+const RR_CROP_CANT_OPEN = {
+  text: 'This photo can\u2019t be opened for cropping on this device.',
+  slowText: 'This photo is taking too long to open.',
+  sub: 'Your photo has not been changed.',
+  close: 'Close',
+  fallbackHint: 'Showing the current photo \u2014 the original could not be opened',
+};
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 // v0.9.2053 \u2014 THE PHOTO INBOX \u2192 ADD SCREEN ROAD (Mike, mkcaruso, 2026-10-29,
 // iPhone, MTH 20-20169-3; AUDIT_2026-10-29_MIKE_INBOX_ADD.md). Every word and

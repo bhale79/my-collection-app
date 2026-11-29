@@ -95,6 +95,36 @@ function _rrOrientProbe(cb) {
 // the original and Cropper's own checkOrientation, exactly as before.
 var _RR_CROP_MAX = 2400;
 var _RR_DECODE_WAIT_MS = 2500;   // v0.9.1828: the longest a crop waits on the photo decoding — see `decoded` in _openCropper
+// 2026-11-29 (cropnohang, Bob's Android report "Just said loading picture. Never
+// came up."): the longest the crop screen ever says "Loading photo…". A picture
+// that will not draw (the browser's error) ends the wait at once; this is the
+// cap for one that never answers either way. Long enough for a big photo on a
+// slow phone — the 4 s orientation check and the decode cap above sit inside it.
+var _RR_CROP_OPEN_LIMIT_MS = 20000;
+// One line on the problem report's LAST STEPS trail when a picture will not
+// open: what went wrong, its type and size, and which copy (original/current).
+// Never a file name. The type is what tells a HEIC photo from a slow phone.
+function _rrCropSizeWords(n) {
+  n = Number(n) || 0;
+  if (!n) return '';
+  return n >= 1048576 ? (Math.round(n / 104857.6) / 10) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+}
+function _rrCropNote(reason, u, which) {
+  try {
+    if (typeof errReportNote !== 'function') return;
+    var say = function (type, size) {
+      errReportNote('crop: picture would not open (' + (reason === 'slow' ? 'too slow' : 'could not be drawn') + ') — '
+        + (type || 'unknown type') + (size ? ', ' + size : '') + ', ' + (which || 'current'));
+    };
+    var s = String(u || '');
+    if (/^blob:/i.test(s) && typeof fetch === 'function') {
+      fetch(s).then(function (r) { return r.blob(); }).then(function (b) { say(b && b.type, _rrCropSizeWords(b && b.size)); }, function () { say('', ''); });
+    } else {
+      var m = /^data:([^;,]+)/i.exec(s);
+      say(m ? m[1] : '', '');
+    }
+  } catch (e) {}
+}
 
 // img is the decoded photo. cb(url) with a blob URL of the smaller copy, or
 // cb(null) when the photo already fits (or anything goes wrong — the original
@@ -619,6 +649,18 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
   var img = ov.querySelector('#_rrCropImg');
   var stage = ov.querySelector('#_rrCropStage');
   var cropper = null;
+  // ══ 2026-11-29 (cropnohang) — THE WAIT ALWAYS ENDS ══════════════════════
+  // Bob (Android 10, Chrome): "Tried to crop. Just said loading picture. Never
+  // came up." A picture the browser cannot draw fired the image's error event,
+  // which was ignored unless it came from our own smaller copy — and nothing
+  // else ever ended the wait. Then Apply crop, the only button that seemed to
+  // do anything, closed the screen without a word. Now:
+  //   _ready   the picture is up (Cropper's ready) — only then do the controls work
+  //   _failed  the screen gave up and says so, with Close
+  //   a failed ORIGINAL first tries the current picture once (opts.fallback)
+  // and every wait is capped at _RR_CROP_OPEN_LIMIT_MS.
+  var _ready = false, _failed = false, _fellBack = false, _curSrc = src, _gen = 0;
+  var _limitT = setTimeout(function () { _fail('slow'); }, _RR_CROP_OPEN_LIMIT_MS);
   // v0.9.1031 (Brad: "the screen flashes a lot for 5 to 10 seconds"). Phones
   // only. Chain: the camera hands the photo back → Android slides its URL bar
   // in and out → every one of those fires a viewport resize → the wizard's
@@ -682,14 +724,14 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
 
   var _built = false;
   function _build(autoOriented) {
-    if (_built || !document.body.contains(ov)) return;
+    if (_built || _failed || !document.body.contains(ov)) return;
     _built = true;
     // v0.9.1774: reveal "Whole photo" BEFORE measuring, not after. See
     // _rrSavedBoxFits. The ready callback still sets both, harmlessly.
     try {
       // v0.9.1872: a photo's OWN box (opts.box) or its original on screen
       // (opts.original) means the batch box of v0.9.1049 does not apply.
-      if (!opts.box && !opts.original && _rrSavedBoxFits(img)) {
+      if (!opts.box && !opts.original && !_fellBack && _rrSavedBoxFits(img)) {   // cropnohang review 7: the fallback keeps its own hint
         var _rbEarly = ov.querySelector('#_rrCropWhole');
         if (_rbEarly) _rbEarly.style.display = '';
         var _hEarly = ov.querySelector('#_rrCropHint');
@@ -723,6 +765,7 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
             return;
           }
           if (opts.original) return;   // the original, whole — no batch box on top of it
+          if (_fellBack) return;       // 2026-11-29 (cropnohang, review 7): the current picture after a failed original — its hint says why, no batch box over it
           try {
             var _lastBox = _rrLoadBox(cropper);
             if (_lastBox) {
@@ -736,7 +779,9 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
       }));
     } catch (e) {
       console.warn('[crop] init', e);
-      img.style.visibility = '';   // show the plain photo rather than nothing
+      // 2026-11-29 (cropnohang): was "show the plain photo rather than nothing" —
+      // a photo with no crop tool behind it, whose Apply quietly closed. Say so.
+      _fail('error');
     }
     var w = ov.querySelector('#_rrCropWait');
     if (w) w.remove();
@@ -753,7 +798,15 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
       zoomOnTouch: false,
       responsive: !_phone, checkOrientation: !_autoOrients,
       minCropBoxWidth: 64, minCropBoxHeight: 64,
-      ready: onReady,
+      // 2026-11-29 (cropnohang): the picture is up — the controls come alive
+      // here and nowhere else; a screen that already gave up stays given up.
+      ready: function () {
+        if (_failed) return;
+        _ready = true;
+        if (_limitT) { clearTimeout(_limitT); _limitT = null; }
+        _setLoading(false);
+        return onReady.apply(this, arguments);
+      },
     };
   }
   // v0.9.1031: build ONCE, and only after the photo has actually decoded and
@@ -770,9 +823,12 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
   // (below) and, if it does, we switch checkOrientation off and the photo
   // loads exactly once. An old browser that needs the help still gets it.
   var _previewUrl = null;   // v0.9.1827: the screen-sized copy Cropper works on; revoked in done()
+  var _loader = null;       // 2026-11-29 (cropnohang): set once the orientation check answers
   _rrOrientProbe(function (autoOrients) {
     if (!document.body.contains(ov)) return;
-    var go = function () { requestAnimationFrame(function () { requestAnimationFrame(function () { _build(autoOrients); }); }); };
+    // 2026-11-29 (cropnohang, review 6): go(g) builds only for the load it belongs to — a replaced
+    // load (the fallback) can never build during its two-frame wait.
+    var go = function (g) { requestAnimationFrame(function () { requestAnimationFrame(function () { if (g == null || (g === _gen && !_failed)) _build(autoOrients); }); }); };
     // v0.9.1828: NEVER wait on decode() without a cap. THE HONEST STORY: this
     // was shipped for a "hang" seen in a HIDDEN Chrome tab — a background tab
     // fires no requestAnimationFrame and never settles decode(), so nothing
@@ -786,33 +842,48 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
       try { if (img.decode) { img.decode().then(once, once); } else { once(); return; } } catch (eD) { once(); return; }
       setTimeout(once, _RR_DECODE_WAIT_MS);
     };
-    img.onload = function () {
-      decoded(function () {
-        // v0.9.1827: the first load is the photo itself. When it is bigger
-        // than the crop can ever use, a screen-sized copy is loaded in its
-        // place and Cropper is built on THAT — the second load lands here
-        // again with _previewUrl set. An old browser that needs Cropper's own
-        // EXIF handling (autoOrients false) builds on the original, as before.
-        if (_previewUrl || !autoOrients) { go(); return; }
-        _rrCropPreview(img, _RR_CROP_MAX, function (url) {
-          if (!document.body.contains(ov)) { try { if (url) URL.revokeObjectURL(url); } catch (eR) {} return; }
-          if (!url) { go(); return; }
-          _previewUrl = url;
-          img.src = url;
+    // 2026-11-29 (cropnohang): one loader, so the fallback to the current
+    // picture goes through exactly the same steps. _gen retires the callbacks
+    // of a load that was replaced (a late preview can never swap the picture).
+    _loader = function (u) {
+      var g = ++_gen;
+      _curSrc = u;
+      img.onload = function () {
+        if (g !== _gen || _failed) return;
+        decoded(function () {
+          if (g !== _gen || _failed) return;
+          // v0.9.1827: the first load is the photo itself. When it is bigger
+          // than the crop can ever use, a screen-sized copy is loaded in its
+          // place and Cropper is built on THAT — the second load lands here
+          // again with _previewUrl set. An old browser that needs Cropper's own
+          // EXIF handling (autoOrients false) builds on the original, as before.
+          if (_previewUrl || !autoOrients) { go(g); return; }
+          _rrCropPreview(img, _RR_CROP_MAX, function (url) {
+            if (g !== _gen || _failed || !document.body.contains(ov)) { try { if (url) URL.revokeObjectURL(url); } catch (eR) {} return; }
+            if (!url) { go(g); return; }
+            _previewUrl = url;
+            img.src = url;
+          });
         });
-      });
+      };
+      img.onerror = function () {
+        if (g !== _gen || _failed || _ready) return;
+        // Our own smaller copy will not load (it should not happen — it is our
+        // own JPEG — but a crop must never hang on its preview): the original.
+        if (_previewUrl) {
+          try { URL.revokeObjectURL(_previewUrl); } catch (eR) {}
+          _previewUrl = null;
+          img.onload = function () { if (g === _gen && !_failed) decoded(function () { go(g); }); };
+          img.src = _curSrc;
+          return;
+        }
+        // The picture itself cannot be drawn (Bob's: a format this browser does
+        // not read). This used to return here and leave "Loading photo…" up for good.
+        _fail('error');
+      };
+      img.src = u;
     };
-    // A copy that will not load (it cannot happen — it is our own JPEG — but a
-    // crop must never hang on its preview): fall back to the original.
-    img.onerror = function () {
-      if (!_previewUrl) return;
-      try { URL.revokeObjectURL(_previewUrl); } catch (eR) {}
-      _previewUrl = null;
-      img.onerror = null;
-      img.onload = function () { decoded(go); };
-      img.src = src;
-    };
-    img.src = src;
+    _loader(src);
   });
 
   // A genuine rotation still re-fits (debounced); toolbar resizes do not.
@@ -837,6 +908,8 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
     // would simply defer themselves again.
     try { if (typeof rrFlushRepaints === 'function') rrFlushRepaints(); } catch (eR) {}
     if (_rotT) { clearTimeout(_rotT); _rotT = null; }
+    if (_limitT) { clearTimeout(_limitT); _limitT = null; }   // 2026-11-29 (cropnohang)
+    _gen++;   // any load still in flight answers to nobody
     try { window.removeEventListener('orientationchange', _onOrient); } catch (e) {}
     try { if (cropper) cropper.destroy(); } catch (e) {}
     try { if (_previewUrl) { URL.revokeObjectURL(_previewUrl); _previewUrl = null; } } catch (e) {}   // v0.9.1827
@@ -867,7 +940,9 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
     // v0.9.1736: one decimal always, so 0.5 steps read as 0.5 / 1.0 / 1.5
     // instead of flicking between "1" and "1.5" and looking like a glitch.
     if (rotV) rotV.textContent = (Math.round(total * 10) / 10).toFixed(1) + '°';
-    try { if (cropper) cropper.rotateTo(total); } catch (eR) {}
+    // 2026-11-29 (cropnohang, review 5): the turn buttons can't reach a picture that is not up yet
+    // (the readout may move; _seedRot sets it from the real picture the moment it is ready).
+    try { if (cropper && _ready && !_failed) cropper.rotateTo(total); } catch (eR) {}
   }
   function _setFine(v) {
     _fine = Math.max(-15, Math.min(15, Math.round(v * 2) / 2));
@@ -906,8 +981,8 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
   // v0.9.1736: zoom by button as well as by pinch/scroll. Cropper's own zoom
   // is relative, so each press is the same nudge wherever you already are.
   var _zOut = ov.querySelector('#_rrCropZoomOut'), _zIn = ov.querySelector('#_rrCropZoomIn');
-  if (_zOut) _zOut.onclick = function () { try { if (cropper) cropper.zoom(-0.15); } catch (eZ) {} };
-  if (_zIn) _zIn.onclick = function () { try { if (cropper) cropper.zoom(0.15); } catch (eZ) {} };
+  if (_zOut) _zOut.onclick = function () { if (!_ready || _failed) return; try { if (cropper) cropper.zoom(-0.15); } catch (eZ) {} };
+  if (_zIn) _zIn.onclick = function () { if (!_ready || _failed) return; try { if (cropper) cropper.zoom(0.15); } catch (eZ) {} };
   // v0.9.1737: the footer Rotate button is gone; _turn is reached from the two
   // 90° buttons in the row above.
   var _wholeBtn = ov.querySelector('#_rrCropWhole');
@@ -920,6 +995,89 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
   var _strBtn = ov.querySelector('#_rrCropStraighten');
   var _cancelBtn = ov.querySelector('#_rrCropCancel'), _applyBtn = ov.querySelector('#_rrCropApply');
   var _rowLevel = ov.querySelector('#_rrCropRowLevel');
+  // ══ 2026-11-29 (cropnohang) — loading, giving up, the fallback ═══════════
+  var _rowZoom = ov.querySelector('#_rrCropRowZoom');
+  var _CO = (typeof RR_CROP_CANT_OPEN !== 'undefined' && RR_CROP_CANT_OPEN) || {};
+  // Until the picture is up only Cancel works: every other control is dimmed and
+  // takes no taps (Apply on an empty screen used to close it without a word).
+  function _setLoading(on) {
+    ov.setAttribute('data-rr-crop-loading', on ? '1' : '0');
+    [_rowLevel, _rowZoom, _wholeBtn, _restoreBtn, _applyBtn].forEach(function (el) {
+      if (!el) return;
+      el.style.opacity = on ? '0.35' : '';
+      el.style.pointerEvents = on ? 'none' : '';
+    });
+  }
+  _setLoading(true);
+  // The picture failed (the browser's error, a Cropper that would not start) or
+  // never answered (the time limit). A failed ORIGINAL tries the current picture
+  // once, before anything is built; otherwise the screen says so.
+  // Two rare cases end without the fallback, by design: a Cropper whose own
+  // setup throws (built already → the message at once), and Cropper's internal
+  // copy failing after the build (ends at the limit, reported as "too slow").
+  function _fail(reason) {
+    if (_failed || _ready || !document.body.contains(ov)) return;
+    if (_limitT) { clearTimeout(_limitT); _limitT = null; }
+    _rrCropNote(reason, _curSrc, (opts.original && !_fellBack) ? 'original' : 'current');
+    if (!_fellBack && !_built && typeof opts.fallback === 'function' && _loader) {
+      _fellBack = true;
+      // review 2: the fetch of the current picture is under the limit too — a stalled
+      // download ends as "too slow" (_fellBack is set, so that is the message).
+      _limitT = setTimeout(function () { _fail('slow'); }, _RR_CROP_OPEN_LIMIT_MS);
+      _gen++;   // the failed load answers to nobody now
+      if (_previewUrl) { try { URL.revokeObjectURL(_previewUrl); } catch (eR) {} _previewUrl = null; }
+      Promise.resolve().then(function () { return opts.fallback(); }).then(function (u) {
+        if (_failed || !document.body.contains(ov)) return;
+        if (!u) { _showCantOpen(); return; }
+        // From here the screen shows the CURRENT picture: no original, no box
+        // from the original's frame, no Restore (the original cannot be shown).
+        if (_limitT) { clearTimeout(_limitT); _limitT = null; }
+        opts = Object.assign({}, opts, { original: false, box: null, restore: null });
+        try { if (typeof opts.onFallback === 'function') opts.onFallback(); } catch (eF) {}
+        if (_restoreBtn) _restoreBtn.style.display = 'none';
+        if (_wholeBtn) _wholeBtn.style.display = 'none';
+        var h = ov.querySelector('#_rrCropHint');
+        if (h) h.textContent = _CO.fallbackHint || 'Showing the current photo — the original could not be opened';
+        _limitT = setTimeout(function () { _fail('slow'); }, _RR_CROP_OPEN_LIMIT_MS);
+        _loader(u);
+      }, function () { _showCantOpen(); });
+      return;
+    }
+    _showCantOpen(reason);
+  }
+  function _showCantOpen(reason) {
+    if (_failed || !document.body.contains(ov)) return;
+    _failed = true;
+    _gen++;
+    if (_limitT) { clearTimeout(_limitT); _limitT = null; }
+    try { if (cropper) cropper.destroy(); } catch (eD) {}
+    cropper = null;
+    img.onload = null; img.onerror = null;
+    img.style.visibility = 'hidden';
+    var w = ov.querySelector('#_rrCropWait');
+    if (w) w.remove();
+    var box = document.createElement('div');
+    box.id = '_rrCropCant';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = waitCss + ';flex-direction:column;gap:0.6rem;text-align:center;padding:1rem;z-index:3';   // the notice style; the screen behind is already black
+    var t1 = document.createElement('div');
+    t1.style.cssText = 'font-size:0.95rem;font-weight:600;max-width:22em';
+    t1.textContent = (reason === 'slow' ? _CO.slowText : _CO.text) || _CO.text || 'This photo can’t be opened for cropping on this device.';
+    var t2 = document.createElement('div');
+    t2.style.cssText = 'font-size:0.82rem;opacity:0.8;max-width:22em';
+    t2.textContent = _CO.sub || 'Your photo has not been changed.';
+    var cb = document.createElement('button');
+    cb.id = '_rrCropCantClose';
+    cb.style.cssText = btnA + ';margin-top:0.3rem';
+    cb.textContent = opts.cancelLabel || _CO.close || 'Close';   // review 4: a caller whose Cancel carries on ("Use whole photo") keeps its word
+    cb.onclick = function () { done(); if (onCancel) try { onCancel(); } catch (e) {} };
+    box.appendChild(t1); box.appendChild(t2); box.appendChild(cb);
+    stage.appendChild(box);
+    // Only Close is left: the controls and the footer go.
+    [_rowLevel, _rowZoom, _wholeBtn, _restoreBtn, _applyBtn, _cancelBtn].forEach(function (el) { if (el) el.style.display = 'none'; });
+    ov.setAttribute('data-rr-crop-loading', '0');
+    ov.setAttribute('data-rr-crop-failed', reason === 'slow' ? 'slow' : 'error');
+  }
   function _totalRot() { var t = (_quarters * 90) + _fine; while (t > 180) t -= 360; while (t <= -180) t += 360; return t; }
   function _setRotParts(deg) {
     _quarters = ((Math.round(deg / 90) % 4) + 4) % 4;
@@ -1112,8 +1270,9 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
     _str.onApplied = function () { try { _setRotParts(Number(box.r) || 0); _applyRot(); _rrBoxApply(cropper, box); } catch (e) {} };
     _strApply();
   }
-  if (_strBtn) _strBtn.onclick = function () { if (_str.on || _str.busy) return; if (_str.applied) _strUndo(); else _strEnter(); };
+  if (_strBtn) _strBtn.onclick = function () { if (!_ready || _failed || _str.on || _str.busy) return; if (_str.applied) _strUndo(); else _strEnter(); };
   if (_wholeBtn) _wholeBtn.onclick = function () {
+    if (!_ready || _failed) return;   // 2026-11-29 (cropnohang)
     try {
       localStorage.removeItem(_RR_BOX_KEY);
       if (cropper) { cropper.reset(); _quarters = 0; _fine = 0; _applyRot(); }   // v0.9.1872: the stored box came with a rotation; "whole" means level too
@@ -1125,11 +1284,13 @@ function _openCropper(src, onResult, onCancel, opts) {   // v0.9.787: onCancel =
   // v0.9.1872: one tap puts the original back. The caller owns the bytes and
   // the write; this screen only closes and hands over.
   if (_restoreBtn) _restoreBtn.onclick = function () {
+    if (!_ready || _failed || typeof opts.restore !== 'function') return;   // 2026-11-29 (cropnohang)
     done();
     try { opts.restore(); } catch (e) { console.warn('[crop] restore', e); }
   };
   ov.querySelector('#_rrCropCancel').onclick = function () { if (_str.on) { _strExit(); return; } done(); if (onCancel) try { onCancel(); } catch (e) {} };   // v0.9.1876: in dot mode this is Back
   ov.querySelector('#_rrCropApply').onclick = function () {
+    if (!_ready || _failed) return;              // 2026-11-29 (cropnohang): nothing to crop yet — never a silent close
     if (_str.on) { _strApply(); return; }        // v0.9.1876: in dot mode this is Straighten
     if (_str.busy) return;
     if (!cropper) { done(); if (onCancel) try { onCancel(); } catch (e) {} return; }
@@ -1445,16 +1606,23 @@ async function _cropOpenDriveFile(fileId, o) {
     if (f.state === 'got') orig = { blob: f.blob, box: f.box || null };
   }
   var showingOriginal = state === 'got' && !!orig;
-  var madeUrl = null, src = null;
+  // 2026-11-29 (cropnohang): the CURRENT picture is fetched in ONE place — for
+  // the first open, and again for the screen's one fallback when the ORIGINAL
+  // will not draw on this device. Every URL made here is revoked by cleanup.
+  var made = [], src = null, closed = false;
+  var currentSrc = async function () {
+    if (typeof o.src === 'function') return await o.src();
+    if (o.src) return o.src;
+    var rh = await fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken } });
+    if (!rh.ok) throw new Error('HTTP ' + rh.status);
+    var u = URL.createObjectURL(await rh.blob());
+    if (closed) { try { URL.revokeObjectURL(u); } catch (eC) {} return null; }   // review 3: the screen closed while this downloaded
+    made.push(u);
+    return u;
+  };
   try {
-    if (orig) { madeUrl = URL.createObjectURL(orig.blob); src = madeUrl; }
-    else if (typeof o.src === 'function') { src = await o.src(); }
-    else if (o.src) { src = o.src; }
-    else {
-      var rh = await fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken } });
-      if (!rh.ok) throw new Error('HTTP ' + rh.status);
-      madeUrl = URL.createObjectURL(await rh.blob()); src = madeUrl;
-    }
+    if (orig) { src = URL.createObjectURL(orig.blob); made.push(src); }
+    else { src = await currentSrc(); }
   } catch (e) {
     console.warn('[crop] could not open', fileId, e && e.message);
     if (typeof showToast === 'function' && !(e && e.rrSaid)) showToast('Could not open the photo — try again', 3500, true);   // rrSaid: the caller's src() already explained
@@ -1462,7 +1630,7 @@ async function _cropOpenDriveFile(fileId, o) {
     return;
   }
   if (!src) { if (o.onCancel) try { o.onCancel(); } catch (e2) {} return; }
-  var cleanup = function () { if (madeUrl) { try { URL.revokeObjectURL(madeUrl); } catch (e) {} madeUrl = null; } };
+  var cleanup = function () { closed = true; made.splice(0).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) {} }); };
   var restore = async function () {
     cleanup();
     _rrPhotoSavingMark(fileId, true);   // v0.9.2043: "Updating…" until Drive answers
@@ -1496,6 +1664,17 @@ async function _cropOpenDriveFile(fileId, o) {
     original: showingOriginal,
     box: showingOriginal ? (orig.box || null) : null,
     restore: showingOriginal ? restore : null,
+    // 2026-11-29 (cropnohang): the original will not draw here → show the
+    // current picture instead. From then on this is the "Drive could not be
+    // asked" case: Apply replaces the current picture and keeps no box, and
+    // the undrawable original is not remembered for the next ✂.
+    fallback: showingOriginal ? function () { return currentSrc().catch(function () { return null; }); } : null,
+    onFallback: function () {
+      showingOriginal = false;
+      state = 'failed';
+      orig = null;
+      try { delete _rrOrigMem[fileId]; } catch (eM) {}
+    },
   }));
 }
 

@@ -994,5 +994,10 @@ var ERR_REPORT_CFG = {
   // Exposed for testing and for a future relay-based silent send.
   window.errReportPreview = function () { return _buildReportText(_answers(), []); };
   window.errReportCrumbs  = function () { return _crumbs.slice(); };
+  // 2026-11-29 (cropnohang): a screen can add ONE plain line to the LAST STEPS
+  // trail when something quietly fails (the crop screen: a picture that would
+  // not open, with its type and size). Facts about the app only — never a file
+  // name, never anything typed.
+  window.errReportNote    = function (text) { try { _push('note', String(text || '').slice(0, 160)); } catch (e) {} };
   window.errReportCode    = function () { return _reportCode(); };
 })();
