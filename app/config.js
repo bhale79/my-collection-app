@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2177';
+const APP_VERSION = 'v0.9.2178';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1312,7 +1312,12 @@ const RR_MAKER_ALIASES = {                // spelling on the submission → the 
   'ross': 'ross custom switches', 'ross switches': 'ross custom switches',   // rosstab
   'gar graves': 'gargraves', 'gargraves trackage': 'gargraves',                // rosstab: GarGraves
   'bluford': 'bluford shops', 'athearn roundhouse': 'roundhouse',               // sixtabs (2026-11-15)
-  'blma models': 'blma', 'a.h.m.': 'ahm', 'associated hobby manufacturers': 'ahm'   // blmaahm (2026-11-25)
+  'blma models': 'blma', 'a.h.m.': 'ahm', 'associated hobby manufacturers': 'ahm',   // blmaahm (2026-11-25)
+  // hotabs (2026-11-29): the ten HO tabs from Trainz (Cyg Van / Tony's makers)
+  'inter mountain': 'intermountain', 'intermountain railway': 'intermountain', 'intermountain railway company': 'intermountain',
+  'international hobby corp': 'ihc', 'international hobby corp.': 'ihc', 'international hobby corporation': 'ihc',
+  'branchline trains': 'branchline', 'stewart hobbies': 'stewart', 'tichy train group': 'tichy',
+  'red caboose inc': 'red caboose', 'red caboose inc.': 'red caboose', 'bowser manufacturing': 'bowser'
 };
 // Words are matched whole (word boundaries), case-insensitive. Keep them lowercase.
 const RR_PRESORT_WORDS = {
@@ -1405,7 +1410,21 @@ const RR_MAKER_WORDS = [
   // "A.H.M." on its boxes). Whole words only, so a word that merely contains the
   // letters ("ahmed", "blmax") never reads as either maker.
   [/\bblma\b/i, 'blma', 'BLMA'],
-  [/\bahm\b|(?:^|[^a-z])a\.\s?h\.\s?m\.|\bassociated\s+hobby\s+manufacturers\b/i, 'ahm', 'AHM']
+  [/\bahm\b|(?:^|[^a-z])a\.\s?h\.\s?m\.|\bassociated\s+hobby\s+manufacturers\b/i, 'ahm', 'AHM'],
+  // hotabs (2026-11-29): the ten HO tabs from Trainz (Cyg Van / Tony's makers). Whole
+  // words only. Three are also ordinary words, so they count only when they ARE the
+  // whole maker field or stand in the maker's own name (the Ross rule): "red caboose"
+  // (any red caboose), "stewart" (a person or a road) and "branch line" (a kind of
+  // railroad) — "Branchline" as ONE word is the maker, two words never are.
+  [/\bbowser\b/i, 'bowser', 'Bowser'],
+  [/\baccurail\b/i, 'accurail', 'Accurail'],
+  [/\binter[\s\-]?mountain\b/i, 'intermountain', 'InterMountain'],
+  [/\bihc\b|\binternational\s+hobby\s+corp/i, 'ihc', 'IHC'],
+  [/\bbranchline\b/i, 'branchline', 'Branchline'],
+  [/^\s*stewart\s*$|\bstewart\s+hobbies\b|^\s*stewart\s+(?:ho\b|kit)/i, 'stewart', 'Stewart'],
+  [/\btichy\b/i, 'tichy', 'Tichy'],
+  [/^\s*red\s+caboose\s*$|\bred\s+caboose\s+inc\b|^\s*red\s+caboose\s+(?:ho\b|rc[\s\-]?\d)/i, 'red caboose', 'Red Caboose'],
+  [/\btyco\b/i, 'tyco', 'Tyco']
 ];
 // Words that sit where a maker goes but name a product LINE or nothing at all.
 // "Premier" is MTH's top line AND Atlas's — it can never settle a brand, so it
@@ -2213,6 +2232,24 @@ const ERAS = {
   blma_z:         { id: 'blma_z',         label: 'BLMA Z',               years: 'All', prefix: 'BLMA Z',               manufacturer: 'BLMA' },
   ahm_ho:         { id: 'ahm_ho',         label: 'AHM HO',               years: 'All', prefix: 'AHM HO',               manufacturer: 'AHM' },
   ahm_n:          { id: 'ahm_n',          label: 'AHM N',                years: 'All', prefix: 'AHM N',                manufacturer: 'AHM' },
+  // hotabs (2026-11-29, [stated] Brad 2026-11-28 17:39 CT "yes" to the plan, 18:00 CT "include
+  // everything we can", 2026-11-29 08:11 CT "yes" to the ten tabs, 08:27 CT "yes" to this
+  // build; customer Cyg Van / Tony, PLAN_2026-11-28_CYGVAN_HO_MAKERS.md): ten HO tabs whose
+  // rows come from Trainz listings only (each row's Notes say "one source: Trainz"). Tabs
+  // made empty 2026-11-29 (MASTER_EDIT_2026-11-29_TEN_HO_TABS.md); their rows wait in the
+  // Office until this release lets the Commit write them. No maker years — 'All'.
+  // "Other HO Brands" is the Other O Brands pattern: no maker of its own; each row names
+  // its maker in its own Manufacturer cell (Central Valley, LaBelle, Varney …).
+  bowser_ho:        { id: 'bowser_ho',        label: 'Bowser HO',        years: 'All', prefix: 'Bowser HO',        manufacturer: 'Bowser' },
+  accurail_ho:      { id: 'accurail_ho',      label: 'Accurail HO',      years: 'All', prefix: 'Accurail HO',      manufacturer: 'Accurail' },
+  intermountain_ho: { id: 'intermountain_ho', label: 'InterMountain HO', years: 'All', prefix: 'InterMountain HO', manufacturer: 'InterMountain' },
+  ihc_ho:           { id: 'ihc_ho',           label: 'IHC HO',           years: 'All', prefix: 'IHC HO',           manufacturer: 'IHC' },
+  branchline_ho:    { id: 'branchline_ho',    label: 'Branchline HO',    years: 'All', prefix: 'Branchline HO',    manufacturer: 'Branchline' },
+  stewart_ho:       { id: 'stewart_ho',       label: 'Stewart HO',       years: 'All', prefix: 'Stewart HO',       manufacturer: 'Stewart' },
+  tichy_ho:         { id: 'tichy_ho',         label: 'Tichy HO',         years: 'All', prefix: 'Tichy HO',         manufacturer: 'Tichy' },
+  redcaboose_ho:    { id: 'redcaboose_ho',    label: 'Red Caboose HO',   years: 'All', prefix: 'Red Caboose HO',   manufacturer: 'Red Caboose' },
+  tyco_ho:          { id: 'tyco_ho',          label: 'Tyco HO',          years: 'All', prefix: 'Tyco HO',          manufacturer: 'Tyco' },
+  other_ho:         { id: 'other_ho',         label: 'Other HO Brands',  years: 'All', prefix: 'Other HO Brands',  manufacturer: '' },
   // noroundhouse (2026-11-16, [stated] Brad 16:36 CT "put it on hold for now"): the
   // 'Roundhouse HO' catalog (era id roundhouse_ho, every row read from athearn.com) is ON
   // HOLD until Horizon Hobby, Athearn's parent, gives written permission — athearn.com's
@@ -2225,7 +2262,7 @@ const ERAS = {
   // find a list by the first place its name appears in this file.)
 };
 // Real-era IDs in load priority order (excluding 'all' meta-era).
-const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
+const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho', 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
 // v0.9.1749: eras that exist for LOOKUPS ONLY. They are in REAL_ERA_IDS (so
 // the background full-catalog index fetches and caches them, and the
 // Yardmaster can file rows into their tab) but _isEraEnabled says no for
@@ -2276,6 +2313,8 @@ const ERA_SCALE = {
   microtrains_n: 'N',   // v0.9.1719
   bluford_n: 'N', bluford_ho: 'HO',   // sixtabs (2026-11-15); roundhouse_ho on hold 2026-11-16 (noroundhouse)
   blma_n: 'N', blma_ho: 'HO', blma_z: 'Z', ahm_ho: 'HO', ahm_n: 'N',   // blmaahm (2026-11-25)
+  bowser_ho: 'HO', accurail_ho: 'HO', intermountain_ho: 'HO', ihc_ho: 'HO', branchline_ho: 'HO',   // hotabs (2026-11-29)
+  stewart_ho: 'HO', tichy_ho: 'HO', redcaboose_ho: 'HO', tyco_ho: 'HO', other_ho: 'HO',
   lionel_parts: '',   // v0.9.1749 — parts span O and S; blank on purpose (same meaning as kato_parts)
   mth_parts: '',      // v0.9.1750 — parts span O, HO, S, G and tinplate; blank on purpose
   traintender_parts: '',   // v0.9.1755 — parts span O, OO and G; blank on purpose (the row's Gauge column says which)
@@ -2941,6 +2980,16 @@ const ERA_TABS = {
   blma_z:         { items: 'BLMA Z' },
   ahm_ho:         { items: 'AHM HO' },
   ahm_n:          { items: 'AHM N' },
+  bowser_ho:        { items: 'Bowser HO' },          // hotabs (2026-11-29) — the tabs' exact names
+  accurail_ho:      { items: 'Accurail HO' },
+  intermountain_ho: { items: 'InterMountain HO' },
+  ihc_ho:           { items: 'IHC HO' },
+  branchline_ho:    { items: 'Branchline HO' },
+  stewart_ho:       { items: 'Stewart HO' },
+  tichy_ho:         { items: 'Tichy HO' },
+  redcaboose_ho:    { items: 'Red Caboose HO' },
+  tyco_ho:          { items: 'Tyco HO' },
+  other_ho:         { items: 'Other HO Brands' },
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -3086,7 +3135,10 @@ function rrActiveFilter(photoEra) {
     // makers too — the filter stays the maker's, never the whole catalog's.
     var _rowMk = (mfrId && typeof rrErasOfRowMaker === 'function') ? rrErasOfRowMaker(mfrId) : null;
     var hits = rrErasMatchingChips(st, _rowMk);
-    if (hits.length === 1 && !_rowMk) return _rrFilterForEra(hits[0], true, perId);
+    // hotabs (2026-11-29): a maker with a tab of its own AND rows elsewhere (Bowser) still
+    // gets its one tab as THE era when the chips narrow it to that tab (Bowser + HO).
+    var _ownTab = hits.length === 1 && _rowMk && typeof _rrMakerWord === 'function' && ERAS[hits[0]] && ERAS[hits[0]].manufacturer && _rrMakerWord(ERAS[hits[0]].manufacturer) === _rrMakerWord(mfrId);
+    if (hits.length === 1 && (!_rowMk || _ownTab)) return _rrFilterForEra(hits[0], true, perId);
     // Several eras (or none) fit. Say what IS known and leave `era` blank —
     // callers that need a single era key check for it; the maker and scale
     // constraints, which is what the readers were getting wrong, still apply.
@@ -3198,6 +3250,12 @@ function rrSplitByFilter(rows) {
       isIn = true;
       if (f.manufacturer && mfr && mfr !== lc(f.manufacturer)) isIn = false;
       if (f.period && per && per !== f.period) isIn = false;
+      // hotabs (2026-11-29, review): a maker named in rows' own cells (rowMaker — Bowser's O
+      // rows on Other O Brands, Industrial Rail) — a row on a catalog with no maker of its own
+      // must name that maker too, or a KMT row with the same number reads as in-filter.
+      if (isIn && f.rowMaker && !mfr && typeof rrRowMakerWord === 'function' && typeof _rrMakerWord === 'function'
+          && _rrMakerWord(rrRowMakerWord(r)) !== _rrMakerWord(f.rowMaker)
+          && !(typeof rrRowAlsoSoldBy === 'function' && rrRowAlsoSoldBy(r, f.rowMaker))) isIn = false;
     }
     if (isIn) { out.inEra.push(r); return; }
     try {

@@ -1127,6 +1127,23 @@ var _ERA_KEY_TO_PERIOD = {
   blma_z:         'modern',
   ahm_ho:         'modern',   // blmaahm (2026-11-25): AHM ran ~1957-1986 and its rows carry no years; most of
   ahm_n:          'modern',   //   what it listed (N scale, the kits) is 1970s-80s. Research lists it under Postwar too.
+  // hotabs (2026-11-29): the ten HO tabs from Trainz. Their rows carry no years, so each tab
+  // needs a period or its rows hide behind the period chips. Accurail (1985-), InterMountain
+  // (1985-), IHC (1980s-2010s), Branchline (1990s-2000s), Stewart (1990s-2000s), Tichy (1970s-)
+  // and Red Caboose (1980s-) are modern. Bowser (HO from 1961), Tyco (1950s-1993) and Other HO
+  // Brands (Varney, Penn Line, Silver Streak … beside current kit makers) reach back into the
+  // postwar years, but what Trainz lists is mostly later — modern here, and the research page
+  // lists those three under Postwar too (the AHM pattern).
+  bowser_ho:        'modern',
+  accurail_ho:      'modern',
+  intermountain_ho: 'modern',
+  ihc_ho:           'modern',
+  branchline_ho:    'modern',
+  stewart_ho:       'modern',
+  tichy_ho:         'modern',
+  redcaboose_ho:    'modern',
+  tyco_ho:          'modern',
+  other_ho:         'modern',
   trepro:       'modern',   // v0.9.1747: T-Reproductions — website line 2011-2019; the earlier tinplate work is 1980s-90s, modern too
   microtrains_n: 'modern',  // v0.9.1719: Micro-Trains, 1972 onward — the maker's own database starts at 1972 and runs to 2026, so the whole tab is modern
   thirdrail:    'modern',   // 3rd Rail / Sunset Models brass, 1990s onward

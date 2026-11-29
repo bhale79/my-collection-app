@@ -76,6 +76,16 @@ const ERA_BADGES = {
     blma_z:         'BLMZ',
     ahm_ho:         'AHMHO',  // blmaahm (2026-11-25): AHM HO
     ahm_n:          'AHMN',
+    bowser_ho:        'BOWHO',  // hotabs (2026-11-29): the ten HO tabs from Trainz
+    accurail_ho:      'ACRHO',
+    intermountain_ho: 'IMRHO',
+    ihc_ho:           'IHCHO',
+    branchline_ho:    'BRLHO',
+    stewart_ho:       'STWHO',
+    tichy_ho:         'TCHHO',
+    redcaboose_ho:    'RCBHO',
+    tyco_ho:          'TYCHO',
+    other_ho:         'OTHHO',
     // Session 86: Menards per-scale split ('MENARDS_HO' uppercased is noise).
     menards_ho:     'MNHO',
   },

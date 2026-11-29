@@ -3582,13 +3582,32 @@ if (typeof window !== 'undefined') window.rrMakerChoices = rrMakerChoices;
 // Read from the loaded rows (state.masterData + the full-catalog copy).
 // opts.shown: only state.masterData rows on catalogs What I Collect keeps on
 // the shelf — the Master Catalog's own list.
+// hotabs (2026-11-29, independent review): a maker that HAS a tab and ALSO has rows on a
+// catalog with no maker of its own (Bowser: the Bowser HO tab + 4 O rows on Other O Brands;
+// Bachmann: its tabs + 13 rows there) returns its own tabs PLUS those catalogs — each row
+// there must name the maker (rowMaker) — so the O rows are not lost behind the new HO tab.
+// No such rows → null, exactly as before.
 function rrErasOfRowMaker(mfr, opts) {
   var w = _rrMakerWord(mfr);
   if (!w) return null;
+  // hotabs (review): remembered per maker until a catalog list changes size (the rrMakerChoices
+  // rule) — every maker with a tab now scans the rows, and this runs on each lookup.
+  var _memoKey = null;
+  if (!(opts && opts.shown)) {
+    try {
+      _memoKey = w + '|' + ((typeof state !== 'undefined' && state && Array.isArray(state.masterData)) ? state.masterData.length : -1) + '|'
+        + ((typeof _allErasSearchCache !== 'undefined' && Array.isArray(_allErasSearchCache)) ? _allErasSearchCache.length : -1) + '|' + ((typeof ERAS !== 'undefined') ? Object.keys(ERAS).length : 0);
+      var _memo = rrErasOfRowMaker._memo || (rrErasOfRowMaker._memo = {});
+      if (Object.prototype.hasOwnProperty.call(_memo, _memoKey)) { var _m = _memo[_memoKey]; return _m ? _m.slice() : null; }
+    } catch (eM) { _memoKey = null; }
+  }
+  var _res = (function () {
+  var tabMade = [];
   try {
     if (typeof ERAS !== 'undefined') {
-      var tabMade = Object.keys(ERAS).some(function (k) { return ERAS[k] && ERAS[k].manufacturer && _rrMakerWord(ERAS[k].manufacturer) === w; });
-      if (tabMade) return null;
+      var _ids = (typeof REAL_ERA_IDS !== 'undefined') ? REAL_ERA_IDS : Object.keys(ERAS);
+      var _lk = (typeof LOOKUP_ONLY_ERAS !== 'undefined') ? LOOKUP_ONLY_ERAS : [];
+      tabMade = _ids.filter(function (k) { return ERAS[k] && ERAS[k].manufacturer && _rrMakerWord(ERAS[k].manufacturer) === w && _lk.indexOf(k) < 0; });
     }
   } catch (e) {}
   var lists = [];
@@ -3601,16 +3620,34 @@ function rrErasOfRowMaker(mfr, opts) {
       var r = list[i];
       if (!r || !r._era || out.indexOf(r._era) >= 0) continue;
       if (off && off.has && off.has(r._era)) continue;
+      if (tabMade.length) {   // only a catalog with no maker of its own, and only the row's own Manufacturer cell
+        if (!(typeof ERAS !== 'undefined' && ERAS[r._era] && !ERAS[r._era].manufacturer)) continue;
+        if (r.manufacturer && _rrMakerWord(r.manufacturer) === w) out.push(r._era);
+        continue;
+      }
       if ((r.manufacturer && _rrMakerWord(r.manufacturer) === w) || (r.alsoSoldAs && rrRowAlsoSoldBy(r, mfr))) out.push(r._era);
     }
   });
+  if (tabMade.length) {
+    if (!out.length) return null;
+    var own = tabMade.filter(function (k) { return !(off && off.has && off.has(k)); });
+    return own.concat(out);
+  }
   return out;
+  })();
+  if (_memoKey) {
+    try {
+      if (Object.keys(rrErasOfRowMaker._memo).length > 200) rrErasOfRowMaker._memo = {};
+      rrErasOfRowMaker._memo[_memoKey] = _res ? _res.slice() : null;
+    } catch (eS) {}
+  }
+  return _res;
 }
 if (typeof window !== 'undefined') window.rrErasOfRowMaker = rrErasOfRowMaker;
 // Brand LABEL for an item, derived from the master catalog (Lionel/MTH/Atlas/...).
 // Single source of truth for 'what brand is this item' on every SAVE path.
 // Returns '' when the item isn't in the catalog (manual entry) so callers fall back.
-var _BRAND_LABELS = { lionel:'Lionel', mth:'MTH', atlas:'Atlas', menards:'Menards', '3rd rail':'3rd Rail', thirdrail:'3rd Rail', sunset:'3rd Rail', 'usa trains':'USA Trains', usatrains:'USA Trains', lgb:'LGB', williams:'Williams', weaver:'Weaver', rmt:'RMT', kline:'K-Line', 'k-line':'K-Line', 'k line':'K-Line', marx:'Marx', ives:'Ives', american:'American Flyer', 'american flyer':'American Flyer', 'ross custom switches':'Ross Custom Switches', gargraves:'GarGraves', 'bluford shops':'Bluford Shops', bluford:'Bluford Shops', roundhouse:'Roundhouse', blma:'BLMA', 'blma models':'BLMA', ahm:'AHM' };   // rosstab: else the fallback saves "Ross custom switches" / "Gargraves"
+var _BRAND_LABELS = { lionel:'Lionel', mth:'MTH', atlas:'Atlas', menards:'Menards', '3rd rail':'3rd Rail', thirdrail:'3rd Rail', sunset:'3rd Rail', 'usa trains':'USA Trains', usatrains:'USA Trains', lgb:'LGB', williams:'Williams', weaver:'Weaver', rmt:'RMT', kline:'K-Line', 'k-line':'K-Line', 'k line':'K-Line', marx:'Marx', ives:'Ives', american:'American Flyer', 'american flyer':'American Flyer', 'ross custom switches':'Ross Custom Switches', gargraves:'GarGraves', 'bluford shops':'Bluford Shops', bluford:'Bluford Shops', roundhouse:'Roundhouse', blma:'BLMA', 'blma models':'BLMA', bowser:'Bowser', accurail:'Accurail', intermountain:'InterMountain', ihc:'IHC', branchline:'Branchline', stewart:'Stewart', tichy:'Tichy', 'red caboose':'Red Caboose', tyco:'Tyco', ahm:'AHM' };   // rosstab: else the fallback saves "Ross custom switches" / "Gargraves"
 function _brandLabel(key) {
   if (!key) return '';
   var k = String(key).toLowerCase().trim();
@@ -3622,7 +3659,14 @@ function _brandOfItem(itemOrNum, variation, prefer) {
     : ((typeof findMaster === 'function' && itemOrNum) ? findMaster(itemOrNum, variation, prefer || null) : null);
   if (!item) return '';
   var key = (typeof _manufacturerOfItem === 'function') ? _manufacturerOfItem(item) : null;
-  return key ? _brandLabel(key) : '';
+  if (!key) return '';
+  // hotabs (2026-11-29): a row that names its own maker in its Manufacturer cell (Other O
+  // Brands, Other HO Brands) keeps the catalog's spelling — "Central Valley", "Lee Town",
+  // "Industrial Rail" — instead of the first-letter fallback ("Central valley"). A known
+  // label still wins ("Bachmann", "IHC"); an all-lowercase cell still gets the fallback.
+  var k = String(key).toLowerCase().trim();
+  if (!_BRAND_LABELS[k] && item.manufacturer && /[A-Z]/.test(String(item.manufacturer))) return String(item.manufacturer).trim();
+  return _brandLabel(key);
 }
 if (typeof window !== 'undefined') { window._brandOfItem = _brandOfItem; window._brandLabel = _brandLabel; }
 

@@ -1164,9 +1164,25 @@
   //  • a small O-gauge brand from RR_OTHER_O_BRANDS → the Other O Brands tab.
   // Era ids (mpc, mod_ho, mod_s, other_o) are the stable handles; the tab
   // NAMES come from ERA_TABS and are never typed here.
+  // hotabs (2026-11-29, independent review): a maker with ONE tab (Bowser HO, InterMountain HO …)
+  // also made other scales. When the words name a different scale ("N scale", "O gauge"),
+  // that one tab is not the answer — the row is flagged for a person to file instead. The
+  // scale words come from the tab's own scale (ERA_SCALE); a row naming none keeps the tab.
+  function _ymScaleClash(tab, desc) {
+    try {
+      var id = '';
+      Object.keys(ERA_TABS).forEach(function (k) { if (!id && ERA_TABS[k] && ERA_TABS[k].items === tab) id = k; });
+      var sc = (id && typeof ERA_SCALE !== 'undefined') ? String(ERA_SCALE[id] || '').toLowerCase() : '';
+      if (!sc) return false;
+      var m = String(desc || '').match(/(?:^|[\s(\/,;-])(hon3|hon30|on30|on3|sn3|ho|h0|n|o|s|g|z|tt|oo)\s*(?:scale|gauge)\b/i);   // a letter that stands alone ("Kid's scale" is not S scale)
+      if (!m) return false;
+      var said = m[1].toLowerCase(); if (said === 'h0') said = 'ho';
+      return said !== sc;
+    } catch (e) { return false; }
+  }
   function _ymTabFor(mfr, num, desc) {
     var one = _ymTabForMaker(mfr);
-    if (one) return one;
+    if (one && !_ymScaleClash(one, desc)) return one;
     var m = _ymMakerNorm(mfr), d = ' ' + String(desc || '') + ' ';
     var tabOf = function (id) { return (typeof ERA_TABS !== 'undefined' && ERA_TABS[id] && ERA_TABS[id].items) || ''; };
     if (m === 'lionel') {
