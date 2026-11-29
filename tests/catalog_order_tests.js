@@ -149,9 +149,12 @@ function runCollHeader(src, dir) {
     state: { filters: { owned: true }, _collSort: { col: 'num', dir: dir }, filteredData: OWNED.map(r => Object.assign({}, r)) },
     findPD: () => ({}), _displayItemNum: it => it.itemNum, _COLL_EXTRA_COLS: [],
     rrDateTs: () => 0, rrCatalogNumberKey: ctx.K, rrCompareCatalogKeys: ctx.CK,
+    _rrPdForRow: () => null, _browseRowPd: (it, p) => p,
   };
   vm.createContext(c);
-  vm.runInContext(lift(src, start, START), c);
+  // 2026-11-28 (copysort): the header sort is now a function, run on the copy
+  // rows after _expandCopies — this slice defines it, so the harness calls it.
+  vm.runInContext(lift(src, start, START) + (src.indexOf('function _collColumnSort(') >= 0 ? '\nstate.filteredData = _collColumnSort(state.filteredData);' : ''), c);
   return c.state.filteredData.map(r => r.itemNum);
 }
 {

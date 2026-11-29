@@ -5837,7 +5837,14 @@ function _rrBrowseCore(_co) {
     state.filteredData = _gk.map(function (x) { return x.it; });
   }
   // My Collection: user-selected column sort (header click).
-  if (state.filters.owned && state._collSort && state._collSort.col) {
+  // 2026-11-28 (copysort, [stated] Brad 20:04 CT "yes" plan → 21:23 CT "Yes" build;
+  // customer Cyg Van: "1, 2 … 8, 147, 9"): this ran BEFORE _expandCopies, one row
+  // per item number, keyed by findPD = the FIRST copy — so copies sharing an item
+  // number travelled together, placed by the first copy's value. It is now ONE
+  // function, run on the copy rows AFTER _expandCopies (below), and each row's
+  // key comes from ITS copy (_rrPdForRow — the same record its cells draw), so
+  // what is sorted is what is shown. Ties: item number, then Inventory ID.
+  function _collColumnSort(_list) {
     var _cs = state._collSort;
     var _dir = (_cs.dir === 'desc') ? -1 : 1;
     var _col = _cs.col;
@@ -5845,8 +5852,8 @@ function _rrBrowseCore(_co) {
     // v0.9.1547: a money column sorts by value, not by the text of the value.
     _COLL_EXTRA_COLS.forEach(function (xc) { if (xc.col === _col && xc.money) _numeric = true; });
     var _blankLast = !_numeric;
-    var _keyed = state.filteredData.map(function(it) {
-      var pd = findPD(_displayItemNum(it), it.variation) || {};
+    var _keyed = _list.map(function(it) {
+      var pd = _browseRowPd(it, _rrPdForRow(it)) || {};   // copysort: exactly the record the row DRAWS (same resolver as its cells)
       var _rt = [it.roadName, it.itemType].filter(Boolean).join(' \u00b7 ') || it.description || '';
       var _w = parseFloat(pd.userEstWorth);
       // v0.9.719: date-added key — save timestamp beats purchase date.
@@ -5872,7 +5879,8 @@ function _rrBrowseCore(_co) {
         type: (typeof getTypeBucketLabel === 'function' ? (getTypeBucketLabel(it) || '') : (it.itemType || '')),
         desc: _rt,
         added: isFinite(_addTs) ? _addTs : 0,
-        worth: isFinite(_w) ? _w : -1
+        worth: isFinite(_w) ? _w : -1,
+        inv: parseInt(pd.inventoryId, 10) || 0   // copysort: the last tiebreak — the copy's own ID, never a position
       };
       // v0.9.1547 (Brad): "all headers need to be sortable, including the
       // ones that got imported." Every column the user can add is a plain
@@ -5905,10 +5913,12 @@ function _rrBrowseCore(_co) {
       else if (_numeric) { r = a[_col] - b[_col]; }
       else { r = String(a[_col]).localeCompare(String(b[_col]), undefined, { numeric: true, sensitivity: 'base' }); }
       if (r === 0) r = (a.it.itemNum || '').localeCompare(b.it.itemNum || '', undefined, { numeric: true });
+      if (r === 0) r = a.inv - b.inv;   // copysort
       return r * _dir;
     });
-    state.filteredData = _keyed.map(function(x) { return x.it; });
+    return _keyed.map(function(x) { return x.it; });
   }
+  var _collColSortOn = !!(state.filters.owned && state._collSort && state._collSort.col);   // copysort: runs after _expandCopies
   // v0.9.1901: the Master Catalog is ALWAYS in catalog-number order
   // (rrCompareCatalogKeys, app.js — the one order). Before, only Era All +
   // Maker Any sorted, so picking a maker showed rows in tab-load order
@@ -5947,7 +5957,9 @@ function _rrBrowseCore(_co) {
   // EXACT item-number matches first, then numbers that START with the
   // query, then everything else — a stable partition on top of whatever
   // sort ran above, so ties keep their order.
-  (function () {
+  // copysort: a named step — it runs here and again after the My Collection
+  // column sort (which now runs on the copy rows, after _expandCopies).
+  function _rrSearchRankPartition() {
     var q = String(state.filters.search || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!q || !Array.isArray(state.filteredData) || state.filteredData.length < 2) return;
     if (!state.filters.owned && state._browseSort && state._browseSort.col) return;   // v0.9.1916: the clicked header's order wins
@@ -5962,7 +5974,8 @@ function _rrBrowseCore(_co) {
     var keyed = state.filteredData.map(function (r, i) { return { r: r, k: rank(r), i: i }; });
     keyed.sort(function (a, b) { return a.k - b.k || a.i - b.i; });
     state.filteredData = keyed.map(function (x) { return x.r; });
-  })();
+  }
+  _rrSearchRankPartition();
   // Option A (Session 154): in My Collection, show one row per owned COPY.
   // A master item owned multiple times collapses to one row because
   // renderBrowse iterates masterData once. Expand each such item so every
@@ -6007,6 +6020,12 @@ function _rrBrowseCore(_co) {
     return _expandedFD;
   }
   state.filteredData = _expandCopies(state.filteredData);
+  // copysort (2026-11-28): the clicked column orders every COPY by its own value;
+  // then the search-rank partition again, so exact number matches still lead.
+  if (_collColSortOn) {
+    state.filteredData = _collColumnSort(state.filteredData);
+    _rrSearchRankPartition();
+  }
   // v0.9.1121 (Brad: "I thought we kept grouped items on 1 row") — whole
   // SETS fold into one expandable row in My Collection. Only SET-… groups
   // fold: engine+tender pairs are already one sheet row, and GRP-… groups
