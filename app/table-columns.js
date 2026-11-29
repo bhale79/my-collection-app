@@ -67,12 +67,11 @@ var RR_ROW_EXTRA_COLS = [
   { col: 'shipper', get label() { return (typeof RR_MASTER_CARTON !== 'undefined') ? RR_MASTER_CARTON : 'Shipper'; }, pdKey: 'shipper',
     value: function (pd) { return (typeof rrMasterCartonText === 'function') ? rrMasterCartonText(pd) : String((pd && pd.shipper) || '').trim(); } },
   { col: 'subCollection', label: 'Sub-collection', pdKey: 'subCollection' },
-  { col: 'custom1',       label: 'Custom 1',      pdKey: 'custom1', userField: true },
-  { col: 'custom2',       label: 'Custom 2',      pdKey: 'custom2', userField: true },
-  { col: 'custom3',       label: 'Custom 3',      pdKey: 'custom3', userField: true },
-  { col: 'custom4',       label: 'Custom 4',      pdKey: 'custom4', userField: true },
-  { col: 'custom5',       label: 'Custom 5',      pdKey: 'custom5', userField: true },
-];
+].concat((typeof rrCustomSlotKeys === 'function' ? rrCustomSlotKeys() : []).map(function (k, i) {
+  // 2026-11-28 (customcols): the custom columns, made from RR_CUSTOM_SLOT_COUNT (config.js — loaded before this
+  // file in the app; the typeof guard is for a test that loads this file on its own)
+  return { col: k, label: 'Custom ' + (i + 1), pdKey: k, userField: true };
+}));
 // 2026-10-31 (Command IDs, [stated] Brad 15:51 CT "lets keep it off of the
 // my collection column list unless the user want to add it with add
 // column"): the three IDs are columns a user can ADD — never a default. Made

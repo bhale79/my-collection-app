@@ -169,10 +169,18 @@ try { MAIN = schemaOf(cp.execSync('git show origin/main:app/app.js', { cwd: ROOT
 // 2026-11-02: a fourth, "Other Command ID" ([stated] Brad "yes" to the drop-down's
 // TMCC / Legacy, DCS, DCC and Other) — appended after the three.
 const CMD_RE = /^(dcsId|tmccId|dccAddress|otherCmdId)$/;
-const BEFORE = MAIN ? MAIN.filter(c => !CMD_RE.test(c.field)) : MAIN;
-T('C1 the four headings are the LAST four on the sheet: DCS ID, TMCC / Legacy ID, DCC Address, Other Command ID',
-  NOW.slice(-4).map(c => c.header).join('|') === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID' && NOW.slice(-4).map(c => c.field).join(',') === 'dcsId,tmccId,dccAddress,otherCmdId', NOW.slice(-5));
-T('C2 every column main had keeps its letter (main\'s own list, read from git — no typed count)', !!MAIN && colsKeepLetters(MAIN, NOW) && colsKeepLetters(BEFORE, NOW) && NOW.length === BEFORE.length + 4, { before: BEFORE && BEFORE.length, main: MAIN && MAIN.length, now: NOW.length });
+// 2026-11-28 (customcols): the four were the LAST four columns until Custom 6-10
+// were appended after them (column rule — new columns at the END). The four
+// stay where they were: together, straight after Transferred From. LATER = the
+// columns appended after the four since (read, not typed); BEFORE = the sheet
+// the four were added to.
+const CMD_AT = NOW.findIndex(c => c.field === 'dcsId');
+const LATER = NOW.slice(CMD_AT + 4);
+const LATER_RE = new RegExp('^(' + (LATER.map(c => c.field).join('|') || '$^') + ')$');
+const BEFORE = MAIN ? MAIN.filter(c => !CMD_RE.test(c.field) && !LATER_RE.test(c.field)) : MAIN;
+T('C1 the four headings sit together straight after Transferred From: DCS ID, TMCC / Legacy ID, DCC Address, Other Command ID (only columns appended later come after them)',
+  CMD_AT > 0 && NOW[CMD_AT - 1].field === 'transferredFrom' && NOW.slice(CMD_AT, CMD_AT + 4).map(c => c.header).join('|') === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID' && NOW.slice(CMD_AT, CMD_AT + 4).map(c => c.field).join(',') === 'dcsId,tmccId,dccAddress,otherCmdId' && LATER.every(c => !CMD_RE.test(c.field)), NOW.slice(CMD_AT - 1, CMD_AT + 5));
+T('C2 every column main had keeps its letter (main\'s own list, read from git — no typed count)', !!MAIN && colsKeepLetters(MAIN, NOW) && colsKeepLetters(BEFORE, NOW) && NOW.length === BEFORE.length + 4 + LATER.length, { before: BEFORE && BEFORE.length, later: LATER.length, main: MAIN && MAIN.length, now: NOW.length });
 {
   const planted = NOW.slice(); planted.splice(5, 0, { field: 'dcsId', header: 'DCS ID' }); planted.pop();
   T('C2 PLANTED: a column inserted in the middle → caught', !colsKeepLetters(BEFORE || [], planted));
@@ -236,14 +244,15 @@ function defaultsName(src) { return /_COLL_COLS\s*=\s*\[[^\]]*(tmccId|dcsId|dccA
 
 (async () => {
   console.log('\n== C3 · an old sheet opened on the new version ==');
-  const oldH = (BEFORE || NOW.slice(0, -4)).map(c => c.header), newH = NOW.map(c => c.header);
+  const oldH = (BEFORE || NOW.slice(0, CMD_AT)).map(c => c.header), newH = NOW.map(c => c.header);
   const hr = await headerRepair(oldH, newH);
   const hdr = hr.after[1];
-  T('C3 the header check (ensurePersonalHeaders) writes the four new headings at the end', hdr.slice(-4).join('|') === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID' && hdr.length === oldH.length + 4, hdr.slice(-6));
+  // 2026-11-28 (customcols): after the four, the columns appended since (Custom 6-10) are written too
+  T('C3 the header check (ensurePersonalHeaders) writes the four new headings at the end of the old sheet (then the later ones)', hdr.slice(oldH.length, oldH.length + 4).join('|') === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID' && hdr.length === newH.length && hdr.slice(oldH.length + 4).join('|') === LATER.map(c => c.header).join('|'), hdr.slice(oldH.length - 1));
   T('C3 …and exactly four: every old heading is where it was', oldH.every((h, i) => hdr[i] === h));
   // a sheet already on v2091's three gets only the Other heading, after them
-  const hr3 = await headerRepair(NOW.slice(0, -1).map(c => c.header), newH);
-  T('C3 a sheet with the first three gets just "Other Command ID" after them, nothing moved', hr3.after[1].slice(-2).join('|') === 'DCC Address|Other Command ID' && hr3.after[1].length === newH.length && JSON.stringify(hr3.after.slice(2)) === JSON.stringify(hr3.before.slice(2)), hr3.after[1].slice(-3));
+  const hr3 = await headerRepair(NOW.slice(0, CMD_AT + 3).map(c => c.header), newH);
+  T('C3 a sheet with the first three gets "Other Command ID" after them (then the later ones), nothing moved', hr3.after[1].slice(CMD_AT + 2, CMD_AT + 4).join('|') === 'DCC Address|Other Command ID' && hr3.after[1].length === newH.length && JSON.stringify(hr3.after.slice(2)) === JSON.stringify(hr3.before.slice(2)), hr3.after[1].slice(CMD_AT + 1, CMD_AT + 5));
   T('C3 …and no data cell moved or changed (before/after compare)', JSON.stringify(hr.after.slice(2)) === JSON.stringify(hr.before.slice(2)) && hr.writes.filter(w => /^My Collection!/.test(w)).every(w => /!A2:[A-Z]+2$|!A1$/.test(w)), hr.writes);
   const hr2 = await headerRepair(newH, newH);
   T('C3 a sheet already on the new layout is left alone (no header write)', hr2.writes.filter(w => /^My Collection!A2:/.test(w)).length === 0, hr2.writes);

@@ -141,6 +141,8 @@ const PERSONAL_SCHEMA = [
   // Shipper: the outer shipping carton — NOT Has Box; both can be true.
   // Sub-collection: the user's own groupings (6464, Disney, Monopoly).
   // Custom 1-5: user-named columns (Brad: five, names are the user's).
+  // 2026-11-28 (customcols): Custom 6-10 are at the END of this list — the
+  // HOW MANY is RR_CUSTOM_SLOT_COUNT (config.js); these are only the columns.
   { field: 'locationDetail',       header: 'Location Detail' },
   { field: 'shipper',              header: 'Shipper' },
   { field: 'subCollection',        header: 'Sub-collection' },
@@ -192,6 +194,16 @@ const PERSONAL_SCHEMA = [
   // 2026-11-02 ([stated] Brad "yes": the drop-down's fourth system, "Other").
   // Written by command-ids.js like the three above. Appended at END (column rule).
   { field: 'otherCmdId',           header: 'Other Command ID' },
+  // 2026-11-28 (customcols, [stated] Brad 16:58 CT "yes" + 17:17 CT "lets get the
+  // extra columns fixed first"): five more user-named custom columns. The
+  // number of slots is RR_CUSTOM_SLOT_COUNT (config.js) — ONE place; these
+  // are their sheet columns, appended at END (column rule). A sheet made
+  // before them widens itself on the next start (ensurePersonalHeaders).
+  { field: 'custom6',              header: 'Custom 6' },
+  { field: 'custom7',              header: 'Custom 7' },
+  { field: 'custom8',              header: 'Custom 8' },
+  { field: 'custom9',              header: 'Custom 9' },
+  { field: 'custom10',             header: 'Custom 10' },
 ];
 const PERSONAL_HEADERS = PERSONAL_SCHEMA.map(s => s.header);
 const PERSONAL_FIELD_INDEX = {};
@@ -3684,7 +3696,7 @@ function rrKnownMakers(extra) {
   var out = [], seen = {};
   function add(m) { m = String(m == null ? '' : m).trim(); if (!m) return; var k = m.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(m); }
   try { var c = (typeof window !== 'undefined' && window.MANUAL_MANUFACTURERS) || {}; (c.common || []).forEach(add); (c.all || []).forEach(add); } catch (e) {}
-  try { (JSON.parse(localStorage.getItem('rr_custom_makers') || '[]') || []).forEach(add); } catch (e2) {}
+  try { ((typeof rrCustomMakers === 'function') ? rrCustomMakers() : []).forEach(add); } catch (e2) {}   // makerlist: the account's remembered makers (config.js)
   (extra || []).forEach(add);
   return out;
 }

@@ -46,7 +46,8 @@ ok("a chosen field with nothing in it shows a dash — Brad's call, gaps stay vi
 // a dash until filled (custom_column_names_2018_tests proves it in Chromium).
 ok('NO saved choice = the old behavior (blanks hidden) — except a column he named',
    /details = details\.filter\(function \(d\) \{ return d\.val \|\| _rrDetailNamedCustom\(d\.id\); \}\)/.test(coll)
-   && /function _rrDetailNamedCustom\(id\)[\s\S]{0,200}\^uf_\(custom\[1-5\]\)\$/.test(coll));
+   // 2026-11-28 (customcols): the slot rule is the ONE count's (rrIsCustomSlot, config.js) — was ^uf_(custom[1-5])$
+   && /function _rrDetailNamedCustom\(id\)[\s\S]{0,200}\^uf_\(custom\\d\+\)\$[\s\S]{0,120}rrIsCustomSlot\(m\[1\]\)/.test(coll));
 ok('want-mode details are untouched (its own filter stays)',
    /\.filter\(function\(d\)\{ return d\.val; \}\);/.test(coll));
 

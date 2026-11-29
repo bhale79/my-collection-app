@@ -89,6 +89,7 @@ async function open(browser, planted) {
       _openUserFieldsModal();
       out.extraCols = Array.from(document.querySelectorAll('#uf-modal-overlay strong, #uf-modal-overlay input[type=text]')).map(e => e.textContent || e.value).filter(t => /Sub Type/.test(t)).length;
       out.extraRows = document.querySelectorAll('#uf-modal-overlay input[type=checkbox]').length;
+      out.slots = RR_CUSTOM_SLOT_COUNT;   // customcols: the ONE count, read from the page
       document.getElementById('uf-modal-overlay').remove();
       tog.checked = false; tog.dispatchEvent(new Event('change', { bubbles: true }));
       out.off = { v: localStorage.getItem('lv_subtype_enabled'), listed: rrEnabledUserFields().map(x => x.key) };
@@ -118,7 +119,8 @@ async function open(browser, planted) {
     T('A: …beside Storage Locations, in that order (v1865: Track Location Detail sits between Location and its Manage)', r.rowOrder, ['Track Storage Location', 'Track Location Detail', 'Storage Locations', 'Track Sub Types', 'Sub Types']);
     T('A: Sub Type is a user field whose switch is that toggle', r.field, { pref: 'lv_subtype_enabled', choices: 'subtypes', prefToggle: 'subtype' });
     T('A: the switch ON — written through _prefSet (stamped), the field is enabled and listed', r.on, { v: 'true', at: true, enabled: true, listed: ['subType'] });
-    T('A: Extra Columns does not list it a second time (one control per switch); the seven others still there (v1865: Location Detail has its own row too)', [r.extraCols, r.extraRows], [0, 7]);
+    // 2026-11-28 (customcols): the others = Master Carton + Sub-collection + one per custom slot (ten now; was seven with five)
+    T('A: Extra Columns does not list it a second time (one control per switch); the others still there — 2 + one per custom slot (v1865: Location Detail has its own row too)', [r.extraCols, r.extraRows], [0, 2 + r.slots]);
     T('A: the switch OFF', r.off, { v: 'false', listed: [] });
     T('A: the manager starts empty', r.empty, true);
     T('A: Add (button) and Enter both add; trimmed; stored through _prefSet (stamped); the box clears', r.added, { names: ['Operating car', 'Repaint'], saved: ['Operating car', 'Repaint'], at: true, boxCleared: '' });

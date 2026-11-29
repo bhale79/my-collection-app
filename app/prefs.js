@@ -406,7 +406,7 @@ function buildPrefsPage() {
       <!-- v0.9.1514 (Phase 2, Session 81): extra columns. Off by default;
            an import that maps into one switches it on automatically. -->
       <div class="pref-row">
-        <div class="pref-row-label"><strong>Extra Columns</strong><span>Shipper, Sub-collection, and up to 5 columns you name yourself</span></div>
+        <div class="pref-row-label"><strong>Extra Columns</strong><span>Shipper, Sub-collection, and up to ${RR_CUSTOM_SLOT_COUNT} columns you name yourself</span></div>
         <button class="pref-btn" onclick="_openUserFieldsModal()">Manage</button>
       </div>
       <div class="pref-row">

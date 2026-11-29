@@ -1080,7 +1080,7 @@ function rrImpValidateAiAnswer(ans, tabs) {
         var clean = {};
         Object.keys(m).forEach(function (hdr) {
           var f = String(m[hdr] || '');
-          if (/^custom[1-5]$/.test(f)) return;   // v0.9.1519: user-only
+          if (/^custom\d+$/.test(f)) return;   // v0.9.1519: user-only — every custom slot, whatever the count (customcols)
           if (validFields[f]) clean[rrImpNormHeader(hdr)] = f;
         });
         if (Object.keys(clean).length) out.mappings[tabName] = clean;

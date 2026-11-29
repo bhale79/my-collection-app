@@ -460,9 +460,9 @@ var _IMP_FIELD_LABELS = {
   // have real homes. Custom slots show the user's own name once they name one.
   locationDetail: 'Location Detail (Tote 12…)', shipper: RR_MASTER_CARTON,
   subCollection: 'Sub-collection', subType: 'Sub Type',   // v0.9.1863: a user field now
-  custom1: 'Custom column 1', custom2: 'Custom column 2',
-  custom3: 'Custom column 3', custom4: 'Custom column 4', custom5: 'Custom column 5',
 };
+// 2026-11-28 (customcols): one label per custom slot, made from RR_CUSTOM_SLOT_COUNT (config.js).
+(typeof rrCustomSlotKeys === 'function' ? rrCustomSlotKeys() : []).forEach(function (k, i) { _IMP_FIELD_LABELS[k] = 'Custom column ' + (i + 1); });   // typeof: a test may load this file alone
 // 2026-10-31 (Command IDs): the three ID columns are import destinations too,
 // named from their ONE definition (RR_USER_FIELDS, config.js).
 (window.RR_USER_FIELDS || []).forEach(function (f) {
@@ -487,11 +487,13 @@ function _impFieldHelp(k) {
   return (typeof rrFieldHelp === 'function') ? rrFieldHelp(key) : '';
 }
 // The destinations the "What these mean" panel lists, in dropdown order:
-// every labelled field that has a sentence, except "skip" and the four
-// spare custom slots after the first (they would all say the same thing).
+// every labelled field that has a sentence, except "skip" and the spare
+// custom slots after the first (they would all say the same thing).
+// 2026-11-28 (customcols): every slot after Custom 1, read from the ONE count.
 function _impHelpKeys() {
   return Object.keys(_IMP_FIELD_LABELS).filter(function (k) {
-    return k && k !== 'ignore' && !/^custom[2-5]$/.test(k) && !!_impFieldHelp(k);
+    var _slot = (typeof rrIsCustomSlot === 'function') ? rrIsCustomSlot(k) : /^custom\d+$/.test(k);   // typeof: a test may load this file alone
+    return k && k !== 'ignore' && !(_slot && k !== 'custom1') && !!_impFieldHelp(k);
   });
 }
 
@@ -545,10 +547,10 @@ function _impStepMapping() {
           '<select class="imp-sel" onchange="_impSetMap(' + gi + ',\'' + _impEsc(n).replace(/'/g, '&#39;') + '\',this.value,this)">';
         Object.keys(_IMP_FIELD_LABELS).forEach(function (f) {
           if (f === 'ignore') return;
-          // v0.9.1515 (Brad): the five generic custom slots are noise on this
+          // v0.9.1515 (Brad): the generic custom slots are noise on this
           // screen. A slot the user has already NAMED shows its name; the
           // unnamed ones collapse into one action below.
-          if (/^custom[1-5]$/.test(f) && !_impCustomNamed(f)) return;
+          if (rrIsCustomSlot(f) && !_impCustomNamed(f)) return;
           html += '<option value="' + f + '"' + (cur === f ? ' selected' : '') + '>' + _impFieldLabel(f) + '</option>';
         });
         // v0.9.1515 (Brad: "a new user doesn't need to stop, go to preferences,
@@ -561,7 +563,7 @@ function _impStepMapping() {
         // v0.9.1519 (Brad: "can't change the name of the custom column"):
         // when a row is mapped to a custom slot, its NAME is editable right
         // here — prefilled with the sheet's own header.
-        if (/^custom[1-5]$/.test(String(cur))) {
+        if (rrIsCustomSlot(cur)) {
           if (!_impCustomNameOf(cur)) {
             // v0.9.1867: the ONE claim writer (config.js) — name + switch, through the account
             try { var _auto = String(h).trim(); rrFieldClaimCustom(cur, _auto.charAt(0).toUpperCase() + _auto.slice(1), { auto: true }); } catch (eA) {}
@@ -624,7 +626,7 @@ function _impFreeCustomSlot() {
     var m = _imp.mappings[t] || {};
     Object.keys(m).forEach(function (h) { used[m[h]] = 1; });
   });
-  var slots = ['custom1', 'custom2', 'custom3', 'custom4', 'custom5'];
+  var slots = rrCustomSlotKeys();   // customcols: the one count (config.js)
   for (var i = 0; i < slots.length; i++) {
     if (!used[slots[i]] && !_impCustomNamed(slots[i])) return slots[i];
   }
@@ -706,7 +708,7 @@ function _impSetMap(gi, headerNorm, field, sel) {
   if (field === '__newcol') {
     var slot = _impFreeCustomSlot();
     if (!slot) {
-      showToast('All five custom columns are in use — free one in Preferences', 4000, true);
+      showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' custom columns are in use — free one in Preferences', 4000, true);
       if (sel) sel.value = '';
       return;
     }
@@ -788,7 +790,15 @@ function _impKnownMakers() {
   ['Märklin', 'Plasticville', 'Micro-Trains'].forEach(function (m) {
     if (base.indexOf(m) < 0) base.push(m);
   });
-  return base;
+  // 2026-11-28 (makerlist): the hand-entry list now has "Atlas" and "Marklin" itself,
+  // so "Atlas O" → "Atlas" and the added "Märklin" would show twice. One per maker,
+  // case and accents ignored, the first spelling kept.
+  var _seen = {};
+  return base.filter(function (m) {
+    var k = String(m).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (_seen[k]) return false;
+    _seen[k] = 1; return true;
+  });
 }
 function _impTabNeedsMaker(t) {
   // Needs a maker answer when SOME rows would land with no manufacturer.

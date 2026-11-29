@@ -240,6 +240,7 @@ const READ = () => {
       _openUserFieldsModal();
       out.prefsDetail = (document.querySelector('#uf-modal-overlay .uf-help') || {}).textContent || '';
       out.prefsRows = document.querySelectorAll('#uf-modal-overlay .uf-help').length;
+      out.slotCount = RR_CUSTOM_SLOT_COUNT;   // customcols: the ONE count, read from the page
       document.getElementById('uf-modal-overlay').remove();
       // the words themselves
       out.words = { subCollection: rrFieldHelp('subCollection'), locationDetail: rrFieldHelp('locationDetail'), shipper: rrFieldHelp('shipper'), spare: rrFieldHelp('custom1'), subType: rrFieldHelp('subType') };
@@ -270,13 +271,15 @@ const READ = () => {
     T('D: a heading that does not sort just says what it is', r.thPhoto, rrWords('photoItem'));
     T('D: the locked Maker heading too', r.thMfr.indexOf(rrWords('manufacturer')) === 0, true);
     T('D: in edit mode the sentence stays and says how to move it', [r.thEditDesc.indexOf(rrWords('description')) === 0, /Drag to move it/.test(r.thEditDesc), /Drag/.test(r.thEditNum)], [true, true, false]);
-    T('D: Preferences → Extra Columns shows the same sentence (first row is Shipper — v1865 moved Location Detail to its own row; 7 rows)', [r.prefsDetail, r.prefsRows], [r.words.shipper, 7]);
+    // 2026-11-28 (customcols): 12 rows = Shipper + Sub-collection + the ten custom slots (RR_CUSTOM_SLOT_COUNT; was 7 with five slots)
+    T('D: Preferences → Extra Columns shows the same sentence (first row is Shipper — v1865 moved Location Detail to its own row; 2 + one row per custom slot)', [r.prefsDetail, r.prefsRows], [r.words.shipper, 2 + r.slotCount]);
     T('D: the words answer Brad’s questions', [/own groups/.test(r.words.subCollection), /spot inside/.test(r.words.locationDetail), /spare column/i.test(r.words.spare), /finer sort/.test(r.words.subType)], [true, true, true, true]);
     T('D: the import reads the same words (aliases included) and keeps its photo-file line', [r.imp.detail, r.imp.yourDesc, r.imp.grade, r.imp.photo, r.imp.keys.indexOf('custom1') > 0, r.imp.keys.indexOf('custom2')], [true, true, true, true, true, -1]);
     T('D: no sentence says "AI"', r.ai, []);
-    T('E: five free slots fold into ONE spare entry', [r.spare1.filter(n => /^Custom \d$/.test(n)), r.spare1.filter(n => /Spare column/.test(n)).length, r.spare1.find(n => /Spare column/.test(n))], [[], 1, '＋ Spare column — name it… (5 left)']);
+    // 2026-11-28 (customcols): every free slot folds — ten now (RR_CUSTOM_SLOT_COUNT; was five)
+    T('E: all the free slots fold into ONE spare entry', [r.spare1.filter(n => /^Custom \d+$/.test(n)), r.spare1.filter(n => /Spare column/.test(n)).length, r.spare1.find(n => /Spare column/.test(n))], [[], 1, '＋ Spare column — name it… (' + r.slotCount + ' left)']);
     T('E: a slot named through "+ Custom column" joins the table on its own (v1585)', r.namedJoined, true);
-    T('E: taken off again, it is offered back under its NAME; a slot holding data shows as itself; 3 spares left', [r.spare2.indexOf('Owner') > 0, r.spare2.indexOf('Custom 4') > 0, r.spare2.find(n => /Spare column/.test(n))], [true, true, '＋ Spare column — name it… (3 left)']);
+    T('E: taken off again, it is offered back under its NAME; a slot holding data shows as itself; the rest are spares (count − 2)', [r.spare2.indexOf('Owner') > 0, r.spare2.indexOf('Custom 4') > 0, r.spare2.find(n => /Spare column/.test(n))], [true, true, '＋ Spare column — name it… (' + (r.slotCount - 2) + ' left)']);
     T('E: the named slot’s sentence names it', /“Owner”/.test(r.namedHelp), true);
     await pg.close();
   }

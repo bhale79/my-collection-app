@@ -3462,32 +3462,25 @@ function renderWizardStep() {
     //   • an Other / Unknown chip, for the item whose maker you cannot name —
     //     typing was possible before, but nothing SAID unknown was allowed;
     //   • Add & remember — a maker you type once becomes a chip from then on,
-    //     saved on this device (rr_custom_makers). A collector of, say,
+    //     saved to the ACCOUNT since 2026-11-28 (makerlist: rrCustomMakers /
+    //     rrCustomMakerAdd, config.js — was this device only). A collector of, say,
     //     Dorfan should tap it the second time, not retype it.
     var _customMakers = [];
-    try { _customMakers = JSON.parse(localStorage.getItem('rr_custom_makers') || '[]') || []; } catch (eCM) {}
+    try { _customMakers = rrCustomMakers(); } catch (eCM) {}   // makerlist: the account's list (config.js)
     window._wizAddMaker = function () {
       var inp = document.getElementById('manual-mfr-input');
       var name = String((inp && inp.value) || '').trim().slice(0, 40);
       if (!name) { if (typeof showToast === 'function') showToast('Type the maker\u2019s name first', 2500, true); return; }
       try {
-        var list = JSON.parse(localStorage.getItem('rr_custom_makers') || '[]') || [];
-        var lc = name.toLowerCase();
         // If this maker is already known under any capitalization, snap to the
-        // stored spelling so the matching chip lights up as selected instead of
+        // known spelling so the matching chip lights up as selected instead of
         // a case-variant sitting in the box with nothing highlighted.
-        var canon = null;
-        _common.concat(_all).concat(list).some(function (m) {
-          if (String(m).toLowerCase() === lc) { canon = String(m); return true; }
-          return false;
-        });
-        if (canon) {
-          name = canon;
-        } else {
-          list.push(name);
-          localStorage.setItem('rr_custom_makers', JSON.stringify(list.slice(0, 40)));
-          if (typeof showToast === 'function') showToast('\u2713 ' + name + ' remembered \u2014 it\u2019s a button from now on', 3200);
-        }
+        // makerlist (2026-11-28): ONE writer, rrCustomMakerAdd (config.js) —
+        // the list is an account setting now, so it follows the member.
+        var _had = rrCustomMakers().length;
+        name = rrCustomMakerAdd(name, _common.concat(_all)) || name;
+        if (rrCustomMakers().length > _had && typeof showToast === 'function') showToast('\u2713 ' + name + ' remembered \u2014 it\u2019s a button from now on', 3200);
+        else if (window.rrCustomMakersWasFull && typeof showToast === 'function') showToast(name + ' is used for this item, but your list of remembered makers is full (' + RR_CUSTOM_MAKERS_MAX + ') so it was not added as a button', 5000, true);
       } catch (eSv) {}
       wizard.data.manualManufacturer = name;
       renderWizardStep();
@@ -7440,7 +7433,6 @@ function renderWizardStep() {
       eph_lionelVerified:'Lionel Verified',
       location:'Storage Location',
       locationDetail:'Location Detail', shipper:RR_MASTER_CARTON, subCollection:'Sub-collection',
-      custom1:'Custom 1', custom2:'Custom 2', custom3:'Custom 3', custom4:'Custom 4', custom5:'Custom 5',
       manualManufacturer:'Manufacturer', manualItemNum:'Item Number', manualItemType:'Item Type',
       manualRoadName:'Road Name', manualRoadNumber:'Road Number', manualCustomName:'Name',
       manualDesc:'Description', manualYear:'Year Made', manualCondition:'Condition',
@@ -7466,6 +7458,8 @@ function renderWizardStep() {
       set_num:'Set Number',
       purchasedFrom:'Bought From',   // v0.9.1920: shown as the contact's name, not its code
     };
+    // 2026-11-28 (customcols): one label per custom slot, made from RR_CUSTOM_SLOT_COUNT (config.js)
+    rrCustomSlotKeys().forEach(function (k, i) { _keyLabels[k] = 'Custom ' + (i + 1); });
     // 2026-11-22 (howmany): with a count above 1 the price and the worth are each
     if (typeof rrHowManyCount === 'function' && rrHowManyCount(wizard.data) > 1) {
       _keyLabels.priceItem = 'Price Paid (' + RR_HOW_MANY.each + ')';

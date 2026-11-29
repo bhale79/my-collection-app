@@ -151,7 +151,9 @@ const pvStep = (pg, num, extra) => pg.evaluate(async ([num, extra]) => {
     await saveWizardItem(); await S(80);
     const F = PERSONAL_FIELD_INDEX, r = window.__appended[0] || [];
     out.cells = [r[F.dcsId], r[F.tmccId], r[F.dccAddress]].map(v => String(v == null ? '' : v)).join('|');
-    out.endCols = PERSONAL_SCHEMA.slice(-4).map(s => s.field).join(',');
+    // 2026-11-28 (customcols): Custom 6-10 were appended after the four (column rule), so the four are no longer the sheet's last — they stay together straight after Transferred From.
+    var _cAt = PERSONAL_SCHEMA.findIndex(s => s.field === 'transferredFrom') + 1;
+    out.endCols = PERSONAL_SCHEMA.slice(_cAt, _cAt + 4).map(s => s.field).join(',');
     out.rows = window.__appended.length;
     const saved = Object.values(state.personalData).find(p => p.tmccId === '31');
     out.record = saved ? [saved.itemNum, saved.tmccId, saved.dccAddress].join('|') : 'none';
@@ -171,7 +173,7 @@ const pvStep = (pg, num, extra) => pg.evaluate(async ([num, extra]) => {
   T('W4 ignoring the button changes nothing: no ID written, nothing asked', ws.ignored === '||' && ws.ignoredAsked === 0, ws);
   T('W5 tap → ONE drop-down of the four systems, starting on the catalog\'s ("Catalog: Legacy" → TMCC / Legacy), and ONE number box', wt.order === 'tmccId of tmccId,dcsId,dccAddress,otherCmdId · boxes 1' && wt.hint === 'Catalog: Legacy' && wt.held === '0031|4401', wt);
   T('W6 Done → the numbers in place of the boxes ("0031" kept as 31)', /LEGACY \/ TMCC\s*31/.test(wt.summary) && /DCC\s*4401/.test(wt.summary) && wt.asked === 0, wt);
-  T('W7 the save writes them into the END columns of the item\'s own row', wt.endCols === 'dcsId,tmccId,dccAddress,otherCmdId' && wt.cells === '|31|4401' && wt.rows === 1 && wt.record === '6-84631|31|4401', wt);
+  T('W7 the save writes them into their four columns (after Transferred From) of the item\'s own row', wt.endCols === 'dcsId,tmccId,dccAddress,otherCmdId' && wt.cells === '|31|4401' && wt.rows === 1 && wt.record === '6-84631|31|4401', wt);
   T('W8 the Add steps warn about a clash too, and "Change this one" keeps the boxes open on it', wc.done === false && wc.asked.length === 1 && /6-84631 Santa Fe Diesel is also set to TMCC \/ Legacy 20/.test(wc.asked[0]) && wc.open && wc.focus === 'wiz-cmdid-num' && wc.sys === 'tmccId', wc);
 
   console.log('\n== R · the Command ID report ==');
@@ -236,10 +238,10 @@ const pvStep = (pg, num, extra) => pg.evaluate(async ([num, extra]) => {
       const r = await rrMoveRun(m);
       const S8 = window.__S.S8['My Collection'];
       const moved = S8.slice(2).find(x => x[F.transferredFrom]);
-      return { before, ok: r && r.ok, after: moved ? [moved[F.tmccId], moved[F.dcsId], moved[F.dccAddress]].join('|') : 'NOT MOVED', hdr: S8[1].slice(-4).join('|') };
+      return { before, ok: r && r.ok, after: moved ? [moved[F.tmccId], moved[F.dcsId], moved[F.dccAddress]].join('|') : 'NOT MOVED', hdr: S8[1].slice(F.dcsId, F.dcsId + 4).join('|'), n: S8[1].length, want: PERSONAL_SCHEMA.length };   // customcols: the four by position, the sheet as wide as the schema
     });
     T('M1 a moved item keeps its IDs (the move copies the whole row)', mv.before === '12|7|3' && mv.ok && mv.after === '12|7|3', mv);
-    T('M2 …and the other collection\'s sheet has the four headings at its end', mv.hdr === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID', mv);
+    T('M2 …and the other collection\'s sheet has the four headings in their columns, and every later column too', mv.hdr === 'DCS ID|TMCC / Legacy ID|DCC Address|Other Command ID' && mv.n >= mv.want, mv);
     T('Z  no page errors in the move', me.length === 0, me);
     await mp.close();
   }

@@ -162,12 +162,15 @@ if (loaded) {
   ok('U4 its own catalog holding it ties it', U({ itemNum: '20-3526-1E', era: 'mth_o' }) === false);
   ok('U5 a number its catalog lacks is unlinked (Mike\'s SD40 typed under an era)', U({ itemNum: '30-2178-1', era: 'pw' }) === true);
   ok('U6 a number found only in ANOTHER catalog is still unlinked', U({ itemNum: '3300', era: 'pw' }) === true);
-  ok('U7 the maker list offers the hand-entry makers, the device\'s own, and extras, once each',
+  // 2026-11-28 (makerlist): Dorfan joined the hand-entry list long ago, so it proved
+  // nothing about the remembered ones — 'Elektoy' is in no list; the remembered
+  // makers are read through the ONE account reader (rrCustomMakers, config.js).
+  ok('U7 the maker list offers the hand-entry makers, the member\'s remembered ones, and extras, once each',
      (function () {
-       ctx.localStorage.setItem('rr_custom_makers', JSON.stringify(['Dorfan', 'mth']));
+       ctx.localStorage.setItem('rr_custom_makers', JSON.stringify(['Elektoy', 'mth']));
        const k = ctx.rrKnownMakers(['Sunset', 'MTH']);
        ctx.localStorage.removeItem('rr_custom_makers');
-       return k.indexOf('MTH') >= 0 && k.indexOf('Dorfan') >= 0 && k.indexOf('Sunset') >= 0
+       return k.indexOf('MTH') >= 0 && k.indexOf('Elektoy') >= 0 && k.indexOf('Sunset') >= 0
          && k.filter(x => x.toLowerCase() === 'mth').length === 1;
      })());
 }

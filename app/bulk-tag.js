@@ -57,7 +57,7 @@ function rrTagFields() {
 
 // ── v0.9.1556 (Brad: "need to be able to name a column not just give them
 // to me. however your suggested ones are okay to keep") ─────────────────
-// The five custom columns already exist on every sheet; what was missing is
+// The custom columns already exist on every sheet; what was missing is
 // a way to NAME one at the moment you need it, instead of going to
 // Preferences first and coming back. This finds the next unclaimed slot —
 // unnamed AND unused by any row, so a column someone filled last year is
@@ -66,7 +66,7 @@ function rrTagFields() {
 // Collection's + Add menu asks the same question (it folds the free slots
 // into one "Spare column — name it…" entry). One rule, two askers.
 function rrTagCustomIsFree(key) {
-  if (!/^custom[1-5]$/.test(String(key || ''))) return false;
+  if (!rrIsCustomSlot(key)) return false;   // customcols: the one count (config.js)
   var named = '';
   try { named = (typeof rrPrefRead === 'function' ? rrPrefRead('lv_label_' + key) : localStorage.getItem('lv_label_' + key)) || ''; } catch (e) {}   // v1867: an account setting
   if (named.trim()) return false;
@@ -79,8 +79,9 @@ function rrTagCustomIsFree(key) {
   return !used;
 }
 function rrTagFreeCustomSlot() {
-  for (var i = 1; i <= 5; i++) {
-    if (rrTagCustomIsFree('custom' + i)) return 'custom' + i;
+  var _slots = rrCustomSlotKeys();   // customcols: the one count (config.js)
+  for (var i = 0; i < _slots.length; i++) {
+    if (rrTagCustomIsFree(_slots[i])) return _slots[i];
   }
   return '';
 }
@@ -203,7 +204,7 @@ function rrTagShowSeen() {
       var free = rrTagFreeCustomSlot();
       note.textContent = free
         ? 'Your columns are yours — this one appears on the item page, in the list, and can be imported into.'
-        : 'All five spare columns are in use. Preferences → Extra Columns can rename or clear one.';
+        : 'All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use. Preferences → Extra Columns can rename or clear one.';
       note.style.color = free ? 'var(--text-dim)' : 'var(--t-accent)';
       var nn = document.getElementById('rr-tag-newname');
       if (nn) setTimeout(function () { nn.focus(); }, 30);
@@ -281,7 +282,7 @@ function rrTagNext() {
     var slot = rrTagFreeCustomSlot();
     if (!slot) {
       if (typeof showToast === 'function') {
-        showToast('All five spare columns are in use — rename one in Preferences → Extra Columns', 6000, true);
+        showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use — rename one in Preferences → Extra Columns', 6000, true);
       }
       return;
     }

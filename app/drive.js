@@ -2255,6 +2255,18 @@ function _prefsLocalState() {
       const v = localStorage.getItem(k);
       if (v !== null) { local[k] = v; stamps[k] = '0'; }
     });
+    // 2026-11-28 (makerlist, review round 2): the combine-EVERY-meeting keys too. A
+    // list written raw before it became an account setting (rr_custom_makers, kept
+    // per browser until v0.9.2173) has no stamp; without this it was never offered
+    // to the merge, and the account's list was written over it on the first sync.
+    // Offered here (scored 0), the every-meeting combine keeps both. No __met marker:
+    // these keys are combined every time anyway.
+    const AU = (typeof window !== 'undefined' && window.RR_PREF_ALWAYS_UNION) || {};
+    Object.keys(AU).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(local, k)) return;
+      const v = localStorage.getItem(k);
+      if (v !== null) { local[k] = v; stamps[k] = '0'; }
+    });
   } catch (e) {}
   return { local: local, stamps: stamps, met: met };
 }

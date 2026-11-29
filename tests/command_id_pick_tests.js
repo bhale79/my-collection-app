@@ -180,7 +180,9 @@ const startsOf = pg => pg.evaluate(async () => {
       out.saved = await rrCmdIdSave(); await new Promise(r => setTimeout(r, 60));
       const F = PERSONAL_FIELD_INDEX, row = window.__sheet[3];
       out.cell = row[F.otherCmdId];
-      out.lastCol = PERSONAL_SCHEMA[PERSONAL_SCHEMA.length - 1].field + '=' + PERSONAL_SCHEMA[PERSONAL_SCHEMA.length - 1].header;
+      // 2026-11-28 (customcols): Custom 6-10 were appended after the four (column rule), so the four are no longer the sheet's last — they stay together straight after Transferred From.
+      var _oAt = PERSONAL_SCHEMA.findIndex(s => s.field === 'otherCmdId');
+      out.lastCol = PERSONAL_SCHEMA[_oAt].field + '=' + PERSONAL_SCHEMA[_oAt].header + (PERSONAL_SCHEMA[_oAt - 1].field === 'dccAddress' && PERSONAL_SCHEMA.slice(_oAt + 1).every(s => /^custom\d+$/.test(s.field)) ? '' : ' MOVED');
       out.card = document.getElementById('cmdid-card').textContent.replace(/\s+/g, ' ').trim();
       out.asked = window.__confirms.slice();
       const q = rrCmdIdQuery('other 5');
@@ -191,7 +193,7 @@ const startsOf = pg => pg.evaluate(async () => {
       try { out.imp = [rrImpHeuristicMap(['Item #', 'Other ID']).map['other id'], rrImpHeuristicMap(['Item #', 'Other Command ID']).map['other command id']].join(','); } catch (e) { out.imp = 'ERR ' + e.message; }
       return out;
     });
-    T('C1 "Other" saved → its own column, the LAST on the sheet ("Other Command ID")', c.saved === true && c.cell === '5' && c.lastCol === 'otherCmdId=Other Command ID', c);
+    T('C1 "Other" saved → its own column ("Other Command ID", after DCC Address; only later-appended columns follow it)', c.saved === true && c.cell === '5' && c.lastCol === 'otherCmdId=Other Command ID', c);
     T('C2 the card says OTHER 5', /OTHER\s*5/.test(c.card), c.card);
     T('C3 "other 5" finds it (and the car already on Other 5); "ID 5" too', c.found === '201,206' && c.anyId === '201,206', c);
     T('C4 the Command ID report has the Other column', /dccAddress,otherCmdId,location/.test(c.report), c.report);

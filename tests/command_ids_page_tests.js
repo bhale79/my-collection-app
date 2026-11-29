@@ -151,7 +151,9 @@ async function pageSuite(browser, swap) {
     out.big = Array.from(c.querySelectorAll('.rr-cmdid-num')).map(x => { const s = x.querySelectorAll('span'); return s[0].textContent + ' ' + s[1].textContent + ' @' + getComputedStyle(s[1]).fontSize; });
     const F = PERSONAL_FIELD_INDEX, row = window.__sheet[3];
     out.cells = [row[F.tmccId], row[F.dcsId], row[F.dccAddress], row[F.otherCmdId]];
-    out.lastFour = PERSONAL_SCHEMA.slice(-4).map(s => s.field).join(',');
+    // 2026-11-28 (customcols): Custom 6-10 were appended after the four (column rule), so the four are no longer the sheet's last — they stay together straight after Transferred From.
+    var _fAt = PERSONAL_SCHEMA.findIndex(s => s.field === 'transferredFrom') + 1;
+    out.lastFour = PERSONAL_SCHEMA.slice(_fAt, _fAt + 4).map(s => s.field).join(',');
     out.writes = window.__writes.slice();
     out.letters = ['dcsId', 'tmccId', 'dccAddress'].map(personalColLetter);
     out.pd = [state.personalData['101'].tmccId, state.personalData['101'].dcsId];
@@ -327,7 +329,7 @@ async function phoneSuite(browser) {
   T('B2 an MTH Proto-Sound engine starts on DCS and says so', R.b.mth.order.start === 'dcsId' && R.b.mth.order.boxes === 1 && /Catalog: Proto-Sound — DCS/.test(R.b.mth.hint), R.b.mth);
   T('B3 a Bachmann engine the catalog says nothing about: no hint, starts on DCC (not Lionel, Atlas or MTH)', R.b.bach.hint === '' && R.b.bach.order.start === 'dccAddress' && R.b.bach.order.boxes === 1, R.b.bach);
   T('B4 saved → the numbers LARGE in the card: LEGACY / TMCC 12 and DCS 7 ("012" kept as 12)', R.b.big.length === 2 && /^LEGACY \/ TMCC 12 @/.test(R.b.big[0]) && /^DCS 7 @/.test(R.b.big[1]) && parseFloat(R.b.big[0].split('@')[1]) >= 36, R.b.big);
-  T('B5 the sheet row carries them in the four END columns (Transferred From stays where it was) — both systems kept', R.b.lastFour === 'dcsId,tmccId,dccAddress,otherCmdId' && R.b.cells.join('|') === '12|7||' && R.b.pd.join('|') === '12|7', R.b);
+  T('B5 the sheet row carries them in their four columns right after Transferred From (which stays where it was) — both systems kept', R.b.lastFour === 'dcsId,tmccId,dccAddress,otherCmdId' && R.b.cells.join('|') === '12|7||' && R.b.pd.join('|') === '12|7', R.b);
   T('B6 …written in one run of those columns only — no other cell touched', R.b.writes.length === 1 && new RegExp('!' + R.b.letters[0] + '3:' + R.b.letters[1] + '3$').test(R.b.writes[0]) && R.b.otherCellsSame, R.b.writes);
   T('B7 a first ID on a copy with no clash asks nothing', R.b.confirms === 0);
 

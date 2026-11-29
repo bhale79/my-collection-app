@@ -2925,8 +2925,8 @@ function _rrDetailFieldCfg() {
 // field shows already, so there is nothing to add.
 // v0.9.2018: is this detail-card id a custom column the person has named?
 function _rrDetailNamedCustom(id) {
-  var m = /^uf_(custom[1-5])$/.exec(String(id || ''));
-  if (!m) return false;
+  var m = /^uf_(custom\d+)$/.exec(String(id || ''));
+  if (!m || !rrIsCustomSlot(m[1])) return false;   // customcols: the one count (config.js)
   try { return !!String((typeof rrPrefRead === 'function' ? rrPrefRead('lv_label_' + m[1]) : localStorage.getItem('lv_label_' + m[1])) || '').trim(); } catch (e) { return false; }
 }
 function rrDetailFieldsJoin(id) {

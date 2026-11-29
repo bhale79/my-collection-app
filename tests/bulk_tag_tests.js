@@ -103,7 +103,9 @@ ok('it claims a spare column slot', /function rrTagFreeCustomSlot/.test(tag));
 // Collection's + Add menu can ask it too — one copy of "free".
 ok('...only one that is unnamed AND unused',
    /function rrTagCustomIsFree[\s\S]{0,400}if \(named\.trim\(\)\) return false;[\s\S]{0,320}String\(pd\[key\] \|\| ''\)\.trim\(\)/.test(tag)
-   && /if \(rrTagCustomIsFree\('custom' \+ i\)\) return 'custom' \+ i;/.test(tag),
+   // 2026-11-28 (customcols): the free-slot search walks the slots the ONE count
+   // makes (rrCustomSlotKeys, config.js) — was a loop "i <= 5" over 'custom' + i.
+   && /if \(rrTagCustomIsFree\(_slots\[i\]\)\) return _slots\[i\];/.test(tag),
    'a column someone filled last year must never be quietly repurposed');
 // v0.9.1867: ONE writer for "name it and switch it on" lives in config.js
 // (rrFieldClaimCustom — through the account door, so it follows you to the
@@ -111,8 +113,10 @@ ok('...only one that is unnamed AND unused',
 ok('naming it switches it on everywhere — through the ONE claim writer', /return rrFieldClaimCustom\(key, label\)/.test(tag)
    && /window\.rrFieldClaimCustom = function[\s\S]{0,1400}rrPrefWrite\(f\.pref, 'true'\)/.test(P('config.js')));
 ok('a blank name is refused', /Give the column a name first/.test(tag));
+// 2026-11-28 (customcols): the words say the real number — read from
+// RR_CUSTOM_SLOT_COUNT (config.js), ten now; was the literal "All five".
 ok('running out of slots is said plainly, with the way out',
-   /All five spare columns are in use[\s\S]{0,80}Preferences/.test(tag));
+   /All ' \+ RR_CUSTOM_SLOT_COUNT \+ ' spare columns are in use[\s\S]{0,80}Preferences/.test(tag));
 
 // ── v0.9.1556b: every existing value reachable (Brad) ──────────────────
 // "i need to be able to see the +25 sub collections cause i may want to add

@@ -110,7 +110,7 @@ const SNAP = () => {
       out.fresh = snap();
       // Extra Columns does not list it any more
       _openUserFieldsModal();
-      out.extra = { detail: !!document.getElementById('uf-on-locationDetail'), rows: document.querySelectorAll('#uf-modal-overlay input[type=checkbox]').length, first: (document.querySelector('#uf-modal-overlay input[type=checkbox] + div strong') || {}).textContent };
+      out.extra = { detail: !!document.getElementById('uf-on-locationDetail'), rows: document.querySelectorAll('#uf-modal-overlay input[type=checkbox]').length, slots: RR_CUSTOM_SLOT_COUNT, first: (document.querySelector('#uf-modal-overlay input[type=checkbox] + div strong') || {}).textContent };
       document.getElementById('uf-modal-overlay').remove();
       // the greyed switch cannot be thrown
       const det = document.getElementById('ptog-locdetail');
@@ -146,7 +146,8 @@ const SNAP = () => {
       [r.fresh.det, r.fresh.stored, r.fresh.asked, r.clickWhileOff.stored.detail, r.clickWhileOff.det.checked],
       [{ checked: false, disabled: true, dim: true }, { location: null, detail: null }, [], null, false]);
     // v0.9.2027: the Shipper row is named Master Carton / Outside Shipper (RR_MASTER_CARTON)
-    T('A: Extra Columns does not list it (one control per switch); seven rows left, the master carton column first', r.extra, { detail: false, rows: 7, first: 'Master Carton / Outside Shipper' });
+    // 2026-11-28 (customcols): rows = Master Carton + Sub-collection + one per custom slot (ten now, RR_CUSTOM_SLOT_COUNT; was seven with five)
+    T('A: Extra Columns does not list it (one control per switch); 2 + one row per custom slot, the master carton column first', r.extra, { detail: false, rows: 2 + r.extra.slots, slots: r.extra.slots, first: 'Master Carton / Outside Shipper' });
     T('A: Location ON → the Detail switch wakes up, still off; the wizard asks for nothing extra yet',
       [r.locOn.det, r.locOn.stored, r.locOn.asked, r.locOn.locFlag], [{ checked: false, disabled: false, dim: false }, { location: 'true', detail: null }, [], true]);
     T('A: Detail ON through the page — written through _prefSet (stamped for the account, NOT the look clock); the field is enabled; the wizard asks (real renderer)',

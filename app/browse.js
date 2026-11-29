@@ -340,7 +340,7 @@ function _collColHelp(id) { return rrTableHelp('collection', id); }
 // "Track Storage Location" (lv_location_enabled) for Location, its own row
 // for a field with prefToggle (Track Location Detail, Track Sub Types — v1865
 // / v1863), and the Extra Columns switches (RR_USER_FIELDS, config.js) for
-// Shipper, Sub-collection and the five custom slots. Those switches are what wire a
+// Shipper, Sub-collection and the custom slots. Those switches are what wire a
 // field into the add wizard, the item page, the edit panel and the import
 // (the Session 81 parity rule); the table layout is only where it SHOWS. So
 // adding the column here flips its switch on, through the very door
@@ -710,9 +710,9 @@ function _collThStyle(c) {
   return st;
 }
 // v0.9.1862 (Brad: "what are [Custom 1, 2, 3] and why do we need them if we
-// have add custom column button"). The five custom slots already exist on
+// have add custom column button"). The custom slots already exist on
 // every sheet; "+ Custom column" only NAMES the next free one. So the menu
-// does not list five mystery "Custom N" lines: a slot that is unnamed and
+// does not list mystery "Custom N" lines: a slot that is unnamed and
 // unused is folded into ONE "Spare column — name it…" entry that opens the
 // same naming step; a named slot shows under its name.
 function _collMenuFilter(c) {
@@ -743,7 +743,7 @@ rrTableDefine({
   // column edit to rename (table-columns.js rrTableRename).
   renamable: function (col) {
     var c = _COLL_EXTRA_COLS.filter(function (x) { return x.col === col; })[0];
-    return (c && c.userField && /^custom[1-5]$/.test(String(c.pdKey || ''))) ? c.pdKey : '';
+    return (c && c.userField && rrIsCustomSlot(c.pdKey)) ? c.pdKey : '';
   },
   extras: _COLL_EXTRA_COLS,
   locked: _COLL_LOCKED,

@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2172';
+const APP_VERSION = 'v0.9.2173';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -3298,7 +3298,7 @@ var SEARCH_ALIASES = {};
 //   label    — default label; CUSTOM fields let the user rename it
 //   hint     — placeholder / help text
 //   pref     — localStorage flag that turns it on (optional fields only)
-//   custom   — true for the five user-named columns
+//   custom   — true for the user-named columns (RR_CUSTOM_SLOT_COUNT of them)
 //   scopedTo — 'location' means its suggestions are filtered by that field
 //   prefToggle — its switch is a row of its own in Preferences → Collection
 //              (toggle id), written through _prefSet so it follows the
@@ -3308,6 +3308,31 @@ var SEARCH_ALIASES = {};
 //              that one is off; turning this on turns that one on first;
 //              turning that one off turns this one off too (v1865)
 // ═══════════════════════════════════════════════════════════════
+// 2026-11-28 (customcols, [stated] Brad 16:58 CT "yes" to the plan, 17:17 CT
+// "lets get the extra columns fixed first" — a customer's sheet carries seven
+// facts of his own and the app had five): HOW MANY user-named custom columns
+// exist is this ONE number. Every list of slots (the field list below, the
+// table columns, the import's labels and its free-slot search, the wizard's
+// labels, Fill-a-column, the "all in use" words) is made from it — never a
+// hand-typed custom1…custom5 list or a [1-5] pattern (customcols_tests scans
+// every app file for one). The SHEET columns are the one exception: they are
+// positions, so PERSONAL_SCHEMA (app.js) names each slot's column by hand —
+// 1-5 where they always were, 6-10 at the END — and the test checks that it
+// names exactly the slots this number makes. Raising it later = append the
+// new slots at the END of PERSONAL_SCHEMA, then change this number.
+window.RR_CUSTOM_SLOT_COUNT = 10;
+// The slot keys, in order: custom1 … customN.
+window.rrCustomSlotKeys = function () {
+  var out = [];
+  for (var i = 1; i <= window.RR_CUSTOM_SLOT_COUNT; i++) out.push('custom' + i);
+  return out;
+};
+// Is this key one of the user-named custom slots? (custom1 … customN, no
+// leading zero — "custom01" is not a slot.)
+window.rrIsCustomSlot = function (key) {
+  var m = /^custom([1-9]\d*)$/.exec(String(key || ''));
+  return !!m && +m[1] <= window.RR_CUSTOM_SLOT_COUNT;
+};
 window.RR_USER_FIELDS = [
   // v0.9.1865 (Brad: "location and location details should be managed
   // together. location details is under extra columns"). Location Detail's
@@ -3340,11 +3365,10 @@ window.RR_USER_FIELDS = [
   // built-in sub types untouched.
   { key: 'subType', label: 'Sub Type', hint: 'e.g. Operating car, Repaint, Factory error',
     pref: 'lv_subtype_enabled', choices: 'subtypes', prefToggle: 'subtype' },
-  { key: 'custom1', label: 'Custom 1', hint: '', pref: 'lv_custom1_enabled', custom: true },
-  { key: 'custom2', label: 'Custom 2', hint: '', pref: 'lv_custom2_enabled', custom: true },
-  { key: 'custom3', label: 'Custom 3', hint: '', pref: 'lv_custom3_enabled', custom: true },
-  { key: 'custom4', label: 'Custom 4', hint: '', pref: 'lv_custom4_enabled', custom: true },
-  { key: 'custom5', label: 'Custom 5', hint: '', pref: 'lv_custom5_enabled', custom: true },
+].concat(window.rrCustomSlotKeys().map(function (k, i) {
+  // the user-named custom columns, made from RR_CUSTOM_SLOT_COUNT (customcols)
+  return { key: k, label: 'Custom ' + (i + 1), hint: '', pref: 'lv_' + k + '_enabled', custom: true };
+}), [
   // 2026-10-31 — COMMAND IDs ([stated] Brad, PLAN 2026-10-31 "yes"): the
   // number this copy answers to on each command-control system. Defined HERE,
   // once, so My Collection's "+ Add a column", the report builder and the
@@ -3381,7 +3405,7 @@ window.RR_USER_FIELDS = [
   { key: 'otherCmdId', label: 'Other Command ID', pick: 'Other', short: 'OTHER', say: 'Other', sys: 'other', hint: 'e.g. 5',
     ownCard: 'cmdid', digits: 5, words: ['other'],
     importRe: /^other\s*(command\s*)?(id|#|no\.?|num(ber)?|address|addr\.?)$/ },
-];
+]);
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-07 ([stated] Brad "yes" — PLAN_2026-11-07_SET_WORDS): Add → Set
 // finds a set WORD BY WORD (rrSetMatches, wizard-suggestions.js). The words it
@@ -3631,12 +3655,12 @@ window.RR_FIELD_HELP = {
   dccAddress:      'The address it answers to on a DCC system (HO, N, G and most other scales). Set it on the item page with “＋ Add command ID”.',
   otherCmdId:      'The number it answers to on any other command system. Set it on the item page with “＋ Add command ID”.',
 };
-// The sentence for a field, or '' when there is none. The five custom slots
+// The sentence for a field, or '' when there is none. The custom slots
 // are the only ones whose words depend on the user: a named slot is "your
 // own column, <name>"; an unnamed one is a spare waiting for a name.
 window.rrFieldHelp = function (key) {
   var k = String(key || '');
-  if (/^custom[1-5]$/.test(k)) {
+  if (window.rrIsCustomSlot(k)) {
     var nm = '';
     try { nm = (localStorage.getItem('lv_label_' + k) || '').trim(); } catch (e) {}
     return nm
@@ -5002,6 +5026,9 @@ window.rrSetKeptUnion = function (a, d) {
 window.RR_PREF_ALWAYS_UNION = {
   lv_place_ids: function (a, d) { return window.rrPlaceIdsUnion(a, d); },
   rr_set_kept_groups: function (a, d) { return window.rrSetKeptUnion(a, d); },
+  // 2026-11-28 (makerlist): the makers a member remembered — a list two devices may each
+  // add to at any time (nothing ever removes one), so it is combined on EVERY meeting.
+  rr_custom_makers: function (a, d) { return window.rrCustomMakersUnion(a, d); },
 };
 // The details belonging to ONE location. An unknown or blank location returns
 // every detail the user has — a suggestion list that vanishes the moment you
@@ -5098,13 +5125,86 @@ window.rrUserFieldsForItem = function (pd) {
 
 window.MANUAL_MANUFACTURERS = {
   common: ['Lionel', 'MTH', 'Atlas O', 'Williams', 'Weaver', 'K-Line', 'Marx', 'American Flyer', 'Menards', 'RMT', '3rd Rail', 'USA Trains', 'LGB'],  // v0.9.673: Menards chip (Brad) + RMT (has its own era/tab too)
+  // 2026-11-28 (makerlist, [stated] Brad 17:20 CT "we need to add all of his
+  // manufacters to the manufacter on the manual add so you don't have to type
+  // them in" → 18:17 CT "yes, as quickly as possible"): an HO collector found
+  // none of his makers here (the list was O gauge + Bachmann). Added: his HO
+  // makers, and every maker the catalog itself has that this list lacked —
+  // those spelled EXACTLY as the catalog's own maker name (Atlas, Kato,
+  // Marklin, Micro-Trains …), so a hand-entered item can later be matched to
+  // the catalog by its maker. Kept in A-Z order (case ignored).
   all: [
-    '3rd Rail', 'All-Nation', 'American Flyer', 'Atlas O', 'Bachmann', 'Dorfan',
-    'Hafner', 'Industrial Rail', 'Ives', 'K-Line', 'Kusan', 'Lionel',
-    'LGB', 'Lionel Corporation Tinplate', 'Marx', 'McCoy', 'Menards', 'MTH', 'Pride Lines',
-    'RMT', 'Right-of-Way Industries', 'Sunset Models', 'Unique Art', 'USA Trains', 'Weaver',
-    'Williams', 'Williams by Bachmann',
+    '3rd Rail', 'Accucraft', 'Accurail', 'AHM', 'All-Nation', 'American Flyer',
+    'American Models', 'Aristo-Craft', 'Athearn', 'Atlas', 'Atlas O', 'Bachmann',
+    'Bev-Bel', 'Binkley', 'BLMA', 'Bluford Shops', 'Bowser', 'Branchline',
+    'Central Valley', 'Display-Craft', 'Dorfan', 'English', 'GarGraves', 'Globe',
+    'Gould', 'Hafner', 'IHC', 'Industrial Rail', 'InterMountain', 'Ives', 'K-Line',
+    'Kato', 'Kusan', 'LaBelle', 'Lee Town', 'LGB', 'Life-Like', 'Lindberg', 'Lionel',
+    'Lionel Corporation Tinplate', 'Main Line Models', 'Mantua', 'Marklin', 'Marx',
+    'McCoy', 'MDC Roundhouse', 'Menards', 'Menzies', 'Micro-Trains', 'Model Power',
+    'MTH', 'New England Models', 'Northeastern Scale Models', 'Penn Line',
+    'Pride Lines', 'Proto 2000', 'Red Caboose', 'Right-of-Way Industries', 'RMT',
+    'Robins Rails', 'Ross Custom Switches', 'S-Helper Service', 'Silver Streak',
+    'Sparrows Point Division', 'Stewart', 'Sunset Models', 'T-Reproductions',
+    'Tichy', 'Train Miniature', 'Tyco', 'Ulrich', 'Unique Art', 'USA Trains',
+    'Varney', 'Walthers', 'Weaver', 'Williams', 'Williams by Bachmann',
+    'Ye Olde Huff N Puff',
   ],
+};
+// 2026-11-28 (makerlist): the makers a member typed with "Add & remember" are an
+// ACCOUNT setting now (rr_custom_makers, through rrPrefRead / rrPrefWrite), so
+// they follow him to every device and survive clearing the browser — they used
+// to live in one browser only, and a member who cleared his cache lost them all.
+// ONE reader and ONE writer; the wizard and rrKnownMakers (app.js) use these.
+window.RR_CUSTOM_MAKERS_KEY = 'rr_custom_makers';
+window.RR_CUSTOM_MAKERS_MAX = 100;   // was 40 per device; a full list is SAID, never silently cut (rrCustomMakerAdd)
+window.rrCustomMakers = function () {
+  var t = '';
+  try { t = (typeof rrPrefRead === 'function' ? rrPrefRead(RR_CUSTOM_MAKERS_KEY) : localStorage.getItem(RR_CUSTOM_MAKERS_KEY)) || ''; } catch (e) {}
+  try {
+    var a = JSON.parse(t || '[]');
+    return Array.isArray(a) ? a.filter(function (m) { return typeof m === 'string' && m.trim(); }).map(function (m) { return m.trim(); }) : [];
+  } catch (e2) { return []; }
+};
+// Remember one more maker (already known under any capitalization → nothing written).
+// Returns the spelling to use: the known one, or the new name as typed.
+// A FULL list writes nothing and sets window.rrCustomMakersWasFull = true, so the
+// caller can say so (the name is still used for the item) — never a silent cut.
+window.rrCustomMakerAdd = function (name, alsoKnown) {
+  window.rrCustomMakersWasFull = false;
+  var nm = String(name == null ? '' : name).trim().slice(0, 40);
+  if (!nm) return '';
+  var list = window.rrCustomMakers();
+  var lc = nm.toLowerCase(), canon = '';
+  (alsoKnown || []).concat(list).some(function (m) {
+    if (String(m).toLowerCase() === lc) { canon = String(m); return true; }
+    return false;
+  });
+  if (canon) return canon;
+  if (list.length >= RR_CUSTOM_MAKERS_MAX) { window.rrCustomMakersWasFull = true; return nm; }
+  list.push(nm);
+  var txt = JSON.stringify(list);
+  try { if (typeof rrPrefWrite === 'function') rrPrefWrite(RR_CUSTOM_MAKERS_KEY, txt); else localStorage.setItem(RR_CUSTOM_MAKERS_KEY, txt); } catch (e) {}
+  return nm;
+};
+// Two devices' lists COMBINED every time they meet (RR_PREF_ALWAYS_UNION): every
+// maker either side holds, once (case ignored), in A-Z order — canonical, so two
+// devices that agree write the same text and stop writing. Not capped: a combine
+// never drops a maker (the cap only stops NEW ones being added, and says so).
+window.rrCustomMakersUnion = function (accountText, deviceText) {
+  var rd = function (t) { try { var a = JSON.parse(t || '[]'); return Array.isArray(a) ? a : null; } catch (e) { return null; } };
+  var A = rd(accountText), D = rd(deviceText);
+  if (!A) return D ? String(deviceText) : String(accountText || '[]');
+  if (!D) return String(accountText);
+  var out = [], seen = {};
+  A.concat(D).forEach(function (m) {
+    if (typeof m !== 'string' || !m.trim()) return;
+    var k = m.trim().toLowerCase();
+    if (seen[k]) return;
+    seen[k] = 1; out.push(m.trim());
+  });
+  out.sort(function (x, y) { var a = x.toLowerCase(), b = y.toLowerCase(); return a < b ? -1 : (a > b ? 1 : (x < y ? -1 : (x > y ? 1 : 0))); });
+  return JSON.stringify(out);
 };
 window.MANUAL_ITEM_TYPES = {
   // 2026-11-15 (unknownnum; [stated] Brad 12:26 CT "yes"): "Set" — a set
