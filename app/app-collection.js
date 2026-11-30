@@ -1389,6 +1389,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
       Add to Upgrade List
     </button>
     ${typeof rrAddPieceBtnHtml === 'function' ? rrAddPieceBtnHtml(pd) : ''}
+    ${typeof rrDuplicateBtnHtml === 'function' ? rrDuplicateBtnHtml(pd) : ''}
     ${(pd && pd.groupId) ? `<button onclick="_breakUpGroupFromDetail(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}')" data-ctip="Unlink the pieces in this group — they all stay in your collection." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--accent2);background:var(--bg-card);background:color-mix(in srgb, rgb(201,146,42) 10%, var(--bg-card));color:var(--accent2);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       Break Up Group
@@ -3405,6 +3406,14 @@ function showOwnedItemMenu(idx, pdKey) {
       function() { overlay.remove(); addFromBrowse(idx); }
     ));
   }
+  // 2026-11-29 (roadnames): Duplicate THIS copy — hand-entered or catalog (rrDuplicateStart)
+  if (typeof rrDuplicateOk === 'function' && rrDuplicateOk(pd)) {
+    box.appendChild(mkBtn(
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> ' + rrEsc(RR_DUPLICATE.button),
+      'var(--text-mid)', 'transparent',
+      function() { overlay.remove(); rrDuplicateStart(String(pd.inventoryId || '')); }
+    ));
+  }
 
   overlay.appendChild(box);
   document.body.appendChild(overlay);
@@ -5254,7 +5263,15 @@ function showItemPanel(idx, pdKey, mode) {
     // here (catalog items keep the master description, not shown as a field).
     // review 2026-11-27 (2): the old entry's road name rides along when the copy goes
     // off the catalog — shown while that is staged, so the collector can check it.
-    { label: 'Road Name', key: 'roadName', val: pd.roadName || '—', type: 'text', when: function () { return !!pd._toOwn; } },
+    // 2026-11-29 (roadnames, customer Paul Harris: Road Name "should be accessible for
+    // editing, which it presently does not seem to be"): shown on every item not tied
+    // to the catalog (_handNow — the same test Description uses), not only while one is
+    // being taken off it; suggests from THE road-name list (app.js rrRoadNameChoices).
+    // A catalog item's road name stays the catalog row's, as before.
+    // review 2026-11-29: never on a box / instruction sheet / carton row (RR_ADD_PIECE.pieceRe —
+    // the piece test Add a Piece and Duplicate use; _isBoxItemNum misses -IS)
+    { label: 'Road Name', key: 'roadName', val: pd.roadName || '—', type: 'text', suggest: 'roads',
+      when: function () { var _pr = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i; return _handNow() && !_pr.test(String(pd.itemNum || item.itemNum || '').trim()); } },
     { label: 'Description', key: 'description', val: pd.description || '—', type: 'textarea', when: _handNow },
     { label: 'Notes',         key: 'notes',         val: pd.notes || '—',         type: 'textarea' },
     // v0.9.1531b: suggests the places saved in Preferences (still free text).
@@ -5694,6 +5711,8 @@ function showItemPanel(idx, pdKey, mode) {
               _sVals = rrSavedSubTypes();   // v0.9.1863: the same list the wizard's chips show
             } else if (f.suggest === 'makers' && typeof rrKnownMakers === 'function') {
               _sVals = rrKnownMakers([pd.manufacturer]);   // 2026-11-03: the makers the app knows, plus this item's own
+            } else if (f.suggest === 'roads' && typeof rrRoadNameChoices === 'function') {
+              _sVals = rrRoadNameChoices(pd.manufacturer || '', [pd.roadName]);   // 2026-11-29 (roadnames): the same list the Add steps' box offers
             }
             if (_sVals && _sVals.length) {
               var _dlId = 'panel-dl-' + f.key;
@@ -6632,8 +6651,13 @@ function addFromBrowse(idx) {
   wizard = { step: 0, tab: 'collection', data: { tab: 'collection', itemNum: _addNum, variation: item.variation || '', itemCategory: 'lionel' }, steps: getSteps('collection'), matchedItem: item };
   document.getElementById('wizard-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
-  // Skip all steps before condition — item number, variation, and entry mode are already known
-  // But DON'T skip itemNumGrouping if item has grouping options (engine+tender, diesel AA/AB)
+  _rrAddSkipKnown(item);
+  renderWizardStep();
+}
+// Skip all steps before condition — item number, variation, and entry mode are already known.
+// But DON'T skip itemNumGrouping if item has grouping options (engine+tender, diesel AA/AB).
+// 2026-11-29 (roadnames): one helper — "Add Another Copy" and Duplicate skip the same steps.
+function _rrAddSkipKnown(item) {
   const _hasGrouping = (typeof getGroupingOptions === 'function') && getGroupingOptions(item.itemNum).length > 0;
   const autoSkip = new Set(['tab', 'itemNum', 'variation', 'itemPicker', 'itemCategory', 'entryMode']);
   if (!_hasGrouping) autoSkip.add('itemNumGrouping');
@@ -6645,7 +6669,130 @@ function addFromBrowse(idx) {
       break;
     }
   }
-  renderWizardStep();
+}
+
+// ── 2026-11-29 (roadnames — DUPLICATE; PLAN_2026-11-29_ROAD_NAMES_AND_DUPLICATE.md) ──
+// Customer Paul Harris: "Please consider the ability to intentionally ADD a
+// DUPLICATE entry … then editing the Road Number would be tremendously
+// convenient." Duplicate opens the NORMAL Add steps already filled in from one
+// copy, so the new copy goes through the ONE existing save (new inventory number,
+// its own sheet row, group rules unchanged) — there is no second way to save an item.
+//   • a hand-entered copy → the hand-entry steps, landing on Describe with the
+//     Road Number empty and the cursor in it ("Copied from No. 40813 …");
+//   • a catalog copy → the catalog steps on the copy's OWN row (rrCopyCatalogRow:
+//     its saved Row ID first — never looked up by number alone).
+// What describes the item comes along, and the purchase details too ([stated]
+// Brad 2026-11-29 13:16 CT "yes, he can edit them later if he desires"). What
+// belongs to the one physical piece never does: inventory number, photos, Road
+// Number, sticker code, error, sale status, group / set, custom columns, command
+// IDs. rrDuplicateData is the ONE list (tests read it).
+var _rrDupBusy = false;
+function rrDuplicateOk(pd) {
+  var C = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
+  var num = String((pd && pd.itemNum) || '').trim();
+  return !!(typeof RR_DUPLICATE !== 'undefined' && pd && pd.owned && num && String(pd.inventoryId || '').trim()
+    && !(C && C.pieceRe && C.pieceRe.test(num)));
+}
+function rrDuplicateData(pd, hand) {
+  var s = function (v) { return v == null ? '' : String(v); };
+  var common = {
+    datePurchased: s(pd.datePurchased), purchasedFrom: s(pd.purchasedFrom), priceItem: s(pd.priceItem),
+    userEstWorth: s(pd.userEstWorth), location: s(pd.location),
+  };
+  // review 2026-11-29: Sub Type and Location Detail come along even when their
+  // switch in Preferences is off — the save writes only switched-on fields, so the
+  // values to keep are NAMED (_dupKeep, read by wizard-save.js _rrUserFieldValues)
+  var keep = [];
+  if (s(pd.subType).trim()) { common.subType = s(pd.subType); keep.push('subType'); }
+  if (s(pd.locationDetail).trim()) { common.locationDetail = s(pd.locationDetail); keep.push('locationDetail'); }
+  if (keep.length) common._dupKeep = keep;
+  var cleaned = _rrDupTypedNotes(pd.notes, !hand && s(pd.allOriginal) === 'No');
+  if (hand) {
+    var noNum = (typeof rrNoNumberName === 'function') && rrNoNumberName(s(pd.itemNum), pd);
+    return Object.assign(common, {
+      itemCategory: 'manual',
+      manualManufacturer: s(pd.manufacturer), manualItemNum: noNum ? '' : s(pd.itemNum),
+      manualItemType: s(pd.itemType), manualDesc: s(pd.description), manualRoadName: s(pd.roadName),
+      manualRoadNumber: '', manualGauge: s(pd.gauge), manualYear: s(pd.yearMade),
+      manualCustomName: s(pd.customName),   // review 2026-11-29: his own name comes along (shown on Describe, changeable)
+      manualCondition: s(pd.condition), manualHasBox: s(pd.hasBox) === 'Yes' ? 'Yes' : 'No',
+      manualBoxCond: s(pd.hasBox) === 'Yes' ? s(pd.boxCond) : '', manualNotes: cleaned.notes,
+    });
+  }
+  return Object.assign(common, {
+    condition: s(pd.condition), allOriginal: s(pd.allOriginal), hasBox: s(pd.hasBox), boxCond: s(pd.boxCond),
+    priceBox: s(pd.priceBox), notes: cleaned.notes, notOriginalDesc: cleaned.mods, yearMade: s(pd.yearMade),
+  });
+}
+// review 2026-11-29 (rounds 1 + 2): a copy's Notes can hold lines the SAVE wrote
+// there — "Part of set … — price on …" (a set piece), "…; Set price on item N" and
+// "; non-original tender" (a B unit / tender), "Modifications: …" (a catalog item
+// that is not all original, rebuilt from its own box on save). Copied as they are
+// they would name a set or a lead item the copy is not part of, or be written twice.
+// So only what the collector typed becomes the copy's Notes; on a catalog copy that
+// is NOT all original the modifications go back in their own box (`splitMods`) —
+// otherwise a "Modifications:" line is kept as the typed text it now is.
+function _rrDupTypedNotes(notes, splitMods) {
+  var mods = '', typed = [];
+  String(notes == null ? '' : notes).split(' | ').forEach(function (seg) {
+    var t = String(seg || '').trim();
+    if (!t) return;
+    if (splitMods) {
+      var m = /^Modifications:\s*(.*)$/.exec(t);
+      if (m) { if (!mods) mods = m[1].trim(); return; }
+    }
+    if (/^Part of set\b/.test(t)) return;
+    t = t.replace(/(^|;\s*)Set price on item\b.*$/, '').trim();
+    if (t) typed.push(t);
+  });
+  return { notes: typed.join(' | '), mods: mods };
+}
+function rrDuplicateBtnHtml(pd) {
+  if (!rrDuplicateOk(pd)) return '';
+  var D = RR_DUPLICATE;
+  // review 2026-11-29: the inventory number as it is (escaped for the page) — the tap menu passes it unchanged too
+  var inv = (typeof rrJsArg === 'function') ? rrJsArg(String(pd.inventoryId || '')) : String(pd.inventoryId || '').replace(/[^A-Za-z0-9_-]/g, '');
+  return '<button id="detail-duplicate" onclick="rrDuplicateStart(\'' + inv + '\')" data-ctip="' + rrEsc(D.tip) + '" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
+    + '<svg style="flex-shrink:0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    + rrEsc(D.button) + '</button>';
+}
+async function rrDuplicateStart(inv) {
+  if (_rrDupBusy) return;   // one Duplicate at a time (stability rule 4)
+  var D = RR_DUPLICATE;
+  _rrDupBusy = true;
+  try {
+    var key = (typeof _rrAddPieceKeyOf === 'function') ? _rrAddPieceKeyOf(inv) : null;
+    var pd = key ? state.personalData[key] : null;
+    if (!pd || !rrDuplicateOk(pd)) { if (typeof showToast === 'function') showToast(D.gone, 4000, true); return; }
+    var hand = (typeof rrCopyIsUnlinked === 'function') ? rrCopyIsUnlinked(pd) : String(pd.era || '') === 'Manual';
+    var row = hand ? null : rrCopyCatalogRow(pd);
+    if (!hand && !row) { if (typeof showToast === 'function') showToast(D.noRow, 5000, true); return; }
+    var fromNum = (typeof rrNumLabel === 'function') ? rrNumLabel(pd.itemNum, pd) : 'No. ' + pd.itemNum;
+    var data = rrDuplicateData(pd, hand);
+    await openWizard('collection');
+    if (typeof wizard === 'undefined' || !wizard || !document.getElementById('wizard-modal') || !document.getElementById('wizard-modal').classList.contains('open')) return;   // read-only / list off: openWizard said why
+    if (hand) {
+      Object.assign(wizard.data, data, { _dupFromNum: fromNum, _dupFromInv: String(pd.inventoryId || '') });
+      wizard.matchedItem = null;
+      wizard.steps = getSteps('collection');
+      var at = wizard.steps.findIndex(function (st) { return st.id === 'manualDesc'; });
+      wizard.step = at < 0 ? 0 : at;
+    } else {
+      var addNum = ((typeof rrCustomRunNumber === 'function') && rrCustomRunNumber(row)) || row.itemNum;
+      Object.assign(wizard.data, { itemNum: addNum, variation: row.variation || '', itemCategory: 'lionel' }, data,
+        { _dupFromNum: fromNum, _dupFromInv: String(pd.inventoryId || '') });
+      wizard.matchedItem = row;
+      wizard.steps = getSteps('collection');
+      wizard.step = 0;
+      _rrAddSkipKnown(row);
+      if (typeof showToast === 'function') showToast(D.from.replace('{num}', fromNum), 4500);
+    }
+    renderWizardStep();
+  } finally { _rrDupBusy = false; }
+}
+if (typeof window !== 'undefined') {
+  window.rrDuplicateOk = rrDuplicateOk; window.rrDuplicateData = rrDuplicateData;
+  window.rrDuplicateBtnHtml = rrDuplicateBtnHtml; window.rrDuplicateStart = rrDuplicateStart;
 }
 
 // ── v0.9.1764: THE ITEM POP-UP IS GONE (about 540 lines) ─────────────

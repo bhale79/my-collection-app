@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2180';
+const APP_VERSION = 'v0.9.2181';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7128,6 +7128,20 @@ const RR_FULL_EXPORT = {
   failed: 'The export could not be made — please try again',
 };
 if (typeof window !== 'undefined') window.RR_FULL_EXPORT = RR_FULL_EXPORT;
+
+// ══ 2026-11-29 — DUPLICATE (roadnames) ═══════════════════════════════════════
+// PLAN_2026-11-29_ROAD_NAMES_AND_DUPLICATE.md ([stated] Brad 13:13 CT plan, 13:16 CT
+// purchase details carry over, 13:20 CT build). Customer Paul Harris: copy a boxcar
+// of the same maker and series, then change the Road Number. The words only — the
+// behaviour is app-collection.js rrDuplicateStart / rrDuplicateData.
+const RR_DUPLICATE = {
+  button: 'Duplicate',
+  tip: 'Add another one just like this — everything filled in, so you only change what’s different (like the road number). It gets its own inventory number.',
+  from: 'Copied from {num} — change what’s different',
+  gone: 'That item is no longer in your collection — nothing to duplicate.',
+  noRow: 'Its catalog entry isn’t loaded yet — try Duplicate again in a moment.',
+};
+if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
 
 // ══ 2026-11-24 — "NOW IN THE CATALOG" (catalognow) ═════════════════════════
 // PLAN_2026-11-24_HAND_TYPED_NOW_IN_CATALOG.md ([stated] Brad 11:30 CT "a

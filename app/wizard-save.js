@@ -42,6 +42,9 @@
 // along on every collection save. ONE reader (RR_USER_FIELDS in config.js),
 // so the wizard cannot save a field the detail page will not show — that is
 // Brad's parity rule expressed as code rather than as discipline.
+// 2026-11-29 (roadnames): the one exception is a value Duplicate copied from an
+// existing item (d._dupKeep, below) — kept even when its switch is off, so the
+// copy never loses what the original has.
 function _rrUserFieldValues(d) {
   var out = {};
   try {
@@ -49,6 +52,18 @@ function _rrUserFieldValues(d) {
       var v = d && d[f.key];
       if (v !== undefined && v !== null && String(v).trim() !== '') out[f.key] = String(v).trim();
     });
+    // 2026-11-29 (roadnames — Duplicate, review): a value copied from an existing
+    // item (Sub Type, Location Detail) is kept even when its switch is off — the
+    // copy must not lose what the original has. Only fields the app defines, only
+    // the ones Duplicate named (app-collection.js rrDuplicateData → d._dupKeep).
+    if (d && Array.isArray(d._dupKeep)) {
+      var _known = {};
+      (window.RR_USER_FIELDS || []).forEach(function (f) { if (f && f.key) _known[f.key] = 1; });
+      d._dupKeep.forEach(function (k) {
+        var v = d[k];
+        if (_known[k] && out[k] === undefined && v != null && String(v).trim() !== '') out[k] = String(v).trim();
+      });
+    }
   } catch (e) {}
   return out;
 }

@@ -3745,6 +3745,83 @@ function rrKnownMakers(extra) {
   return out;
 }
 if (typeof window !== 'undefined') { window.rrCopyIsUnlinked = rrCopyIsUnlinked; window.rrKnownMakers = rrKnownMakers; }
+// 2026-11-29 (roadnames, PLAN_2026-11-29_ROAD_NAMES_AND_DUPLICATE.md; customer Paul
+// Harris: "I'm getting tired of typing 'GTW/Grand Trunk Western' over and over").
+// THE road names to offer when a member types one — the Add steps' hand-entry box
+// and Update Info's Road Name line both ask HERE (a field behaves the same everywhere):
+//   1. the member's OWN road names, read from his rows on every list, most-used
+//      first — what he typed is already on his sheet, so "remember my entries"
+//      needs no store of its own and follows the account to every device;
+//   2. then the catalog's road names for the maker he named (never the whole
+//      catalog's list — one railroad is spelled many ways across 170,000 rows).
+// Twins differing only in case or spacing are offered once. `extra` (this item's
+// own value) is always kept. Suggestions only — the box stays free text.
+var _rrRoadIdx = { ref: null, n: -1, byBrand: null };
+function _rrRoadKey(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase(); }
+function _rrCatalogRoadsByBrand() {
+  var rows = (typeof state !== 'undefined' && state && ((state.masterAllRows && state.masterAllRows.length) ? state.masterAllRows : state.masterData)) || [];
+  if (_rrRoadIdx.byBrand && _rrRoadIdx.ref === rows && _rrRoadIdx.n === rows.length) return _rrRoadIdx.byBrand;
+  var by = {};
+  var nonRoad = (typeof _NON_ROAD_TABS !== 'undefined' && _NON_ROAD_TABS) || {};
+  // review 2026-11-29 (a phone with the whole catalog): a row's maker is decided by
+  // its tab and era, and on the "Other … Brands" tabs by its own Manufacturer cell —
+  // so it is worked out ONCE per (tab, era, cell) through THE maker rule, not per row.
+  var makerOf = {};
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r) continue;
+    var road = String(r.roadName == null ? '' : r.roadName).trim();
+    if (!road || (r._tab && nonRoad[r._tab])) continue;
+    if (typeof _isLikelyRoadName === 'function' && !_isLikelyRoadName(road)) continue;
+    var cell = String(r.manufacturer == null ? '' : r.manufacturer).trim();
+    var era = String(r._era || '');
+    // a row with no era stamp (or 'all') and no Manufacturer cell is answered from its
+    // own number (_itemEraKey) — never shared through the shortcut (review round 2)
+    var shareable = !!cell || (era && era !== 'all');
+    var mk = shareable ? (r._tab || '') + '\u0001' + era + '\u0001' + cell : null;
+    var b = shareable ? makerOf[mk] : undefined;
+    if (b === undefined) {
+      try { b = rrMakerOf({ row: r }) || ''; } catch (e) { b = ''; }   // THE maker rule (rrMakerOf), from the row itself
+      if (shareable) makerOf[mk] = b;
+    }
+    if (!b) continue;
+    var slot = by[b] || (by[b] = { list: [], seen: {} });
+    var k = _rrRoadKey(road);
+    if (!slot.seen[k]) { slot.seen[k] = 1; slot.list.push(road); }
+  }
+  _rrRoadIdx = { ref: rows, n: rows.length, byBrand: by };
+  return by;
+}
+function rrRoadNameChoices(maker, extra) {
+  var out = [], seen = {};
+  function add(v) { var s = String(v == null ? '' : v).trim().replace(/\s+/g, ' '); if (!s) return; var k = s.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(s); }
+  // 1. his own, most-used first (then A-Z)
+  var count = {}, spell = {};
+  var lists = (typeof state !== 'undefined' && state) ? [state.personalData, state.wantData, state.upgradeData, state.forSaleData, state.soldData] : [];
+  lists.forEach(function (x) {
+    var arr = Array.isArray(x) ? x : (x && typeof x === 'object') ? Object.keys(x).map(function (k) { return x[k]; }) : [];
+    arr.forEach(function (rec) {
+      var s = String((rec && rec.roadName) || '').trim().replace(/\s+/g, ' ');
+      if (!s) return;
+      var k = s.toLowerCase();
+      count[k] = (count[k] || 0) + 1;
+      if (!spell[k]) spell[k] = s;
+    });
+  });
+  (extra || []).forEach(add);
+  Object.keys(count).sort(function (a, b) { return (count[b] - count[a]) || spell[a].localeCompare(spell[b]); })
+    .forEach(function (k) { add(spell[k]); });
+  // 2. the catalog's, for the maker he named — none when no maker (or "Other / Unknown")
+  var m = String(maker == null ? '' : maker).trim();
+  if (m && !/^other\b|unknown/i.test(m) && typeof rrMakerSame === 'function') {
+    var by = _rrCatalogRoadsByBrand();
+    var cat = [];
+    Object.keys(by).forEach(function (b) { if (rrMakerSame(b, m)) cat = cat.concat(by[b].list); });
+    cat.sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base' }); }).forEach(add);
+  }
+  return out;
+}
+if (typeof window !== 'undefined') window.rrRoadNameChoices = rrRoadNameChoices;
 // 2026-11-03 (PLAN_2026-11-03_OWN_SETS): the pieces saved with a My Sets row —
 // the owned copies that carry its Group ID (never matched by a set number).
 function rrMySetItems(ms) {

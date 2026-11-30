@@ -3538,10 +3538,21 @@ function renderWizardStep() {
     const _esc = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
     const _inStyle = 'width:100%;padding:0.55rem 0.7rem;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:0.9rem;box-sizing:border-box;outline:none';
     const _lblStyle = 'font-size:0.82rem;color:var(--text-mid);display:block;margin-bottom:0.25rem';
+    // 2026-11-29 (roadnames, customer Paul Harris): the Road Name box suggests as
+    // you type — his own road names first, then his maker's catalog spellings —
+    // from THE list (app.js rrRoadNameChoices; Update Info's Road Name asks it too).
+    // Still free text: a new road name is saved as typed and offered next time.
+    const _roadDl = (typeof rrDatalistFor === 'function' && typeof rrRoadNameChoices === 'function')
+      ? rrDatalistFor('manual-road-list', rrRoadNameChoices(d.manualManufacturer || '', [d.manualRoadName]))
+      : { attr: '', html: '' };
+    // 2026-11-29 (roadnames — Duplicate): the line that says where the filled-in values came from
+    const _dupFrom = (d._dupFromNum && typeof RR_DUPLICATE !== 'undefined')
+      ? '<div id="manual-dup-from" style="font-size:0.8rem;color:var(--t-accent);font-weight:600">' + _esc(RR_DUPLICATE.from.replace('{num}', d._dupFromNum)) + '</div>' : '';
     body.innerHTML =
       '<div style="display:flex;flex-direction:column;gap:0.7rem;padding-top:0.25rem">' +
+        _dupFrom +
         '<div><label style="' + _lblStyle + '">Road name (optional)</label>' +
-          '<input type="text" id="manual-roadname" value="' + _esc(d.manualRoadName) + '" placeholder="e.g. B&amp;O / Baltimore and Ohio" oninput="wizard.data.manualRoadName=this.value" style="' + _inStyle + '"></div>' +
+          '<input type="text" id="manual-roadname" autocomplete="off"' + _roadDl.attr + ' value="' + _esc(d.manualRoadName) + '" placeholder="e.g. B&amp;O / Baltimore and Ohio" oninput="wizard.data.manualRoadName=this.value" style="' + _inStyle + '">' + _roadDl.html + '</div>' +
         '<div><label style="' + _lblStyle + '">Road number / cab # (optional)</label>' +
           '<input type="text" id="manual-roadnum" value="' + _esc(d.manualRoadNumber) + '" placeholder="e.g. 606" oninput="wizard.data.manualRoadNumber=this.value" style="' + _inStyle + '"></div>' +
           '<div><label style="font-size:0.82rem;color:var(--text-mid);display:block;margin:0.55rem 0 0.25rem">Scale / Gauge</label>' +
@@ -3554,6 +3565,11 @@ function renderWizardStep() {
           '<input type="text" id="manual-customname" value="' + _esc(d.manualCustomName) + '" placeholder="Leave blank to auto-name it" oninput="wizard.data.manualCustomName=this.value" style="' + _inStyle + '"></div>' +
         '<div style="font-size:0.72rem;color:var(--text-dim);font-style:italic">Leave the name blank and we will build one from the maker, road, type and number.</div>' +
       '</div>';
+    // Duplicate: the Road Number is the one thing that is different — the cursor starts there (once)
+    if (d._dupFromNum && !d._dupFocused) {
+      d._dupFocused = true;
+      setTimeout(function () { var _rn = document.getElementById('manual-roadnum'); if (_rn) try { _rn.focus(); } catch (eF) {} }, 40);
+    }
 
   } else if (s.type === 'manualPurchaseValue') {
     const d = wizard.data;
