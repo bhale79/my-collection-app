@@ -1,0 +1,34 @@
+{
+ "title": "Master fix — K-Line O: K90003, the 1993 K-Line Collectors Club tank car — Road Name as lettered on the car, description completed",
+ "rule": "cell UPDATE keyed by Row ID + sheet row; before = the value that must be in the cell right before the write; nothing else on the tab changes",
+ "said": "[stated] Brad 2026-11-29 17:58 CT \"Yes and yes to Menards\" (K90003 road name + description, and add 275-9284); asked about the 2026-11-27 KCC/Kennecott rule, 18:00 CT \"No change it\" (K90003 → K-Line Collectors Club).",
+ "source": "Customer Bob's photos of his car (2026-11-29, via Brad): lettered \"K-LINE Collectors Club / 90003 / BLT 2-93\", KCC 1993 logo, Santa Fe warbonnet F-unit artwork, \"Trains to go … and grow with … K-Line\" — nothing lettered Kennecott.",
+ "tab": "K-Line O",
+ "read": "2026-11-29 ~18:05 CT live (common.master_rows)",
+ "counts": {
+  "rows": 1,
+  "cells": 2,
+  "Road Name": 1,
+  "Description": 1
+ },
+ "changes": [
+  {
+   "row": 1395,
+   "row_id": "DF8RT23CMP",
+   "num": "K90003",
+   "col": "Road Name",
+   "cell": "G1395",
+   "old": "Kennecott Copper (KCCX)",
+   "new": "K-Line Collectors Club"
+  },
+  {
+   "row": 1395,
+   "row_id": "DF8RT23CMP",
+   "num": "K90003",
+   "col": "Description",
+   "cell": "H1395",
+   "old": "K90003 O Gauge K-Line Collectors Club Black Single Dome Tank Car",
+   "new": "K90003 O Gauge K-Line Collectors Club 1993 Black Single Dome Tank Car with Santa Fe F-unit artwork"
+  }
+ ]
+}
