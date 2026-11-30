@@ -20009,7 +20009,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
 
       // ── Source pins: the reader must not go back to a fixed row.
       ok('279 the read spans the tab, not one row',
-         /sheetsGet\(state\.masterSheetId, "'Master Version'!A2:C60"\)/.test(ad));
+         /sheetsGet\(state\.masterSheetId, "'Master Version'!A2:D60"\)/.test(ad));
       ok('279 …and nothing still reads A2:C2', ad.indexOf("'Master Version'!A2:C2") === -1);
       ok('279 the displayed version comes from the picker',
          /var latest = _mvPickLatest\(resp && resp\.values\);[\s\S]{0,200}?state\.masterVersion = latest;/.test(ad));

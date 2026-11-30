@@ -21,6 +21,7 @@
 //      they are with it off — and the saved marks are untouched.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -125,6 +126,7 @@ const look = pg => pg.evaluate(async () => {
     const old = cfg.replace("  if (typeof rrRecordingMode === 'function' && rrRecordingMode()) return false;\n  if (typeof APPEARANCE_ENABLED", "  if (typeof APPEARANCE_ENABLED")
                    .replace("typeof rrFeatureOn === 'function' && rrFeatureOn(RR_APPEARANCE_FEATURE)", "rrIsRealOwner()");
     if (old === cfg) T('E PLANTED: could plant the old Appearance switch', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const p = await boot(browser, true, { 'config.js': old });
       const pr = await look(p.pg);
@@ -134,6 +136,7 @@ const look = pg => pg.evaluate(async () => {
     const dash = read('dashboard.js');
     const oldD = dash.replace("        if (card.logoCard && typeof rrRecordingMode === 'function' && rrRecordingMode()) return '';\n", '');
     if (oldD === dash) T('D PLANTED: could plant the old dashboard', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const p = await boot(browser, true, { 'dashboard.js': oldD });
       const pr = await look(p.pg);

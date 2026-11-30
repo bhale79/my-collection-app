@@ -30,6 +30,7 @@
 //      PLANTED: the panel without it.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -168,6 +169,7 @@ async function waitFor(pg, fn, ms) {
       const END = "      if (stopped()) { rec.closer = (rec.closer || 'stopped at pass ' + (rec.closerPass || '?')); _recDone('stopped'); return { cancel: true }; }   // photoid666: a stopped read is recorded too\n    }\n";
       const end = start < 0 ? -1 : bc.indexOf(END, start);
       if (start < 0 || end < 0) T('A PLANTED: could plant Photo ID without the closer look', false, { start, end });
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const old = bc.slice(0, start) + bc.slice(end + END.length);
         const { pg } = await boot(browser, { ocr: true, files: { 'barcode.js': old } });
@@ -226,6 +228,7 @@ async function waitFor(pg, fn, ms) {
       const wp = read('wizard-photos.js');
       const old = wp.replace('  }, eraHint, _start);\n}', '  }, eraHint);\n}');
       if (old === wp) T('B PLANTED: could plant Photo ID without the hand-over', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg } = await boot(browser, { files: { 'wizard-photos.js': old } });
         await addScreenWithPicture(pg, true);
@@ -270,6 +273,7 @@ async function waitFor(pg, fn, ms) {
       const old = wz.replace(`'<button type="button" data-pf="read" class="wiz-picfirst-read">' + RR_PIC_FIRST.readBtn + '</button>'`, "''")
                     .replace(`  p.querySelector('[data-pf="read"]').onclick = function () {`, `  if (false) p.querySelector('[data-pf="read"]').onclick = function () {`);
       if (old === wz) T('C PLANTED: could plant the panel without the button', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg } = await boot(browser, { files: { 'wizard.js': old } });
         await addScreenWithPicture(pg, true);

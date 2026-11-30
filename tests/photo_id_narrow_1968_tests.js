@@ -29,6 +29,7 @@
 //       the stacked screen
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -179,6 +180,7 @@ const runPid = (pg, opts) => pg.evaluate(async (opts) => {
   const ph = await cropAt({ mobile: true, w: 412, h: 860 });
   T('C1 a phone keeps the stacked screen (buttons under the photo)', !ph.wide && ph.btns.every(b => b.t >= ph.wrap.b), ph);
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   x = await boot(browser, { bcSrc: planted(BC, "    if (wantMfr && out.length > 1) {", "    if (false && wantMfr && out.length > 1) {   // planted", 'decode ignores maker') });
   m = await x.pg.evaluate(async () => { const d = await window._bcDecodeForTest({ rawValue: '0023922368140', format: 'ean_13' }, ''); return { multi: !!(d && d.multipleMatches), n: d && d.candidates ? d.candidates.length : 1 }; });
@@ -200,6 +202,7 @@ const runPid = (pg, opts) => pg.evaluate(async (opts) => {
   m = await cropAt({}, planted(BC, "      if (_wide) { try { d.firstElementChild.classList.add('bi-crop-card'); } catch (eW) {} }", "", 'stacked on a laptop'));
   T('X-C1 PLANTED: no side-by-side card → on his laptop a button is off screen or the card scrolls (caught)', !(onScreen(m) && m.scrolls === false && m.wide), { wide: m.wide, scrolls: m.scrolls });
 
+  } else plantsSkipped(5);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

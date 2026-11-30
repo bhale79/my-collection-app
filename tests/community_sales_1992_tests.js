@@ -26,6 +26,7 @@
 //   X*  PLANTED: the old vault.js (sales never sent; the watcher missing)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -161,6 +162,7 @@ const send = pg => pg.evaluate(async () => { const n = window.__posts.length; aw
   T('page errors', errs.length === 0, errs);
   await pg.close();
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const NOSALES = planted(VAULT_SRC, "  if (typeof state !== 'undefined' && state.soldData) {", "  if (false) {", 'sales loop');
   ({ pg, errs } = await boot(browser, { 'vault.js': NOSALES }));
@@ -186,6 +188,7 @@ const send = pg => pg.evaluate(async () => { const n = window.__posts.length; aw
   T('X-W9 PLANTED: no watcher → the new sale is never sent (caught)', xn === 0, xn);
   await pg.close();
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

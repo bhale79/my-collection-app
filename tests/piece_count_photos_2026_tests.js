@@ -26,6 +26,7 @@
 //      from the click, as before, and no permission window is asked for
 //   P  planted offenders — each fix undone in a served copy turns its check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -206,7 +207,8 @@ async function photos(pg, hasScope) {
     ['P5 each poll overwrites "press Open Google Photos" (old panel)', plant('drive.js', "onStatus: function () { if (!panel.needTab) panel.stage('waiting'); },", "onStatus: function () { panel.stage('waiting'); },"), x => !!(x.C.panel && x.C.panel.stage === x.C.panel.want)],
     ['P4 the Photos tab opened before the permission window (old picker)', plant('drive.js', 'if (!_askFirst) { try { tab = window.open', 'if (true) { try { tab = window.open'), x => x.C.perm === true],
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     let x = null;
     try { x = await scenario(served); } catch (e) { x = null; }
     let still = false; try { still = !!(x && check(x)); } catch (e) { still = false; }

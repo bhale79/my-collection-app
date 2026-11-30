@@ -26,6 +26,7 @@
 //      the device Back closes the whole box → red; the launcher's Back leaving
 //      the step → red; a redraw dropping the typing → red
 // ═════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -182,6 +183,7 @@ const sleep = (pg, ms) => pg.waitForTimeout(ms);
     ok('E no page errors', !R.errs.length, [...new Set(R.errs)].slice(0, 3).join(' | '));
   }
 
+  if (plantsOn()) {
   console.log('== P · planted offenders ==');
   const M = read('maintenance.js');
   {
@@ -208,6 +210,7 @@ const sleep = (pg, ms) => pg.waitForTimeout(ms);
     ok('P3 a redraw that drops what he is typing is caught (C1 red)', R.afterDirect.taValue !== 'armature is dry' || R.afterDirect.caret !== 8, JSON.stringify(R.afterDirect));
   }
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log((fail ? 'FAILED' : 'GREEN') + '  task_in_box_tests  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -21,6 +21,7 @@
 //       the inbox's attributes are all in the painter's list
 //   P*  PLANTED: each undone is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -169,6 +170,7 @@ async function inboxCrop(pg, id) {
   T('S4 no screen draws a badge of its own — only photo-crop.js makes .rr-photo-updating',
     fs.readdirSync(APP).filter(f => /\.js$/.test(f) && f !== 'photo-crop.js').every(f => read(f).indexOf("'rr-photo-updating'") < 0));
 
+  if (plantsOn()) {
   // ── P · planted ──────────────────────────────────────────────────────────
   console.log('\n== P · planted ==');
   let files = L.planted(T, 'photo-crop.js', "var RR_PHOTO_ID_ATTRS = ['data-rrfid', 'data-fid', 'data-rvfid', 'data-rvbig', 'data-ppfid'];",
@@ -192,6 +194,7 @@ async function inboxCrop(pg, id) {
     T('P3 no looking-again while a save runs: a redrawn tile stays without its badge — R1 would fail', !(await S.pg.evaluate(() => __badgeOn(document.querySelector('#tile img')).shown)));
     S.hold.release(); await S.pg.close();
   }
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
 
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

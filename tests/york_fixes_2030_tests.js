@@ -20,6 +20,7 @@
 //        must turn its own check red
 // Only the Google writers are stood in for; they RECORD what they were asked.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -202,7 +203,8 @@ async function scenario(pg) {
     ['P6 the steam names unknown (old)', plant('type-groups.js', 'k-?4s?|m-?1[ab]?|t-?1|ac-?(?:9|12)|class a|porter|tank engine|best friend of charleston|j-?1a?|j-?3a|y-?6b|', ''), r => r.d.k4 === 'Steam Locomotive'],
     ['P7 the card shows the purchase date (old)', plant('browse.js', "    yearProd: String(pd.yearMade || '').trim() || (_refItem ? _refItem.yearProd : ''),", "    yearProd: pd.datePurchased || (_refItem ? _refItem.yearProd : ''),")   /* 2026-10-31: the row builder moved to rrPersonalOnlyRow (4 spaces in) */, r => r.eNoSerial === true],
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     const o = await openApp(browser, served);
     let r = null;
     try { r = await scenario(o.pg); } catch (e) { r = null; }

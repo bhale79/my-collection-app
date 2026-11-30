@@ -29,6 +29,7 @@
 //   X*  PLANTED: no guard (R2), no join (D1), blank hidden (D2), no clickable heading (R1)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -150,6 +151,7 @@ async function run(browser, savedChoice, files) {
   T('R4 the import naming from a sheet\'s own headers is unchanged', A.R4 === 'Buyer', A.R4);
   T('page errors', A.errs.length === 0 && B.errs.length === 0, A.errs.concat(B.errs));
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const CFG = rd('config.js');
   let x = await run(browser, true, { 'config.js': planted(CFG, '    var taken = rrCustomNameTaken(v, key);', '    var taken = \'\';', 'guard') });
@@ -161,6 +163,7 @@ async function run(browser, savedChoice, files) {
   x = await run(browser, true, { 'table-columns.js': planted(rd('table-columns.js'), '        (rrTableRenamable(id, col)', '        (false', 'clickable') });
   T('X-R1 PLANTED: no clickable heading → nothing to click (caught)', !x.R1heads.some(h => h.rename), x.R1heads);
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -16,6 +16,7 @@
 //   P  planted offenders — each change undone in a served copy must turn its own check red
 // Words come from the config file (RR_ADD_TYPED, RR_ADD_FILTERS) — never typed here.
 // ═══════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -171,7 +172,8 @@ function judge(R, errs) {
       () => plant(WS, 'ka.length === kb.length + 1 && ', 'ka.length > kb.length && ', 'N1')],
   ];
   let k = 0;
-  for (const [label, re, make] of PLANTS) {
+  if (!plantsOn()) plantsSkipped(PLANTS.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [label, re, make] of PLANTS) {
     k++;
     let J;
     try {

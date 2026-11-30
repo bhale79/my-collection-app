@@ -24,6 +24,7 @@
 //   L8  a phone keeps its two-line rows and the question above the buttons
 //   P*  PLANTED: each change undone is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -150,6 +151,7 @@ async function step1(pg) {
   T('page errors (phone)', r.errs.length === 0, r.errs);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== P · planted ==');
   // the whole one-line block, as it stands in app.css
   const CSSF = read('app.css');
@@ -174,6 +176,7 @@ async function step1(pg) {
     await r.ctx.close();
   }
 
+  } else plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -31,6 +31,7 @@
 // Run:  node tests/forsale_report_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -208,6 +209,7 @@ const walk = (pg) => pg.evaluate(async () => {
     T('B4 no page errors', w.errs.length === 0, w.errs);
     await w.ctx.close();
 
+    if (plantsOn()) {
     // ── P · planted ─────────────────────────────────────────────────────────
     console.log('\n== P · planted: each check can fail ==');
     const numOnly = PAGES.replace("  return findMaster(fs.itemNum, fs.variation, pd || fs) || {};\n}\n// 2026-11-07 (fsreport", "  return findMaster(fs.itemNum, fs.variation) || {};\n}\n// 2026-11-07 (fsreport");
@@ -220,6 +222,7 @@ const walk = (pg) => pg.evaluate(async () => {
     const noOnly = REP.replace("  listed.forEach(fs => {\n    if (carried.has(fs)) return;", "  [].forEach(fs => {\n    if (carried.has(fs)) return;");
     { const p = await open(browser, { 'reports.js': noOnly }); const pr = await walk(p.pg); const nums = pr.table.rows.map(x => x[0]);
       T('P3 the listing-only rows taken out → C5 red (the older 2026 listing is missing)', noOnly !== REP && !nums.includes('2026'), nums); await p.ctx.close(); }
+    } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'PASSED') + '  —  forsale_report_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

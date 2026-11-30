@@ -6,6 +6,8 @@
 // that every check in the roads suite can fail. Harness: tests/lib/inbox-roads.js.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+// 2026-11-29 gate: this whole file is planted proofs — they run nightly; the ship gate skips it when the file is unchanged (tests/lib/plants.js).
+if (!require('./lib/plants').plantsOn()) { require('./lib/plants').plantsSkipped(1); process.exit(0); }
 const { chromium, boot, open, card, st, tapAdd, spokenFor, ROADS, read, plant, PIECES, shortWaitConfig } = require('./lib/inbox-roads');
 const fs = require('fs');
 if (!chromium) { console.log('FAILED  —  inbox_add_roads_planted_2053_tests needs playwright and it is not installed.'); process.exit(1); }

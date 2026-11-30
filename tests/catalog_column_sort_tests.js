@@ -13,6 +13,7 @@
 // Everything here is done through the app's own headers (real clicks) and
 // read off the rows the app drew. Planted offenders must turn it red.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -171,6 +172,7 @@ const clickHead = async (pg, label) => {
   T('page errors', errs, []);
   await pg.close();
 
+  if (plantsOn()) {
   // ── PLANTED offenders, served as browse.js ──
   // P1: blanks NOT kept last (the plain comparator) — Year ▼ puts the blank first
   const p1 = BROWSE.replace("if (an || bn) return (an && bn) ? a.i - b.i : (an ? 1 : -1);", "if (an || bn) { if (an && bn) return a.i - b.i; return dir === 'desc' ? (an ? -1 : 1) : (an ? 1 : -1); }");
@@ -194,6 +196,7 @@ const clickHead = async (pg, label) => {
   T('P3 planted: a sortable Descr. is caught', h3.includes('Descr.'), true);
   await pg.close();
 
+  } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -25,6 +25,7 @@
 //   G  Help → Terms lists every term
 //   P  planted offenders — each change undone in a served copy turns red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -207,7 +208,8 @@ async function phone(o) {
     ['P4 the column ignores the group’s master carton', plant('config.js', "if (mb && mb !== pd) {", 'if (false) {'), x => x.D.cellA === 'Yes · 6/10'],
     ['P5 the Add steps ask the carton twice', plant('wizard.js', ".filter(function (f) { return f.asked !== false; })", ''), x => x.D.addAsksShipper === false],
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     let x = null;
     try { x = await scenario(served); } catch (e) { x = null; }
     let still = false; try { still = !!(x && check(x)); } catch (e) { still = false; }

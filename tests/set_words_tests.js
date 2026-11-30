@@ -26,6 +26,7 @@
 // Run:  node tests/set_words_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -152,6 +153,7 @@ const typeIn = (pg, text) => pg.evaluate(async (text) => {
     T('N3 no page errors', w.errs.length === 0, w.errs);
     await w.ctx.close();
 
+    if (plantsOn()) {
     console.log('\n== X · planted: each check can fail ==');
     const oldRule = plant(WS, "(state.setData || []).forEach((s, k) => { const t = rrSetMatches(s, _words); if (t) _hits.push({ s: s, t: t, k: k }); });",
       "const _qq = String(query || '').trim().toUpperCase(); (state.setData || []).forEach((s, k) => { if (s.setNum.toUpperCase().includes(_qq) || (s.setName || '').toUpperCase().includes(_qq) || s.items.some(it => it.toUpperCase().startsWith(_qq))) _hits.push({ s: s, t: 1, k: k }); });");
@@ -166,6 +168,7 @@ const typeIn = (pg, text) => pg.evaluate(async (text) => {
       const n = r.filter(x => hudsonByName.indexOf(x) >= 0).length;
       const ok = n > 0 && r.slice(0, n).every(x => hudsonByName.indexOf(x) >= 0);
       T('X3 names-first order removed → P1b red (a set found only through its engine jumps ahead)', !ok, r); await p.ctx.close(); }
+    } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'PASSED') + '  —  set_words_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

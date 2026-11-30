@@ -515,13 +515,133 @@ if (typeof window !== 'undefined') window._rrCatalogShapeCheck = _rrCatalogShape
 // edits to devices already out in the field. Pure bookkeeping: it never
 // deletes a cached catalog, so a failed fetch still leaves the old rows.
 var _MV_SEEN_KEY = 'lv_master_ver_seen';
-function _rrMasterVersionCheck(v) {
+// phonestart (2026-11-28, [stated] Brad 07:47 CT "yes" to PLAN_2026-11-28_PHONE_STARTUP.md,
+// Fix 2): ONLY THE MAKERS THE EDIT TOUCHED. Every new Master Version used to mark all
+// 54 makers out of date, so a one-cell edit on Marx O (3.22) made every member's next
+// open download ~94 MB of catalog (measured: 48 s on 4G, 65 s on a weak signal). The
+// tab's 4th column, "Tabs changed" (D — the END of that tab), names the exact tabs an
+// edit touched (" | " between them) or ALL.
+// WHICH ROWS ARE NEW is decided by MEMORY, never by date order: the device keeps a
+// fingerprint of every Master Version row it has already acted on (_MV_ROWS_KEY), and
+// any row it has not seen is new — whatever its date says. (Independent review,
+// 2026-11-28: ordering by date would skip a row with a blank or mistyped date, or a
+// "3.30" Sheets stored as the number 3.3, and its makers would never be marked.)
+// ANYTHING UNCERTAIN MARKS EVERY MAKER, exactly as before: no rows read, no memory yet
+// (the first change after this ships, a new device), a new row with a blank "Tabs
+// changed" or ALL, a tab name no maker reads, or a version change with no new row at all
+// (a row deleted or renumbered), or no remembered row still in view (away a month+).
+// So a writer who forgets column D costs one full
+// refresh — never a missed edit. A failed read marks nothing and remembers nothing; the
+// next successful read catches up.
+var _MV_ROWS_KEY = 'lv_master_ver_rows';
+function _mvRowFp(r) {   // a short fingerprint of one row: version, date, notes, tabs
+  var k = [0, 1, 2, 3].map(function (i) { return String(r[i] == null ? '' : r[i]).trim(); }).join('\u0001');
+  var h = 0x811c9dc5;
+  for (var i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8) + k.length.toString(36);
+}
+function _mvRowsNow(rows) {   // the version rows only: [{fp, v, tabs}]
+  var out = [], seenFp = Object.create(null);
+  (Array.isArray(rows) ? rows : []).forEach(function (r) {
+    r = r || [];
+    var v = String(r[0] == null ? '' : r[0]).trim();
+    if (!/^[0-9]+(\.[0-9]+)*$/.test(v)) return;
+    var fp = _mvRowFp(r);
+    seenFp[fp] = (seenFp[fp] || 0) + 1;              // two identical rows stay two (review 2, nit 5)
+    out.push({ fp: fp + (seenFp[fp] > 1 ? '#' + seenFp[fp] : ''), v: v, tabs: String(r[3] == null ? '' : r[3]).trim() });
+  });
+  return out;
+}
+// tab name → the makers (REAL_ERA_IDS) that read it, from ERA_TABS — the one place.
+function _mvTabMakers() {
+  var out = Object.create(null);
+  var tabs = (typeof ERA_TABS !== 'undefined' && ERA_TABS) ? ERA_TABS : {};
+  var real = (typeof REAL_ERA_IDS !== 'undefined' && Array.isArray(REAL_ERA_IDS)) ? REAL_ERA_IDS : [];
+  real.forEach(function (e) {
+    var t = tabs[e]; if (!t || typeof t !== 'object') return;
+    Object.keys(t).forEach(function (k) {
+      var name = t[k]; if (typeof name !== 'string' || !name.trim()) return;
+      name = name.trim();
+      (out[name] = out[name] || []);
+      if (out[name].indexOf(e) < 0) out[name].push(e);
+    });
+  });
+  return out;
+}
+// The makers named by the rows this device has not seen, [] when there are none,
+// or null = ALL (no memory, or anything uncertain in a new row).
+function _mvMakersSince(now, known) {
+  if (!Array.isArray(known)) return null;
+  var seenFp = Object.create(null); known.forEach(function (f) { seenFp[f] = 1; });
+  // Not ONE remembered row still in view (A2:D60 holds 59 rows — about a month of
+  // edits): rows may have slid off the bottom before this device saw them, so their
+  // tabs are unknowable → every maker (independent review 2, 2026-11-28). New rows go
+  // in at the top (row 2), so while any remembered row is visible, every newer row is.
+  if (!now.some(function (x) { return seenFp[x.fp]; })) return null;
+  var fresh = now.filter(function (x) { return !seenFp[x.fp]; });
+  if (!fresh.length) return [];
+  var map = _mvTabMakers(), makers = [];
+  for (var i = 0; i < fresh.length; i++) {
+    var t = fresh[i].tabs;
+    if (!t || /^all$/i.test(t)) return null;
+    var names = t.split('|'), any = false;
+    for (var j = 0; j < names.length; j++) {
+      var name = names[j].trim();
+      if (!name) continue;
+      var es = map[name];
+      if (!es || !es.length) return null;                 // a tab no maker reads
+      any = true;
+      es.forEach(function (e) { if (makers.indexOf(e) < 0) makers.push(e); });
+    }
+    if (!any) return null;                                // only bars, no tab
+  }
+  return makers;
+}
+// Mark ONLY these makers out of date — the same stamp and the same index rebuild as
+// _rrMarkCatalogsStale, for a named few.
+function _rrMarkSomeCatalogsStale(makers, why) {
+  try {
+    (makers || []).forEach(function (e) { localStorage.setItem('lv_master_cache_ts_' + e, '0'); });
+  } catch (e) { return false; }
+  console.log('[catalog] ' + (why || 'out of date') + ': ' + (makers || []).length + ' catalog(s) marked out of date — ' + (makers || []).join(', '));
+  if (typeof _scheduleLookupIndex === 'function') _scheduleLookupIndex(8000, true);
+  return true;
+}
+if (typeof window !== 'undefined') { window._mvMakersSince = _mvMakersSince; window._mvRowsNow = _mvRowsNow; window._rrMarkSomeCatalogsStale = _rrMarkSomeCatalogsStale; }
+
+function _rrMasterVersionCheck(v, rows) {
   v = String(v == null ? '' : v).trim(); if (!v) return false;
-  var seen = null;
+  var seen = null, known = null;
   try { seen = localStorage.getItem(_MV_SEEN_KEY); } catch (e) { return false; }
-  if (seen === v) return false;
-  if (!_rrMarkCatalogsStale('[master-version] ' + (seen || 'none') + ' → ' + v)) return false;
+  try { known = JSON.parse(localStorage.getItem(_MV_ROWS_KEY) || 'null'); } catch (eK) { known = null; }
+  if (!Array.isArray(known)) known = null;
+  var now = Array.isArray(rows) ? _mvRowsNow(rows) : null;
+  function remember() {
+    try {
+      if (now) localStorage.setItem(_MV_ROWS_KEY, JSON.stringify(now.map(function (x) { return x.fp; })));
+      else localStorage.removeItem(_MV_ROWS_KEY);    // no rows read: forget, so the next change marks every maker
+    } catch (eR) {}
+  }
+  var some = (now && known) ? _mvMakersSince(now, known) : null;
+  if (seen === v) {
+    // Same newest version. Rows this device never saw can still be new — a second
+    // row under the same number (the 3.08 collision of 2026-11-24): act on them.
+    if (now && known && some && some.length) {
+      if (!_rrMarkSomeCatalogsStale(some, '[master-version] new row under ' + v)) return false;
+      remember(); return true;
+    }
+    if (now && known && some === null) {
+      if (!_rrMarkCatalogsStale('[master-version] new row under ' + v)) return false;
+      remember(); return true;
+    }
+    if (now) remember();                               // first sight since this shipped, or nothing new
+    return false;
+  }
+  var why = '[master-version] ' + (seen || 'none') + ' → ' + v;
+  if (some && some.length) { if (!_rrMarkSomeCatalogsStale(some, why)) return false; }
+  else if (!_rrMarkCatalogsStale(why)) return false;  // null, or [] = changed with no new row
   try { localStorage.setItem(_MV_SEEN_KEY, v); } catch (e) { return false; }
+  remember();
   return true;
 }
 if (typeof window !== 'undefined') window._rrMasterVersionCheck = _rrMasterVersionCheck;
@@ -529,11 +649,11 @@ if (typeof window !== 'undefined') window._rrMasterVersionCheck = _rrMasterVersi
 async function _loadMasterVersion() {
   try {
     if (!state.masterSheetId || typeof sheetsGet !== 'function') return;
-    var resp = await sheetsGet(state.masterSheetId, "'Master Version'!A2:C60");
+    var resp = await sheetsGet(state.masterSheetId, "'Master Version'!A2:D60");
     var latest = _mvPickLatest(resp && resp.values);
     if (latest) {
       state.masterVersion = latest;
-      _rrMasterVersionCheck(latest.v);
+      _rrMasterVersionCheck(latest.v, resp && resp.values);
       var el = document.getElementById('pref-catalog-count');
       if (el) el.textContent = el.textContent.replace(/ · sheet v.*$/, '') + ' \u00b7 sheet v' + state.masterVersion.v;
     }

@@ -163,6 +163,10 @@ T('PLANTED: the old direct ask is caught', directAsks(planted) > 0, true);
   const ERA_MASTER_TABS = {};
   let state = { masterData: [mpc8359], masterAllRows: [mpc8359, pw520, pw520b] };
   const _currentEra = 'all';
+  // phonestart (2026-11-28): the count is made once per catalog by two helpers + a memo
+  eval(/^var _eraCountMemo = .*$/m.exec(dash)[0]);
+  eval(grab(dash, '_eraCountAll'));
+  eval(grab(dash, '_eraCountOf'));
   eval(grab(dash, '_eraMasterRows'));
   T('era total for an unloaded era comes from the full index', _eraMasterRows('pw'), 2);
   T('era total for a loaded era is unchanged', _eraMasterRows('mpc'), 1);

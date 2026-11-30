@@ -27,6 +27,7 @@
 //      deleted).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -215,6 +216,7 @@ const cropScreen = pg => pg.evaluate(async () => {
       const bc = fs.readFileSync(path.join(APP, 'barcode.js'), 'utf8');
       const old = bc.replace("(_ar ? 'always free' : 'reads the number')", "'always free'");
       if (old === bc) T('R PLANTED: could plant the crop screen\'s old "always free"', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg } = await boot(browser, { 'barcode.js': old }, false);
         const crop = await cropScreen(pg);

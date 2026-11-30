@@ -32,6 +32,7 @@
 // Run:  node tests/photo_id_variation_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -298,6 +299,7 @@ async function scenA1(browser, bc, other) {
       && /!res\.learnedMap && !res\._wrongFixed\)/.test(BC)
       && BC.indexOf("if (cc === 'aionly')") < BC.indexOf("while (cc && typeof cc === 'object')") && BC.indexOf("while (cc && typeof cc === 'object')") < BC.indexOf("        if (cc === 'use') {"));
 
+    if (plantsOn()) {
     console.log('\n== X · planted: each check can fail ==');
     { const r = await scenA1(browser, plant(BC, "var cc = (res && res._chosen) ? 'use' : await _rtWait('confirm card', _bcConfirmCard(_biInfoFor(res, _aiOffer)));", "var cc = await _rtWait('confirm card', _bcConfirmCard(_biInfoFor(res, _aiOffer)));"));
       T('X1 the "Found it" card put back after a tap → A1 red', !(r.s1.step === 'variation' && !r.s1.card), r.s1); }
@@ -326,6 +328,7 @@ async function scenA1(browser, bc, other) {
     { const WZ = read('wizard.js');
       const r = await scenA1(browser, null, { 'wizard.js': plant(WZ, "  if (mi && d._idOneThing && d._idOneThing === String(mi._tab || '') + '|' + String(mi.itemNum || '')) {", "  if (false) {") });
       T('X6 the variation step back on type + period only → A3 red (Var 3 / Var 4 hidden again)', !(/Olive drab, for Sears Army Set/.test(r.s1.body) && /0-4-0/.test(r.s1.body)), r.s1.body.slice(0, 300)); }
+    } else plantsSkipped(7);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'PASSED') + '  —  photo_id_variation_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

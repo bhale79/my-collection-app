@@ -10,6 +10,19 @@
     node tests/run-all.js --only inbox   just the suites whose file name contains "inbox"
     node tests/run-all.js --list      show which tier every file is in
 
+## The ship gate: --gate (2026-11-29)
+
+    node tests/run-all.js --gate --receipt ../ship_x.receipt.json
+
+Every suite of `--all`, but a suite whose OWN file is unchanged against
+origin/main skips its planted-offender proofs (the re-runs that prove a test
+can fail). Those run every night in `--all`. A suite this release adds or
+changes always runs its proofs; a changed `tests/lib/` helper runs them all.
+A suite opts in with `tests/lib/plants.js`: `if (plantsOn()) { …planted… }
+else plantsSkipped(n)` — the skip prints "n SKIPPED", never silent. Receipt
+tier "gate"; receipt_guard.py accepts it for CORE files only when every staged
+suite is in the receipt's `plants.ran_for`. Why: TEST_TIME_AUDIT_2026-11-29.md.
+
 ## Before a release: the fast gate (2026-10-19)
 
     node tests/run-all.js --fast --with report_builder,custom_columns

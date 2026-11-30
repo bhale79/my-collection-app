@@ -23,6 +23,7 @@
 //   E · on a phone the Straighten button fits the Zoom row and the dots stay
 //       inside the picture area, clear of the controls.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -325,6 +326,7 @@ async function dragDots(pg, pts, srcW) {
   await pg.close();
 
   // ═══ PLANTED ══════════════════════════════════════════════════════════════
+  if (plantsOn()) {
   console.log('\n== PLANTED · each rule can fail ==');
   async function straightenKnown(files) {
     const Dp = L.makeDrive();
@@ -382,6 +384,7 @@ async function dragDots(pg, pts, srcW) {
     T('PLANTED P4: dots never read back → ✂ opens on the plain original with the Straighten button idle (caught by D3)', s2.scr.natural[0] === 1600 && s2.str === 'Straighten', s2);
   }
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

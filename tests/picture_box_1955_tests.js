@@ -34,6 +34,7 @@
 //      sure answer, 1927690.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -127,6 +128,7 @@ const level = pg => pg.evaluate(() => {
       const wz = read('wizard.js');
       const old = wz.replace("  if (h > 0) p.style.height = Math.round(h / pz) + 'px';\n", '');
       if (old === wz) T('L PLANTED: could plant the box without the fit', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg } = await boot(browser, { files: { 'wizard.js': old } });
         await addPicture(pg);
@@ -172,6 +174,7 @@ const level = pg => pg.evaluate(() => {
       const old = wz.replace(`      '<button type="button" data-pf="crop">' + RR_PIC_FIRST.cropBtn + '</button>' +\n`, '')
                     .replace(`  p.querySelector('[data-pf="crop"]').onclick = function () { _wizPicFirstCrop(); };\n`, '');
       if (old === wz) T('K PLANTED: could plant the box without Crop', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg } = await boot(browser, { files: { 'wizard.js': old } });
         await addPicture(pg);

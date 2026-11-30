@@ -24,6 +24,7 @@
 //   P  PLANTED offenders — each must turn its check red
 // ═════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -339,6 +340,7 @@ async function panelKeys(browser, planted) {
     T('G2 the manual step offers every one of them', MONEY.filter(k => B.fields.indexOf(k) < 0), []);
     T('G3 Update Info can edit every one of them', MONEY.filter(k => G.keys.indexOf(k) < 0), []);
 
+    if (plantsOn()) {
     // ── P — planted offenders ─────────────────────────────────────────────
     const noManual = plant(WZ, "        window.rrBoughtFromStepHtml(d, 'manual') +\n", "", 'the manual step without the box');
     if (noManual) { const P1 = await manualStep(browser, { 'wizard.js': noManual }); T('P1 a manual step without the box is caught (B1 and the guard G2 red)', [P1.opts.length, MONEY.filter(k => P1.fields.indexOf(k) < 0)], [0, ['purchasedFrom']]); }
@@ -354,6 +356,7 @@ async function panelKeys(browser, planted) {
       T('P4b …and even then the second lock keeps it out of the sheet', [P4.saved.cell === '__rr_new_contact__', P4.saved.rec === '__rr_new_contact__'], [false, false]); }
     const code = plant(AC, "          f.val = (typeof f.words === 'function') ? f.words(inp.value)", "          f.val = (false) ? f.words(inp.value)", 'the code on the line');
     if (code) { const P5 = await panel(browser, { 'app-collection.js': code }, '101', 'C-1'); T('P5 the contact CODE shown on the line is caught (D3 red)', P5.after.shown, 'C-1'); }
+    } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

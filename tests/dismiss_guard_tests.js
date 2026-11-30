@@ -270,7 +270,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // BackStack.push/pop in _maintOpenTask/_maintCloseTask); the pop-up's own guard went with the pop-up.
 // 2026-11-28 (sheetgone): 71 — "Your collection sheet is in the trash / We can't find your collection sheet"
 // (rr-sheet-gone, app-data.js _rrSgScreen): ✕ / Not now and Back close it, an outside tap does not.
-ok('71 guarded call sites, and ONE helper behind them', sites === 71, String(sites));
+// 2026-11-29 (phonepicedit): 72 — the Your picture card on a phone (wiz-picfirst-edit, wizard.js
+// _wizPicFirstCard): Close and Back close it, an outside tap does not.
+ok('72 guarded call sites, and ONE helper behind them', sites === 72, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

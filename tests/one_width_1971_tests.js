@@ -25,6 +25,7 @@
 //   W7  a phone keeps its own sizes and one column
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -217,6 +218,7 @@ const brief = steps => steps.map(s => s.id + ' ' + (s.box ? s.box.w + 'x' + s.bo
   T('W7 a phone: its own box size (narrower than the computer box)', mpv.box.w < 720, mpv.box);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   let x = await open(browser, { w: 1536, h: 737, wiz: planted(WIZ, '    if (_wizOneWidth()) {\n      // v0.9.1971', '    if (false) {\n      // v0.9.1971', 'one width') });
   m = await walk(x.pg);
@@ -241,6 +243,7 @@ const brief = steps => steps.map(s => s.id + ' ' + (s.box ? s.box.w + 'x' + s.bo
   T('X-W6 PLANTED: Photo ID not put in the right half → the two buttons are not side by side (caught)', !(m[0].pf && m[0].pid && Math.abs(m[0].pf.t - m[0].pid.t) <= 2 && m[0].pf.r < m[0].pid.l && m[0].pf.t >= m[0].input.b), { pf: m[0].pf, pid: m[0].pid });
   await x.ctx.close();
 
+  } else plantsSkipped(5);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

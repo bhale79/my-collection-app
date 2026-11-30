@@ -18,6 +18,7 @@
 //       "View on …" button share one line; a phone keeps one column
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -125,6 +126,7 @@ const step2 = (pg, allYes) => pg.evaluate(async (args) => {
   T('S2 a phone keeps one column', m.id === 'conditionDetails' && !m.two && m.is.t > m.cond.b && m.orig.t > m.cond.b, m);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   const widthOnly = planted(CSS, '@media (min-width: 1400px) and (min-height: 900px) { :root { --rr-pop-zoom: 1.5; } }', '@media (min-width: 1400px) { :root { --rr-pop-zoom: 1.5; } }   /* planted */', 'width only');
   r = await open(browser, { w: 1536, h: 737, css: widthOnly });
@@ -144,6 +146,7 @@ const step2 = (pg, allYes) => pg.evaluate(async (args) => {
   T('X-S2 PLANTED: the "View on …" button back on its own line → caught (it sits under the name, S2 fails)', !!m.link && !!m.name && !(m.link.t < m.name.b && m.link.l > m.name.r - 4), { over: m.over, name: m.name, link: m.link });
   await r.ctx.close();
 
+  } else plantsSkipped(2);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -339,7 +339,12 @@
           // carries that a crawl row never did — the variation's own text,
           // the guide's sub-type, the page citation, the section. Optional,
           // at the END, by header; older batches simply leave them blank.
-          varDesc: g(r, 'var_desc'), subType: g(r, 'sub_type'), notes: g(r, 'notes'), category: g(r, 'category')
+          varDesc: g(r, 'var_desc'), subType: g(r, 'sub_type'), notes: g(r, 'notes'), category: g(r, 'category'),
+          // officesource (2026-11-29, [stated] Brad 14:32 CT "Yes"): the row's OWN source
+          // (trainz.com, marklin.com, community submission …). It was never read, so every
+          // Commit wrote "Wayback sweep" in the master's Source column (21,429 rows by
+          // 2026-11-29). _ymMasterCell writes it; batchSource (below) is the fallback.
+          source: g(r, 'source'), batchSource: ''
         };
       });
     }
@@ -361,6 +366,10 @@
         return { id: id, sheetRow: r._sheetRow, source: gb(r, 'source'), created: gb(r, 'created'), label: gb(r, 'label'),
                  status: gb(r, 'status'), total: gb(r, 'total'), note: gb(r, 'note'), counts: counts };
       });
+      // officesource: each row also knows its BATCH's source — the fallback when a row has none.
+      var _bsrc = {};
+      out.batches.forEach(function (bb) { _bsrc[bb.id] = bb.source; });
+      out.deltas.forEach(function (dd) { dd.batchSource = _bsrc[dd.batch] || ''; });
     }
     return out;
   }
@@ -1529,7 +1538,10 @@
     // 2026-10-21 commit too). Sheets' text mark, never read back; a value
     // already marked is left alone. My Collection does the same (buildPersonalRow).
     var numText = function (n) { var v = (n == null) ? '' : String(n); return (!v || v.charAt(0) === "'") ? v : "'" + v; };
-    var trail = (dd.source || 'Wayback sweep') + ' \u2014 approved ' + today + ' (Yardmaster cockpit)';
+    // officesource (2026-11-29): the row's own source, else its batch's, else said plainly —
+    // a guess must never read as a fact (it said "Wayback sweep" for every row until now).
+    var _src = String((dd && dd.source) || '').trim() || String((dd && dd.batchSource) || '').trim() || 'source not recorded';
+    var trail = _src + ' \u2014 approved ' + today + ' (Yardmaster cockpit)';
     if (shape) {   // v0.9.1754: a Sets / Catalogs tab — its own headers, mapped by MASTER_TAB_SHAPES (config.js)
       var f = shape.map[String(h)];
       if (!f) return '';

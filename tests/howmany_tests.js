@@ -31,6 +31,7 @@
 //   K  the real sheetsAppend sends the six rows as one request
 //   P  planted offenders — each rule undone in a served copy must turn red
 // ══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -361,6 +362,7 @@ const RULES = {
       const s0 = src0('wizard.js'), a = 'id="pv-worth" value="\' + (_pvD.userEstWorth || \'\') + \'" placeholder="0.00" min="0" step="0.01" style="flex:1;min-width:0;';
       const c = s0.split(a).length - 1;
       if (c !== 1) ok('P17 plant applies', false, 'anchor found ' + c + ' times');
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const o2 = await openApp(browser, { 'wizard.js': s0.split(a).join(a.replace('min-width:0;', '')) }, { width: 320, height: 654 });
         const R4 = await scenario(o2.pg);
@@ -395,7 +397,8 @@ const RULES = {
     ['P15 "each" never shown', () => plant('wizard.js', "  document.querySelectorAll('.pv-each').forEach(function (e) { e.style.display = n > 1 ? '' : 'none'; });", ''), ['B3']],
     ['P16 the bucket changed in config.js', () => plant('config.js', "  bucket: 'Track',", "  bucket: 'Boxcar',"), ['A1', 'A7']],
   ];
-  for (const [name, mkServed, mustRed] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, mkServed, mustRed] of plants) {
     let served; try { served = mkServed(); } catch (e) { ok(name + ' — plant applies', false, e.message); continue; }
     const o = await openApp(browser, served);
     let Rp = null, threw = '';

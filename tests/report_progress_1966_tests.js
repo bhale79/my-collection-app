@@ -28,6 +28,7 @@
 //   T3  the Google Doc's title carries the time, and its real report name
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -205,6 +206,7 @@ async function ensureJspdf(pg) { await pg.evaluate(async () => { if (typeof _ens
   T('page errors (CSV/Doc)', r.errs.length === 0, r.errs);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   let x = await open(browser, { rx: planted(RX, "  await driveRequest('PATCH', '/files/' + f.id, { trashed: true });", "", 'no trash') });
   await x.pg.evaluate(() => _openPastReports()); await sleep(400);
@@ -247,6 +249,7 @@ async function ensureJspdf(pg) { await pg.evaluate(async () => { if (typeof _ens
   T('X-T1 PLANTED: the time left out of names → caught', m.length === 1 && !/-\d{4}-\d\d-\d\d-\d{4}\.csv$/.test(m[0]), m);
   await x.ctx.close();
 
+  } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

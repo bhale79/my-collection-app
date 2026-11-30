@@ -32,6 +32,7 @@
 //   P  PLANTED offenders — each turns its check red
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -407,6 +408,7 @@ async function foundRun(browser, served) {
     T('F3 2625 (three variations): the promise shows AND the step asks', f.c2625.promise && f.c2625.asks, f.c2625);
     T('F4 no page errors', f.errs.length === 0, f.errs);
 
+    if (plantsOn()) {
     // ── P: planted offenders ──
     console.log('\n== P · planted offenders ==');
     const AC = rd('app-collection.js'), BR = rd('browse.js'), SUG = rd('wizard-suggestions.js');
@@ -465,6 +467,7 @@ async function foundRun(browser, served) {
     const p13 = plant(SL, "var _mv = (typeof rrCopyRowView === 'function') ? rrCopyRowView(m, { itemNum: num, variation: vr }) : m;", 'var _mv = m;', 'P13');
     const s13 = await sendRun(browser, { 'sell.js': p13 });
     T('P13 PLANTED the For Sale sheet reading the drawn row → Var 1\'s words in the description', /VARONE-DESC/.test(s13.sell1), s13.sell1);
+    } else plantsSkipped(13);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } catch (e) {
     T('crashed', false, String(e && e.stack || e));
   }

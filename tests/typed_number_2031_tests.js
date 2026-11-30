@@ -20,6 +20,7 @@
 //      must turn its own check red
 // Words come from RR_ADD_TYPED (config.js) — never typed here.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -239,6 +240,7 @@ fs.readdirSync(APP).filter(f => /\.js$/.test(f)).forEach(f => { APP_JS[f] = read
     ok('P2 PLANTED a calc(100vh) without its twin, and a twin with the wrong number: both caught', p2.bad.length === 2 && p2.pairs.length === 1, JSON.stringify(p2));
   }
 
+  if (plantsOn()) {
   // ── P: planted offenders in the app itself ──
   {
     // the typed row gone from the list
@@ -270,6 +272,7 @@ fs.readdirSync(APP).filter(f => /\.js$/.test(f)).forEach(f => { APP_JS[f] = read
     await ctx.close();
   }
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

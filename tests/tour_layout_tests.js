@@ -27,6 +27,7 @@
 // real tutorial.js, to prove the pin can fail.
 // ═══════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path');
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 let chromium;
 try { chromium = require('playwright').chromium; }
 catch (e) { console.log('FAILED  —  tour_layout_tests needs playwright and it is not installed.'); process.exit(1); }
@@ -35,6 +36,7 @@ const { openApp, walkTour, overlaps, gapBetween, near } = H;
 let pass = 0, fail = 0;
 function T(n, cond, detail) { console.log((cond ? 'PASS' : 'FAIL') + '  ' + n + (cond ? '' : '  -> ' + JSON.stringify(detail))); cond ? pass++ : fail++; }
 function planted(name, from, to) {
+  if (!plantsOn()) { plantsSkipped(1); return null; }   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js); every use is guarded by if (src)
   const src = H.plantedSource(from, to);
   if (!src) T('PLANTED ' + name + ': the anchor to cut is in tutorial.js', false, from.slice(0, 80));
   return src;

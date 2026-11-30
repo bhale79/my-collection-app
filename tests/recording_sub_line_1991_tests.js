@@ -25,6 +25,7 @@
 //       a too-simple date (setMonth overflow) → the 31st case (caught)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -136,6 +137,7 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
   const s2ok = src => src.length > 200 && !/\$75|\b(3|9)\s*\*|setMonth|getMonth|864e5/.test(src);
   T('S2 prefs.js types no months, no price and no date arithmetic in the subscription line', s2ok(subFn), subFn.length);
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const NOREC = planted(PREFS, "    if (rec) s = { sub: 'active'", "    if (false) s = { sub: 'active'", 'recording branch');
   r = await boot(browser, true, BETA, { 'prefs.js': NOREC });
@@ -148,6 +150,7 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
   const TYPED = subFn.replace("var price = isPro ? '' : ((typeof RR_PRICE_TEXT !== 'undefined') ? RR_PRICE_TEXT : '');", "var price = '$75/year plus tax';");
   T('X-S2 PLANTED: the price typed into prefs.js → the S2 check fails on it (caught)', TYPED !== subFn && !s2ok(TYPED), TYPED === subFn);
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

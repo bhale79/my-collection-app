@@ -26,6 +26,7 @@
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -182,6 +183,7 @@ const CAR_GARBLED = 'The Katy SERVES THE SOUTHWEST MKT 6556 BLT 1-58 EW 9-7 IW 9
   T('P4 opened anywhere else (not the Add screen): no filters handed to the reader, as before', m.pref === null && m.item === '6556', m);
   await b.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   run = buildReader(planted(SRC, "|CAPACITY|CU\\s*FT|CUFT)[^0-9]{0,10}", "|CAPACITY)[^0-9]{0,10}", 'cu ft'));
   r = run('M-K-T CU FT 2111 SERVES THE SOUTHWEST', LIONEL_O);
@@ -198,6 +200,7 @@ const CAR_GARBLED = 'The Katy SERVES THE SOUTHWEST MKT 6556 BLT 1-58 EW 9-7 IW 9
   T('X-P1 PLANTED: the filters not handed over → the reader gets nothing (caught)', m.pref === null, m.pref);
   await b.ctx.close();
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

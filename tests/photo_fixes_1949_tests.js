@@ -20,6 +20,7 @@
 //      other beta features are not touched. PLANTED: the switch on.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -128,10 +129,12 @@ const chooser = (pg, mobile) => pg.evaluate(m => {
     T('page errors', errs.length === 0, errs);
     await pg.close();
 
+    if (plantsOn()) {
     // ── PLANTED ──
     const wz = read('wizard.js');
     const oldChooser = wz.replace("      (window.IS_MOBILE_UA ? '<button type=\"button\" data-pfc=\"camera\">' + RR_PIC_FIRST.takePhoto + '</button>' : '') +\n", '');
     if (oldChooser === wz) T('A PLANTED: could plant the old chooser', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const q = await boot(browser, { 'wizard.js': oldChooser });
       const pa = await chooser(q.pg, true);
@@ -141,6 +144,7 @@ const chooser = (pg, mobile) => pg.evaluate(m => {
     const bc = read('barcode.js');
     const bcOld = bc.replace("      try { rawCands = await _bcSevenDigitInCatalog(ocrText); } catch (e7) { rawCands = []; }\n", '');
     if (bcOld === bc) T('B PLANTED: could plant the reader without the catalog check', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const q = await boot(browser, { 'barcode.js': bcOld });
       const st = await runPhotoId(q.pg);
@@ -150,12 +154,14 @@ const chooser = (pg, mobile) => pg.evaluate(m => {
     const cf = read('config.js');
     const arOn = cf.replace('var RR_AUTO_READ_ON = false;', 'var RR_AUTO_READ_ON = true;');
     if (arOn === cf) T('C PLANTED: could plant the switch on', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const q = await boot(browser, { 'config.js': arOn });
       const on = await q.pg.evaluate(() => { state.user = { email: 'support@therailroster.com' }; return rrAutoReadOn(); });
       T('C PLANTED: with the switch on, the owner account gets Auto Read again (C would fail)', on === true, on);
       await q.pg.close();
     }
+    } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) { console.log('PHOTO FIXES 1949 TESTS FAILING'); process.exit(1); }

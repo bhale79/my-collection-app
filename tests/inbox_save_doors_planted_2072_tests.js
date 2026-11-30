@@ -8,6 +8,8 @@
 // The roads on the real app are inbox_save_doors_roads_2072_tests.js.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+// 2026-11-29 gate: this whole file is planted proofs — they run nightly; the ship gate skips it when the file is unchanged (tests/lib/plants.js).
+if (!require('./lib/plants').plantsOn()) { require('./lib/plants').plantsSkipped(1); process.exit(0); }
 const { DOOR_ROADS: R, H } = require('./lib/inbox-door-roads');
 let pass = 0, fail = 0;
 function ok(n, c, d) { console.log((c ? 'PASS' : 'FAIL') + '  ' + n + (c ? '' : '  -> ' + (typeof d === 'string' ? d : JSON.stringify(d).slice(0, 600)))); c ? pass++ : fail++; }

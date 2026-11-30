@@ -34,6 +34,7 @@
 // photo area of the testing chat's screenshot T-11-03_no_filter_found_it_666).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -294,7 +295,8 @@ async function realRead(browser) {
       ['a stop during the closer look leaves no record', 'E', { 'barcode.js': planted(BC, "_recDone('stopped'); return { cancel: true }; }   // photoid666", "return { cancel: true }; }   // photoid666", 'stoprec') }],
       ['the pass is not shown', 'E', { 'barcode.js': planted(BC, "          st('ocr', '<span class=\"bi-spin\">⟳</span>', RR_PHOTO_ID_CLOSER.readingPass", "          if (0) st('ocr', '<span class=\"bi-spin\">⟳</span>', RR_PHOTO_ID_CLOSER.readingPass", 'passline') }],
     ];
-    for (const [what, sec, files] of plants) {
+    if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+    else for (const [what, sec, files] of plants) {
       quiet.on = true; quiet.red = 0;
       try { await suite(browser, files, 'PLANT', sec); } catch (e) { quiet.red++; }
       quiet.on = false;

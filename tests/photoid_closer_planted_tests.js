@@ -34,6 +34,8 @@
 //      goes through rrPhotoIdRecordText; the words live in RR_PHOTO_ID_CLOSER.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+// 2026-11-29 gate: this whole file is planted proofs — they run nightly; the ship gate skips it when the file is unchanged (tests/lib/plants.js).
+if (!require('./lib/plants').plantsOn()) { require('./lib/plants').plantsSkipped(1); process.exit(0); }
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }

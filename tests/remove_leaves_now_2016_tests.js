@@ -27,6 +27,7 @@
 //   X*  PLANTED: the old wait-then-check-the-number handler → R2 stays (caught)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -129,6 +130,7 @@ const THREE = [['147', '6-36814'], ['457', '6-36814'], ['466', '6-36814']];
   T('R5 a set → Remove ALL pieces → on My Collection at once; both pieces go, 147 stays', /browse/.test(r.soon.page) && r.soon.busy && r.later.keys.join(',') === '147' && r.later.del.length === 2, { soon: r.soon, later: r.later });
   T('page errors (R5)', r.errs.length === 0, r.errs);
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const OLD = planted(COLL, "    await removeCollectionItem(itemNum, variation, row, pd ? pd.inventoryId : '', rrRemoveLeaveNow());\n  }\n}",
     "    await removeCollectionItem(itemNum, variation, row, pd ? pd.inventoryId : '');\n  }\n" +
@@ -137,6 +139,7 @@ const THREE = [['147', '6-36814'], ['457', '6-36814'], ['466', '6-36814']];
   r = await run(browser, { copies: THREE, open: '457', confirm: true, sheet: true }, { 'app-collection.js': OLD });
   T('X-R2 PLANTED: the old wait-then-check-the-number handler → still on the item page (caught)', /detail/.test(r.later.page), r.later.page);
 
+  } else plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

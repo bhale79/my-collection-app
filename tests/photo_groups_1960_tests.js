@@ -36,6 +36,7 @@
 //   S3  tapping a photo updates the "2 of 3" counter (only the arrows did)
 //   X*  PLANTED: each of the above, undone in the code, is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -202,6 +203,7 @@ const TYPED = { num: '8357', userTyped: 1 };
   T('page errors', r.errs.length === 0, r.errs);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   let x = await open(browser, { ids: { f02: TYPED }, src: planted("    if (!_pinIsOneItemGroup(g)) return { rec: own, from: '' };", "    return { rec: own, from: '' };   // planted", 'no borrowing') });
   await setMain(x.pg, 'f01'); m = await look(x.pg);
@@ -241,6 +243,7 @@ const TYPED = { num: '8357', userTyped: 1 };
   T('X-D1 PLANTED: no ✕ on the strip → caught (D1 would fail)', m.x.length === 0, m.x);
   await x.ctx.close();
 
+  } else plantsSkipped(9);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -20,6 +20,7 @@
 //   D  no automatic iPhone banner (the pop-up's Install shows those steps)
 // Each rule has a PLANTED old version served in place of the real file.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -137,6 +138,7 @@ const inside = r => r && [r.box, r.go, r.no].every(x => x[0] >= 0 && x[1] <= r.v
   console.log('== D · no automatic iPhone banner ==');
   T('D1  nothing schedules _showIOSInstallHint on its own (only _pwaInstall calls it)', !/setTimeout\(\s*_showIOSInstallHint\s*,\s*\d/.test(code(MISC).replace(/setTimeout\(_showIOSInstallHint, 4000\)/g, '')), null);
 
+  if (plantsOn()) {
   console.log('== PLANTED — the old behaviour must fail ==');
   const onbOld = plant(ONB, "      try { if (typeof window.rrInstallOfferAnswer === 'function') window.rrInstallOfferAnswer('later'); } catch (e) {}\n", '', 'setup answer');
   if (onbOld) { const r = await setupAnswer(browser, 'later', { 'onboarding.js': onbOld }); T('PLANTED setup without the answer → the pop-up asks again (A3 can fail)', r.popup, r); }
@@ -149,6 +151,7 @@ const inside = r => r && [r.box, r.go, r.no].every(x => x[0] >= 0 && x[1] <= r.v
   const miscIos = MISC + "\nsetTimeout(_showIOSInstallHint, 2500);\n";
   T('PLANTED the automatic iPhone banner back → D1 would fail', /setTimeout\(\s*_showIOSInstallHint\s*,\s*\d/.test(code(miscIos).replace(/setTimeout\(_showIOSInstallHint, 4000\)/g, '')), null);
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL INSTALL OFFER ONCE TESTS GREEN') + ' (' + pass + ' passed, ' + fail + ' failed)');
   process.exit(fail ? 1 : 0);

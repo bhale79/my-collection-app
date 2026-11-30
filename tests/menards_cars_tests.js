@@ -30,6 +30,7 @@
 //      not on another maker's copies
 //   P  planted offenders — each rule undone in a served copy must turn red
 // ══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -328,7 +329,8 @@ const RULES = {
     ['P10 a blank car line left blank instead of the catalog\'s number', () => plant('wizard-save.js', "          _hmCars = rrCarNumbers(d).map(function (v) { return v || _hmCatRoad; });", "          _hmCars = rrCarNumbers(d);"), ['D5']],
     ['P11 the edit panel without Road Number', () => plant('app-collection.js', "[{ label: 'Road Number', key: 'roadNumber', val: pd.roadNumber || '—', type: 'text' }]", '[]'), ['F3']],
   ];
-  for (const [name, mkServed, mustRed] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, mkServed, mustRed] of plants) {
     let served; try { served = mkServed(); } catch (e) { ok(name + ' — plant applies', false, e.message); continue; }
     const o = await openApp(browser, served);
     let Rp = null, threw = '';

@@ -21,6 +21,7 @@
 //   F  on a narrow screen the selector stays visible (filters fold, it does not)
 // Planted offenders (the old behaviours served as browse.js) must turn it red.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -154,6 +155,7 @@ const READ = () => {
   T('F3 at phone width (390 px) the selector is first in the Filters sheet', [r.firstIsSection, r.sectionVisible], [true, true]);
   await pg.close();
 
+  if (plantsOn()) {
   // ── PLANTED: the old behaviours, served as browse.js, must be caught ──
   // P1: Clear resets the section again (the pre-v0.9.1915 line)
   const p1 = BROWSE.replace("st.manufacturer = 'any'; st.scale = 'any'; st.era = 'any';", "st.manufacturer = 'any'; st.scale = 'any'; st.era = 'any'; st.section = 'items';");
@@ -177,6 +179,7 @@ const READ = () => {
   T('P2 planted: …and Clear with nothing filtered (caught)', r.clear, true);
   await pg.close();
 
+  } else plantsSkipped(5);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

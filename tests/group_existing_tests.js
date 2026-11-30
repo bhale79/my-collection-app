@@ -40,6 +40,7 @@
 //   P  planted offenders — each change undone in a served copy of the file
 //      must turn its own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -428,7 +429,8 @@ async function openApp(browser, served) {
     ['P8 the set page without its Pieces card', plant('app-collection.js', "  if (type === 'sets' && typeof rrSetPiecesCardHtml === 'function') html += rrSetPiecesCardHtml(entry, key);", ''), r => r.eCard === true],
     ['P9 the set’s own pieces offered again on its page', plant('app-collection.js', "    if (exGid && gid === exGid) return;", ''), r => r.a2HasP === false],
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     const o = await openApp(browser, served);
     let r = null;
     try { r = await scenario(o.pg); } catch (e) { r = null; }

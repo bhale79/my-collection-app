@@ -25,6 +25,7 @@
 //   X*  PLANTED: the one-slot marker (S2 caught); setup without the wait (S4)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -189,6 +190,7 @@ async function boot(browser, files) {
   T('page errors', pg.errs.length === 0, pg.errs);
   await pg.close();
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const APPJS = rd('app.js');
   const ONESLOT = planted(APPJS, "    rrAccountListAdd(RR_ONBOARDED_KEY, fp);\n    if (fp && typeof _prefSet === 'function') _prefSet(RR_SETUP_DONE_PREF, '1');",
@@ -214,6 +216,7 @@ async function boot(browser, files) {
   T('X-S4 PLANTED: setup without waiting for the settings → shown on a new device (caught)', x4 === true, x4);
   await pg.close();
 
+  } else plantsSkipped(2);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

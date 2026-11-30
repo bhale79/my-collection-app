@@ -2379,6 +2379,24 @@ if (typeof window !== 'undefined') {
 // ═══════════════════════════════════════════════════════════════════
 
 var _MFX_TAB = 'Lionel PW - Items';
+// phonestart (2026-11-28): THE ONE-TIME MASTER FIX-UPS ARE FINISHED — they stop when the
+// sheet is past them. Each of the August tools below (1.72 fix-up, 1.73, 1.74, 1.75) ends
+// by REWRITING the Master Version tab's history in columns A:C (the 1.72 one overwrites
+// rows 1-8 outright). On today's tab that would put an August version on top of the
+// current one and — now that column D "Tabs changed" says which makers each version
+// touched — slide A:C past D, pairing every version with another's tabs. So before
+// writing ANYTHING, a fix-up reads the tab and stops when its newest version (picked by
+// the app's own _mvPickLatest) is at or past the fix-up's own. A failed read stops too.
+async function _rrMvToolBehind(myV) {
+  try {
+    var mv = await sheetsGet(state.masterSheetId, "'Master Version'!A2:D60");
+    var latest = (typeof _mvPickLatest === 'function') ? _mvPickLatest(mv && mv.values) : null;
+    if (!latest) return true;
+    return _mvCompare(latest.v, myV) >= 0 ? latest.v : false;   // AT its own version = already applied
+  } catch (e) { return true; }
+}
+if (typeof window !== 'undefined') window._rrMvToolBehind = _rrMvToolBehind;
+
 var _MFX_DONE_KEY = 'rr_master_fixup_172_done';
 // Column letters in the master items tab: A=Item Number, B=Item Type,
 // K=Variation #, Q=COTT Code (header row 1; data from row 2).
@@ -2489,6 +2507,8 @@ async function rrMasterFixupApply() {
   try {
     var plan = window._mfxPlan;
     if (!plan || !plan.targets || !plan.targets.length) { say('No previewed plan — run Preview first.'); _mfxBusy = false; return; }
+    var _behind = await _rrMvToolBehind('1.72');
+    if (_behind) { say('⚠ Stopped — the master is already past version 1.72' + (typeof _behind === 'string' ? ' (it is at ' + rrEsc(_behind) + ')' : ' (or its Master Version tab could not be read)') + '. This one-time fix-up is finished; nothing was written.'); _mfxBusy = false; return; }
     // Cell writes first, delete LAST (a delete moves every row beneath it).
     var writes = plan.targets.filter(function (t) { return !t.step.del; });
     var dels   = plan.targets.filter(function (t) { return t.step.del; });
@@ -2793,6 +2813,8 @@ async function rrMaster173Apply() {
   try {
     var plan = window._m73Plan;
     if (!plan || !plan.targets || !plan.targets.length) { say('No previewed plan — run Preview first.'); _m73Busy = false; return; }
+    var _behind = await _rrMvToolBehind('1.73');
+    if (_behind) { say('⚠ Stopped — the master is already past version 1.73' + (typeof _behind === 'string' ? ' (it is at ' + rrEsc(_behind) + ')' : ' (or its Master Version tab could not be read)') + '. This one-time fix-up is finished; nothing was written.'); _m73Busy = false; return; }
     for (var i = 0; i < plan.targets.length; i++) {
       var t = plan.targets[i];
       // Re-verify by CONTENT right now: number, the variation as it should
@@ -3019,6 +3041,8 @@ async function rrMaster174Apply() {
   try {
     var plan = window._m74Plan;
     if (!plan || (!plan.merge && !(plan.dels && plan.dels.length))) { say('No previewed plan — run Preview first.'); _m74Busy = false; return; }
+    var _behind = await _rrMvToolBehind('1.74');
+    if (_behind) { say('⚠ Stopped — the master is already past version 1.74' + (typeof _behind === 'string' ? ' (it is at ' + rrEsc(_behind) + ')' : ' (or its Master Version tab could not be read)') + '. This one-time fix-up is finished; nothing was written.'); _m74Busy = false; return; }
 
     // 1. The merge FIRST, while every row number in the plan is still valid.
     if (plan.merge) {
@@ -3302,6 +3326,8 @@ async function rrMaster175Apply() {
   try {
     var plan = window._m75Plan;
     if (!plan || !(plan.keeps.length || plan.notes.length || plan.dels.length)) { say('No previewed plan — run Preview first.'); _m75Busy = false; return; }
+    var _behind = await _rrMvToolBehind('1.75');
+    if (_behind) { say('⚠ Stopped — the master is already past version 1.75' + (typeof _behind === 'string' ? ' (it is at ' + rrEsc(_behind) + ')' : ' (or its Master Version tab could not be read)') + '. This one-time fix-up is finished; nothing was written.'); _m75Busy = false; return; }
 
     // 1. RENUMBERED BOOK ROWS — while every row number is still valid.
     for (var k = 0; k < plan.keeps.length; k++) {

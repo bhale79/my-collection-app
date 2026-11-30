@@ -27,6 +27,7 @@
 //   H · a crop with ROTATION comes back the same crop from the stored box.
 // Nothing in this file ever sees a DELETE: the stand-in counts them.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -221,6 +222,7 @@ async function captureCrop(pg, w, h, box, rotate) {
   await pg.close();
 
   // ═══ PLANTED · the rules catch the mistakes they are about
+  if (plantsOn()) {
   console.log('\n== PLANTED · each rule can fail ==');
   // P1: a writer that does not protect the original first
   const p1 = planted('photo-crop.js', "    var origRev = await _cropProtectOriginal(fileId);\n    if (!origRev) { console.warn('[crop] original not protected — refusing to overwrite', fileId); return false; }\n", "    var origRev = 'skipped';\n", 'writer skips protection');
@@ -265,6 +267,7 @@ async function captureCrop(pg, w, h, box, rotate) {
     T('PLANTED P5: a writer that deletes a version is caught by the DELETE counter (B9)', Dp.deletes > 0, Dp.deletes);
   }
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

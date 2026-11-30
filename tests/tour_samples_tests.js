@@ -23,6 +23,7 @@
 // tests/lib/tour-samples-lib.js). Each rule has a PLANTED version of the
 // mistake, served in place of the real file, to prove the pin can fail.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -113,6 +114,7 @@ const planted = (file, from, to) => S.planted(T, file, from, to);
   T('B3  phone: never saved either — no sample in any write, no photo look-up, no Parts tab, every list unchanged',
     bEnd.rec.ls.length === 0 && bEnd.rec.idb.length === 0 && bEnd.rec.writes.length === 0 && bEnd.rec.photo.length === 0 && bEnd.rec.parts === 0 && bEnd.same, bEnd.rec);
 
+  if (plantsOn()) {
   console.log('\n== PLANTED · the rules above catch the mistakes they are about ==');
   // P1: a sample that goes into the collector's list (state) — C6 must catch it
   const p1 = planted('config.js', "    if (r) out.push(r);\n", "    if (r) out.push(r);\n    if (r && page === 'forsale' && typeof state !== 'undefined') state.forSaleData[r.inventoryId] = r;\n");
@@ -146,6 +148,7 @@ const planted = (file, from, to) => S.planted(T, file, from, to);
     T('PLANTED P7: a Parts card that refreshes from the sheet (and makes the tab) is caught', r > 0, r);
   }
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

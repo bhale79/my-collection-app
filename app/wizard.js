@@ -1835,6 +1835,7 @@ function _doCloseWizard() {
   // beside the modal, so they are taken down with it.
   try { var _pfp = document.getElementById('wiz-picfirst-panel'); if (_pfp) _pfp.remove(); } catch (ePF) {}
   try { var _pfc = document.getElementById('wiz-picfirst-choose'); if (_pfc) _pfc.remove(); } catch (ePF) {}
+  try { var _pfe = document.getElementById('wiz-picfirst-edit'); if (_pfe) _pfe.remove(); } catch (ePF) {}   // 2026-11-29 (phonepicedit): the phone's card too
   try { if (typeof _wizFieldFocusClose === 'function') _wizFieldFocusClose(); } catch (eF) {}
   // v0.9.1387 — a numberless inbox add that was CANCELLED leaves a staging
   // note keyed "__nonum__<time>", which can never match a real item and so
@@ -9263,6 +9264,10 @@ window._wizHeroPhotoSync = function () {
   }
   btn.onclick = function () {
     if (set.ids.length) window._wizVarZoom({ ids: set.ids, index: set.index });
+    // 2026-11-29 (phonepicedit): on a phone, the picture added first opens its
+    // card (Change / Crop / Remove; a tap on the picture there shows it big)
+    // (Photo ID never replaces a picture added first, and _wizPhotoSet shows that file first)
+    else if (typeof _wizPicFirstFile === 'function' && _wizPicFirstFile() && !_wizPicFirstRoomy()) _wizPicFirstCard();
     else window._wizVarZoom((im && im.src) || objUrl);
   };
 };
@@ -9288,9 +9293,18 @@ function _wizPicFirstBtn() {
   b.id = 'wiz-picfirst-btn';
   b.className = 'wiz-picfirst-btn' + (_wizPicFirstHas() ? ' is-set' : '');
   b.textContent = _wizPicFirstHas() ? RR_PIC_FIRST.buttonSet : RR_PIC_FIRST.button;
-  b.title = _wizPicFirstHas() ? 'Choose a different picture' : 'Pick a picture of the item now; it goes in as its first photo';
-  b.onclick = function () { _wizPicFirstChoose(); };
+  b.title = _wizPicFirstHas() ? (_wizPicFirstRoomy() ? 'Choose a different picture' : RR_PIC_FIRST.btnTitleCard) : 'Pick a picture of the item now; it goes in as its first photo';
+  // 2026-11-29 (phonepicedit): with a picture already added and no Your picture
+  // box beside the Add screen (a phone), the button opens the card that has the
+  // box's Change / Crop / Remove — before, it could only pick a new picture.
+  b.onclick = function () { if (_wizPicFirstHas() && !_wizPicFirstRoomy()) _wizPicFirstCard(); else _wizPicFirstChoose(); };
   return b;
+}
+// 2026-11-29 (phonepicedit): the ONE answer to "is the Your picture box drawn
+// beside the Add screen?" — a computer with a wide enough window. Everywhere
+// else (a phone) the same box opens as a card (_wizPicFirstCard).
+function _wizPicFirstRoomy() {
+  return !window.IS_MOBILE_UA && (window.innerWidth || 0) >= RR_PIC_FIRST.sideMinWidth;
 }
 // v0.9.1930 (Brad: "it doesn't give me the option for google photos, just my
 // pc harddrive"). Ask where the picture is: this computer (this phone) or
@@ -9380,6 +9394,7 @@ function _wizPicFirstRefresh() {
   } catch (e) {}
   try { _wizHeroPhotoSync(); } catch (e) {}
   _wizPicFirstSync();
+  _wizPicFirstCardSync();   // 2026-11-29 (phonepicedit): an open card shows the new picture, or closes when it is gone
 }
 // The view box to the right of the Add screen. A computer with room for it
 // only — on a phone (or a narrow window) the header thumbnail shows the same
@@ -9388,7 +9403,10 @@ function _wizPicFirstSync() {
   var ov = document.getElementById('wizard-modal');
   var p = document.getElementById('wiz-picfirst-panel');
   var f = _wizPicFirstHas() ? wizard.data._idItemPhotoFile : null;
-  var roomy = !window.IS_MOBILE_UA && (window.innerWidth || 0) >= RR_PIC_FIRST.sideMinWidth;
+  var roomy = _wizPicFirstRoomy();
+  // 2026-11-29 (phonepicedit): the card and the side box are never up together
+  // (a window widened while the card was open). No picture → _wizPicFirstCardSync closes it.
+  if (roomy) { var _ce = document.getElementById('wiz-picfirst-edit'); if (_ce) _ce.remove(); }
   if (!ov || !f || !roomy) { if (p) p.remove(); return; }
   var sig = (f.name || '') + '|' + f.size + '|' + (f.lastModified || 0);
   _wizPicFirstFit(p);
@@ -9401,8 +9419,18 @@ function _wizPicFirstSync() {
     ov.appendChild(p);   // a flex sibling of the modal: the pair stays centred
   }
   p.setAttribute('data-sig', sig);
+  _wizPicFirstFill(p, f);
+  _wizPicFirstFit(p);
+}
+// 2026-11-29 (phonepicedit): the Your picture box's contents and buttons,
+// written ONCE — the side box on a computer and the card on a phone are both
+// filled here, so the two can never offer different things.
+function _wizPicFirstFill(p, f) {
   var url = '';
+  // the previous picture's link is let go (a phone photo can be several MB)
+  try { if (p._pfUrl) URL.revokeObjectURL(p._pfUrl); } catch (eR) {}
   try { url = URL.createObjectURL(f); } catch (e) {}
+  p._pfUrl = url;
   p.innerHTML =
     '<div class="wiz-picfirst-title">' + RR_PIC_FIRST.panelTitle + '</div>' +
     '<div class="wiz-picfirst-img" title="Click to see it full size"><img alt="Your picture"></div>' +
@@ -9435,8 +9463,60 @@ function _wizPicFirstSync() {
     try { _prefSet(RR_PIC_FIRST.autoReadKey, on ? '1' : '0'); } catch (e) {}
     if (on && !_wizPicRead.res && !_wizPicRead.busy) _wizPicFirstRead();
   };
-  _wizPicFirstFit(p);
   if (_wizPicRead.file === f && _wizPicRead.res) _wizPicFirstShow(_wizPicRead.res);
+}
+
+// ── 2026-11-29 (phonepicedit) — the Your picture box as a card, on a phone ──
+// Brad, on his own phone: "i added a picture and now i can't edit it". The
+// box above is drawn only beside a wide Add screen; on a phone the header
+// thumbnail just showed the picture big and ✓ Picture added could only pick
+// another one — no Crop, no Remove (Bob added every car this way, then cropped
+// on the item page afterwards). Now ✓ Picture added and the header thumbnail
+// open this card: the SAME box (_wizPicFirstFill), the SAME buttons and
+// functions, plus Close. A tap on the picture inside still shows it full size.
+function _wizPicFirstCard() {
+  var f = _wizPicFirstFile();
+  if (!f) { _wizPicFirstChoose(); return; }
+  var old = document.getElementById('wiz-picfirst-edit');
+  if (old) old.remove();
+  var ov = document.createElement('div');
+  ov.id = 'wiz-picfirst-edit';
+  ov.className = 'wiz-picfirst-choose';
+  ov.innerHTML = '<div class="wiz-picfirst-edit" role="dialog" aria-modal="true" aria-label="' + RR_PIC_FIRST.panelTitle + '">' +
+    '<div class="wiz-picfirst-edit-body"></div>' +
+    '<div class="wiz-picfirst-note">' + RR_PIC_FIRST.cardHint + '</div>' +
+    '<button type="button" class="wiz-picfirst-edit-close" data-pfe="close">Close</button></div>';
+  var close = function () { try { ov.remove(); } catch (e) {} };
+  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, close);
+  document.body.appendChild(ov);
+  ov.querySelector('[data-pfe="close"]').onclick = close;
+  // An answer tapped in the read results moves the Add screen on (or opens
+  // Google Lens / Photo ID), all of it UNDER this card — so the card steps
+  // aside first. "None of these" only redraws the answers, so it stays.
+  ov.querySelector('.wiz-picfirst-edit-body').addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('#wiz-picfirst-result [data-pfr]') : null;
+    if (b && b.getAttribute('data-pfr') !== 'none') close();
+  }, true);
+  _wizPicFirstCardSync();
+  // "Read it automatically" on: a picture taken on a phone has no box to be
+  // read into until this card opens, so the read starts here (once per picture)
+  if (_wizPicAutoReadOn() && (_wizPicRead.file !== f || (!_wizPicRead.res && !_wizPicRead.busy))) _wizPicFirstRead();
+}
+// Fill an open card for the picture held now (after a crop, a change or a
+// remove — _wizPicFirstRefresh calls this); with no picture left it closes.
+function _wizPicFirstCardSync() {
+  var ov = document.getElementById('wiz-picfirst-edit');
+  if (!ov) return;
+  var f = _wizPicFirstFile();
+  if (!f) { try { ov.remove(); } catch (e) {} return; }
+  var body = ov.querySelector('.wiz-picfirst-edit-body');
+  var sig = (f.name || '') + '|' + f.size + '|' + (f.lastModified || 0);
+  if (!body || body.getAttribute('data-sig') === sig) return;
+  body.setAttribute('data-sig', sig);
+  _wizPicFirstFill(body, f);
+  // Change opens the chooser over the card; the card steps aside for it
+  var ch = body.querySelector('[data-pf="change"]');
+  if (ch) ch.onclick = function () { try { ov.remove(); } catch (e) {} _wizPicFirstChoose(); };
 }
 
 // ── v0.9.1955 — the Your Picture box: tall as the Add screen, crop, read ───

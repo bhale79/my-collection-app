@@ -36,6 +36,7 @@
 //       skip ignored (P2), quiet zone dropped (P4)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -294,6 +295,7 @@ const P4 = async pg => pg.evaluate(async () => {
     T('V1 …and the offline cache holds it', sw.indexOf("'" + lib + "'") >= 0, lib);
   }
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   // v2077: the check now also recognises another collection's label — planting "no check" turns the whole test off
   const NOTAG = planted(SHELVE, "    if (app.tag !== _shSheetTag()) {\n", "    if (false) {\n", 'collection check');
@@ -321,6 +323,7 @@ const P4 = async pg => pg.evaluate(async () => {
   T('X-P4 PLANTED: quiet zone dropped → the drawn QR does not match its place (caught)', !xq.same || xq.outside > 0, xq);
   await pg.close();
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

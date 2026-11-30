@@ -19,6 +19,7 @@
 //   X*  PLANTED: the old "any 3376-BOX" question is caught
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -79,6 +80,7 @@ const NOT_OWNED = { '448': { itemNum: '3376-BOX', variation: '', owned: false, i
   T('L3 a 3376-BOX no longer owned → no message', !r.msg && !r.tick, r);
   T('L4 step 1 and the save agree in all three cases', [brad, loose, r].every(x => x.msg === x.saveWould), [brad, loose, r].map(x => [x.msg, x.saveWould]));
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const OLD = planted(WS, ".some(c => c.type === 'box');",
     ".some(c => c.type === 'box') || Object.keys(state.personalData).some(k => state.personalData[k].itemNum === trimmed + '-BOX' && state.personalData[k].owned);",
@@ -86,6 +88,7 @@ const NOT_OWNED = { '448': { itemNum: '3376-BOX', variation: '', owned: false, i
   r = await step1(BRAD, OLD);
   T('X-L1 PLANTED: the old "any owned 3376-BOX" question → the grouped box is offered again (caught)', r.msg && !r.saveWould, r);
 
+  } else plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

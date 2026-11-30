@@ -28,6 +28,7 @@
 //      "no item number read".
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -102,6 +103,7 @@ const run = (pg) => pg.evaluate(async (b64) => {
       const a0 = bc.indexOf('        else if (_fr) {');
       const a1 = a0 < 0 ? -1 : bc.indexOf('\n        }\n', a0);
       if (a0 < 0 || a1 < 0) T('A PLANTED: could plant Photo ID without the choices', false, { a0, a1 });
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const old = bc.slice(0, a0) + bc.slice(a1 + '\n        }\n'.length - 1);
         const { pg } = await boot(browser, { 'barcode.js': old });

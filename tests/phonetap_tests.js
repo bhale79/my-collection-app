@@ -21,6 +21,7 @@
 //   F  source: the phone card's tap is the shared rule in the catalog view
 //   P  PLANTED offenders — each must turn its check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -210,6 +211,7 @@ async function scenarioPhone(browser, planted) {
     T('F  browseRowClick and rrCatalogCardTap share the Science / Construction test', (AC.match(/rrCatalogRowOwnership\(idx\)/g) || []).length >= 2, true);
     T('F  the tap clears the last list\'s arrows first', /function rrCatalogCardTap\(idx, copyInv, owned\) \{\n  window\._rrNav = null;/.test(AC), true);
 
+    if (plantsOn()) {
     // ── P — planted offenders ─────────────────────────────────────────
     // P1: the old phone card (every card opens the owned page)
     const oldB = B.replace(": _cardTap}", ": 'showItemDetailPage(' + globalIdx + \", '\" + _copyInv + \"')\"}");
@@ -241,6 +243,7 @@ async function scenarioPhone(browser, planted) {
     const P5 = await scenarioPhone(browser, { 'app-collection.js': numOnly });
     T('P5 the number-only fallback is caught (Manual-era 2339 opens the owned page)', P5.manual.ownedPage, true);
     T('P5 the number-only fallback is caught (2343-P makes 2343 open the owned page)', P5.pUnit.ownedPage, true);
+    } else plantsSkipped(13);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } catch (e) {
     console.log('FAIL  crashed: ' + (e && e.stack || e)); fail++;
   } finally {

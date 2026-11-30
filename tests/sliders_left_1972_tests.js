@@ -21,6 +21,7 @@
 //   L5  a phone and an engine + tender keep their own layouts
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -161,6 +162,7 @@ const twoCols = m => {
   T('L5 an engine + tender keeps its unit columns (no split)', !m.split && !!m.cond, { split: m.split, cond: m.cond });
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   let x = await open(browser, { w: 1536, h: 737, wiz: planted(WIZ, "_cdWrap.querySelectorAll('.cd-col.cd-2up').forEach(function (c) { _cdSplitSliders(c); });", '', 'split call') });
   m = await step2(x.pg, { answer: true });
@@ -191,6 +193,7 @@ const twoCols = m => {
   T('X-L3c PLANTED: the sheet slider not toggled → Instr. Sheet Yes no longer shows it (caught)', !(!m.iscAfterNo && m.iscAfterYes), { iscNo: m.iscAfterNo, iscYes: m.iscAfterYes });
   await x.ctx.close();
 
+  } else plantsSkipped(5);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

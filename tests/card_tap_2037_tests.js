@@ -22,6 +22,7 @@
 //   P  PLANTED: each old habit put back must go red
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -193,6 +194,7 @@ async function run(browser, files) {
   T('D4 ONE fold rule: _foldSets asks _grpFoldActive, and a group chip un-folds', /function _foldSets\(_list\) \{\s*\n\s*if \(!_grpFoldActive\(\)\) return _list;/.test(BROWSE) && /&& !state\.filters\.group\);/.test(BROWSE));
   T('D5 the scan catches a typed copy (and not a commented-out one)', typed.test(code("var _CABOOSE_BUCKETS = ['Caboose'];")) && typed.test(code("var x = ['Boxcar', 'Hopper', 'Tank Car'];")) && typed.test(code("var e = ['Steam Locomotive','Diesel Locomotive','Electric Locomotive','Motorized Unit'];")) && !typed.test(code("// var _CABOOSE_BUCKETS = ['Caboose'];")));
 
+  if (plantsOn()) {
   console.log('== P · planted (each must go red) ==');
   // P1: the list's row test no longer asks the group → every tap draws the whole collection
   const P1 = await run(browser, { 'browse.js': planted(BROWSE, "if (state.filters.group && typeof _ownedGroupOf === 'function' && _ownedGroupOf(pd) !== state.filters.group) return false;", '', 'row test') });
@@ -221,6 +223,7 @@ async function run(browser, files) {
   // P9: the Type list counted WITH the group still on → its numbers shrink to the group
   const P9 = await run(browser, { 'browse.js': planted(BROWSE, "req.clearF = { group: '' }; ", '', 'picker counts') });
   T('P9 the Type list counted under the group → E1 red (Boxcar 0 under Engines)', !(JSON.stringify(P9.typeCounts) === JSON.stringify(P9.typeCounts0)), P9.typeCounts);
+  } else plantsSkipped(9);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

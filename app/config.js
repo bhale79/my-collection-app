@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2182';
+const APP_VERSION = 'v0.9.2183';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1887,6 +1887,9 @@ function rrHoldRepaint(name, fn) {
 // counts it as its screen is cleared FIRST (the rrFlushRepaints rule), then
 // each distinct builder runs ONCE, isolated. Returns the builders it ran.
 function rrPageShown(pageId) {
+  // 2026-11-29 (listtop, review M1): every page change comes through here — My Collection's
+  // pinned top follows it (leaving the list clears its scroll padding and hides the copy).
+  try { if (typeof rrListTop === 'function') rrListTop(); } catch (eLt) {}
   var todo = [];
   try {
     var names = Object.keys(RR_DEFERRABLE);
@@ -5723,6 +5726,10 @@ const RR_PIC_FIRST = {
   resError: 'That picture could not be opened \u2014 try Change.',
   sideMinWidth: 980,     // the window must be at least this wide for the side view
   sideWidthPx: 300,      // the side view's width
+  // 2026-11-29 (phonepicedit): the same box as a card on a phone (wizard.js _wizPicFirstCard)
+  // (its Close button stays a literal word in wizard.js: tests/dismiss_guard_tests.js reads it there)
+  cardHint: 'Tap ✂ Crop to trim it now, before you save.',
+  btnTitleCard: 'Change, crop or remove your picture',
 };
 
 // 2026-11-11 (photoidfix — PLAN_2026-11-11_PHOTO_ID_FIX.md). Photo ID's choices,
@@ -6041,6 +6048,17 @@ if (typeof window !== 'undefined') window.RR_ADD_PIECE = RR_ADD_PIECE;
 const RR_ERROR_ITEM = { label: 'Error Item', desc: 'Error Description', yes: 'Yes', no: 'No' };
 if (typeof window !== 'undefined') window.RR_ERROR_ITEM = RR_ERROR_ITEM;
 
+// 2026-11-29 (notesondetails, Tony: "the notes field disappeared … not on the
+// make active (edit fields) list"). Notes is a line on the item page's "Edit
+// fields" list (app-collection.js). Ticked = the Notes box always shows (a dash
+// and the "Add a note" link while empty); unticked = hidden (the note is kept).
+//   id   — the stable id in the saved Edit fields choice (lv_detail_fields_v1)
+//   off  — written in that choice when Notes is UNTICKED, so a choice saved
+//          before this line existed (no "notes", no "-notes") keeps the old
+//          card: the box shows only when there is a note
+const RR_NOTES_FIELD = { id: 'notes', off: '-notes', label: 'Notes', add: 'Add a note' };
+if (typeof window !== 'undefined') window.RR_NOTES_FIELD = RR_NOTES_FIELD;
+
 // 2026-11-29 (keepplace, Tony: "when I return from an item, keep my place and
 // highlight it"). Back from an item page to My Collection lands on that copy's
 // row (app-collection.js rrReturnToRow) and it glows briefly: the colour, how
@@ -6049,6 +6067,12 @@ if (typeof window !== 'undefined') window.RR_ERROR_ITEM = RR_ERROR_ITEM;
 // The colour is the theme's own gold (--accent2), so it follows light, dark and high-contrast.
 const RR_RETURN_ROW = { color: 'color-mix(in srgb, var(--accent2) 35%, transparent)', flashMs: 2500, everyMs: 90, tries: 12 };
 if (typeof window !== 'undefined') window.RR_RETURN_ROW = RR_RETURN_ROW;
+
+// 2026-11-29 (listtop, Tony: "page navigation at the top"). The words of the page
+// buttons — the bottom pager and My Collection's pinned top pager are one builder
+// (browse.js rrPagerHtml); `of` is the phone's short top pager.
+const RR_LIST_TOP = { prev: 'Previous page', next: 'Next page', of: 'Page {n} of {total}' };
+if (typeof window !== 'undefined') window.RR_LIST_TOP = RR_LIST_TOP;
 
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-03 — PUT ITEMS YOU ALREADY OWN INTO A SET / GROUP

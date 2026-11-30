@@ -23,6 +23,7 @@
 //       make a PDF well under 1 MB
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -170,6 +171,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const small = await pdfSize({});
   T('P1 three items with camera-size photos make an insurance PDF well under 1 MB (it was 142 MB for Brad\'s collection)', small > 0 && small < 1024 * 1024, small);
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   const bigNoShrink = await pdfSize({ rx: planted(RX, "        if (url) url = await _repShrinkDataUrl(url, REP_PHOTO_MAX_PX);\n", "", 'no shrink') });
   T('X-P1 PLANTED: photos not shrunk → the same PDF is several times bigger (P1 would fail)', bigNoShrink > small * 4, { small, bigNoShrink });
@@ -182,6 +184,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   T('X-C1 PLANTED: the CSV not kept → caught', m === 0, m);
   await x.ctx.close();
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

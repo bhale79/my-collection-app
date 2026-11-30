@@ -18,6 +18,7 @@
 //   S   scan: "'s Collection" is built ONLY in rrCollectionTitle
 //   P   PLANTED: the shipped v0.9.1993 files (git 897a266c) — so this can fail
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -190,6 +191,7 @@ const rename = (pg, title) => pg.evaluate(async (t) => {
   T('page errors', r.errs.length === 0, r.errs);
   await r.ctx.close();
 
+  if (plantsOn()) {
   // ── P planted ────────────────────────────────────────────────────────────
   if (oldSB && oldApp) {
     r = await open(browser, { old: { app: oldApp, sb: oldSB } });
@@ -200,6 +202,7 @@ const rename = (pg, title) => pg.evaluate(async (t) => {
     T('P2 PLANTED: v0.9.1993 writes "The\'s Collection" on the Dashboard even with "Collector" typed in Preferences', pb2 === "The's Collection", pb2);
     await r.ctx.close();
   }
+  } else plantsSkipped(2);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

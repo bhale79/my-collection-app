@@ -25,6 +25,7 @@
 //      check red.
 // ═════════════════════════════════════════════════════════════════════════
 // (part 1, the layout at six window sizes + the source rules: listlayout_tests.js)
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 const APP = path.join(__dirname, '..', 'app');
 const { SEED } = require('./lib/guide-fixture');
@@ -178,6 +179,7 @@ const { pw, SCENE, SIZES, MEASURE, world, show } = require('./lib/list-layout-wo
     ok('P8 the old sheet key (legacy-row-0 for both wants) — E2 turns red', P8.removed !== '3376|1', P8.removed);
   }
 
+  if (plantsOn()) {
   // ── P ── planted offenders
   let OLD = null;
   try {
@@ -228,6 +230,7 @@ const { pw, SCENE, SIZES, MEASURE, world, show } = require('./lib/list-layout-wo
     ok('P6 a menu that does not fold away after a page pick — M10 turns red', !(pick.page === 'page-forsale' && !pick.open), JSON.stringify(pick));
     await W.ctx.close();
   }
+  } else plantsSkipped(7);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -3303,6 +3303,8 @@ function renderBrowseTab(tab) {
            && typeof renderServiceManualTab === 'function') renderServiceManualTab();   // v0.9.2005
   // Step 2: keep hierarchy chip row in sync when the old tab strip is used.
   if (typeof _renderHierarchyChips === 'function') _renderHierarchyChips();
+  // listtop: only the Items tab is pinned — a switch to My Sets / Catalogs unpins (review 2026-11-29, M1)
+  try { if (typeof rrListTop === 'function') rrListTop(); } catch (eLt) {}
 }
 
 function renderSetsTab() {
@@ -5101,7 +5103,7 @@ function _rrBrowseCore(_co) {
       (typeof _collVisibleCols === 'function' ? _collVisibleCols().join(',') : '')
     ].join('~');
     var _rrTb = document.getElementById('browse-tbody');
-    if (_rrSig === window._rrBrowseSig && _rrTb && _rrTb.children.length > 0) return;
+    if (_rrSig === window._rrBrowseSig && _rrTb && _rrTb.children.length > 0) { try { rrListTop(); } catch (eLt) {} return; }   // listtop: the kept rows still get the right top (review 2026-11-29, M1)
     window._rrBrowseSig = null;               // mark stale until this render finishes
     window._rrBrowseSigPending = _rrSig;
   } catch (eSig) { window._rrBrowseSigPending = null; }
@@ -5224,6 +5226,7 @@ function _rrBrowseCore(_co) {
     if (_grc) _grc.textContent = '';
     const _gpi = document.getElementById('page-info');
     if (_gpi) _gpi.textContent = '';
+    try { window._rrListPages = 0; rrListTop(); } catch (eLt) {}   // listtop: the catalog gate unpins (review 2026-11-29, M1)
     return;
   }
 
@@ -6986,28 +6989,155 @@ function _rrBrowseCore(_co) {
   // the pager entirely on a single-page result.
   const paginEl = document.getElementById('pagination-btns');
   // v0.9.986: sections paginate their own train-store rows normally.
-  if (pages <= 1) {
-    paginEl.innerHTML = '';
-  } else {
-    let btns = '';
-    if (state.currentPage > 1) btns += `<button aria-label="Previous page" class="page-btn" onclick="goPage(${state.currentPage-1})">‹</button>`;
-    const range = [1, ...Array.from({length: pages}, (_,i)=>i+1).filter(p => Math.abs(p - state.currentPage) <= 2), pages];
-    [...new Set(range)].filter(p => p >= 1).sort((a,b)=>a-b).forEach((p, i, arr) => {
-      if (i > 0 && arr[i-1] < p - 1) btns += `<span style="padding:0 4px;color:var(--text-dim)">…</span>`;
-      btns += `<button class="page-btn ${p === state.currentPage ? 'active' : ''}" onclick="goPage(${p})">${p}</button>`;
-    });
-    if (state.currentPage < pages) btns += `<button aria-label="Next page" class="page-btn" onclick="goPage(${state.currentPage+1})">›</button>`;
-    paginEl.innerHTML = btns;
-  }
+  // listtop (2026-11-29): ONE builder (rrPagerHtml) — the bottom pager and My Collection's
+  // top pager (rrListTop) are drawn from it, so the two can never disagree.
+  paginEl.innerHTML = rrPagerHtml(pages, false);
+  window._rrListPages = pages;
   // v0.9.985 (perf): render finished — remember what it was built from, so an
   // unchanged revisit can skip all of the above (see the check at the top).
   try { window._rrBrowseSig = window._rrBrowseSigPending || null; } catch (eSig2) {}
 
   // v0.9.1544: the table may now be a different width — re-measure the pinned bar.
   try { setTimeout(rrStickyHScroll, 40); } catch (e) {}
+  try { rrListTop(); setTimeout(rrListTop, 40); } catch (e) {}   // listtop: the pinned top of My Collection follows every render
 }
 
 function goPage(p) { state.currentPage = p; renderBrowse(); document.getElementById('main-content').scrollTop = 0; }
+
+// ── listtop (2026-11-29, PLAN_2026-11-29_LIST_TOP_BAR.md) ────────────────────
+// Customer Tony (Cyg Van): a heading that stays put, the buttons in reach, page
+// numbers at the top. On My Collection the title row (page name, Add, Share,
+// Filters on a phone) is PINNED to the top of the scrolling area (app.css
+// #page-browse.rr-coll-pin > .page-title); under it the top pager, and on a
+// computer a copy of the column titles that shows only while the real ones are
+// scrolled away. Measured 2026-11-29: the real titles never stayed — they sit in
+// .browse-table-wrap, which scrolls sideways, and a pinned heading inside a
+// sideways-scrolling box sticks to that box, not the screen (the same reason
+// rrStickyHScroll pins the sideways scrollbar). Words: RR_LIST_TOP (config file).
+
+// THE page-number builder — the bottom pager and the top pager both come from here.
+// compact = the phone's short form: ‹ Page 2 of 3 ›.
+function rrPagerHtml(pages, compact) {
+  if (!(pages > 1)) return '';
+  var W = RR_LIST_TOP;   // the config file: the one place these words live
+  var cur = state.currentPage || 1, btns = '';
+  if (cur > 1) btns += '<button aria-label="' + W.prev + '" class="page-btn" onclick="goPage(' + (cur - 1) + ')">‹</button>';
+  if (compact) {
+    btns += '<span class="rr-pager-of">' + W.of.replace('{n}', cur).replace('{total}', pages) + '</span>';
+  } else {
+    var range = [1].concat(Array.from({ length: pages }, function (_, i) { return i + 1; }).filter(function (p) { return Math.abs(p - cur) <= 2; }), [pages]);
+    range.filter(function (p, i, a) { return p >= 1 && a.indexOf(p) === i; }).sort(function (a, b) { return a - b; }).forEach(function (p, i, arr) {
+      if (i > 0 && arr[i - 1] < p - 1) btns += '<span style="padding:0 4px;color:var(--text-dim)">…</span>';
+      btns += '<button class="page-btn ' + (p === cur ? 'active' : '') + '" onclick="goPage(' + p + ')">' + p + '</button>';
+    });
+  }
+  if (cur < pages) btns += '<button aria-label="' + W.next + '" class="page-btn" onclick="goPage(' + (cur + 1) + ')">›</button>';
+  return btns;
+}
+if (typeof window !== 'undefined') window.rrPagerHtml = rrPagerHtml;
+
+var _rrListTopWired = false;
+function _rrListTopParts(title) {
+  var pager = document.getElementById('rr-top-pager');
+  if (!pager) {
+    pager = document.createElement('div');
+    pager.id = 'rr-top-pager';
+    pager.className = 'pagination-btns rr-top-pager';
+    title.appendChild(pager);
+  }
+  var pin = document.getElementById('rr-pin-titles');
+  if (!pin) {
+    pin = document.createElement('div');
+    pin.id = 'rr-pin-titles';
+    pin.setAttribute('aria-hidden', 'true');   // a copy of the real titles; the real ones stay the readable ones
+    // NOT class item-table: every '#page-browse .item-table …' lookup (the header writer's theadSel
+    // above all) must keep finding the REAL table, never this copy.
+    pin.innerHTML = '<table class="rr-pin-table"><thead></thead></table>';
+    title.appendChild(pin);
+  }
+  return { pager: pager, pin: pin };
+}
+function rrListTop() {
+  try {
+    var page = document.getElementById('page-browse');
+    var title = page && page.querySelector(':scope > .page-title');
+    var mc = document.getElementById('main-content');
+    if (!page || !title || !mc) return;
+    var on = !!(state.filters && state.filters.owned) && (state._browseTab || 'items') === 'items' && page.classList.contains('active');
+    page.classList.toggle('rr-coll-pin', on);
+    var parts = _rrListTopParts(title);
+    var phone = (typeof rrIsPhone === 'function') && rrIsPhone();
+    page.classList.toggle('rr-pin-phone', on && phone);   // phone: the short pager shares the title's line (app.css)
+    // the top pager: the same builder as the bottom one; compact on a phone
+    var pages = window._rrListPages || 0;
+    var ph = on ? rrPagerHtml(pages, phone) : '';
+    if (parts.pager.getAttribute('data-html') !== ph) { parts.pager.innerHTML = ph; parts.pager.setAttribute('data-html', ph); }
+    parts.pager.style.display = ph ? '' : 'none';
+    if (!_rrListTopWired) {
+      _rrListTopWired = true;
+      mc.addEventListener('scroll', function () { rrListTop(); }, { passive: true });
+      window.addEventListener('resize', function () { rrListTop(); });
+    }
+    _rrPinTitlesSync(on && !phone, title, parts.pin);
+    // keep-my-place / any scrollIntoView lands BELOW the pinned area, never under it
+    var _pinH = (parts.pin.style.display === 'block') ? parts.pin.getBoundingClientRect().height : 0;
+    mc.style.scrollPaddingTop = on ? Math.ceil(title.getBoundingClientRect().height + _pinH) + 'px' : '';
+  } catch (e) {}
+}
+if (typeof window !== 'undefined') window.rrListTop = rrListTop;
+
+// The copy of the column titles: shown only while the real ones are scrolled
+// under the pinned row. Built from the real title cells (their own onclick sorts),
+// each column as wide as the real one, following the table when it scrolls sideways.
+// Not while the columns are being edited (dragging lives on the real titles).
+function _rrPinTitlesSync(allowed, title, pin) {
+  var wrap = document.querySelector('#page-browse .browse-table-wrap');
+  var realTable = wrap && wrap.querySelector('table.item-table');
+  var real = realTable && realTable.querySelector('thead');
+  var editing = (typeof rrTableEditOn === 'function') && rrTableEditOn('collection');
+  var ok = allowed && real && real.offsetParent !== null && !editing && document.getElementById('page-browse').classList.contains('active');
+  var shown = pin.style.display === 'block';
+  if (ok) {
+    // The copy hangs BELOW the pinned row, out of the page flow (app.css position:absolute), so
+    // showing it never changes the row's height — one edge, the row's bottom, both ways
+    // (review 2026-11-29, M2: in the flow it moved the list ~50 px and flickered without scroll anchoring).
+    ok = real.getBoundingClientRect().bottom <= title.getBoundingClientRect().bottom + 1;
+  }
+  if (!ok) { if (shown) pin.style.display = 'none'; return; }
+  var cloneHead = pin.querySelector('thead');
+  var html = real.innerHTML;
+  if (pin.getAttribute('data-src') !== html) {
+    cloneHead.innerHTML = html;
+    pin.setAttribute('data-src', html);
+    // a copy to LOOK at and sort by: no buttons (the ✎ column editor works on the real titles —
+    // review 2026-11-29, M3) and nothing a keyboard can land on inside aria-hidden (S2)
+    Array.prototype.forEach.call(cloneHead.querySelectorAll('button'), function (b) { b.remove(); });
+    Array.prototype.forEach.call(cloneHead.querySelectorAll('[tabindex], a, input, select'), function (el) { el.setAttribute('tabindex', '-1'); });
+    // a sort from the copy shows the top of the newly sorted list
+    Array.prototype.forEach.call(cloneHead.querySelectorAll('th[onclick]'), function (th) {
+      th.addEventListener('click', function () {
+        setTimeout(function () { var w = document.querySelector('#page-browse .browse-table-wrap'); if (w) try { w.scrollIntoView({ block: 'start' }); } catch (e) {} }, 0);
+      });
+    });
+  }
+  pin.style.display = 'block';
+  // line it up with the table: same left edge, same width, same column widths
+  var wr = wrap.getBoundingClientRect(), tr = title.getBoundingClientRect();
+  pin.style.left = Math.round(wr.left - tr.left) + 'px';
+  pin.style.width = Math.round(wr.width) + 'px';
+  var cloneTable = pin.querySelector('table');
+  cloneTable.style.width = realTable.getBoundingClientRect().width + 'px';
+  var rs = real.querySelectorAll('th'), cs = cloneHead.querySelectorAll('th');
+  for (var i = 0; i < rs.length && i < cs.length; i++) {
+    var w = rs[i].getBoundingClientRect().width + 'px';
+    cs[i].style.width = w; cs[i].style.minWidth = w; cs[i].style.maxWidth = w; cs[i].style.boxSizing = 'border-box';
+  }
+  pin.scrollLeft = wrap.scrollLeft;
+  if (!wrap._rrPinWired) {
+    wrap._rrPinWired = true;
+    wrap.addEventListener('scroll', function () { var p = document.getElementById('rr-pin-titles'); if (p) p.scrollLeft = wrap.scrollLeft; }, { passive: true });
+  }
+}
 
 // ── Phone filter sheet (v0.9.1025, Brad) ────────────────────────────────
 // On phones the filter block (maker/scale/era/type chips + search) ate a

@@ -27,6 +27,7 @@
 //      never a typing box; nothing copied → the words, nothing filed.
 //   P  planted offenders turn their own check red.
 // ═════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -367,6 +368,7 @@ const item = (types, blobs) => ({ types, getType: t => Promise.resolve(blobs[t])
     await b.ctx.close();
   }
 
+  if (plantsOn()) {
   // ── P: planted (browser) ──────────────────────────────────────────────────
   {
     // the Ctrl+V listener taking a typing box's paste
@@ -404,6 +406,7 @@ const item = (types, blobs) => ({ types, getType: t => Promise.resolve(blobs[t])
     await b.ctx.close();
   }
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

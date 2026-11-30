@@ -28,6 +28,7 @@
 // Run:  node tests/set_maker_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -205,6 +206,7 @@ const walk = (pg) => pg.evaluate(async ([ROWS, SETS]) => {
     T('H3 no page errors', w.errs.length === 0, w.errs);
     await w.ctx.close();
 
+    if (plantsOn()) {
     console.log('\n== P · planted: each check can fail ==');
     const APPJS = read('app.js');
     const oldRule = plant(APPJS, "  var saved = String((ms && ms.manufacturer) || '').trim();\n  if (saved) return saved;\n", '');
@@ -219,6 +221,7 @@ const walk = (pg) => pg.evaluate(async ([ROWS, SETS]) => {
     { const p = await open(browser, { 'non-item-detail-config.js': oldEdit }); const pr = await walk(p.pg);
       T('P3 Edit back on A:N → E2 red (the choice is never written)', !(pr.eWrite && /:O41$/.test(pr.eWrite[0]) && pr.eWrite[1][14] === 'Atlas O'), pr.eWrite); await p.ctx.close(); }
     T('P4 the reader back on A3:N → caught by H2', !readerOK(AD.replace("'My Sets!A3:O']", "'My Sets!A3:N']")));
+    } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'PASSED') + '  —  set_maker_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

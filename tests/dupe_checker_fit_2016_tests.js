@@ -29,6 +29,7 @@
 //       listed copies counted again (L1); no return flag on For Sale (L4)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -207,6 +208,7 @@ async function listing(browser, files) {
   T('S1 DUPE_COLS is defined once and used by the header AND the copy', defs === 1 && uses === 2, { defs, uses });
   T('S1 …and no typed copy of the old one-row columns is left', TOOLS.indexOf('2rem 4rem 4.5rem 5rem 1fr auto') < 0);
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   // the old layout: buttons back in the row as a column that cannot shrink
   let OLD = planted(TOOLS, "var DUPE_COLS = '2rem 4rem 4.5rem 5rem minmax(0,1fr)';", "var DUPE_COLS = '2rem 4rem 4.5rem 5rem 1fr auto';", 'columns');
@@ -216,6 +218,7 @@ async function listing(browser, files) {
   const x = await measure(browser, 1920, 1080, { 'tools.js': OLD });
   T('X-F1 PLANTED: the old one-row layout → buttons past the card at Brad\'s size (caught)', x.bad.length > 0, x.bad.slice(0, 2));
 
+  } else plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

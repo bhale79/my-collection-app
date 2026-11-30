@@ -279,6 +279,7 @@
   html[data-theme="high-contrast"] .stat-card,
   html[data-theme="high-contrast"] .panel,
   html[data-theme="high-contrast"] .item-table th,
+  html[data-theme="high-contrast"] #rr-pin-titles th,
   html[data-theme="high-contrast"] .item-table td,
   html[data-theme="high-contrast"] button,
   html[data-theme="high-contrast"] select,
@@ -346,7 +347,8 @@
   .main .stat-card { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
   .main .stat-card:hover { border-color: #c0b090; }
   .main .table-wrap { box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
-  .main .item-table th { background: #f0e6cc; color: #5a4e38; border-bottom: 2px solid #d4c8a8; }
+  .main .item-table th,
+  .main #rr-pin-titles th { background: #f0e6cc; color: #5a4e38; border-bottom: 2px solid #d4c8a8; }   /* listtop: the pinned copy of the titles is styled by the SAME rules */
   .main .item-table td { border-bottom: 1px solid #e8ddc0; color: #2a2015; }
   .main .item-table tr:hover td { background: #f5eed8; }
   .main .page-title { color: #2a2015; }
@@ -986,7 +988,8 @@
     box-shadow: 0 1px 0 var(--border);
   }
   .main .item-table thead th,
-  .main .report-table thead th { background: #f0e6cc; box-shadow: 0 1px 0 #d4c8a8; }
+  .main .report-table thead th,
+  .main #rr-pin-titles th { background: #f0e6cc; box-shadow: 0 1px 0 #d4c8a8; }   /* listtop: the pinned copy of the titles looks the same */
   @media print { .table-wrap { max-height: none !important; overflow: visible !important; } }
 
   /* Browse table wrapper: vertical + horizontal scroll with sticky headers */
@@ -3270,6 +3273,19 @@ html.rr-pop-open #pwa-install-offer { display: none !important; }
 }
 .wiz-picfirst-card button:disabled { opacity: 0.5; cursor: default; }
 .wiz-picfirst-card button.wiz-picfirst-cancel { text-align: center; color: var(--text-dim); font-weight: 500; }
+/* 2026-11-29 (phonepicedit) — the Your picture box as a card on a phone (wizard.js _wizPicFirstCard) */
+.wiz-picfirst-edit {
+  width: 100%; max-width: 380px; max-height: 92vh; max-height: 92dvh; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem; overflow-y: auto;
+  border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+}
+.wiz-picfirst-edit-body { display: flex; flex-direction: column; gap: 0.5rem; }
+.wiz-picfirst-edit .wiz-picfirst-acts button { padding: 0.7rem 0.5rem; font-size: 0.9rem; }
+.wiz-picfirst-edit-close {
+  padding: 0.75rem; border-radius: 10px; cursor: pointer; text-align: center;
+  border: 1.5px solid var(--border); background: var(--surface2); color: var(--text-dim);
+  font-family: var(--font-body); font-size: 0.95rem; font-weight: 600;
+}
 .wiz-picfirst-status { font-size: 0.82rem; color: var(--text-mid); line-height: 1.45; }
 .wiz-picfirst-status a { color: var(--t-link); font-weight: 700; }
 
@@ -3560,3 +3576,32 @@ html.rr-menu-fold.rr-menu-open #rr-menu-scrim { display: block; position: fixed;
 @media (prefers-reduced-motion: reduce) {
   .rr-return-flash, .rr-return-flash > td { animation: none; background-color: var(--rr-return-color) !important; }
 }
+
+/* listtop (2026-11-29): My Collection's top stays in reach (browse.js rrListTop).
+   The title row (page name, Add, Share, Filters) is pinned to the top of the scrolling
+   area, full width over the side padding so rows never show beside it; under it the
+   top pager and, on a computer, the copy of the column titles (#rr-pin-titles). */
+#page-browse.rr-coll-pin > .page-title {
+  position: sticky; top: calc(-1 * var(--rr-main-pt)); z-index: 30;
+  flex-wrap: wrap; row-gap: 0.35rem;
+  background: var(--bg);
+  margin-left: calc(-1 * var(--rr-main-pl)); margin-right: calc(-1 * var(--rr-main-pr));
+  padding: 0.45rem var(--rr-main-pr) 0.4rem var(--rr-main-pl);
+  box-shadow: 0 1px 0 var(--border);
+}
+#page-browse:not(.rr-coll-pin) #rr-top-pager, #page-browse:not(.rr-coll-pin) #rr-pin-titles { display: none !important; }
+#rr-top-pager { flex-basis: 100%; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+#rr-top-pager .rr-pager-of { font-size: 0.82rem; color: var(--text-mid); padding: 0 0.4rem; align-self: center; font-family: var(--font-body); text-transform: none; letter-spacing: normal; font-weight: 400; }
+#rr-top-pager > span { font-size: 0.82rem; }
+#rr-pin-titles { display: none; position: absolute; top: 100%; left: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-bottom: none; border-radius: var(--radius) var(--radius) 0 0; }
+#rr-pin-titles .rr-pin-table { border-collapse: collapse; table-layout: fixed; }
+#rr-pin-titles th {
+  background: var(--surface); padding: 0.55rem 0.85rem; text-align: left; white-space: nowrap; overflow: hidden;
+  font-family: var(--font-head); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--text-dim); border-bottom: 2px solid var(--border);
+}
+/* listtop, phone: the short pager (‹ Page 2 of 3 ›) is placed after the Filters button and
+   before the Add / Share group, so with the title it fits in about two lines (measured at 390 px:
+   title + Filters on line 1, the pager beside Share on line 2). */
+#page-browse.rr-coll-pin.rr-pin-phone #rr-top-pager { order: 1; flex-basis: auto; margin-left: auto; flex-wrap: nowrap; }
+#page-browse.rr-coll-pin.rr-pin-phone > .page-title > div:not(#rr-top-pager):not(#rr-pin-titles) { order: 2; }

@@ -52,6 +52,7 @@
 //   E2  Done closes the window, clears the picks and the pick bar
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -277,6 +278,7 @@ const pdf = pg => pg.evaluate(async (dot) => {
   T('X-E1 PLANTED: the window left as it was after emailing → caught (E1 would fail)', !m.done && !/Your email is open/.test(m.said), m.said);
   await x.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   x = await open(browser, { sell: planted(SELL, "  var full = head + encodeURIComponent(window._rrShareText || '');", "  var full = head + encodeURIComponent(window._rrShareBase || '');   // planted", 'no links in draft') });
   m = await gmail(x.pg);
@@ -318,6 +320,7 @@ const pdf = pg => pg.evaluate(async (dot) => {
   T('X-P1 PLANTED: no written link in the PDF → caught', !/See the full-size photo/.test(m), '');
   await x.ctx.close();
 
+  } else plantsSkipped(9);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

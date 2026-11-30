@@ -17,6 +17,7 @@
 // Run:  node tests/back_stack_double_pop_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -63,6 +64,7 @@ async function run(browser, src) {
       .replace('if (_ignorePops > 0) {\n      _ignorePops--;', 'if (_ignorePops) {\n      _ignorePops = false;')
       .replace('    _queueBack();\n  }', '    _ignorePops = true; try { history.back(); } catch (e) {}\n  }');
     if (old === SRC) T('3 PLANTED: could plant the old flag', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const was = await run(browser, old);
       T('3 PLANTED: the old true/false flag closes the overlay below (1 would fail)', was.first.closedA === 1, was.first);

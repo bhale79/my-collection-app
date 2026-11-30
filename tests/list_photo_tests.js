@@ -26,6 +26,7 @@
 // Run:  node tests/list_photo_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -241,6 +242,7 @@ const walk = (pg) => pg.evaluate(async () => {
       await w.ctx.close();
     }
 
+    if (plantsOn()) {
     console.log('\n== P · planted ==');
     {
       const noBox = AC.replace("    if (n.includes('BOX')) return 10;\n", '');
@@ -265,6 +267,7 @@ const walk = (pg) => pg.evaluate(async () => {
       T('P3 the list back on "first file by name" → the box shot stands for the boxcar (S1 + A2 red)', r === 'bx', r);
       await w.ctx.close();
     }
+    } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED  —  ' : 'ALL PASS  —  ') + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

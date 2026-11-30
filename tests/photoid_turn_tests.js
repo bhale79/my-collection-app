@@ -34,6 +34,7 @@
 //      goes through rrPhotoIdRecordText; the words live in RR_PHOTO_ID_CLOSER.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -106,6 +107,7 @@ function T(n, cond, detail) { console.log((cond ? 'PASS' : 'FAIL') + '  ' + n + 
       await pg.close();
       const off = bcSrc.replace(".replace(/[^\\s@]+@[^\\s@]+\\.[^\\s@]+/g, '[email]')", '');
       if (off === bcSrc) T('E PLANTED: build', false, 'anchor missing');
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const { pg: pg2 } = await boot(browser, { 'barcode.js': off });
         const e2 = await pg2.evaluate(p => window.rrPhotoIdRecordText(p), probe);

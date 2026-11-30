@@ -28,6 +28,7 @@
 // Proven to FAIL on v0.9.1935 (commit 97b1e47) before the build.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 const { JSDOM } = require('jsdom');
 const APP = path.join(__dirname, '..', 'app');
@@ -100,6 +101,7 @@ const tick = () => new Promise(r => setImmediate(r));
   T('A4 …and the pick still completes', A.done && A.result && !A.result.error && A.result.items.length === 1, A.result);
   const plantedDrive = DRIVE.replace('    await _nap(iv);', '    await new Promise(function (r) { setTimeout(r, iv); });');
   if (plantedDrive === DRIVE) T('A5 PLANTED: could plant the old timer', false);
+  else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   else {
     const P = await runSession(plantedDrive);
     T('A5 PLANTED: with the old plain timer, coming back changes nothing (A3 would fail)', P.pollsAfterReturn === 0, P);

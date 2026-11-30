@@ -31,6 +31,7 @@
 //   P  planted offenders (8) — each change undone in a served copy must turn its
 //      own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -227,6 +228,7 @@ async function deskWalk(browser, planted) {
   T('E1 My Collection\'s Sets chip still lists the 4 items by type — the own set\'s piece too (the group filter, as every other chip)', [P.chip.group, P.chip.tab, P.chip.cards], ['Sets', 'items', 4]);
   T('page errors (phone, computer)', [P.errs, D.errs], [[], []]);
 
+  if (plantsOn()) {
   console.log('== P · planted offenders ==');
   const B = rd('browse.js'), DB = rd('dashboard.js'), AC = rd('app-collection.js');
   const plant = (src, from, to, what) => { if (src.indexOf(from) < 0) throw new Error('plant anchor missing (' + what + '): ' + from.slice(0, 70)); return src.split(from).join(to); };
@@ -247,6 +249,7 @@ async function deskWalk(browser, planted) {
 
   const P8 = await phoneWalk(browser, { 'app-collection.js': plant(AC, "    _backLabel = RR_OWN_SETS.pageBack;\n", '', 'old item back label') });
   T('P8 the item page saying "Back to Collection" from My Sets is caught (C6b red)', P8.itemPage.backLabel, 'Back to Collection');
+  } else plantsSkipped(8);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log((fail ? 'FAILED' : 'GREEN') + '  one_sets_list_tests  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

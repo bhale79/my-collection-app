@@ -197,6 +197,36 @@ ok('--fast leaves a browser suite for the overnight run (0 run, 1 left)',
 const fastSyn = spawnSync(process.execPath, [path.join(__dirname, 'run-all.js'), '--fast', '--only', 'syntax-check'], { encoding: 'utf8' });
 ok('--fast still runs a suite that needs no browser (syntax-check)', /run-all — 1 suite/.test(fastSyn.stdout || '') && fastSyn.status === 0, (fastSyn.stdout || '').slice(0, 300));
 
+section('--gate: the ship gate skips planted proofs only for unchanged suites (2026-11-29)');
+{
+  const ra = rd('tests/run-all.js');
+  ok('--gate is a whole run: tier "gate" only with quick + browser and no --only',
+     runner.receiptTier({ gate: true, quick: true, browser: true }) === 'gate' &&
+     runner.receiptTier({ gate: true, quick: true, browser: true, only: 'x' }) === 'partial' &&
+     runner.receiptTier({ quick: true, browser: true }) === 'full+browser', '');
+  ok('a suite the gate skips gets RR_PLANTS=off; every other suite runs with it removed',
+     /if \(PLANTS_OFF\.has\(name\)\) env\.RR_PLANTS = 'off'; else delete env\.RR_PLANTS;/.test(ra), '');
+  ok('only an UNCHANGED suite is put on the skip list; git failing = no suite skipped',
+     /if \(ch && !ch\.has\(i\.name\)\) PLANTS_OFF\.add\(i\.name\); else plantsRanFor\.push\(i\.name\);/.test(ra), '');
+  ok('a changed helper under tests/lib/ means every suite runs its planted proofs',
+     /if \(all\.some\(x => \/\^tests\\\/lib\\\/\/\.test\(x\)\)\) return null;/.test(ra), '');
+  ok('the receipt names the suites that ran their planted proofs, and every suite\'s seconds',
+     /plants: o\.gate \? \{ mode: 'gate', ran_for:/.test(ra) && /seconds: o\.results\.reduce/.test(ra), '');
+  const P = require('./lib/plants.js');
+  const was = process.env.RR_PLANTS;
+  delete process.env.RR_PLANTS; const on1 = P.plantsOn();
+  process.env.RR_PLANTS = 'off'; const on2 = P.plantsOn();
+  if (was === undefined) delete process.env.RR_PLANTS; else process.env.RR_PLANTS = was;
+  ok('tests/lib/plants.js: proofs ON unless the runner says off', on1 === true && on2 === false, on1 + ' ' + on2);
+  // the planted-offender check for this section: a runner that never sets RR_PLANTS would pass none of the above
+  const planted = ra.replace("if (PLANTS_OFF.has(name)) env.RR_PLANTS = 'off'; else delete env.RR_PLANTS;", '');
+  ok('PLANTED: a runner that never tells a suite to skip is caught by the env pin',
+     !/if \(PLANTS_OFF\.has\(name\)\) env\.RR_PLANTS = 'off'; else delete env\.RR_PLANTS;/.test(planted), '');
+  // a suite that skips must say so on the board (never silent)
+  const sk = require('child_process').spawnSync(process.execPath, ['-e', "require('./tests/lib/plants').plantsSkipped(3)"], { cwd: ROOT, encoding: 'utf8' });
+  ok('a skipped planted section prints "N SKIPPED (planted proofs run nightly" for the board', /3 SKIPPED \(planted proofs run nightly/.test(sk.stdout), sk.stdout);
+}
+
 section('README tells the next session');
 const readme = rd('tests/README.md');
 ok('the README opens with how to run everything', /^# The test battery\n\n## Run everything/.test(readme), '');

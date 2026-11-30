@@ -36,6 +36,7 @@
 //   P  planted: each piece undone in a served copy turns its own check red
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -379,6 +380,7 @@ async function phoneSuite(browser) {
   T('L3 phone: tap → the drop-down and ONE number-pad box, both fit the screen; save → the big number; no sideways scroll', ph.inputsOpen === 1 && ph.pick && ph.numericPad && ph.fits && /LEGACY \/ TMCC\s*9/.test(ph.big) && ph.noHScroll, ph);
   T('Z  no page errors on the phone', ph.errs.length === 0, ph.errs);
 
+  if (plantsOn()) {
   console.log('\n== P · planted: each piece undone in a served copy ==');
   {
     const ac = read('app-collection.js');
@@ -399,6 +401,7 @@ async function phoneSuite(browser) {
     T('P3 the IDs shown by default → K1 goes red', /tmccId/.test(plantedK), plantedK);
   }
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n(' + Math.round((Date.now() - t0) / 1000) + ' s)');
   console.log('\n' + (fail ? 'FAILED  —  ' : 'ALL PASS  —  ') + pass + ' passed, ' + fail + ' failed');

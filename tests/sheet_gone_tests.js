@@ -21,6 +21,7 @@
 //   F  a tap outside the screen does nothing
 //   P  planted offenders — each rule undone in a served copy must turn red
 // ══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -276,7 +277,8 @@ let RR_SHEET_GONE_changed = '';
     ['P14 the offline guard removed', () => plant('app-data.js', "    if (!sid || !state.user || window._offlineMode) return false;", "    if (!sid || !state.user) return false;"), ['B4']],
     ['P15 no dismiss guard on the screen', () => plant('app-data.js', "  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, close);", ""), ['F1']],
   ];
-  for (const [name, mkServed, mustRed] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, mkServed, mustRed] of plants) {
     let served; try { served = mkServed(); } catch (e) { ok(name + ' — plant applies', false, e.message); continue; }
     const op = await openApp(browser, served);
     let Rp = null, threw = '';

@@ -31,6 +31,7 @@
 //      the same on the live code; the test only asks that no set opens)
 //   P  planted offenders in a served copy, each turns its own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -219,6 +220,7 @@ const J = (o) => JSON.stringify(o).slice(0, 500);
     }
     await ctx.close();
   }
+  if (plantsOn()) {
   // ── P: planted offenders, one served copy each ──
   const SUG = read('wizard-suggestions.js'), WIZ = read('wizard.js');
   async function planted(served, fn) {
@@ -290,6 +292,7 @@ const J = (o) => JSON.stringify(o).slice(0, 500);
       async pg => { await pg.evaluate(async () => { await __T.fresh('', ''); await __T.type('2500WS'); }); return look(pg); });
     ok('P5 PLANTED the set\'s box counted as a different item → F2 can fail', !P.err && !P.foundSet, J(P));
   }
+  } else plantsSkipped(11);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n(' + Math.round((Date.now() - t0) / 1000) + ' s) ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

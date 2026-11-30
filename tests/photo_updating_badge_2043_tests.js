@@ -17,6 +17,7 @@
 //   U6  the word lives once (config.js) and the arrow stops for reduced motion
 // and each rule is planted broken to prove the test catches it.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -188,6 +189,7 @@ async function cropAndApply(pg) {
   T('U6c reduced motion stops the spin', /@media \(prefers-reduced-motion: reduce\) \{ \.rr-photo-updating \.rr-upd-arrow \{ animation: none; \} \}/.test(CSS));
   T('U6d the badge never takes a click meant for the photo', /\.rr-photo-updating \{[^}]*pointer-events: none;/.test(CSS));
 
+  if (plantsOn()) {
   // ── Planted offenders: the test must catch each broken version ───────────
   console.log('\n== planted offenders ==');
   // P1 · the crop never marks the photo as saving → no badge
@@ -218,6 +220,7 @@ async function cropAndApply(pg) {
     T('P3 a mark never cleared leaves the arrow spinning — U1f would fail', (await S.pg.evaluate(() => __badge())).shown);
     await S.pg.close();
   }
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
 
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

@@ -22,6 +22,7 @@
 //   E  the Owned column's "—" is a Details button opening that screen
 // Planted offenders (the old code served in place of the real file) must fail.
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -179,6 +180,7 @@ const PRICE_STEP = async (pg) => pg.evaluate(async () => {
     await pg.close();
   }
 
+  if (plantsOn()) {
   // ── PLANTED offenders ──
   // P1: the old price row (no wrap, the field cannot shrink) at phone width
   const p1 = WIZ.replace('id="wiz-money-row" style="display:flex;flex-wrap:wrap;', 'id="wiz-money-row" style="display:flex;')
@@ -209,6 +211,7 @@ const PRICE_STEP = async (pg) => pg.evaluate(async () => {
     await pg.close();
   }
 
+  } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

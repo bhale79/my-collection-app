@@ -26,11 +26,11 @@ function ok(name, cond, detail) {
 }
 function section(t) { console.log('\n== ' + t + ' =='); }
 function grab(src, sig) { const i = src.indexOf(sig); if (i < 0) return ''; let d = 0; for (let k = src.indexOf('{', i); k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}') { d--; if (!d) return src.slice(i, k + 1); } } return ''; }
-function fakeLS(init) { const m = Object.assign({}, init || {}); return { m, getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; }
+function fakeLS(init) { const m = Object.assign({}, init || {}); return { m, getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; }
 
 function buildCheck(src) {
   // v0.9.1873: the stamp-clearing is the shared _rrMarkCatalogsStale now — lift both
-  const body = "var _MV_SEEN_KEY = 'lv_master_ver_seen';\n" + grab(src, 'function _rrMarkCatalogsStale(why)') + '\n' + grab(src, 'function _rrMasterVersionCheck(v)') + '\nreturn _rrMasterVersionCheck;';
+  const body = "var _MV_SEEN_KEY = 'lv_master_ver_seen';\n" + grab(src, 'function _rrMarkCatalogsStale(why)') + '\n' + grab(src, 'function _mvRowFp(r)') + '\n' + grab(src, 'function _mvRowsNow(rows)') + '\n' + grab(src, 'function _mvTabMakers()') + '\n' + grab(src, 'function _mvMakersSince(now, known)') + '\n' + grab(src, 'function _rrMarkSomeCatalogsStale(makers, why)') + '\n' + "var _MV_ROWS_KEY = 'lv_master_ver_rows';\n" + grab(src, 'function _rrMasterVersionCheck(v, rows)')  /* phonestart: + rows (column D); called here with NO rows on purpose = every maker, as before */ + '\nreturn _rrMasterVersionCheck;';
   // Returns (localStorage, eras, scheduler, version) => the function's own result.
   return (ls, eras, sched, v) => new Function('localStorage', 'REAL_ERA_IDS', '_scheduleLookupIndex', 'console', body)(ls, eras, sched, { log() {} })(v === undefined ? '1.76' : v);
 }
@@ -119,7 +119,7 @@ async function main() {
   }
 
   section('D — wiring');
-  ok('_loadMasterVersion hands the version to _rrMasterVersionCheck', /state\.masterVersion = latest;\s*_rrMasterVersionCheck\(latest\.v\);/.test(AD));
+  ok('_loadMasterVersion hands the version (and, since phonestart, the rows) to _rrMasterVersionCheck', /state\.masterVersion = latest;\s*_rrMasterVersionCheck\(latest\.v, resp && resp\.values\);/.test(AD));
   // v0.9.1818: the read moved INSIDE loadAllErasMode, awaited BEFORE the
   // refresh decision (catalog_refresh_gate_tests pins the order) — so a
   // changed sheet refreshes on the same start. app-data.js must not read it
@@ -141,7 +141,7 @@ async function main() {
   ok('OFFENDER: accept a failed read → the cached catalog is wiped', r === true, String(r));
   r = await offends("eras.forEach(function (e) { localStorage.setItem('lv_master_cache_ts_' + e, '0'); });", "", async src => { const ls = fakeLS({ lv_master_cache_ts_pw: '5' }); buildCheck(src)(ls, ['pw'], () => {}); return ls.m.lv_master_cache_ts_pw === '5'; });
   ok('OFFENDER: a new version that clears nothing → catalogs stay stale', r === true, String(r));
-  r = await offends("if (seen === v) return false;", "", async src => { const ls = fakeLS({ lv_master_ver_seen: '1.76', lv_master_cache_ts_pw: '5' }); buildCheck(src)(ls, ['pw'], () => {}); return ls.m.lv_master_cache_ts_pw === '0'; });
+  r = await offends("  if (seen === v) {", "  if (false) {",   /* phonestart: the guard is now a block (it also acts on a new row under the same number) */ async src => { const ls = fakeLS({ lv_master_ver_seen: '1.76', lv_master_cache_ts_pw: '5' }); buildCheck(src)(ls, ['pw'], () => {}); return ls.m.lv_master_cache_ts_pw === '0'; });
   ok('OFFENDER: no same-version guard → every start re-downloads everything', r === true, String(r));
 
   // v0.9.1880 (CATALOG_ROW_ID_PLAN Step 2): with Row IDs on the master, the

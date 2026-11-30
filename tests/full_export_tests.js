@@ -31,6 +31,7 @@
 // S  source: no heading list typed into prefs.js's export
 // X  planted offenders — each one turns a named check above red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -283,6 +284,7 @@ async function waits(browser, planted) {
     // ── source ──
     const bad = srcCheck(PREFS);
     T('S1 no heading list typed into prefs.js\'s export; columns from PERSONAL_SCHEMA', bad.length === 0, bad);
+    if (plantsOn()) {
     // ── planted offenders ──
     const expect = {
       oldList: ['C1', 'V1', 'K1'], skipField: ['C1'], noNames: ['N1'], allContacts: ['P2'], noBom: ['F1'], catFill: ['K2'],
@@ -296,6 +298,7 @@ async function waits(browser, planted) {
     }
     const pb = srcCheck(PLANTS.oldList().body);
     T('X planted oldList turns S1 red', pb.length > 0, pb);
+    } else plantsSkipped(16);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

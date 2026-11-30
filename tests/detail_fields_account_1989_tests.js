@@ -83,7 +83,9 @@ const card = (pg) => pg.evaluate(async () => {
     return { v: localStorage.getItem('lv_detail_fields_v1'), at: Number(localStorage.getItem('lv_detail_fields_v1__at')), pushed: window.__pushed.slice() };
   });
   T('A1 Done saves the choice through the settings door: stamped and handed to the account sync',
-    a1.v === JSON.stringify(['condition', 'estWorth']) && a1.at > 0 && a1.pushed.includes(KEY), a1);
+    // 2026-11-29 (notesondetails): Notes is a line on Edit fields now; this walk unticks it, so it is
+    // saved as its "off" mark after his two fields (rrNotesMode 'hidden').
+    a1.v === JSON.stringify(['condition', 'estWorth', '-notes']) && a1.at > 0 && a1.pushed.includes(KEY), a1);
   const c1 = await card(r.pg);
   T('A1 the card shows just his two fields', c1 && c1.join() === 'Condition,Est. Worth', c1);
   const a2 = await r.pg.evaluate(async () => {

@@ -25,6 +25,7 @@
 //   X*  PLANTED: the old Tip box, and an undefined colour, are caught
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -200,6 +201,7 @@ async function popup(pg, name) {
   T('page errors', errs.length === 0, errs);
   await pg.close();
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const PREFS = FILES['prefs.js'];
   const OLD = planted(PREFS, "'<div style=\"background:var(--surface2);border-left:3px solid var(--accent);color:var(--t-accent);' +",
@@ -212,6 +214,7 @@ async function popup(pg, name) {
   const xu = undefinedColours(Object.assign({}, FILES, { 'prefs.js': OLD }));
   T('X-U1 PLANTED: the undefined colour name is caught', xu.some(v => /surface-alt/.test(v)), xu);
 
+  } else plantsSkipped(2);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

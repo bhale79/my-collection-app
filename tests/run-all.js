@@ -17,6 +17,12 @@
 //   node tests/run-all.js --list       show the tiers and stop
 //   node tests/run-all.js --all --receipt ../ship_x.receipt.json
 //                                      also write a TEST RECEIPT (2026-10-28, below)
+//   node tests/run-all.js --gate --receipt ../ship_x.receipt.json
+//                                      THE SHIP GATE (2026-11-29): every suite of --all,
+//                                      but a suite whose own file is unchanged against
+//                                      origin/main skips its PLANTED-OFFENDER proofs
+//                                      (they run every night in --all). Receipt tier "gate".
+//                                      See tests/lib/plants.js for the why.
 //   node tests/run-all.js --serial     one at a time (the quick tier runs 4 abreast;
 //                                      the browser tier is always one at a time)
 //   node tests/run-all.js --fast       THE RELEASE GATE (2026-10-19): the quick tier
@@ -139,6 +145,7 @@ function fingerprint() {
 }
 function receiptTier(o) {
   if (o.fast) return 'fast';
+  if (o.gate && !o.only && o.quick && o.browser) return 'gate';
   if (o.only) return 'partial';
   if (o.quick && o.browser) return 'full+browser';
   if (o.quick) return 'full';
@@ -159,6 +166,8 @@ function writeReceipt(file, o) {
     suites: o.results.length, green: o.results.length - o.red.length,
     red: o.red.map(r => r.name), unclassified: o.unclassified,
     changed_during_run: changed,
+    plants: o.gate ? { mode: 'gate', ran_for: (o.plantsRanFor || []).slice().sort(), skipped_in: o.results.filter(r => r.plantsSkipped).length } : { mode: 'all' },
+    seconds: o.results.reduce((m, r) => { m[r.name] = Math.round(r.ms / 100) / 10; return m; }, {}),
     core_files: cl.core || [], mutable: cl.mutable || [],
     files: o.before
   };
@@ -169,11 +178,28 @@ function writeReceipt(file, o) {
   return receipt;
 }
 
+// --gate: the test files this tree changes against origin/main. A suite in
+// this list runs its planted proofs even at the gate. If git cannot answer,
+// null → every suite runs its planted proofs (the safe side).
+function changedTests() {
+  try {
+    const out = execSync('git diff --name-only origin/main --', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    const extra = execSync('git ls-files --others --exclude-standard tests', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+    const all = (out + '\n' + extra).split('\n').map(x => x.trim()).filter(Boolean);
+    // a changed shared helper (tests/lib/…) can blind any suite → every planted proof runs
+    if (all.some(x => /^tests\/lib\//.test(x))) return null;
+    return new Set(all.filter(x => /^tests\/[^/]+\.js$/.test(x)).map(x => x.slice(6)));
+  } catch (e) { return null; }
+}
+let PLANTS_OFF = new Set();   // suite names that run with RR_PLANTS=off
+
 function runOne(name, tier) {
   return new Promise(resolve => {
     const started = Date.now();
     let out = '';
-    const child = spawn(process.execPath, [path.join(TESTS, name)], { cwd: path.join(TESTS, '..'), env: process.env });
+    const env = Object.assign({}, process.env);
+    if (PLANTS_OFF.has(name)) env.RR_PLANTS = 'off'; else delete env.RR_PLANTS;
+    const child = spawn(process.execPath, [path.join(TESTS, name)], { cwd: path.join(TESTS, '..'), env });
     child.stdout.on('data', d => { out += d; });
     child.stderr.on('data', d => { out += d; });
     const timer = setTimeout(() => { child.kill('SIGKILL'); out += '\nrun-all: killed after ' + TIMEOUT_MS[tier] / 1000 + 's'; }, TIMEOUT_MS[tier]);
@@ -189,7 +215,8 @@ function runOne(name, tier) {
       // leaving "Node.js v22.22.0" behind.
       const root = path.join(TESTS, '..') + path.sep;
       const tail = lines.slice(0, -1).filter(l => !/^\s+at\s/.test(l)).slice(-5).map(l => l.split(root).join(''));
-      resolve({ name, tier, code, ms: Date.now() - started, verdict, skipped: skipM ? +skipM[1] : 0, fails, tail, out });
+      const plantsSkipped = lines.some(l => /SKIPPED \(planted proofs run nightly/.test(l));
+      resolve({ name, tier, code, ms: Date.now() - started, verdict, skipped: skipM ? +skipM[1] : 0, plantsSkipped, fails, tail, out });
     });
   });
 }
@@ -220,7 +247,8 @@ async function runPool(items, width) {
 
 async function main() {
   const argv = process.argv.slice(2);
-  const want = { quick: !argv.includes('--browser') || argv.includes('--all'), browser: argv.includes('--browser') || argv.includes('--all') };
+  const gate = argv.includes('--gate');
+  const want = { quick: !argv.includes('--browser') || argv.includes('--all') || gate, browser: argv.includes('--browser') || argv.includes('--all') || gate };
   const onlyAt = argv.indexOf('--only');
   const only = onlyAt >= 0 ? argv[onlyAt + 1] : '';
   const width = argv.includes('--serial') ? 1 : 4;
@@ -250,8 +278,14 @@ async function main() {
     items = keep;
   }
 
+  let plantsRanFor = [];
+  if (gate) {
+    const ch = changedTests();
+    items.forEach(i => { if (ch && !ch.has(i.name)) PLANTS_OFF.add(i.name); else plantsRanFor.push(i.name); });
+    console.log('gate: planted proofs skipped for ' + PLANTS_OFF.size + ' unchanged suite(s); they run for ' + (ch ? plantsRanFor.length + ' changed/new suite(s)' : 'ALL suites (git could not list the changes)') + '. Every planted proof runs nightly (--all).');
+  }
   console.log('run-all — ' + items.length + ' suite' + (items.length === 1 ? '' : 's') +
-              ' (' + (want.quick ? (fast ? 'fast' : 'quick') : '') + (want.quick && want.browser ? ' + ' : '') + (want.browser ? 'browser' : '') + (only ? ', only "' + only + '"' : '') + (withs.length ? ', with ' + withs.join(',') : '') +
+              ' (' + (gate ? 'GATE: ' : '') + (want.quick ? (fast ? 'fast' : 'quick') : '') + (want.quick && want.browser ? ' + ' : '') + (want.browser ? 'browser' : '') + (only ? ', only "' + only + '"' : '') + (withs.length ? ', with ' + withs.join(',') : '') +
               '), quick ' + width + ' at a time, browser one at a time\n');
   const receiptAt = argv.indexOf('--receipt');
   const receiptFile = receiptAt >= 0 ? path.resolve(String(argv[receiptAt + 1] || '')) : '';
@@ -262,6 +296,7 @@ async function main() {
   const results = (await runPool(quickItems, width)).concat(await runPool(browserItems, 1));
   const red = results.filter(r => r.code !== 0);
   const skips = results.filter(r => r.skipped > 0);
+  const plantSkips = results.filter(r => r.plantsSkipped).length;
   const wall = ((Date.now() - t0) / 1000).toFixed(1);
 
   console.log('');
@@ -269,6 +304,7 @@ async function main() {
               (skips.length ? ', ' + skips.length + ' with skipped pins' : '') + ' — ' + wall + 's wall');
   if (red.length) console.log('RED: ' + red.map(r => r.name).join(', '));
   skips.forEach(r => console.log('skipped in ' + r.name + ': ' + r.verdict.replace(/^.*?(\d+ SKIPPED)/, '$1').slice(0, 160)));
+  if (gate) console.log('planted proofs skipped (run nightly) in ' + plantSkips + ' suite(s)');
   if (fast && leftForNight.length) console.log('left for the overnight run (whole-page suites, --fast): ' + leftForNight.length);
   if (!want.browser && tiers.browser.length && !only) {
     console.log('not run (browser tier — `node tests/run-all.js --browser`): ' + tiers.browser.join(', '));
@@ -280,10 +316,10 @@ async function main() {
   }
   if (receiptFile) {
     writeReceipt(receiptFile, { before, after: fingerprint(), results, red, unclassified: tiers.unclassified.length,
-                                fast, only, quick: want.quick, browser: want.browser });
+                                fast, only, quick: want.quick, browser: want.browser, gate, plantsRanFor });
   }
   process.exit(red.length || tiers.unclassified.length ? 1 : 0);
 }
 
-module.exports = { classify, discover, usesBrowser, QUICK_EXTRA, BROWSER, AUDITS, fingerprint, receiptTier, writeReceipt, coreList };
+module.exports = { changedTests, classify, discover, usesBrowser, QUICK_EXTRA, BROWSER, AUDITS, fingerprint, receiptTier, writeReceipt, coreList };
 if (require.main === module) main();

@@ -28,6 +28,7 @@
 //   F  source rules — the wording and the test live in one file; no "A1:AD"
 //   P  PLANTED offenders — each must turn its check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -430,6 +431,7 @@ async function screens(browser, planted) {
   T('F3 no master read types its own last column ("A1:AD") — MASTER_READ_LAST_COL', adOutside(rd), []);
   T('F4 the tag\'s look is defined once, in app.css', (rd('app.css').match(/^\.rr-cat-status\s*\{/gm) || []).length, 1);
 
+  if (plantsOn()) {
   // ── P: planted offenders ─────────────────────────────────────────────────
   {
     const planted = f => (rd2 => g => g === f[0] ? f[1] : rd2(g))(rd);
@@ -454,6 +456,7 @@ async function screens(browser, planted) {
     await pg.close();
   }
 
+  } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   if (fail) { console.log('FAILED'); process.exit(1); }

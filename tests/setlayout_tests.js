@@ -37,6 +37,7 @@
 //   P  PLANTED offenders — each fix taken back out in a served copy turns its
 //      check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -274,6 +275,7 @@ async function stepOneRoad(pg) {
       await ctx.close();
     }
 
+    if (plantsOn()) {
     // ── P — planted offenders: each fix taken back out of a served wizard.js ──
     const P = {
       order: plant(WIZ, `          '<div id="wizard-kind-head" style="display:none;margin-top:0.15rem"></div>' +
@@ -351,6 +353,7 @@ async function stepOneRoad(pg) {
       ok('P  PLANTED a strip drawn over the filter boxes → V red', M.heldCovered.length > 0, M.heldCovered);
       await ctx.close();
     }
+    } else plantsSkipped(11);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } catch (e) {
     console.log('FAIL  crashed: ' + (e && e.stack || e));
     fail++;

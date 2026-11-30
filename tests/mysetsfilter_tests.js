@@ -28,6 +28,7 @@
 //   S  source: words in config (typeLine / typeHead / typeId), the old door gone
 //   P  PLANTED offenders — each must turn its check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -277,6 +278,7 @@ function pool(n) {
     T('S2 the old door is gone (no door words, no _rrMySetsDoorSync, no #rr-mysets-door)', [/\bdoor:\s/.test(words), /_rrMySetsDoorSync/.test(B), /rr-mysets-door/.test(B)], [false, false, false]);
     T('S3 the line\'s number is rrMySetsCount() and the card\'s too', [/const n = rrMySetsCount\(\);/.test(B), /rrMySetsCount\(\)/.test(DASH)], [true, true]);
 
+    if (plantsOn()) {
     // ── P — planted offenders ─────────────────────────────────────────
     const plant = (src, from, to, label) => { const out = src.replace(from, to); T('P  plant applied (' + label + ')', out !== src, true); return out; };
     const noLine = plant(B, "  if (level === 'type') options = _rrMySetsTypeOptions(options);", '', 'no Sets line');
@@ -319,6 +321,7 @@ function pool(n) {
     T('P8 a second count (rows alone) is caught (C1 red)', lineN(P8.list) === P8.open.rows, false);
     const P9 = await P9p;
     T('P9 Clear that stays on the list is caught (B7 red)', P9.afterClear.tab === 'items', false);
+    } else plantsSkipped(12);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } catch (e) {
     console.log('FAIL  the run threw: ' + (e && e.stack || e)); fail++;
   } finally { await browser.close(); }

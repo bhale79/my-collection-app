@@ -56,6 +56,7 @@
 //   X3  PLANTED: _pinRvFitHero a no-op → the 3:2 photo stops filling its side (caught)
 //   X4  PLANTED: the fit forgets the strip → a tall photo + three photos pushes it off the card (caught)
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -233,6 +234,7 @@ async function open(browser, o) {
     && [1, 2].every(i => px(p.m.phone[i].fs) === 14.4 && px(p.m.phone[i].pad) === 10.88 && px(p.m.phone[i].mb) === 8)
     && px(p.m.phone[3].fs) === 14.4 && px(p.m.phone[3].mb) === 0, p.m.phone);
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   const x1 = await open(browser, Object.assign({ shape: '32', reading: READ647, src: planted(
     "      ? { add: 'padding:0.42rem 0.6rem;font-size:0.86rem;', main: 'padding:0.3rem 0.45rem;font-size:0.76rem;', grid: 'padding:0.3rem 0.45rem;font-size:0.76rem;' }",
@@ -248,6 +250,7 @@ async function open(browser, o) {
     "    var room = top.clientHeight - 8;   // planted: forgets the strip", 'no strip room') }, BRAD));
   T('X4 PLANTED: the fit forgets the photo strip → a tall photo pushes the photo out of its cell, over the strip (W6e would fail)', !stack(x4.m), { cell: x4.m.topR, strip: x4.m.strip, card: x4.m.card, photo: x4.m.photo });
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

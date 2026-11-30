@@ -30,6 +30,7 @@
 //   P  planted offenders — each change undone in a served copy of the file
 //      must turn its own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -237,7 +238,8 @@ async function openApp(browser, served) {
     ['P6 missing pieces read without the group (offers copy 1 a box)', plant('app-collection.js', '    if (pc.kind === \'box\')  return nums.indexOf(up + \'-BOX\') < 0;', '    if (pc.kind === \'box\')  return true;'), r => r.missA === 'is,mbox'],
     ['P7 the aim kept when the number changes', plant('wizard-save.js', "  delete d._addPieceKey; delete d._manufacturer; delete d._era;\n  d._groupingLinkChoices = {};\n  return null;", '  return null;'), r => r.gGroup !== 'GRP-B'],   // v0.9.2026: judged by the group (the builder now fixes the maker on its own)
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     const o = await openApp(browser, served);
     let r = null;
     try { r = await scenario(o.pg); } catch (e) { r = null; }

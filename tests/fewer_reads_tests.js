@@ -21,6 +21,7 @@
 // Planted: the one request switched off, the busy fan-out, the self-heal
 // re-read on every load — each must turn a check red.
 // ═════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -130,6 +131,7 @@ const SETS = 'Instruction Sheets+Science Sets+Construction Sets+My Sets';
     T('R6b …and what was on screen is kept', out.mc === 'keep', out);
   }
 
+  if (plantsOn()) {
   // ── PLANTED ──
   {
     const a = "    if (vr && vr.length === ranges.length && vr.every(";
@@ -152,6 +154,7 @@ const SETS = 'Instruction Sheets+Science Sets+Construction Sets+My Sets';
     T('P3 PLANTED self-heal on every load → R7 would fail', out.singles.includes('Want-Upgrade List'), out.singles);
   }
 
+  } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

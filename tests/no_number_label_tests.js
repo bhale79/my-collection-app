@@ -23,6 +23,7 @@
 //      'No. ' + … of their own (they ask rrNumLabel)
 //   P  planted offenders — each rule undone in a served copy must turn red
 // ══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -157,7 +158,8 @@ function scanOffenders(read) {
     ['P4 the Remove prompt back to \'Remove No. \'', () => plant('app-collection.js', "    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?", "    if (!(await appConfirm('Remove No. ' + itemNum + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?"), ['D1']],
     ['P5 a name with no copy lookup (bare slot = always a number)', () => plant('config.js', "    return named && !numbered;", "    return false;"), ['A2', 'B1']],
   ];
-  for (const [name, mkServed, mustRed] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, mkServed, mustRed] of plants) {
     let served; try { served = mkServed(); } catch (e) { ok(name + ' — plant applies', false, e.message); continue; }
     const op = await openApp(browser, served);
     let Rp = null, threw = '';

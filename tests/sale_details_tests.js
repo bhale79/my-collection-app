@@ -55,6 +55,7 @@
 // the tab list and addSheet — so sheets.js runs for real, archive and all.
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -647,6 +648,7 @@ async function markSold(pg, fill) {
       const ap0 = read('app-pages.js');
       const slowScreens = ap0.replace("  _rrBusyMark(fs, '_saleBusy', true);\n", '').replace("    _rrBusyMark(sd, '_returnBusy', true);\n", '');
       if (slowScreens === ap0 || (ap0.match(/_rrBusyMark\((fs|sd), '_(sale|return)Busy', true\);/g) || []).length !== 2) T('K PLANTED: could plant the waiting screens', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const q = await boot(browser, slowScreens);
         await seed(q.pg);
@@ -666,6 +668,7 @@ async function markSold(pg, fill) {
       const ad = read('app-data.js');
       const oldGuard = ad.replace("if (!soldRes._failed && (forceOverwrite || _plAnswered(soldRes) || ", "if (!soldRes._failed && (forceOverwrite || ");
       if (oldGuard === ad) T('J PLANTED: could plant the old guard', false);
+      else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
       else {
         const pj = await chromium.launch(fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {});
         const pgj = await pj.newPage();
@@ -690,6 +693,7 @@ async function markSold(pg, fill) {
     const ap = read('app-pages.js');
     const oldFind = ap.replace('var found = await rrSaleFindSoldRow(sd);', 'var found = { row: sd.row, num: num, invId: invId };');
     if (oldFind === ap) T('I PLANTED: could plant the remembered-row version', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const q = await boot(browser, oldFind);
       await seed(q.pg);

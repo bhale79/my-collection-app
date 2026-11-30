@@ -385,18 +385,44 @@ function _eraShownOnCards(ek, ownedCount) {
 }
 if (typeof window !== 'undefined') window._eraShownOnCards = _eraShownOnCards;
 
+// phonestart (2026-11-28, [stated] Brad 07:47 CT "yes" to PLAN_2026-11-28_PHONE_STARTUP.md):
+// THE COUNT IS MADE ONCE PER CATALOG, NOT ONCE PER MAKER. The old body filtered the
+// whole catalog for ONE era; Era Progress asks for ~58 eras and the Dashboard is built
+// ~10 times per open — measured at ordinary-Android speed: ~29 s of work per open on
+// the 170,571-row catalog, two builds before the screen shows (MEASURE_2026-11-28_
+// PHONE_STARTUP.md). Now ONE pass counts every era, by the same rule (the row's _era,
+// and ERA_MASTER_TABS where an era has a tab list), and the counts are kept until the
+// list changes (kept in a WeakMap, so a replaced list is let go — independent review,
+// 2026-11-28). "Changes" = a different array or a different length: every catalog
+// load, refresh, tick and dedupe REPLACES state.masterData / state.masterAllRows
+// (nothing pushes into them) — the length check is the belt and braces.
+var _eraCountMemo = (typeof WeakMap === 'function') ? new WeakMap() : null;   // list → { len, n }; a replaced list is let go
+function _eraCountAll(rows) {
+  var out = Object.create(null);
+  for (var i = 0; i < rows.length; i++) {
+    var m = rows[i]; if (!m) continue;
+    var ek = m._era, only = Object.prototype.hasOwnProperty.call(ERA_MASTER_TABS, ek) ? ERA_MASTER_TABS[ek] : null;
+    if (only && only.indexOf(m._tab) < 0) continue;
+    out[ek] = (out[ek] || 0) + 1;
+  }
+  return out;
+}
+function _eraCountOf(rows, which, ek) {   // `which` names the list for readers; the memo keys on the list itself
+  var hit = _eraCountMemo ? _eraCountMemo.get(rows) : null;
+  if (!hit || hit.len !== rows.length) {
+    hit = { len: rows.length, n: _eraCountAll(rows) };
+    if (_eraCountMemo) _eraCountMemo.set(rows, hit);
+  }
+  return hit.n[ek] || 0;
+}
 function _eraMasterRows(ek) {
   var md = state.masterData || [], only = ERA_MASTER_TABS[ek];
-  function _count(rows) {
-    return rows.filter(function (m) {
-      return m._era === ek && (!only || only.indexOf(m._tab) >= 0);
-    }).length;
-  }
-  var n = _count(md);
+  function _count(rows, which) { return _eraCountOf(rows, which, ek); }
+  var n = _count(md, 'md');
   // v0.9.1795: an era that is owned-but-unticked is not in masterData (the
   // preference keeps it off the browse shelf) but it IS in the full lookup
   // index — count it there so its progress bar has a denominator.
-  if (!n && state.masterAllRows && state.masterAllRows.length) n = _count(state.masterAllRows);
+  if (!n && state.masterAllRows && state.masterAllRows.length) n = _count(state.masterAllRows, 'all');
   // Single-era mode may not stamp _era on every row; with no tab rule to
   // apply, whatever is loaded IS this era.
   if (!n && !only && typeof _currentEra !== 'undefined' && ek === _currentEra) n = md.length;

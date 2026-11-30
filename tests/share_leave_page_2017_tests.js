@@ -20,6 +20,7 @@
 //   X*  PLANTED: the hook taken out of showPage → L1 stays up (caught)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -128,11 +129,13 @@ async function run(browser, files) {
   T('K2 the For Sale card\'s "share this one" still opens the Share window', r.K2.builder && r.K2.on, r.K2);
   T('page errors', r.errs.length === 0, r.errs);
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const NOHOOK = planted(APPJS, "  try { if (typeof rrShareLeavePage === 'function') rrShareLeavePage(name); } catch (eSh) {}\n", '', 'hook');
   const x = await run(browser, { 'app.js': NOHOOK });
   T('X-L1 PLANTED: the hook taken out of showPage → the bar stays up on the Dashboard (caught)', x.L1.bar === true, x.L1);
 
+  } else plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

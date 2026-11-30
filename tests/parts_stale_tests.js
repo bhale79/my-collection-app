@@ -38,6 +38,7 @@
 // Run:  node tests/parts_stale_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -370,6 +371,7 @@ async function caseF(browser, swap) {
     T('F3 Move to a task → the device copy is saved, the part carries the task', Array.isArray(f.task) && f.taskMem === 'task-9', f);
     T('F4 no page errors', f.errs.length === 0, f.errs);
 
+    if (plantsOn()) {
     // ── P · planted ─────────────────────────────────────────────────────────
     console.log('\n== P · planted: each check can fail ==');
     // the fix taken back out, piece by piece (the code as it was before 2026-11-02)
@@ -393,6 +395,7 @@ async function caseF(browser, swap) {
     const noWait = SRC['maintenance.js'].replace("if (tasksEl && typing && tasksEl.contains(ae)) {", "if (false) {");
     const pe = await caseE(browser, { 'maintenance.js': noWait });
     T('P5 the typing wait taken out → E red: the box is wiped mid-sentence', noWait !== SRC['maintenance.js'] && !pe.whileTyping.box, pe.whileTyping);
+    } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED' : 'PASSED') + '  —  parts_stale_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

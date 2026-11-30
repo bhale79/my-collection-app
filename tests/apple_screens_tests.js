@@ -29,6 +29,7 @@
 //      40px taller → still green (measured, not guessed); the fit call removed
 //      → Research red.
 // ═════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -244,6 +245,7 @@ const W = camWorld(UA_IPAD, null).ctx.RR_CAMERA.words;
     await b.ctx.close();
   }
 
+  if (plantsOn()) {
   // ── P: planted offenders ─────────────────────────────────────────────────
   const CSS = read('app.css'), WIZ = read('wizard.js'), BC = read('barcode.js');
   const BAR = 'calc(var(--rr-bottom-bar) + 7px)';
@@ -296,6 +298,7 @@ const W = camWorld(UA_IPAD, null).ctx.RR_CAMERA.words;
     await b.ctx.close();
   }
 
+  } else plantsSkipped(5);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

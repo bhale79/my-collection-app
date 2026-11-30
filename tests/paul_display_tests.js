@@ -26,6 +26,7 @@
 //    catalog item with none → no box
 // P  planted offenders — each one turns a named check above red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -353,6 +354,7 @@ const SAVE = (pg) => pg.evaluate(async () => {
   T('R9 the parts-diagram kinds know a reefer is a car (maintenance.js)', R9(MAINT));
   T('P9 PLANTED maintenance.js without Reefer: R9 goes red', MAINT.split("'Reefer': 'car',").length === 2 && !R9(MAINT.replace(" 'Reefer': 'car',", '')));
 
+  if (plantsOn()) {
   console.log('\n== P · planted offenders ==');
   {
     const { out } = await table(browser, PLANTS.breakAnywhere(), 1536, PAUL, PAUL_COLS);
@@ -406,6 +408,7 @@ const SAVE = (pg) => pg.evaluate(async () => {
     T('P12 PLANTED only the short label compared: "Tank / Tank Car" again (T7 would go red)', JSON.stringify(out.rows[0].type) === '["Tank","Tank Car"]', out.rows[0].type);
   }
 
+  } else plantsSkipped(11);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED  —  ' : 'ALL PASS  —  ') + 'paul_display_tests: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

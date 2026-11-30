@@ -17,6 +17,7 @@
 // Run:  node tests/back_stack_reopen_2038_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -67,6 +68,7 @@ async function run(browser, src) {
     T('3 a normal close still takes its entry off the list', now.before === 1 && now.afterClose === 0, now);
     const old = SRC.replace('if (!byBack && mine && _stack.indexOf(mine) >= 0) pop(id);', 'if (!byBack) pop(id);');
     if (old === SRC) T('4 PLANTED: could plant the old watcher', false);
+    else if (!plantsOn()) plantsSkipped(1);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
     else {
       const was = await run(browser, old);
       T('4 PLANTED: the old pop-by-id watcher loses the new entry (1 would fail)', was.sizeAfterReopen === 0 && was.closedByBack === false, was);

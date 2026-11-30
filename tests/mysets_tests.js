@@ -38,6 +38,7 @@
 //   S  source: words in config.js, every set key escaped (rrJsArg)
 //   P  PLANTED offenders — each must turn its check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -398,6 +399,7 @@ function pool(n) {
     T('S4 the bottom-bar Sets button is untouched (Complete Sets)', /id="mnav-sets" onclick="showPage\('sets', this\); buildSetsPage\(\);"/.test(HTML), true);
     T('S5 My Sets\' Back goes through the ONE back stack (BackStack.push / pop / drop)', /BackStack\.push\(_RR_MYSETS_BACK,/.test(B) && /BackStack\.pop\(_RR_MYSETS_BACK\)/.test(B) && /function drop\(id\)/.test(BS) && /drop:  drop,/.test(BS), true);
 
+    if (plantsOn()) {
     // ── P — planted offenders ─────────────────────────────────────────
     // every plant made and every planted walk started first (they run side by side), then checked in turn
     const plant = (src, from, to, label) => { const out = src.replace(from, to); T('P  plant applied (' + label + ')', out !== src, true); return out; };
@@ -509,6 +511,7 @@ function pool(n) {
     // P18 (review 6) the catalog record picked by number alone (the first 1467W in the catalog)
     const P18 = await P18p;
     T('P18 a number-only pick of the catalog record is caught (C3 red)', P18.list.rows.filter(r => /1467W/.test(r)).every(r => /O27/.test(r) && !/HO|Wrong Era/.test(r)), false);
+    } else plantsSkipped(26);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } catch (e) {
     console.log('FAIL  crashed: ' + (e && e.stack || e)); fail++;
   } finally {

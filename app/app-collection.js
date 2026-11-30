@@ -1494,6 +1494,9 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // source, so custom columns appear under the names Brad gave them. The
   // reopen hook lets the picker redraw this exact page after a save.
   window._rrDetailFieldDefs = details.map(function (d) { return { id: d.id, label: d.label }; });
+  // 2026-11-29 (notesondetails, Tony): Notes is a line on Edit fields too. Its box stays
+  // its own full-width block under the card (long text) — rrNotesMode decides it.
+  if (!_wantMode) window._rrDetailFieldDefs.push({ id: _rrNotesCfg().id, label: _rrNotesCfg().label });
   window._rrDetailReopen = function () { showItemDetailPage(idx, copyInvId); };
   var _dfCfg = (typeof _rrDetailFieldCfg === 'function') ? _rrDetailFieldCfg() : null;
   if (_dfCfg && !_wantMode) {
@@ -1587,11 +1590,23 @@ function showItemDetailPage(idx, copyInvId, opts) {
   }
 
   // Notes
+  // 2026-11-29 (notesondetails, Tony: "the notes field disappeared"): the Edit fields
+  // choice decides this box (rrNotesMode) — 'filled': only when the copy has a note (no
+  // choice saved, or one saved before Notes was on the list — the old card); 'always':
+  // ticked — a dash and "Add a note" (the Update Info box, where Notes always is) while
+  // empty; 'hidden': unticked — not drawn, the note stays on the copy. Want pages keep
+  // their own rule (the choice is not read there).
   var _wmNotes = (_wantMode && _wantEntry && _wantEntry.notes) ? (typeof _wlStripGrp === 'function' ? _wlStripGrp(_wantEntry.notes) : _wantEntry.notes) : '';
-  if ((pd && pd.notes) || _wmNotes) {
+  var _ntMode = _wantMode ? 'filled' : rrNotesMode(_dfCfg);
+  var _ntHas = !!((pd && pd.notes) || _wmNotes);
+  if (_ntMode !== 'hidden' && (_ntHas || (_ntMode === 'always' && pd))) {
+    var _NT = _rrNotesCfg();
+    var _ntBody = _ntHas
+      ? `<div style="font-size:0.85rem;color:var(--text);line-height:1.6;white-space:pre-wrap;word-break:break-word">${rrEsc(pd && pd.notes ? pd.notes : _wmNotes)}</div>`
+      : `<div style="font-size:0.85rem;color:var(--text-dim)">— <a href="javascript:void(0)" onclick="showItemDetailPage_edit(${idx})" style="margin-left:0.4rem;color:var(--accent2);font-weight:600;text-decoration:none">${rrEsc(_NT.add)}</a></div>`;
     html += `<div style="margin-top:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border)">
-      <div style="font-size:0.78rem;color:var(--text-dim);font-weight:600;margin-bottom:0.3rem">Notes</div>
-      <div style="font-size:0.85rem;color:var(--text);line-height:1.6;white-space:pre-wrap;word-break:break-word">${rrEsc(pd && pd.notes ? pd.notes : _wmNotes)}</div>
+      <div style="font-size:0.78rem;color:var(--text-dim);font-weight:600;margin-bottom:0.3rem">${rrEsc(_NT.label)}</div>
+      ${_ntBody}
     </div>`;
   }
 
@@ -3045,6 +3060,39 @@ function _rrDetailFieldCfg() {
     return (Array.isArray(arr) && arr.length) ? arr : null;
   } catch (e) { return null; }
 }
+// 2026-11-29 (notesondetails, Tony): how the item page's Notes box follows the saved Edit
+// fields choice. THE one reader — the page and the picker both ask it.
+//   'filled' — no choice saved, or one saved before Notes was on the list (it holds neither
+//              the id nor the "off" mark): the old card, the box shows only with a note
+//   'always' — ticked: the box always shows (a dash + "Add a note" while empty)
+//   'hidden' — unticked: not drawn; the note stays on the copy
+function _rrNotesCfg() {
+  return (typeof RR_NOTES_FIELD !== 'undefined') ? RR_NOTES_FIELD : { id: 'notes', off: '-notes', label: 'Notes', add: 'Add a note' };
+}
+function rrNotesMode(cfg) {
+  var N = _rrNotesCfg();
+  if (!Array.isArray(cfg) || !cfg.length) return 'filled';
+  if (cfg.indexOf(N.off) >= 0) return 'hidden';
+  if (cfg.indexOf(N.id) >= 0) return 'always';
+  return 'filled';
+}
+if (typeof window !== 'undefined') window.rrNotesMode = rrNotesMode;
+// The picker's ticks: a choice saved before Notes was on the list still SHOWS notes
+// ('filled'), so its Notes line starts ticked — Done without a change never hides notes.
+function _rrNotesChosen(cfg, defs) {
+  if (!cfg) return defs.map(function (d) { return d.id; });
+  var chosen = cfg.slice();
+  if (rrNotesMode(cfg) === 'filled') chosen.push(_rrNotesCfg().id);
+  return chosen;
+}
+// Done: an UNTICKED Notes line is written as its "off" mark, so a choice saved before
+// Notes was on the list (no id, no mark) is never read as "unticked". Nothing else
+// ticked = the default card ('' — nothing to mark).
+function _rrNotesOffMark(list, out) {
+  var N = _rrNotesCfg();
+  if (out.length && list.querySelector('.df-row[data-field="' + N.id + '"]') && out.indexOf(N.id) < 0) out.push(N.off);
+  return out;
+}
 // v0.9.1988: a field switched ON joins a saved Details choice — at the moment
 // it is switched on, once (prefs.js _ufToggle calls this). Without it, a
 // person who had ever saved "Edit fields" never saw a newly turned-on column
@@ -3072,7 +3120,7 @@ function _rrDetailFieldsPicker() {
   var existing = document.getElementById('df-overlay');
   if (existing) existing.remove();
   var cfg = _rrDetailFieldCfg();
-  var chosen = cfg || defs.map(function (d) { return d.id; });
+  var chosen = _rrNotesChosen(cfg, defs);   // notesondetails
   var known = {};
   defs.forEach(function (d) { known[d.id] = d; });
   var order = chosen.filter(function (id) { return known[id]; });
@@ -3132,6 +3180,7 @@ function _rrDetailFieldsApply() {
     var cb = r.querySelector('input[type=checkbox]');
     if (cb && cb.checked) out.push(r.dataset.field);
   });
+  _rrNotesOffMark(list, out);   // notesondetails
   _rrDetailFieldsWrite(out);   // nothing ticked = back to the default card ('')
   var ov = document.getElementById('df-overlay');
   if (ov) ov.remove();

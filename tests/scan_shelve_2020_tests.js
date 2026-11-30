@@ -29,6 +29,7 @@
 //   X*  PLANTED: no location write (S1), no owner gate (O1), no one-sticker rule (S4)
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -248,6 +249,7 @@ async function boot(browser, email, files, recording) {
   T('O1 recording mode hides it, like the other owner tools', !(await pg.evaluate(() => rrShelveOn())));
   await pg.close();
 
+  if (plantsOn()) {
   console.log('== X · planted ==');
   const SH = rd('scan-shelve.js');
   pg = await boot(browser, 'bhale@ipd-llc.com', { 'scan-shelve.js': planted(SH, "  var ok = await rrShelveSaveLocation(key, place, 'scan');", '  var ok = true;', 'save') });
@@ -262,6 +264,7 @@ async function boot(browser, email, files, recording) {
   T('X-S4 PLANTED: no one-sticker rule → two items share a sticker, nobody asked (caught)', x4.asked === 0 && x4.a === 'A' && x4.b === 'A', x4);
   await pg.close();
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

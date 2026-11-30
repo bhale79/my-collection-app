@@ -28,6 +28,7 @@
 //   P  planted offenders — each change undone in a served copy of a file must
 //      turn its own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -201,7 +202,8 @@ async function openApp(browser, served) {
     ['P7 the item page not repainted after the save', plant('wizard-save.js', "    if (tab === 'collection') _rrAddToGroupRepaint(d);   // v0.9.2029", ''), r => /· 4$/.test(r.stripAfter)],
     ['P6 the button hidden when no piece is missing (old rule)', plant('app-collection.js', '  if (!C || !pd || !(rrAddPieceMissing(pd).length || rrAddAnotherOk(pd))) return \'\';', '  if (!C || !pd || !rrAddPieceMissing(pd).length) return \'\';'), r => r.btnFull.indexOf('Add a Piece to Group') >= 0],
   ];
-  for (const [name, served, check] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, served, check] of plants) {
     const o = await openApp(browser, served);
     let r = null;
     try { r = await scenario(o.pg); } catch (e) { r = null; }

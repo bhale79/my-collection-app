@@ -47,6 +47,7 @@
 // Run:  node tests/hintbox_signin_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -245,6 +246,7 @@ const SAY = {
       await b.ctx.close();
     }
 
+    if (plantsOn()) {
     console.log('\n== P · planted ==');
     const AUTH = read('app-auth.js');
     {
@@ -304,6 +306,7 @@ const SAY = {
       T('P3 no hint anywhere → Q2 goes red', planted && q2.length > 0 && !hinted(q2), q2);
       await k2.ctx.close();
     }
+    } else plantsSkipped(10);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED  —  ' : 'ALL PASS  —  ') + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

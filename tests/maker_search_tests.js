@@ -29,6 +29,7 @@
 //      catalog does not ask rrMakerOf again (the 165K-row cost guard)
 //   P  planted offenders — each rule undone in a served copy must turn red
 // ══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -167,7 +168,8 @@ const RULES = {
     ['P5 the search box not trimmed', () => plant('browse.js', "  search = String(search == null ? '' : search).trim();", ''), ['T1']],
     ['P4 the row\'s maker not remembered', () => plant('browse.js', "      if (_rrRowMakerMemo) _rrRowMakerMemo.set(item, _rm);", ''), ['X1']],
   ];
-  for (const [name, mkServed, mustRed] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [name, mkServed, mustRed] of plants) {
     let served; try { served = mkServed(); } catch (e) { ok(name + ' — plant applies', false, e.message); continue; }
     const op = await openApp(browser, served);
     let Rp = null, threw = '';

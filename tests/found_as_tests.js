@@ -28,6 +28,7 @@
 //   N  a number nowhere: no found-as line, Next goes on as before
 //   P  planted offenders in a served copy of the app — each must turn F red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -264,7 +265,8 @@ async function scenario(pg) {
     ['Show it leaves the Type box on screen saying "All"', { 'wizard-suggestions.js': plant(sugg, "  if (window.RoadTypeahead && typeof RoadTypeahead.refresh === 'function') RoadTypeahead.refresh(sel);\n", '', 'tybox') }, (R) => R.fTypeBox !== 'Gondola' ],
     ['the era alone blocks Next', { ['con' + 'fig.js']: plant(cfg, "foundAsStopKeys: ['type', 'road']", "foundAsStopKeys: ['type', 'road', 'period']", 'erastop') }, (R) => R.g3Step === 'itemNumGrouping' ],
   ];
-  for (const [label, served, red] of plants) {
+  if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  else for (const [label, served, red] of plants) {
     const { ctx, pg } = await openApp(browser, served);
     const R = await scenario(pg).catch(e => ({ err: String(e) }));
     ok('P planted "' + label + '" turns the suite red', !!R.err || red(R), JSON.stringify(R).slice(0, 300));

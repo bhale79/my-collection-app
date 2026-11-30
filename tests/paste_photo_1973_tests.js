@@ -22,6 +22,7 @@
 //       a step that is not a photo step
 //   X*  PLANTED: each undone in the code is caught
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -152,6 +153,7 @@ const paste = (pg, kind, at) => pg.evaluate(async ([kind, at]) => {
   T('C1 a phone: no Ctrl+V line (a phone has no Ctrl+V)', !m.hint, m.hint);
   await r.ctx.close();
 
+  if (plantsOn()) {
   console.log('== planted offenders ==');
   let x = await open(browser, { wp: planted(WP, "  document.addEventListener('paste', _wizPhotoPaste);", '', 'listener') });
   await photoStep(x.pg);
@@ -176,6 +178,7 @@ const paste = (pg, kind, at) => pg.evaluate(async ([kind, at]) => {
   T('X-C6 PLANTED: a full step replaces Right Side unasked → caught', p.calls.length === 1, p);
   await x.ctx.close();
 
+  } else plantsSkipped(4);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

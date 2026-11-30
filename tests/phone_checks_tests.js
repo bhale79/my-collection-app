@@ -26,6 +26,7 @@
 //      picture shows on its side → red; the box height's bar gap changed →
 //      B goes red
 // ═════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -141,6 +142,7 @@ const CONTACTS = `(async () => {
     else ok('C ' + S.n + ': Contacts keeps the card picture, no link', c.thumb !== 'none' && c.thumb !== 'missing' && c.link === 'none', JSON.stringify(c));
   }
 
+  if (plantsOn()) {
   // ── planted offenders ──
   {
     const old = { 'wizard-handlers.js': plant(read('wizard-handlers.js'), 'if (_grpWasHidden && _isMobile) {', 'if (_grpWasHidden && (window.innerWidth || 0) <= 640) {', 'the nudge') };
@@ -158,6 +160,7 @@ const CONTACTS = `(async () => {
     ok('P3 PLANTED a changed phone box height: B goes red at 390x844 — proof B can fail', p.add.boxH !== p.add.oldH, p.add.boxH + ' vs ' + p.add.oldH);
   }
 
+  } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -27,6 +27,7 @@
 // Run:  node tests/box_photo_group_tests.js
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -193,6 +194,7 @@ const engineComputer = pg => pg.evaluate(async () => {
       await w.ctx.close();
     }
 
+    if (plantsOn()) {
     console.log('\n== P · planted ==');
     {
       const dr = read('drive.js');
@@ -212,6 +214,7 @@ const engineComputer = pg => pg.evaluate(async () => {
       T('P2 a piece filter that hands the box the whole engine folder → the Box section shows engine pictures (B3 goes red)', whole !== ac && !(sec && sec.ids.length === 2), sec);
       await w.ctx.close();
     }
+    } else plantsSkipped(2);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + (fail ? 'FAILED  —  ' : 'ALL PASS  —  ') + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

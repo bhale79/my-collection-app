@@ -23,6 +23,7 @@
 //      never asked for and RB2024 is nowhere (the bug as it was)
 // Run:  node tests/rosstab_road_tests.js
 // ═════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -247,6 +248,7 @@ async function addChecks(pg) {
     ok('P3  no page errors on the iPhone', Ph.errs.length === 0, Ph.errs.join(' | '));
     await Ph.ctx.close();
 
+    if (plantsOn()) {
     // ── PLANTED: the bug as it was ──
     const cfg = fs.readFileSync(path.join(APP, 'config.js'), 'utf8');
     const X = await start(browser, LAPTOP, { 'config.js': plant(cfg, "'bachmann_all', 'ross', 'gargraves',", "'bachmann_all',", 'REAL_ERA_IDS') });
@@ -277,6 +279,7 @@ async function addChecks(pg) {
     const v = await addChecks(V.pg);
     ok('X6  PLANTED ("ross" a maker in ANY number search, the second review\'s finding): "19999 betsy ross" loses the boxcar and records Ross — proof A7d can fail', !/Betsy Ross/i.test(v.betsyNum) || /ross/i.test(v.betsyNumMfr), v.betsyNumMfr);
     await V.ctx.close();
+    } else plantsSkipped(6);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   } finally { await browser.close(); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

@@ -18,6 +18,7 @@
 // served in place of the real one must make this test fail.
 // ═══════════════════════════════════════════════════════════════════════════
 const fs = require('fs');
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 let chromium;
 try { chromium = require('playwright').chromium; }
 catch (e) { console.log('FAILED  —  tour_phone_fit_tests needs playwright and it is not installed.'); process.exit(1); }
@@ -98,8 +99,8 @@ const offScreen = c => {
   // PLANTED — the old centring line (72px left floor, no right edge).
   const FIXED = 'var L = Math.max(_gtLeftFloor(cw0), (window.innerWidth - cw0) / 2);';
   const OLD = 'var L = Math.max(72, (window.innerWidth - cw0) / 2);';
-  const src = H.plantedSource(FIXED, OLD);
-  T('PLANTED the fixed centring line is in tutorial.js', !!src);
+  const src = plantsOn() ? H.plantedSource(FIXED, OLD) : (plantsSkipped(2), null);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
+  if (plantsOn()) T('PLANTED the fixed centring line is in tutorial.js', !!src);
   if (src) {
     const src2 = src.split('L = Math.min(L, Math.max(8, window.innerWidth - cw0 - 8));   // never past the right edge').join('');
     const { cards } = await walkMeasure(browser, PHONES[0], src2);

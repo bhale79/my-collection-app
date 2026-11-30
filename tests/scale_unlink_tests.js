@@ -28,6 +28,7 @@
 // D  a double tap saves once
 // P  planted offenders — each one turns a named check above red
 // ═══════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -438,6 +439,7 @@ const SHEET = (pg) => pg.evaluate(() => {
     T('D1 two taps on Save write exactly what one tap writes (the save runs once)', !!ONE && two === ONE, { one: ONE, two });
   }
 
+  if (plantsOn()) {
   console.log('\n== P · planted offenders ==');
   const run = async (name, fn) => { const pl = PLANTS[name](); const { ctx, pg } = await boot(browser, pl); try { return await fn(pg); } finally { await ctx.close(); } };
   T('P1 a Scale field on catalog items too is caught (S10)', await run('scaleEverywhere', async pg => (await OPEN(pg, 'a')).labels.indexOf('Scale') >= 0));
@@ -461,6 +463,7 @@ const SHEET = (pg) => pg.evaluate(() => {
   T('P14 a catalog copy that merely looks unlinked carrying its box is caught (B4)', await run('noEraGuard', async pg => pg.evaluate(() => rrOwnPiecesPlan(Object.assign({}, state.personalData.a, { masterKey: '', masterRowId: '' })).pieces.length > 0)));
   T('P8 the save guard removed is caught (D1)', (await writesOf(PLANTS.doubleTap(), true)) !== ONE);
 
+  } else plantsSkipped(14);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + (fail ? 'FAILED' : 'ALL SCALE/UNLINK TESTS GREEN') + '  scale_unlink_tests  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

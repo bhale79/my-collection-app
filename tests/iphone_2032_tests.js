@@ -24,6 +24,7 @@
 //   P  planted offenders — each change undone in a served copy must turn its
 //      own check red
 // ═══════════════════════════════════════════════════════════════════════════
+const { plantsOn, plantsSkipped } = require('./lib/plants');
 const fs = require('fs'), path = require('path');
 let chromium;
 try { chromium = require('playwright').chromium; }
@@ -330,6 +331,7 @@ fs.readdirSync(APP).forEach(f => { if (/\.css$/.test(f) || /\.html$/.test(f)) CS
     ok('E5 no page errors', errs.length === 0, errs.join(' | '));
     await ctx.close();
   }
+  if (plantsOn()) {
   // ── P: planted offenders ──
   {
     // P1: the old one-clause phone rules → sideways is a computer again
@@ -403,6 +405,7 @@ fs.readdirSync(APP).forEach(f => { if (/\.css$/.test(f) || /\.html$/.test(f)) CS
     ok('P8 PLANTED one phone rule written the old way: D1 can fail', pr.wrong.length === 1, JSON.stringify(pr.wrong));
   }
 
+  } else plantsSkipped(12);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
