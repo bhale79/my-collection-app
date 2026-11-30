@@ -3568,6 +3568,35 @@ html.rr-menu-fold .sidebar {
 html.rr-menu-fold.rr-menu-open .sidebar { transform: none; }
 html.rr-menu-fold.rr-menu-open #rr-menu-scrim { display: block; position: fixed; inset: 0; z-index: 999; background: var(--scrim); }
 
+/* ── THE MENU'S WIDTH (2026-11-29, menuwidth) — app-setup.js rrMenuWidthApply sets
+   --sidebar-w and .rr-menu-slim (icons only) on the MENU itself, never on <html> (the
+   usual width stays the :root value above); RR_MENU_WIDTH (config file) holds the
+   numbers. The edge sits ON the menu's border: 9 px to grab, no width of its own. ── */
+#rr-menu-edge { flex: 0 0 9px; margin: 0 -5px 0 -4px; position: relative; z-index: 6; cursor: col-resize; touch-action: none; outline: none; }
+#rr-menu-edge[hidden] { display: none; }
+#rr-menu-edge::after { content: ''; position: absolute; top: 0; bottom: 0; left: 3px; width: 3px; background: transparent; transition: background 0.15s; }
+#rr-menu-edge:hover::after, #rr-menu-edge:focus-visible::after, body.rr-menu-dragging #rr-menu-edge::after { background: var(--accent); }
+body.rr-menu-dragging, body.rr-menu-dragging * { cursor: col-resize !important; user-select: none !important; }
+@media print { #rr-menu-edge { display: none !important; } }
+/* a menu row eases its colours only — never its size, so icons only / words switch at once */
+.sidebar .nav-item { transition-property: background-color, color; }
+/* icons only: the words shrink to nothing (screen readers still read them; the hover tip
+   names the page), each icon sits in the middle of the full 60 px, its count just below it.
+   .rr-menu-measure = the measuring copy (rrMenuWidthApply), which keeps its words. */
+.sidebar.rr-menu-slim .nav-label { display: none; }
+.sidebar.rr-menu-slim .nav-section > button:not(.rr-menu-measure),
+.sidebar.rr-menu-slim .nav-section > #tut-help-widget:not(.rr-menu-measure) {
+  margin-left: -0.5rem !important; margin-right: -0.5rem !important; width: calc(100% + 1rem) !important;
+  padding-left: 0 !important; padding-right: 0 !important; justify-content: center;
+}
+.sidebar.rr-menu-slim .nav-section > button:not(.rr-menu-measure) {
+  font-size: 0 !important; gap: 0 !important; flex-direction: column; align-items: center;
+}
+.sidebar.rr-menu-slim .nav-section > button:not(.rr-menu-measure) > span:not(.nav-badge) { font-size: 0.92rem !important; }   /* an icon drawn as a symbol keeps its size */
+.sidebar.rr-menu-slim .nav-section > button:not(.rr-menu-measure) > .nav-badge { margin: 2px 0 0 !important; font-size: 0.68rem; padding: 0 0.3rem; line-height: 1.35; max-width: 100%; box-sizing: border-box; }
+.sidebar.rr-menu-slim .nav-section > #tut-help-widget:not(.rr-menu-measure) > #tut-help-label { display: none; }
+.sidebar.rr-menu-slim #rr-brand-sidebar { padding: 0.6rem 0.3rem; }
+
 /* keepplace (2026-11-29): back from an item page, the copy's row in My Collection glows briefly
    (app-collection.js rrReturnToRow sets --rr-return-color / --rr-return-ms from RR_RETURN_ROW in
    the config file — the one place). The cells carry their own backgrounds, so they glow too. */

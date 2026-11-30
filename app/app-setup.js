@@ -287,6 +287,7 @@ function _buildAppShell() {
     if (window.BackStack && typeof BackStack.drop === 'function') BackStack.drop('rr-menu-drawer');
   });
   rrMenuFoldSync();
+  rrMenuWidthInit(nav);   // menuwidth: the drag edge beside the menu, and the saved width
   // v0.9.1209: the collector's own marks. appearance.js runs before the shell
   // exists, so its boot call can only reach the watermark — the header and
   // sidebar marks need a shell to hang on. This is that one call, made at the
@@ -341,7 +342,257 @@ function rrMenuToggle() {
 if (typeof window !== 'undefined') {
   window.rrMenuFoldSync = rrMenuFoldSync; window.rrMenuOpen = rrMenuOpen;
   window.rrMenuClose = rrMenuClose; window.rrMenuToggle = rrMenuToggle;
-  window.addEventListener('resize', function () { try { if (document.getElementById('rr-menu-btn')) rrMenuFoldSync(); } catch (e) {} });
+  window.addEventListener('resize', function () {
+    try { if (document.getElementById('rr-menu-btn')) rrMenuFoldSync(); } catch (e) {}
+    try { _rrMenuOnResize(); } catch (e) {}   // menuwidth: the menu fits the new window (a third at most)
+  });
+}
+
+// ── THE MENU'S WIDTH (2026-11-29, menuwidth; a customer: "ability to resize the
+// left navigation panel ... a bit more screen real estate") ──────────────────
+// On a COMPUTER — the menu beside the page: not folded (tablet), not hidden
+// (phone) — its right edge (#rr-menu-edge) drags. ONE value, the account setting
+// RR_MENU_WIDTH.key (config file): '' = the usual width (app.css --sidebar-w),
+// 'slim' = icons only, else a width in px. ONE painter, rrMenuWidthApply — the
+// drag, the keys, a reload, a window resize, a change of text size, a font that
+// arrives late, a menu row added later and a setting arriving from another
+// computer all paint through it. Never narrower than the words: the longest row
+// is MEASURED (cached; measured again when a row, the text size or a font
+// changes); narrower than that snaps to icons only. When the width really
+// changes the page is told the way a window resize tells it (one 'resize'
+// event), so everything that fits itself to the room it has — the pinned column
+// titles, the sideways scroll bar, list-or-cards, the dashboard, the watermark —
+// fits again. Nothing is told page by page.
+// Painted on the MENU itself (--sidebar-w and .rr-menu-slim on .sidebar), never
+// on <html>: config.js re-checks every text colour whenever <html>'s style or
+// class changes (rrSyncInk), and a drag must not do that once a frame.
+var _rrMenuDrag = null;        // the drag in progress, else null (nothing repaints from the setting during it)
+var _rrMenuPainted = '';       // what was last painted ('', 'slim' or px; '' = the usual width the page starts with) — the page is told only on a change
+var _rrMenuTellSoon = 0;
+var _rrMenuWords = null;       // the measured width the words need, else null (measure again)
+var _rrMenuRefitSoon = 0;
+var _rrMenuMO = null;
+var _rrMenuShowWords = false;  // the guided tour points into the menu: the words show for now, nothing is saved
+var _rrMenuBarW = -1;          // the menu's scroll bar + border when the words were measured
+var _rrMenuHadSize = false;    // the menu had a size at the last look (the watcher paints it when it first gets one)
+function _rrMenuSaved() {
+  try { return String((typeof rrPrefRead === 'function' ? rrPrefRead(RR_MENU_WIDTH.key) : localStorage.getItem(RR_MENU_WIDTH.key)) || ''); }
+  catch (e) { return ''; }
+}
+function _rrMenuUsual() { return Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-w')) || 0); }
+function _rrMenuBeside(nav) {
+  if (typeof rrMenuWidthOn !== 'function' || !rrMenuWidthOn()) return false;   // the switch (config file): off = the menu exactly as before
+  return !!nav && !document.documentElement.classList.contains('rr-menu-fold') && getComputedStyle(nav).display !== 'none';
+}
+// Laid out at all? Behind the sign-in screen the menu exists but has no size —
+// nothing can be measured then; the watcher paints it when it appears.
+function _rrMenuShown(nav) { return !!nav && nav.getClientRects().length > 0; }
+// The width the words need: every row laid out at its natural width (a copy,
+// marked .rr-menu-measure so app.css shows it in full words even in the
+// icons-only menu, and keeping its id for this one synchronous moment so an
+// id-styled row — Need Help? — measures as it looks), plus the section's side
+// padding and any scroll bar.
+function _rrMenuWordsNeed(nav) {
+  if (_rrMenuWords !== null) return _rrMenuWords;
+  var need = 0;
+  nav.querySelectorAll('.nav-section').forEach(function (sec) {
+    var cs = getComputedStyle(sec), pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    Array.prototype.slice.call(sec.children).forEach(function (row) {
+      if (row.classList.contains('rr-menu-measure') || getComputedStyle(row).display === 'none') return;
+      var c = row.cloneNode(true);
+      c.classList.add('rr-menu-measure');
+      c.style.width = 'max-content'; c.style.position = 'absolute'; c.style.visibility = 'hidden'; c.style.left = '0'; c.style.top = '0';
+      sec.appendChild(c);
+      need = Math.max(need, c.getBoundingClientRect().width + pad);
+      c.remove();
+    });
+  });
+  if (_rrMenuMO) _rrMenuMO.takeRecords();   // the copies came and went: not a change to the menu
+  _rrMenuBarW = nav.offsetWidth - nav.clientWidth;
+  var bar = _rrMenuBarW - (parseFloat(getComputedStyle(nav).borderRightWidth) || 0);
+  _rrMenuWords = Math.ceil(need + Math.max(0, bar));
+  return _rrMenuWords;
+}
+function _rrMenuLimits(nav) {
+  var C = RR_MENU_WIDTH, words = _rrMenuWordsNeed(nav);
+  return { words: words, widest: Math.max(words, Math.min(C.widest, Math.floor(window.innerWidth * C.widestShare))) };
+}
+// A dragged width → the value to keep: narrower than the words snaps to the
+// words, or (past halfway to the icons) to icons only; close to the usual width
+// IS the usual width ('' — so a change to the usual width reaches this person too).
+function _rrMenuDecide(raw, lim) {
+  if (raw < lim.words) return raw < (lim.words + RR_MENU_WIDTH.slim) / 2 ? 'slim' : String(lim.words);
+  var w = Math.round(Math.min(raw, lim.widest));
+  return Math.abs(w - _rrMenuUsual()) <= RR_MENU_WIDTH.snapUsual ? '' : String(w);
+}
+function _rrMenuNow(nav) {
+  return nav.classList.contains('rr-menu-slim') ? RR_MENU_WIDTH.slim : Math.round(parseFloat(getComputedStyle(nav).width) || 0);
+}
+function _rrMenuTellPage() {
+  if (_rrMenuTellSoon) return;
+  _rrMenuTellSoon = requestAnimationFrame(function () {
+    _rrMenuTellSoon = 0;
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
+  });
+}
+// THE painter. v given = paint that (the drag); no v = paint the saved setting
+// (not while a drag is in progress). Tells the page when what is painted changed.
+function rrMenuWidthApply(v) {
+  if (typeof RR_MENU_WIDTH === 'undefined') return;
+  var C = RR_MENU_WIDTH;
+  var nav = document.querySelector('.sidebar'), edge = document.getElementById('rr-menu-edge');
+  if (!nav) return;
+  if (v === undefined) { if (_rrMenuDrag) return; v = _rrMenuSaved(); }
+  if (_rrMenuShowWords && v === 'slim') v = '';
+  var beside = _rrMenuBeside(nav);
+  if (beside && !_rrMenuShown(nav)) return;
+  var slim = beside && v === 'slim', px = '', lim = null;
+  nav.classList.toggle('rr-menu-slim', slim);
+  if (beside) lim = (_rrMenuDrag && _rrMenuDrag.lim) || _rrMenuLimits(nav);
+  if (slim) px = C.slim;
+  else if (beside) {
+    var n = v === '' ? 0 : parseInt(v, 10);
+    if (n > 0) px = Math.max(lim.words, Math.min(n, lim.widest));
+    else if (lim.words > _rrMenuUsual()) px = lim.words;   // bigger text: the usual width widens to fit its words
+  }
+  if (px === '') nav.style.removeProperty('--sidebar-w'); else nav.style.setProperty('--sidebar-w', px + 'px');
+  if (edge) {
+    edge.hidden = !beside;
+    if (beside) {
+      var now = _rrMenuNow(nav);
+      edge.setAttribute('aria-valuemin', String(C.slim));
+      edge.setAttribute('aria-valuemax', String(lim.widest));
+      edge.setAttribute('aria-valuenow', String(now));
+      edge.setAttribute('aria-valuetext', slim ? C.valueSlim : (v === '' ? C.valueUsual : C.valuePx.replace('{n}', now)));
+    }
+  }
+  var painted = slim ? 'slim' : String(px);
+  if (painted !== _rrMenuPainted && !_rrMenuDrag) _rrMenuTellPage();
+  _rrMenuPainted = painted;
+}
+// A window resize: the widest allowed may change (a third of the window), and a
+// scroll bar may come or go in the menu (then the words are measured again).
+function _rrMenuOnResize() {
+  var nav = document.querySelector('.sidebar');
+  if (nav && _rrMenuWords !== null && nav.offsetWidth - nav.clientWidth !== _rrMenuBarW) _rrMenuWords = null;
+  rrMenuWidthApply();
+}
+// Something in or around the menu changed size or content: measure the words
+// again and repaint, once, on the next frame.
+function rrMenuWidthRefit() {
+  _rrMenuWords = null;
+  if (_rrMenuRefitSoon) return;
+  _rrMenuRefitSoon = requestAnimationFrame(function () { _rrMenuRefitSoon = 0; rrMenuWidthApply(); });
+}
+// The guided tour points into the menu → the words show (icons only comes back after).
+function rrMenuShowWords(on) {
+  on = !!on;
+  if (on === _rrMenuShowWords) return;
+  _rrMenuShowWords = on;
+  rrMenuWidthApply();
+}
+function _rrMenuSave(v) {
+  if (typeof rrPrefWrite === 'function') rrPrefWrite(RR_MENU_WIDTH.key, v); else { try { localStorage.setItem(RR_MENU_WIDTH.key, v); } catch (e) {} }
+  rrMenuWidthApply(v);
+}
+// The drag edge, and the watchers: built once, beside the menu, by the shell builder.
+function rrMenuWidthInit(nav) {
+  if (!nav || !nav.parentNode || document.getElementById('rr-menu-edge') || typeof RR_MENU_WIDTH === 'undefined') return;
+  var C = RR_MENU_WIDTH;
+  var edge = document.createElement('div');
+  edge.id = 'rr-menu-edge';
+  edge.setAttribute('role', 'separator');
+  edge.setAttribute('aria-orientation', 'vertical');
+  edge.setAttribute('tabindex', '0');
+  edge.setAttribute('aria-label', C.edgeWords);
+  edge.title = C.edgeWords;
+  edge.hidden = true;   // shown by the painter only where it applies (a computer, the switch on, the menu laid out)
+  nav.parentNode.insertBefore(edge, nav.nextSibling);
+  function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false); } }
+  function onBlur() { end(false); }
+  function end(keep) {
+    var d = _rrMenuDrag; if (!d) return;
+    _rrMenuDrag = null;
+    document.body.classList.remove('rr-menu-dragging');
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('blur', onBlur);
+    try { edge.releasePointerCapture(d.id); } catch (e) {}
+    if (d.v === null) return;   // no real movement (a click, half of a double-click): nothing changed
+    if (keep && d.v !== d.start) _rrMenuSave(d.v);
+    else rrMenuWidthApply();
+    _rrMenuTellPage();
+  }
+  edge.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || !_rrMenuBeside(nav) || !_rrMenuShown(nav)) return;
+    e.preventDefault();
+    _rrMenuDrag = { id: e.pointerId, x: e.clientX, w: _rrMenuNow(nav), start: _rrMenuSaved(), lim: _rrMenuLimits(nav), v: null };
+    try { edge.setPointerCapture(e.pointerId); } catch (x) {}
+    document.body.classList.add('rr-menu-dragging');
+    window.addEventListener('keydown', onKey, true);   // Escape puts it back — without moving the keyboard's place
+    window.addEventListener('blur', onBlur);            // the window lost: the button-up may never come
+  });
+  edge.addEventListener('pointermove', function (e) {
+    var d = _rrMenuDrag; if (!d) return;
+    if (!(e.buttons & 1)) { end(true); return; }   // the button is up and its pointerup was lost
+    var dx = e.clientX - d.x;
+    if (d.v === null && Math.abs(dx) < C.deadZone) return;   // a wobble during a click is not a drag
+    var v = _rrMenuDecide(d.w + dx, d.lim);
+    if (v === d.v) return;
+    d.v = v;
+    rrMenuWidthApply(v);
+    _rrMenuTellPage();   // as a window resize would, at most once a frame
+  });
+  edge.addEventListener('pointerup', function () { end(true); });
+  edge.addEventListener('pointercancel', function () { end(false); });
+  edge.addEventListener('lostpointercapture', function () { end(true); });
+  edge.addEventListener('dblclick', function () { _rrMenuSave(''); });
+  edge.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'Enter') { e.preventDefault(); e.stopPropagation(); _rrMenuSave(''); return; }
+    if (k !== 'ArrowLeft' && k !== 'ArrowRight' && k !== 'Home' && k !== 'End') return;
+    e.preventDefault();
+    if (!_rrMenuBeside(nav) || !_rrMenuShown(nav)) return;
+    var lim = _rrMenuLimits(nav), slim = nav.classList.contains('rr-menu-slim'), now = _rrMenuNow(nav), w;
+    if (k === 'Home') { _rrMenuSave('slim'); return; }
+    if (k === 'End') w = lim.widest;
+    else if (k === 'ArrowLeft') { if (slim || now <= lim.words) { _rrMenuSave('slim'); return; } w = Math.max(lim.words, now - C.step); }
+    else w = slim ? lim.words : Math.min(now + C.step, lim.widest);
+    _rrMenuSave(Math.abs(w - _rrMenuUsual()) <= C.snapUsual && w >= lim.words ? '' : String(w));
+  });
+  // The watchers. A row added later (Photo Inbox, Report a problem, the owner's
+  // pages), a count that grows ("999" → "1,234"), the menu appearing from behind
+  // the sign-in screen, a web font arriving late: each can change what the words
+  // need, so each measures again.
+  try { _rrMenuMO = new MutationObserver(rrMenuWidthRefit); _rrMenuMO.observe(nav, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+  try {   // the menu getting a size for the first time (the app showing from behind the sign-in screen)
+    if (typeof ResizeObserver === 'function') new ResizeObserver(function () {
+      var has = _rrMenuShown(nav) && nav.offsetWidth > 0;
+      if (has && !_rrMenuHadSize) { _rrMenuWords = null; rrMenuWidthApply(); }   // at once: the first frame shows the right width
+      _rrMenuHadSize = has;
+    }).observe(nav);
+  } catch (e) {}
+  try { if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', rrMenuWidthRefit); } catch (e) {}
+  rrMenuWidthApply();
+}
+// The icons-only menu names its pages: the hover tip (tutorial.js, the one tip
+// engine) asks which menu row the mouse is on, and what that row is called.
+function rrMenuSlimItem(el) {
+  if (!el || !el.closest) return null;
+  var nav = el.closest('.sidebar');
+  if (!nav || !nav.classList.contains('rr-menu-slim')) return null;
+  return el.closest('.sidebar .nav-section > button, .sidebar .nav-section > [role="button"]');
+}
+function rrMenuItemName(row) {
+  if (!row) return '';
+  var lab = row.querySelector && row.querySelector('#tut-help-label');
+  if (lab) return String(lab.textContent || '').trim();
+  var t = '';
+  Array.prototype.forEach.call(row.childNodes || [], function (n) { if (n.nodeType === 3) t += n.nodeValue; });
+  return t.replace(/\s+/g, ' ').trim();
+}
+if (typeof window !== 'undefined') {
+  window.rrMenuWidthApply = rrMenuWidthApply; window.rrMenuWidthInit = rrMenuWidthInit; window.rrMenuWidthRefit = rrMenuWidthRefit;
+  window.rrMenuShowWords = rrMenuShowWords; window.rrMenuSlimItem = rrMenuSlimItem; window.rrMenuItemName = rrMenuItemName;
 }
 
 // ── OAuth + sign-in helpers moved to app-auth.js (Session 110, Round 2 Chunk 11) ──
@@ -474,6 +725,11 @@ function updateUserUI() {
       avatarEl.textContent = (_uName || '?')[0].toUpperCase();
     }
   }
+  // menuwidth (2026-11-30): the menu's edge is owners-only for now (RR_MENU_WIDTH.who) —
+  // the person signed in is known from here, so the menu repaints for them. This is also
+  // how a width chosen on another computer arrives: the settings replay calls this
+  // (app-auth.js _rrPullAccountPrefs).
+  try { rrMenuWidthApply(); } catch (e) {}
 }
 
 // v0.9.984: A1 column letter for the Nth column (1→A, 26→Z, 27→AA). Header-write

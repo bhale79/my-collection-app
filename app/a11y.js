@@ -132,6 +132,8 @@
       var pct = _pctForKey(key);
       document.documentElement.style.fontSize = pct + '%';
       document.documentElement.dataset.fontScale = key;
+      // menuwidth (2026-11-29): bigger words need a wider menu — it measures again (app-setup.js)
+      if (typeof window.rrMenuWidthRefit === 'function') window.rrMenuWidthRefit();
     } catch(e) { console.warn('[a11y] applyFontScale failed:', e); }
   }
   window.applyFontScale = applyFontScale;

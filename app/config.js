@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2184';
+const APP_VERSION = 'v0.9.2185';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6073,6 +6073,50 @@ if (typeof window !== 'undefined') window.RR_RETURN_ROW = RR_RETURN_ROW;
 // (browse.js rrPagerHtml); `of` is the phone's short top pager.
 const RR_LIST_TOP = { prev: 'Previous page', next: 'Next page', of: 'Page {n} of {total}' };
 if (typeof window !== 'undefined') window.RR_LIST_TOP = RR_LIST_TOP;
+
+// 2026-11-29 (menuwidth, a customer: "ability to resize the left navigation panel").
+// On a computer the left menu's right edge drags (app-setup.js rrMenuWidthInit).
+// key: the ACCOUNT setting (rrPrefWrite / rrPrefRead) — '' = the usual width
+// (app.css --sidebar-w, the only place that number lives), 'slim' = icons only,
+// else a width in px. slim: the icons-only width. widest / widestShare: never
+// wider than 400 px nor a third of the window. step: one arrow key. deadZone: a
+// smaller wobble during a click is not a drag. snapUsual: this close to the usual
+// width IS the usual width. The narrowest with words is MEASURED (the longest
+// label at the text size in use), never typed. value*: what a screen reader says.
+const RR_MENU_WIDTH = {
+  // WHO has it — the ONE switch (the RR_CATALOG_NOW shape):
+  //   'off' — nobody · 'owners' — RR_OWNER_EMAILS only · 'all' — every member
+  // [stated] Brad 2026-11-30 05:05 CT "Can we make this an owner only thing for me to test?"
+  // → 05:06 CT "Yes". Off, a member's menu is exactly as before: no edge, no icons
+  // only, no saved width painted, the usual width at every text size.
+  who: 'owners',
+  key: 'rr_menu_w',
+  slim: 60,
+  widest: 400,
+  widestShare: 1 / 3,
+  step: 20,
+  deadZone: 3,
+  snapUsual: 6,
+  edgeWords: 'Menu width: drag, or use the arrow keys. Double-click or press Enter for the usual width.',
+  valueSlim: 'Icons only',
+  valueUsual: 'Usual width',
+  valuePx: '{n} pixels wide'
+};
+// Is it on for the person signed in? Like every owner-only feature it is hidden
+// while recording mode is on. ONE place: the edge and the painter ask this.
+// (Worded apart from rrCatalogNowOn on purpose: catalog_now_tests plants on its lines.)
+function rrMenuWidthOn() {
+  var who = String(RR_MENU_WIDTH.who || 'off');
+  if (who === 'all') return true;
+  if (who === 'owners') {
+    try {
+      if (typeof rrRecordingMode === 'function' && rrRecordingMode()) return false;   // recording mode hides the owner tools
+      return typeof rrIsRealOwner === 'function' && rrIsRealOwner();
+    } catch (e) { return false; }
+  }
+  return false;
+}
+if (typeof window !== 'undefined') { window.RR_MENU_WIDTH = RR_MENU_WIDTH; window.rrMenuWidthOn = rrMenuWidthOn; }
 
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-03 — PUT ITEMS YOU ALREADY OWN INTO A SET / GROUP

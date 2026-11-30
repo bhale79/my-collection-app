@@ -19,6 +19,7 @@
   padding: 0.5rem 0.75rem;
   cursor: pointer;
   width: 100%;
+  box-sizing: border-box; /* menuwidth 2026-11-29: the padding sits INSIDE the 100% (it stuck out past the menu's edge by 24 px) */
   border-radius: 7px;
 }
 @media (max-width: 767px) {

@@ -411,6 +411,12 @@ function tutCheckAutoLaunch() {
     _clearTip();
     _tipFor = target;
     var text = _holdWords != null ? _holdWords : target.getAttribute('data-ctip');
+    // menuwidth (2026-11-29): in the icons-only menu the tip names the page first
+    // (app-setup.js rrMenuSlimItem / rrMenuItemName — the words come from the row itself).
+    if (_holdWords == null && typeof rrMenuSlimItem === 'function' && rrMenuSlimItem(target) === target) {
+      var _nm = (typeof rrMenuItemName === 'function') ? rrMenuItemName(target) : '';
+      if (_nm) text = '<b>' + _nm.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</b>' + (text ? '<br>' + text : '');
+    }
     if (!text) return;
 
     var rect = target.getBoundingClientRect();
@@ -459,6 +465,7 @@ function tutCheckAutoLaunch() {
 
   document.addEventListener('mouseover', function(e) {
     var target = e.target.closest ? e.target.closest('[data-ctip]') : null;
+    if (!target && typeof rrMenuSlimItem === 'function') target = rrMenuSlimItem(e.target);   // menuwidth: an icons-only row with no tip of its own still gets its name
     if (!target) return;
     if (target === _active) return;
     _active = target;
@@ -469,6 +476,7 @@ function tutCheckAutoLaunch() {
 
   document.addEventListener('mouseout', function(e) {
     var target = e.target.closest ? e.target.closest('[data-ctip]') : null;
+    if (!target && typeof rrMenuSlimItem === 'function') target = rrMenuSlimItem(e.target);
     if (!target) return;
     if (target.contains && target.contains(e.relatedTarget)) return;
     _clearTip();
@@ -1012,6 +1020,9 @@ function _gtEnd() {
 // opened is closed by the tour.
 var _gtOpenedMenu = false;
 function _gtMenuFor(el) {
+  // menuwidth (2026-11-29): a step pointing into an icons-only menu shows its words
+  // while it does (app-setup.js rrMenuShowWords — nothing saved; icons only comes back after)
+  try { if (typeof rrMenuShowWords === 'function') rrMenuShowWords(!!(el && el.closest && el.closest('.sidebar'))); } catch (e) {}
   try {
     var html = document.documentElement;
     if (!html.classList.contains('rr-menu-fold')) { _gtOpenedMenu = false; return; }
