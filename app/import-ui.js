@@ -89,6 +89,12 @@ function rrImportOpen() {
     gradeTable: [],        // [{ raw, condition, count }]
     staged: [], triage: null, itemPrices: {},
     batchId: 'IMP' + Date.now().toString(36).toUpperCase(),
+    // 2026-11-29 (importroundtrip)
+    exportLayout: null,    // rrImpExportLayout when the file is a Rail Roster export
+    customNames: {},       // slot → the member's own name, from an export heading
+    alreadyHere: [],       // export rows already in this collection (not added again)
+    stickerClash: [],      // sticker codes left off (another copy here has it)
+    photoFolderClash: [],  // photo folder links left off (another copy here uses it)
   };
   _impWriteDone = false;
   var ov = document.createElement('div');
@@ -349,9 +355,12 @@ async function _impLoadFile(file) {
 }
 
 function _impLoadPaste(txt) {
-  var lines = txt.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim() !== ''; });
-  var delim = (txt.indexOf('\t') >= 0) ? '\t' : ',';
-  var grid = lines.map(function (l) { return l.split(delim); });
+  // 2026-11-29 (importroundtrip): ONE quote-aware reader (import-core.js) — the
+  // old split-on-commas could not read a single cell of the app's own export.
+  var _parsed = rrImpParseDelimited(String(txt || ''));
+  var grid = _parsed.rows;
+  if (_parsed.looseQuotes && typeof showToast === 'function') showToast(RR_IMP_ROUND_TRIP.looseQuotes, 7000, true);
+  if (!grid.length) grid = [['']];
   var hIdx = rrImpDetectHeaderRow(grid.slice(0, 8));
   if (hIdx < 0) hIdx = 0;
   var tab = { name: 'Pasted rows', headerRow: hIdx, headers: grid[hIdx].map(rrImpNormCell), rows: [] };
@@ -373,8 +382,79 @@ function _impAfterParse(tabs) {
   _imp.skipped = tabs.length - usable.length;
   _imp.fillGroups = rrImpFillGroups(usable);
   _imp.groups = rrImpGroupLayouts(usable);
+  // 2026-11-29 (importroundtrip): a Rail Roster export goes back column for
+  // column by its own headings — no guessing, nothing sent to the automatic
+  // setup. The column screen still shows, so the member sees where each goes.
+  _imp.exportLayout = null;
+  if (usable.length === 1) {
+    var _xl = rrImpExportLayout(usable[0].headers || [], _impExportCtx());
+    if (_xl.isExport) { _imp.exportLayout = _xl; _impFillFromExport(); _imp.step = 'mapping'; _impRender(); return; }
+  }
   _imp.step = 'consent';
   _impRender();
+}
+
+// ── A Rail Roster export (2026-11-29, importroundtrip) ──────────
+// What the layout reader needs from the live app: the column list, the
+// not-imported list, the extra fields, the Catalog headings the export adds,
+// and this account's own custom column names (so "Show Booth" finds the slot
+// called Show Booth here).
+function _impExportCtx() {
+  var byName = {};
+  try {
+    rrCustomSlotKeys().forEach(function (k) {
+      var nm = _impCustomNameOf(k);
+      if (nm) byName[rrImpNormHeader(nm)] = k;
+    });
+  } catch (e) {}
+  return {
+    schema: (typeof PERSONAL_SCHEMA !== 'undefined' && PERSONAL_SCHEMA) || [],
+    not: (typeof RR_IMPORT_NOT_DESTINATIONS !== 'undefined' && RR_IMPORT_NOT_DESTINATIONS) || {},
+    userFields: window.RR_USER_FIELDS || [],
+    catalogHeads: ((typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT && RR_FULL_EXPORT.catalog) || []).map(function (c) { return c.header; }),
+    customByName: byName,
+  };
+}
+// The mapping straight from the export's headings. A column the member named
+// ("Owner (Custom 3)") goes to: a custom column already called Owner here;
+// else Custom 3 if it is still unnamed here; else the first unnamed custom
+// column; else nowhere yet (shown on the column screen to place).
+function _impFillFromExport() {
+  var L = _imp.exportLayout, t = _imp.tabs[0];
+  _imp.aiUsed = false; _imp.aiGradeTable = []; _imp.aiQuestions = [];
+  var map = Object.assign({}, L.map), taken = {};
+  _imp.customNames = {};
+  // review must-fix 2: every export carries every column, most of them empty.
+  // A column with nothing in it on any row goes nowhere — so importing a file
+  // never names a spare custom column or switches on a field it has no data for.
+  var filled = {};
+  (t.headers || []).forEach(function (h, i) {
+    var n = rrImpNormHeader(h);
+    if (n && (t.rows || []).some(function (r) { return rrImpNormCell((r.cells || [])[i]) !== ''; })) filled[n] = 1;
+  });
+  Object.keys(map).forEach(function (n) {
+    if (map[n] !== 'ignore' && !filled[n]) { map[n] = 'ignore'; L.roles[n] = 'empty'; }
+  });
+  Object.keys(L.custom).forEach(function (n) {
+    if (!filled[n]) return;
+    var c = L.custom[n], slot = _impResolveCustomSlot(c, taken);
+    if (slot) { map[n] = slot; taken[slot] = 1; _imp.customNames[slot] = c.name || rrImpCustomHeadingName(n.charAt(0).toUpperCase() + n.slice(1)); }
+    else delete map[n];
+  });
+  _imp.mappings[t.name] = map;
+  _imp.tabClass[t.name] = 'trains';
+  _imp.tabClassLocked[t.name] = true;   // review 2: an export's rows are never re-classed by guesswork
+}
+function _impResolveCustomSlot(c, taken) {
+  var slots = rrCustomSlotKeys(), name = String(c.name || '').trim(), low = name.toLowerCase(), i;
+  if (name) {
+    for (i = 0; i < slots.length; i++) if (!taken[slots[i]] && _impCustomNameOf(slots[i]).toLowerCase() === low) return slots[i];
+  }
+  // open = unnamed AND unused by any row (rrTagCustomIsFree, bulk-tag.js — the one rule)
+  var isOpen = function (k) { return (typeof rrTagCustomIsFree === 'function') ? rrTagCustomIsFree(k) : !_impCustomNameOf(k); };
+  if (c.slot && !taken[c.slot] && isOpen(c.slot)) return c.slot;
+  for (i = 0; i < slots.length; i++) if (!taken[slots[i]] && isOpen(slots[i])) return slots[i];
+  return '';
 }
 
 // ── Step: AI consent ────────────────────────────────────────────
@@ -468,6 +548,16 @@ var _IMP_FIELD_LABELS = {
 (window.RR_USER_FIELDS || []).forEach(function (f) {
   if (f && f.ownCard && !_IMP_FIELD_LABELS[f.key]) _IMP_FIELD_LABELS[f.key] = f.label;
 });
+// 2026-11-29 (importroundtrip): EVERY other destination (rrImpDestinationFields
+// — every collection column but the named not-imported ones) is offered too,
+// named by its own sheet heading (PERSONAL_SCHEMA). Nothing typed here.
+(function () {
+  try {
+    var hd = {};
+    ((typeof PERSONAL_SCHEMA !== 'undefined' && PERSONAL_SCHEMA) || []).forEach(function (s) { hd[rrImpAliasField(s.field)] = s.header; });
+    rrImpDestinationFields({ exportOnly: true }).forEach(function (f) { if (!_IMP_FIELD_LABELS[f] && hd[f]) _IMP_FIELD_LABELS[f] = hd[f]; });
+  } catch (e) {}   // a test may load this file alone
+})();
 // What each destination column actually means, in plain English. Shown
 // under the dropdown for whatever is selected, and in the "What do these
 // mean?" panel. Brad, testing live: "I had no idea."
@@ -492,8 +582,9 @@ function _impFieldHelp(k) {
 // 2026-11-28 (customcols): every slot after Custom 1, read from the ONE count.
 function _impHelpKeys() {
   return Object.keys(_IMP_FIELD_LABELS).filter(function (k) {
+    var _xo = !(typeof _imp !== 'undefined' && _imp && _imp.exportLayout) && typeof RR_IMPORT_EXPORT_ONLY !== 'undefined' && RR_IMPORT_EXPORT_ONLY[k];   // importroundtrip: export-only columns only on an export
     var _slot = (typeof rrIsCustomSlot === 'function') ? rrIsCustomSlot(k) : /^custom\d+$/.test(k);   // typeof: a test may load this file alone
-    return k && k !== 'ignore' && !(_slot && k !== 'custom1') && !!_impFieldHelp(k);
+    return k && k !== 'ignore' && !(_slot && k !== 'custom1') && !_xo && !!_impFieldHelp(k);
   });
 }
 
@@ -514,6 +605,7 @@ function _impStepMapping() {
   // of the mapping rows — inline help made every row a different height and
   // pushed the dropdowns out of line.
   var html = '<div class="imp-h">Check the column matches.</div>' +
+    (_imp.exportLayout ? '<div class="imp-card" id="imp-export-seen">' + _impEsc(RR_IMP_ROUND_TRIP.exportSeen) + '</div>' : '') +
     '<div class="imp-muted" style="margin-bottom:0.6rem">' +
     'The import program guessed these — fix anything that looks wrong.' +
     ' Tabs with the same layout are set together.' +
@@ -543,15 +635,27 @@ function _impStepMapping() {
         if (!n || seen[n]) return;
         seen[n] = 1;
         var cur = repMap[n] || (_imp.mappings[t.name] || {})[n] || '';
+        // 2026-11-29 (importroundtrip): on a Rail Roster export, the columns the
+        // app itself writes say what they are instead of offering a drop-down.
+        var _xr = _imp.exportLayout ? _imp.exportLayout.roles[n] : '';
+        if (_xr === 'catalog' || _xr === 'link' || _xr === 'app' || _xr === 'empty') {
+          html += '<div class="imp-row"><div style="flex:1">' + _impEsc(h) + '</div>' +
+            '<div class="imp-muted" data-imp-role="' + _xr + '">' + _impEsc(RR_IMP_ROUND_TRIP[_xr === 'catalog' ? 'catalogCol' : _xr === 'link' ? 'linkCol' : _xr === 'empty' ? 'emptyCol' : 'appCol']) + '</div></div>';
+          return;
+        }
         html += '<div class="imp-row"><div style="flex:1">' + _impEsc(h) + '</div>' +
           '<select class="imp-sel" onchange="_impSetMap(' + gi + ',\'' + _impEsc(n).replace(/'/g, '&#39;') + '\',this.value,this)">';
         Object.keys(_IMP_FIELD_LABELS).forEach(function (f) {
           if (f === 'ignore') return;
+          // importroundtrip (review 4): an export-only column (a group, a set, a Drive
+          // folder…) is offered only on a Rail Roster export
+          if (!_imp.exportLayout && typeof RR_IMPORT_EXPORT_ONLY !== 'undefined' && RR_IMPORT_EXPORT_ONLY[f]) return;
           // v0.9.1515 (Brad): the generic custom slots are noise on this
           // screen. A slot the user has already NAMED shows its name; the
           // unnamed ones collapse into one action below.
-          if (rrIsCustomSlot(f) && !_impCustomNamed(f)) return;
-          html += '<option value="' + f + '"' + (cur === f ? ' selected' : '') + '>' + _impFieldLabel(f) + '</option>';
+          var _xName = (_imp.exportLayout && _imp.customNames && _imp.customNames[f]) || '';   // importroundtrip: the name it takes at Import
+          if (rrIsCustomSlot(f) && !_impCustomNamed(f) && !_xName) return;
+          html += '<option value="' + f + '"' + (cur === f ? ' selected' : '') + '>' + (_xName && !_impCustomNamed(f) ? _impEsc(_xName) + ' (your column)' : _impFieldLabel(f)) + '</option>';
         });
         // v0.9.1515 (Brad: "a new user doesn't need to stop, go to preferences,
         // think about what column he might want, then come back"): make the
@@ -564,11 +668,14 @@ function _impStepMapping() {
         // when a row is mapped to a custom slot, its NAME is editable right
         // here — prefilled with the sheet's own header.
         if (rrIsCustomSlot(cur)) {
-          if (!_impCustomNameOf(cur)) {
+          // importroundtrip (review 2): an export names its columns only when it is
+          // imported (_impAutoEnableFields) — opening the screen and going Back names nothing
+          if (!_impCustomNameOf(cur) && !_imp.exportLayout) {
             // v0.9.1867: the ONE claim writer (config.js) — name + switch, through the account
-            try { var _auto = String(h).trim(); rrFieldClaimCustom(cur, _auto.charAt(0).toUpperCase() + _auto.slice(1), { auto: true }); } catch (eA) {}
+            // 2026-11-29 (importroundtrip): an export's "Owner (Custom 3)" names the column Owner
+            try { var _auto = (_imp.customNames && _imp.customNames[cur]) || rrImpCustomHeadingName(h); rrFieldClaimCustom(cur, _auto.charAt(0).toUpperCase() + _auto.slice(1), { auto: true }); } catch (eA) {}
           }
-          var _curName = _impCustomNameOf(cur) || (h.charAt(0).toUpperCase() + h.slice(1));
+          var _curName = _impCustomNameOf(cur) || (_imp.exportLayout && _imp.customNames && _imp.customNames[cur]) || (h.charAt(0).toUpperCase() + h.slice(1));
           html += '<input class="imp-sel" style="max-width:9rem;margin-left:0.35rem" value="' +
             _impEsc(_curName).replace(/"/g, '&quot;') + '" title="Name this column" ' +
             'onchange="_impRenameCustom(\'' + cur + '\',this.value)">';
@@ -590,7 +697,9 @@ function _impStepMapping() {
       }).join('') +
     '</div></aside>' +
     '</div>';   // /imp-2col
-  html += '<div class="imp-foot"><button class="imp-btn" onclick="_imp.step=\'consent\';_impRender()">← Back</button>' +
+  // importroundtrip (review must-fix 1): an export never goes through the
+  // automatic-setup screen — Back from its columns goes to picking a file
+  html += '<div class="imp-foot"><button class="imp-btn" onclick="_imp.step=(_imp.exportLayout?\'entry\':\'consent\');_impRender()">← Back</button>' +
     '<button class="imp-btn primary" id="imp-map-next" onclick="_impMappingNext()">Looks right →</button></div>';
   _impBody().innerHTML = html;
   // Touching a dropdown highlights the matching definition in the panel.
@@ -768,6 +877,9 @@ function _impMappingNext() {
   });
   if (!live.length) { showToast('Every tab is skipped — nothing to import', 3000, true); return; }
   if (!anyItemNum) { showToast('Pick which column holds the Item Number first', 3500, true); return; }
+  // importroundtrip (review 2): an export asks no tab questions — its rows carry
+  // their own maker, year and catalog link
+  if (_imp.exportLayout) { _impAfterTabFacts(); return; }
   _imp.step = 'tabfacts';
   _impRender();
 }
@@ -1226,7 +1338,8 @@ function _impStage() {
   });
   live.forEach(function (t) {
     var cls = _imp.tabClass[t.name] || 'trains';
-    rrImpApplyMapping(t, _imp.mappings[t.name] || {}).forEach(function (it) {
+    // importroundtrip: an export's link columns ride along as it._link
+    rrImpApplyMapping(t, _imp.mappings[t.name] || {}, _imp.exportLayout ? _imp.exportLayout.link : null).forEach(function (it) {
       if (t._qtyByRow) {
         var _q = t._qtyByRow[String(it.srcRow)];
         if (_q) it._qty = _q;
@@ -1251,7 +1364,7 @@ function _impStage() {
       // in their description becomes Year Made when no Year column exists —
       // 395 of Scott's items get an era from this one rule.
       // v0.9.1516: only when the user said this tab's years mean "made in".
-      if (!it.yearMade && _impTabYearMeansMade(t.name, cls)) {
+      if (!it.yearMade && _impTabYearMeansMade(t.name, cls) && !_imp.exportLayout) {   // importroundtrip: an export row's blank year stays blank
         var _y = rrImpYearFromText(it.yourDesc);
         if (_y) {
           it.yearMade = _y;
@@ -1261,11 +1374,37 @@ function _impStage() {
           _yearsByTab[t.name] = (_yearsByTab[t.name] || 0) + 1;
         }
       }
+      // 2026-11-29 (importroundtrip): a column set to "Condition (1-10)" that
+      // holds a grade word (C7, Excellent) is their grade — the grade step
+      // converts it, as it always has. And on any sheet but our own export, a
+      // column set to the app's "Description" is their description (the one
+      // the import has always kept as Your Description).
+      if (it.condition !== undefined && !_impOneToTen(it.condition)) {
+        if (!it.rawGrade) it.rawGrade = it.condition;
+        delete it.condition;
+      }
+      if (!_imp.exportLayout && it.description !== undefined) {
+        if (!it.yourDesc) it.yourDesc = it.description;
+        delete it.description;
+      }
       staged.push(it);
     });
   });
   _imp.skippedSummary = skippedSummary;
   _imp.yearsByTab = _yearsByTab;
+  // 2026-11-29 (importroundtrip): a copy that is ALREADY in this collection is
+  // not added again — same Inventory ID AND same item number AND same
+  // variation (an Inventory ID alone could be a different item in another
+  // account). Counted and shown on the next screen; nothing here is changed.
+  _imp.alreadyHere = [];
+  if (_imp.exportLayout) {
+    var _hereIx = _impHereIndex();
+    staged = staged.filter(function (it) {
+      if (!_impAlreadyHere(it, _hereIx)) return true;
+      _imp.alreadyHere.push(it);
+      return false;
+    });
+  }
   // v0.9.1548: one row of quantity 5 becomes five items, when the user says
   // so. Rows above the cap stay as ONE item carrying the count — 172 pieces
   // of track is a real answer, and 172 rows is not what anyone wants.
@@ -1303,7 +1442,33 @@ function _impStage() {
   // Non-train tabs never hit the catalog — straight to manual.
   var trains = staged.filter(function (it) { return it.tabClass === 'trains'; });
   var nonTrains = staged.filter(function (it) { return it.tabClass !== 'trains'; });
+  // 2026-11-29 (importroundtrip): an export row names its own catalog row.
+  // It is found through the app's ONE resolver for a stored copy
+  // (rrCopyCatalogRow — Row ID, key, catalog, number, variation, maker), the
+  // way every item the app shows is found; never by number alone. A row the
+  // catalog no longer has goes through the normal matching below. A hand-
+  // entered copy (era Manual) stays hand-entered — no "did you mean".
+  var _xSettled = [], _xManual = [];
+  if (_imp.exportLayout) {
+    trains = trains.filter(function (it) {
+      var L = it._link || {};
+      if (String(L.era || '') === 'Manual') { _xManual.push(it); return false; }
+      if (!L.era && !L.masterKey && !L.masterRowId) return true;   // review 2: no link at all → the normal matching
+      var hit = null;
+      try {
+        hit = (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow({
+          itemNum: it.itemNum || '', variation: it.variation || '', era: L.era || '',
+          masterKey: L.masterKey || '', masterRowId: L.masterRowId || '', manufacturer: it.manufacturer || '',
+        }) : null;
+      } catch (eX) { hit = null; }
+      if (!hit) return true;
+      _xSettled.push({ item: it, master: hit, matchedVia: 'export' });
+      return false;
+    });
+  }
   _imp.triage = rrImpTriage(trains, lookups);
+  _xSettled.forEach(function (m) { _imp.triage.matched.push(m); });
+  _xManual.forEach(function (it) { _imp.triage.unmatched.push({ item: it, didYouMean: [], exportManual: true }); });
   nonTrains.forEach(function (it) { _imp.triage.unmatched.push({ item: it, didYouMean: [], nonTrain: true }); });
   // ── v0.9.1533: settle what the user's own words already answer ──
   // Brad: "the description says pennsylvania so why do we not match it."
@@ -1321,8 +1486,14 @@ function _impStage() {
     var text = a.item.yourDesc || a.item.description || '';
     var pick = null, via = '';
     try {
-      var byDesc = rrImpPickByDescription(text, a.candidates, a.item.itemNum);
-      if (byDesc) { pick = a.candidates[byDesc.index]; via = 'description'; a.why = byDesc.why; }
+      // 2026-11-29 (importroundtrip): the row SAYS which variation — the
+      // candidate with exactly that variation is the item (never the base
+      // entry picked over the member's own word).
+      var _wantVar = String(a.item.variation || '').trim().toLowerCase();
+      var _vHits = _wantVar ? a.candidates.filter(function (c) { return String((c && c.variation) || '').trim().toLowerCase() === _wantVar; }) : [];
+      var byDesc = _vHits.length === 1 ? null : rrImpPickByDescription(text, a.candidates, a.item.itemNum);
+      if (_vHits.length === 1) { pick = _vHits[0]; via = 'variation'; }
+      else if (byDesc) { pick = a.candidates[byDesc.index]; via = 'description'; a.why = byDesc.why; }
       else if (rrImpOnlyVariationDiffers(a.candidates)) {
         var bi = rrImpBaseVariationIndex(a.candidates);
         if (bi >= 0) { pick = a.candidates[bi]; via = 'base-variation'; }
@@ -1362,7 +1533,9 @@ function _impStage() {
 }
 
 function _impBuildGradeTable(staged) {
-  var collected = rrImpCollectGrades(staged);
+  // importroundtrip: a row that already holds its 1–10 Condition needs no
+  // conversion — only the others' grades are asked about.
+  var collected = rrImpCollectGrades((staged || []).filter(function (it) { return !_impOneToTen(it.condition); }));
   var saved = {};
   try { saved = JSON.parse(_prefGet(_IMP_GRADE_PREF, '{}')); } catch (e) {}
   var ai = {};
@@ -1410,7 +1583,9 @@ function _impGradesNext() {
 function _impAfterGrades() {
   var hasWork = false;
   try {
-    _imp.placeholders = rrImpPlaceholderCandidates(_imp.staged || []);
+    // importroundtrip: an export's cells are the app's own stored values — a
+    // "None" there is real data, never a word meaning blank
+    _imp.placeholders = _imp.exportLayout ? [] : rrImpPlaceholderCandidates(_imp.staged || []);
     hasWork = (_imp.placeholders || []).length > 0 || (_impQtyInfo() && _impQtyInfo().looksLikeCount);
   } catch (e) { hasWork = false; }
   _imp.step = hasWork ? 'cleanup' : 'triage';
@@ -1520,6 +1695,12 @@ function _impStepTriage() {
   var soldSkip = _imp.fillMeaning === 'sold'
     ? _imp.staged.filter(_impIsHighlighted).length : 0;
   var html = '<div class="imp-h">Here’s what we found.</div>';
+  // 2026-11-29 (importroundtrip): copies already in this collection, never doubled
+  var _ah = (_imp.alreadyHere || []).length;
+  if (_ah) {
+    html += '<div class="imp-card" id="imp-already-here">' + _impEsc(_ah === 1 ? RR_IMP_ROUND_TRIP.alreadyHereOne : RR_IMP_ROUND_TRIP.alreadyHere.replace('{n}', _ah.toLocaleString())) +
+      ((_impWritables().length || (t.ambiguous || []).length) ? '' : '<div class="imp-muted" style="margin-top:0.3rem">' + _impEsc(RR_IMP_ROUND_TRIP.nothingNew) + '</div>') + '</div>';
+  }
   // v0.9.1527: a second line of defence. If hundreds of TRAIN rows matched
   // nothing at all, that is not a plausible collection — it is the catalog
   // missing. Say so here, where it can still be stopped, instead of leaving
@@ -1692,8 +1873,11 @@ function _impStepTriage() {
     html += '<div class="imp-card">' + soldSkip.toLocaleString() +
       ' highlighted rows are marked SOLD — <span class="imp-muted">those are skipped for now (Sold-list import comes in a later update).</span></div>';
   }
+  // importroundtrip: nothing new to add (every copy is already here) → Close, never "Import 0"
+  var _nothing = (_imp.alreadyHere || []).length && !_impWritables().length && !((t.ambiguous || []).length);   // review 6: rows still waiting for an answer keep Next
   html += '<div class="imp-foot"><button class="imp-btn" onclick="_imp.step=\'grades\';_impRender()">← Back</button>' +
-    '<button class="imp-btn primary" onclick="_imp.step=\'' + _impNextAfterTriage() + '\';_impRender()">Next →</button></div>';
+    (_nothing ? '<button class="imp-btn primary" id="imp-nothing-close" onclick="rrImportClose()">Close</button>'
+      : '<button class="imp-btn primary" onclick="_imp.step=\'' + _impNextAfterTriage() + '\';_impRender()">Next →</button>') + '</div>';
   _impBody().innerHTML = html;
 }
 
@@ -2101,6 +2285,93 @@ function _impStepPrices() {
 }
 
 // Everything that will actually be written, with its master when matched.
+// ── importroundtrip helpers (2026-11-29) ────────────────────────
+function _impNormKey(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+// The same copy is already in this collection: same Inventory ID AND item
+// number AND variation, on any row the collection holds.
+// When both carry a Date Added it must agree too (review 8: two collections can
+// each have Inventory ID 1 = 6464-1). The collection is read into a lookup once
+// per staging pass (_impHereIndex), never once per row.
+function _impHereIndex() {
+  var ix = {};
+  Object.values((state && state.personalData) || {}).forEach(function (p) {
+    if (!p) return;
+    var k = _impNormKey(p.inventoryId) + '|' + _impNormKey(p.itemNum) + '|' + _impNormKey(p.variation);
+    (ix[k] = ix[k] || []).push(p);
+  });
+  return ix;
+}
+function _impAlreadyHere(it, ix) {
+  var id = _impNormKey(it && it._link && it._link.inventoryId);
+  if (!id) return false;
+  var hits = (ix || _impHereIndex())[id + '|' + _impNormKey(it.itemNum) + '|' + _impNormKey(it.variation)] || [];
+  var d = String(it.dateAdded || '').trim();
+  return hits.some(function (p) {
+    var pd = String(p.dateAdded || '').trim();
+    return !d || !pd || _impSameDay(d, pd);
+  });
+}
+// The same day however it is written (2024-05-01, 5/1/2024, a sheet date).
+function _impSameDay(a, b) {
+  if (a === b) return true;
+  var day = function (x) {
+    try { if (typeof rrDateForSheet === 'function') x = String(rrDateForSheet(x)); } catch (e) {}
+    x = String(x).trim();
+    var iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(x);
+    if (iso) return iso[1] + '-' + iso[2] + '-' + iso[3];
+    var t = new Date(x);   // "5/1/2024" is read as a local date — compare the local calendar day
+    if (isNaN(t.getTime())) return x;
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+  };
+  return day(a) === day(b);
+}
+// A yes/no cell the way the sheet holds it (Has Box's rule since v1509): a yes
+// word → "Yes"; anything else kept as written.
+function _impYesNo(v) {
+  var s = String(v == null ? '' : v).trim();
+  return /^(y|yes|true|x|1|✓)$/i.test(s) ? 'Yes' : s;   // only a whole yes-word; "Yes, except wheels" is kept as written
+}
+// A 1–10 condition number, or '' when the cell is not one.
+function _impOneToTen(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return '';
+  var n = parseFloat(s);
+  return (n >= 1 && n <= 10) ? s : '';
+}
+// A type the app knows (the 26 buckets, type-groups.js) → its bucket; else ''.
+function _impKnownType(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  try {
+    var b = (typeof window.rrNormalizeTypeToBucket === 'function') ? window.rrNormalizeTypeToBucket(s) : '';
+    var ok = (window.TYPE_BUCKETS || []).some(function (x) { return x.id === b; });
+    return ok ? b : '';
+  } catch (e) { return ''; }
+}
+// Purchased From: an export writes a saved contact as its NAME. When exactly
+// one saved contact answers to that name it is linked back by its id; else the
+// words are kept as typed (as every import always has).
+function _impContactId(v) {
+  var s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  var low = s.toLowerCase(), hits = [];
+  ((state && state.contactsData) || []).forEach(function (c) {
+    if (!c || !c.id) return;
+    var lab = '';
+    try { lab = (typeof window._ctLabel === 'function') ? String(window._ctLabel(c.id) || '') : ''; } catch (e) { lab = ''; }
+    if (String(c.id).toLowerCase() === low || (lab && lab.toLowerCase() === low) || (c.name && String(c.name).toLowerCase() === low)) hits.push(c.id);
+  });
+  return hits.length === 1 ? hits[0] : s;
+}
+// Every destination the write step below writes BY HAND (its own rule). Every
+// other destination is carried as written by the loop in _impWrite.
+var _IMP_WRITTEN_BY_HAND = { itemNum: 1, variation: 1, condition: 1, rawGrade: 1, yourDesc: 1, userEstWorth: 1, priceItem: 1,
+  location: 1, gauge: 1, yearMade: 1, notes: 1, roadName: 1, roadNumber: 1, datePurchased: 1, purchasedFrom: 1,
+  hasBox: 1, quantity: 1, photoFile: 1, manufacturer: 1, description: 1, itemType: 1 };
+var _IMP_MONEY = { priceBox: 1, priceComplete: 1 };
+var _IMP_YESNO = { allOriginal: 1, isError: 1, quickEntry: 1 };
+
 function _impWritables() {
   var out = [];
   _imp.triage.matched.forEach(function (m) { out.push({ item: m.item, master: m.master, catalogNum: m.catalogNum || '' }); });
@@ -2157,7 +2428,7 @@ function _impGradeFor(raw) {
 
 function _impPreviewCard(w) {
   var it = w.item, m = w.master;
-  var cond = _impGradeFor(it.rawGrade);
+  var cond = _impOneToTen(it.condition) || _impGradeFor(it.rawGrade);   // importroundtrip: as the write step decides it
   var html = '<div class="imp-card"><div><span class="imp-num">' + _impEsc(it.itemNum || '(no number)') + '</span>' +
     (m ? '<span class="imp-badge match">IN CATALOG</span>' : '<span class="imp-badge manual">MANUAL ENTRY</span>') +
     ((_imp.fillMeaning === 'sale' && _impIsHighlighted(it)) ? '<span class="imp-badge sale">FOR SALE</span>' : '') + '</div>';
@@ -2354,7 +2625,8 @@ function _impAutoEnableFields(mappings) {
     else rrPrefWrite(f.pref, 'true');
     out.fields.push(f.key);
     if (f.custom && !_impCustomNameOf(f.key)) {
-      var h = String(used[f.key] || '').trim();
+      var _uh = String(used[f.key] || '');
+      var h = String((typeof _imp !== 'undefined' && _imp && _imp.customNames && _imp.customNames[f.key]) || (typeof rrImpCustomHeadingName === 'function' ? rrImpCustomHeadingName(_uh) : _uh)).trim();   // importroundtrip: "Owner (Custom 3)" → Owner; typeof: a test may load this file alone
       if (h) rrFieldClaimCustom(f.key, h.charAt(0).toUpperCase() + h.slice(1), { auto: true });   // v0.9.1867: the ONE claim writer (v2018: auto — the sheet's own header)
     }
   });
@@ -2388,47 +2660,79 @@ async function _impWrite() {
     // Preferences. lv_imp_active is the tripwire the next open reads.
     _impRecordBatch(batchId, { status: 'writing', count: 0, photoIds: [] });
     try { localStorage.setItem('lv_imp_active', JSON.stringify({ id: batchId, when: Date.now() })); } catch (eA) {}
+    // importroundtrip: the extra fields are written by their own loop below;
+    // a sticker already on a copy in this collection is never given to another
+    var _ufKeys = {};
+    (window.RR_USER_FIELDS || []).forEach(function (f) { if (f && f.key) _ufKeys[f.key] = 1; });
+    var _stickTaken = {}, _folderTaken = {};
+    Object.values((state && state.personalData) || {}).forEach(function (p) {
+      if (!p) return;
+      if (String(p.stickerCode || '').trim()) _stickTaken[_impNormKey(p.stickerCode)] = 1;
+      ['photoItem', 'photoBox'].forEach(function (f) { var l = String(p[f] || '').trim(); if (l) _folderTaken[l] = 1; });
+    });
+    _imp.stickerClash = []; _imp.photoFolderClash = [];
     ws.forEach(function (w) {
       var it = w.item, m = w.master;
       var invId = (typeof nextInventoryId === 'function') ? nextInventoryId() : ('IMP-' + Math.random().toString(36).slice(2, 10));
       invIds.push(invId);
-      var cond = _impGradeFor(it.rawGrade);
+      // 2026-11-29 (importroundtrip): a Condition 1–10 column is the number
+      // itself; otherwise the grade step converts their own grade, as before.
+      var cond = _impOneToTen(it.condition) || _impGradeFor(it.rawGrade);
       var isRed = _imp.fillMeaning === 'sale' && _impIsHighlighted(it);
       var repairNote = (_imp.fillMeaning === 'repair' && _impIsHighlighted(it)) ? 'Needs repair' : '';
+      var isExportRow = !!it._link;   // importroundtrip: a row from a Rail Roster export
+      var _typeLeft = '';             // review 2: their Item Type when it is not one of the 26 types
+      // importroundtrip: a variation the catalog does not have for this item is
+      // never written on a catalog copy — their words are kept in Notes.
+      var _wantVar = String(it.variation || '').trim();
+      var varNote = (m && _wantVar && _impNormKey(m.variation) !== _impNormKey(_wantVar)) ? RR_IMP_ROUND_TRIP.varNote.replace('{v}', _wantVar) : '';
       var fields = {
         // v0.9.1509: a 6-prefix match writes the CATALOG number (6-11169) —
         // Lionel's own convention for the same number, so every app feature
         // (links, grouping, market) works. Not a suffix strip; suffix rule intact.
-        itemNum: (w.catalogNum || it.itemNum || ''), variation: '',
+        // importroundtrip: the variation is the matched row's own (a hand-
+        // entered copy keeps the one in the file).
+        itemNum: (w.catalogNum || it.itemNum || ''),
+        variation: m ? String(m.variation == null ? '' : m.variation).trim() : _wantVar,
         condition: cond,
         userEstWorth: rrImpCleanMoney(it.userEstWorth),
         priceItem: rrImpCleanMoney(it.priceItem),
         location: it.location || '',
         gauge: it.gauge || '',
         yearMade: it.yearMade || '',
-        notes: [it.notes || '', repairNote].filter(Boolean).join(' · '),
+        notes: [it.notes || '', repairNote, varNote].filter(Boolean).join(' · '),
         roadName: it.roadName || '', roadNumber: it.roadNumber || '',
-        datePurchased: it.datePurchased || '', purchasedFrom: it.purchasedFrom || '',
-        quickEntry: 'No', inventoryId: invId, groupId: '',
+        datePurchased: it.datePurchased || '', purchasedFrom: _impContactId(it.purchasedFrom),
+        // importroundtrip: an export row's Quick Entry is written as the file holds it
+        quickEntry: isExportRow ? (String(it.quickEntry || '').trim() ? _impYesNo(it.quickEntry) : '') : 'No',
+        inventoryId: invId, groupId: '',
         importBatch: batchId,
         yourGrade: it.rawGrade || '',
         yourDescription: it.yourDesc || '',
       };
+      // importroundtrip: a type the app knows, from their Item Type column; an
+      // export row's type exactly as it stored it (review 7)
+      if (isExportRow) { if (String(it.itemType || '').trim()) fields.itemType = String(it.itemType).trim(); }
+      else { var _kt = _impKnownType(it.itemType); if (_kt) fields.itemType = _kt; else _typeLeft = String(it.itemType || '').trim(); }
       if (m) {
         fields.era = m._era || '';
         if (typeof rrMasterKeyOf === 'function') fields.masterKey = rrMasterKeyOf(m);
         if (typeof rrMasterRowIdOf === 'function') fields.masterRowId = rrMasterRowIdOf(m);   // v0.9.1880
+        // importroundtrip: an export row's own maker and description come back
+        // exactly as stored (the catalog's stay in the catalog)
+        if (isExportRow) { fields.manufacturer = it.manufacturer || ''; fields.description = it.description || ''; }
       } else {
         fields.era = 'Manual';
         // v0.9.1509: tab answer fills maker BLANKS only (their Brand cell wins).
-        fields.manufacturer = it.manufacturer || _imp.tabMaker[it.srcTab] || '';
-        fields.description = it.yourDesc || '';
+        fields.manufacturer = isExportRow ? (it.manufacturer || '') : (it.manufacturer || _imp.tabMaker[it.srcTab] || '');   // importroundtrip: an export row's maker as stored
+        // importroundtrip: an export row's description is its own column
+        fields.description = isExportRow ? (it.description || '') : (it.yourDesc || '');
         // v0.9.1529: was `tabClass !== 'trains' && tabType` — which ignored an
         // answer given on the triage screen for a tab still classed as trains
         // (his Vehicles tab). If the user has named this tab's contents, that
         // name is used. This only ever runs for MANUAL rows; a catalog match
         // keeps the catalog's type.
-        if (_imp.tabType[it.srcTab]) {
+        if (_imp.tabType[it.srcTab] && !isExportRow) {   // importroundtrip: never over an export row's own type
           fields.itemType = _imp.tabType[it.srcTab];
           // v0.9.1522: the narrower name rides along as Sub Type.
           var _ts = _imp.tabSubType[it.srcTab];
@@ -2436,7 +2740,8 @@ async function _impWrite() {
         }
       }
       // v0.9.1526: type read from their own words — only into a BLANK.
-      if (!fields.itemType) {
+      // importroundtrip: never on an export row (its type is what it stored).
+      if (!fields.itemType && !isExportRow) {
         var _tg = _impTypeGuessFor(it, m);
         if (_tg) fields.itemType = _tg;
       }
@@ -2452,9 +2757,44 @@ async function _impWrite() {
         if (f.digits && typeof rrCmdIdNorm === 'function') { var _n = rrCmdIdNorm(it[k], f); if (_n.ok && _n.v) fields[k] = _n.v; return; }
         fields[k] = String(it[k]).trim();
       });
+      // review 2: an Item Type that is not one of the 26 is never dropped — it goes
+      // to Sub Type when that is empty, else into Notes
+      if (_typeLeft) {
+        if (!String(fields.subType || '').trim()) fields.subType = _typeLeft;
+        else fields.notes = [fields.notes, 'Type: ' + _typeLeft].filter(Boolean).join(' · ');
+      }
       if (String(it.hasBox || '').trim()) {
         fields.hasBox = /^(y|yes|true|x|1|✓)/i.test(String(it.hasBox).trim()) ? 'Yes' : String(it.hasBox);
       }
+      // 2026-11-29 (importroundtrip): EVERY other destination the mapping
+      // filled (rrImpDestinationFields — every collection column but the named
+      // not-imported ones) is written as the file holds it, so a column added
+      // to the collection later is carried with nothing typed here. Money is
+      // cleaned, a yes/no is written the sheet's way, a box condition is a
+      // 1–10 number, and one sticker never means two items.
+      rrImpDestinationFields({ custom: true, exportOnly: isExportRow }).forEach(function (k) {
+        if (_IMP_WRITTEN_BY_HAND[k] || _ufKeys[k]) return;
+        var v = String(it[k] == null ? '' : it[k]).trim();
+        if (!v) return;
+        if (_IMP_MONEY[k]) v = rrImpCleanMoney(v);
+        else if (_IMP_YESNO[k]) v = _impYesNo(v);
+        else if (k === 'boxCond') {
+          var bc = _impOneToTen(v) || rrImpGuessCondition(v);
+          if (!bc) { fields.notes = [fields.notes, 'Box condition: ' + v].filter(Boolean).join(' · '); return; }
+          v = bc;
+        } else if (k === 'photoItem' || k === 'photoBox') {
+          // review 5: a Drive photo folder another copy here already uses is never
+          // shared (adding or selling one copy would move the other's pictures)
+          var fk = String(v).trim();
+          if (_folderTaken[fk]) { _imp.photoFolderClash.push({ link: fk, itemNum: fields.itemNum }); return; }
+          _folderTaken[fk] = 1;
+        } else if (k === 'stickerCode') {
+          var sk = _impNormKey(v);
+          if (_stickTaken[sk]) { _imp.stickerClash.push({ code: v, itemNum: fields.itemNum }); return; }
+          _stickTaken[sk] = 1;
+        }
+        if (v !== '') fields[k] = v;
+      });
       rows.push(buildPersonalRow(fields));
       // Session 85: this row's matched photo becomes an upload job. Each
       // COPY uploads its own file (the per-copy Drive folder model), so two
@@ -2478,7 +2818,12 @@ async function _impWrite() {
     // Chunked appends — each chunk is ONE atomic server-side append.
     var CHUNK = 100, done = 0, photosDone = 0;
     var _plIdx = -1;
-    (PERSONAL_SCHEMA || []).forEach(function (c, ci) { if (c.field === 'photoLink') _plIdx = ci; });
+    // 2026-11-29 (importroundtrip, [stated] Brad "Yes, include it"): the column is
+    // Item Photo Link (photoItem). Since v0.9.1575 this looked for 'photoLink',
+    // which no column is called — every imported photo uploaded to Drive and its
+    // item never got the link. The upload returns the copy's folder link, which
+    // is what Item Photo Link holds on every save.
+    (PERSONAL_SCHEMA || []).forEach(function (c, ci) { if (c.field === 'photoItem') _plIdx = ci; });
     var _units = rows.length + photoJobs.length;
     for (var i = 0; i < rows.length; i += CHUNK) {
       // Session 85: this chunk's photos upload FIRST, so the appended rows
@@ -2565,6 +2910,10 @@ function _impStepDone() {
       ? '<div class="imp-muted">Of the items whose number exists in more than one era, ' +
         _imp.ambigResolved.picked.toLocaleString() + ' took the catalog entry you picked and ' +
         _imp.ambigResolved.kept.toLocaleString() + ' kept your own wording.</div>' : '') +
+    // importroundtrip: what was not added again, and stickers left off — never silent
+    ((_imp.alreadyHere || []).length ? '<div class="imp-muted" id="imp-done-already">' + _impEsc((_imp.alreadyHere.length === 1 ? RR_IMP_ROUND_TRIP.alreadyHereOne : RR_IMP_ROUND_TRIP.alreadyHere.replace('{n}', _imp.alreadyHere.length.toLocaleString()))) + '</div>' : '') +
+    ((_imp.photoFolderClash || []).length ? '<div class="imp-muted" id="imp-done-folder">' + _impEsc(RR_IMP_ROUND_TRIP.folderClash.replace('{n}', _imp.photoFolderClash.length.toLocaleString())) + '</div>' : '') +
+    ((_imp.stickerClash || []).length ? '<div class="imp-muted" id="imp-done-sticker">' + _impEsc(RR_IMP_ROUND_TRIP.stickerClash.replace('{n}', _imp.stickerClash.length.toLocaleString())) + '</div>' : '') +
     '<div class="imp-card"><strong>Changed your mind?</strong><div class="imp-muted">One tap removes everything this import added — nothing else is touched.</div>' +
     '<button class="imp-btn" style="margin-top:0.4rem" onclick="rrImportUndo(\'' + _imp.batchId + '\',this)">Remove this import</button></div>' +
     '<div class="imp-foot"><span></span><button class="imp-btn primary" onclick="rrImportClose();if(typeof showPage===\'function\')showPage(\'browse\')">Done — see my collection</button></div>';

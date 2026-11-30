@@ -76,8 +76,10 @@ const PLANTS = {
   waitAlways: () => plant('prefs.js', "    try { return typeof rrCopyCatalogRow === 'function' && !rrCopyCatalogRow(pd); } catch (e) { return true; }", "    return true;"),
   // the late export says nothing about the short Catalog columns
   quietLate: () => plant('prefs.js', "      if (catalogShort) showToast(", "      if (false) showToast("),
-  // a repeated heading left as it is
-  noDedupe: () => plant('prefs.js', "    if (named[s.field] && seen[String(heads[i]).toLowerCase()] > 1) heads[i] = heads[i] + ' (' + (s.header || s.field) + ')';\n", ''),
+  // a named custom column headed with the name alone (importroundtrip, 2026-11-29 — replaces the
+  // retired noDedupe plant: a named custom column now always carries its column, so the repeat
+  // rule no longer decides N4 on its own)
+  noSlotSuffix: () => plant('prefs.js', "    if (named[s.field] && (isNamedSlot || seen[String(heads[i]).toLowerCase()] > 1))", "    if (named[s.field] && (seen[String(heads[i]).toLowerCase()] > 1))"),
   // Quick Entry written as true / false
   rawBool: () => plant('prefs.js', "    if (typeof v === 'boolean') return v ? 'Yes' : '';\n", ''),
 };
@@ -216,7 +218,10 @@ function judge(r, only) {
   ok('C1 every column of the sheet + the Catalog columns, nothing else (' + want + ')', !o.threw && fieldsOk, { threw: o.threw, got: heads.length, want, heads });
   // sheet order of the copy columns is proven cell by cell in V1 (each cell carries its own field's name)
   ok('C2 the Catalog columns come after the copy columns, in RR_FULL_EXPORT order', fieldsOk && o.cat.every((h, i) => heads[o.schema.length + i] === h), { tail: heads.slice(o.schema.length) });
-  ok('N1 a column the member named is headed with THEIR name (Custom 1 → "Show Booth")', heads[o.schema.findIndex(s => s.field === 'custom1')] === 'Show Booth', heads[o.schema.findIndex(s => s.field === 'custom1')]);
+  // 2026-11-29 (importroundtrip, PLAN_2026-11-29_IMPORT_ROUND_TRIP, [stated] Brad 15:44 CT "Yes"): a named
+  // custom column now ALWAYS says which column it is, so Import puts it back by name in any account.
+  // Was: 'Show Booth' alone.
+  ok('N1 a column the member named is headed with THEIR name and its column (Custom 1 → "Show Booth (Custom 1)")', heads[o.schema.findIndex(s => s.field === 'custom1')] === 'Show Booth (Custom 1)', heads[o.schema.findIndex(s => s.field === 'custom1')]);
   ok('N2 a column never named keeps its own name (Custom 2)', heads[o.schema.findIndex(s => s.field === 'custom2')] === o.custom2, { got: heads[o.schema.findIndex(s => s.field === 'custom2')], want: o.custom2 });
   const fixedOk = o.schema.every((s, i) => /^custom\d+$/.test(s.field) || ['shipper', 'locationDetail', 'subCollection', 'subType'].includes(s.field) || heads[i] === s.header);
   ok('N3 every other column uses the sheet\'s own heading', fixedOk, o.schema.map((s, i) => [s.header, heads[i]]).filter(p => p[0] !== p[1]));
@@ -288,7 +293,7 @@ async function waits(browser, planted) {
     // ── planted offenders ──
     const expect = {
       oldList: ['C1', 'V1', 'K1'], skipField: ['C1'], noNames: ['N1'], allContacts: ['P2'], noBom: ['F1'], catFill: ['K2'],
-      ownFromCat: ['K3'], noSort: ['F2'], allCopies: ['F2'], bareLf: ['F5'], noWait: ['W1'], quietLate: ['W2'], waitAlways: ['W5'], noDedupe: ['N4'], rawBool: ['V3'],
+      ownFromCat: ['K3'], noSort: ['F2'], allCopies: ['F2'], bareLf: ['F5'], noWait: ['W1'], quietLate: ['W2'], waitAlways: ['W5'], noSlotSuffix: ['N1'], rawBool: ['V3'],
     };
     for (const name of Object.keys(PLANTS)) {
       const p = PLANTS[name]();

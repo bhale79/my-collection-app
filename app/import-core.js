@@ -241,6 +241,210 @@ function rrImpFillGroups(tabs) {
   return merged;
 }
 
+// ── Reading a CSV / pasted table (2026-11-29, importroundtrip) ──────
+// The app's own export quotes every cell and may hold commas, quotes and line
+// breaks INSIDE a cell, and starts with the UTF-8 mark. The old reader split
+// each line on commas, so not one export could be read back. One reader for
+// a .csv, a .tsv / .txt and the paste box: a quote opens a quoted cell only
+// at the START of a cell ("" inside it is one quote; commas and line breaks
+// inside it are text) — a quote in the middle of a cell (FT 10" STRAIGHT) is
+// just a character, as it always was. The delimiter is read from the FIRST
+// line, outside quotes: a tab there means a tab-separated table, else commas.
+// Rows that hold nothing are dropped.
+// Review 2026-11-29: blank lines before the first row are skipped when the
+// delimiter is chosen, and a quote counts there only at the start of a cell; a
+// line break inside a quoted cell is kept as a plain line break. A quote that
+// never closes (a hand-made "Super O track) would swallow every row after it:
+// that ONE quote is read as an ordinary character and the file read again
+// (looseQuotes says so; the screen tells the member). A quoted cell followed by
+// more text before the comma ("O" gauge) is kept exactly as written.
+function rrImpParseDelimited(txt, _literal, _depth) {
+  var s = String(txt == null ? '' : txt);
+  if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+  var lit = _literal || {};
+  var delim = ',', inQ = false, k, cellStart = true, lineHas = false;
+  for (k = 0; k < s.length; k++) {
+    var c0 = s[k];
+    if (inQ) { if (c0 === '"') { if (s[k + 1] === '"') k++; else inQ = false; } continue; }
+    if (c0 === '"' && cellStart && !lit[k]) { inQ = true; cellStart = false; lineHas = true; continue; }
+    if (c0 === '\n' || c0 === '\r') { if (lineHas) break; cellStart = true; continue; }
+    if (c0 === '\t') { delim = '\t'; break; }
+    if (c0 === ',') { cellStart = true; lineHas = true; continue; }
+    if (c0 !== ' ') lineHas = true;
+    cellStart = false;
+  }
+  var rows = [], row = [], cell = '', q = false, atStart = true, qAt = -1, raw = '';
+  var endCell = function () { row.push(cell); cell = ''; atStart = true; };
+  var endRow = function () {
+    endCell();
+    if (row.some(function (v) { return String(v).trim() !== ''; })) rows.push(row);
+    row = [];
+  };
+  for (var i = 0; i < s.length; i++) {
+    var ch = s[i];
+    if (q) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { cell += '"'; raw += '""'; i++; }
+        else {
+          q = false;
+          var nx = s[i + 1];
+          // more text after the closing quote: the cell was never a quoted cell
+          if (nx !== undefined && nx !== delim && nx !== '\r' && nx !== '\n') cell = '"' + raw + '"';
+        }
+      } else if (ch === '\r' && s[i + 1] === '\n') { cell += '\n'; raw += '\r\n'; i++; }
+      else { cell += ch; raw += ch; }
+      continue;
+    }
+    if (ch === '"' && atStart && !lit[i]) { q = true; qAt = i; raw = ''; atStart = false; continue; }
+    if (ch === delim) { endCell(); continue; }
+    if (ch === '\r') { if (s[i + 1] === '\n') i++; endRow(); continue; }
+    if (ch === '\n') { endRow(); continue; }
+    cell += ch; atStart = false;
+  }
+  if (q && (_depth || 0) < 50) {   // that one quote never closed: read it as text, then read again
+    var lit2 = Object.assign({}, lit); lit2[qAt] = 1;
+    var again = rrImpParseDelimited(txt, lit2, (_depth || 0) + 1);
+    again.looseQuotes = true;
+    return again;
+  }
+  if (cell !== '' || row.length) endRow();
+  return { rows: rows, delim: delim, looseQuotes: !!_literal };
+}
+
+// ── Where a column can go (2026-11-29, importroundtrip) ─────────────
+// EVERY collection column (PERSONAL_SCHEMA, app.js) is an import destination,
+// except the ones config.js names with a reason (RR_IMPORT_NOT_DESTINATIONS).
+// Two sheet columns have an import id of their own, kept since the import was
+// built: "Your Description" is yourDesc and "Your Grade" is rawGrade (the grade
+// as written; the grade step converts it into Condition). photoFile and
+// quantity are import-only (a photo file to upload, a count to expand) — they
+// come from the everyday-words table above. Custom slots are destinations
+// too, but only the member puts a column there (never the automatic setup).
+var RR_IMP_FIELD_ALIAS = { yourDescription: 'yourDesc', yourGrade: 'rawGrade' };
+function rrImpAliasField(f) { return RR_IMP_FIELD_ALIAS[f] || f; }
+function rrImpSchema() {
+  try { if (typeof PERSONAL_SCHEMA !== 'undefined' && PERSONAL_SCHEMA) return PERSONAL_SCHEMA; } catch (e) {}
+  return (typeof window !== 'undefined' && window.PERSONAL_SCHEMA) || [];
+}
+function rrImpNotImported() {
+  return (typeof window !== 'undefined' && window.RR_IMPORT_NOT_DESTINATIONS) || {};
+}
+function rrImpIsSlot(f) {
+  if (typeof window !== 'undefined' && typeof window.rrIsCustomSlot === 'function') return window.rrIsCustomSlot(f);
+  return /^custom\d+$/.test(String(f || ''));   // a test may load this file alone (no config.js)
+}
+// opts.exportOnly: also the export-only columns (RR_IMPORT_EXPORT_ONLY) — only
+// for a row of a Rail Roster export; never an everyday sheet or the setup.
+function rrImpExportOnly() {
+  return (typeof window !== 'undefined' && window.RR_IMPORT_EXPORT_ONLY) || {};
+}
+function rrImpDestinationFields(opts) {
+  opts = opts || {};
+  var out = [], seen = {};
+  var add = function (f) { if (f && f !== 'ignore' && !seen[f]) { seen[f] = 1; out.push(f); } };
+  RR_IMP_HEADER_SYNONYMS.forEach(function (s) { add(s.field); });
+  var not = rrImpNotImported(), xo = rrImpExportOnly();
+  rrImpSchema().forEach(function (s) {
+    if (!s || not[s.field]) return;
+    if (xo[s.field] && !opts.exportOnly) return;
+    if (rrImpIsSlot(s.field) && !opts.custom) return;
+    add(rrImpAliasField(s.field));
+  });
+  return out;
+}
+// A heading that IS a column's own sheet heading (or a fixed extra field's
+// name — the master carton) → that column; '' when it is not one.
+function rrImpOwnHeadingField(n) {
+  var want = rrImpNormHeader(n);
+  if (!want) return '';
+  var dest = rrImpDestinationFields();
+  var schema = rrImpSchema();
+  for (var i = 0; i < schema.length; i++) {
+    if (!schema[i] || rrImpNormHeader(schema[i].header) !== want) continue;
+    var f = rrImpAliasField(schema[i].field);
+    return dest.indexOf(f) >= 0 ? f : '';
+  }
+  var uf = (typeof window !== 'undefined' && window.RR_USER_FIELDS) || [];
+  for (var j = 0; j < uf.length; j++) {
+    var u = uf[j];
+    if (!u || u.custom) continue;
+    var lab = '';
+    try { lab = String(u.label || ''); } catch (e) { lab = ''; }
+    if (lab && rrImpNormHeader(lab) === want && dest.indexOf(u.key) >= 0) return u.key;
+  }
+  return '';
+}
+// "Owner (Custom 3)" → "Owner"; any other heading as written.
+function rrImpCustomHeadingName(h) {
+  var s = rrImpNormCell(h);
+  var m = /^(.*\S)\s*\(\s*custom\s*\d+\s*\)$/i.exec(s);
+  return m ? m[1].trim() : s;
+}
+
+// ── Knowing a Rail Roster export (2026-11-29, importroundtrip) ──────
+// Its headings are this app's own: every PERSONAL_SCHEMA heading (a column the
+// member named is "Owner (Custom 3)"), then the "Catalog …" columns. When a
+// file carries the link columns (Inventory ID + Master Key or Master Row ID)
+// and an Item Number, and nine in ten of its headings are ones we know, it is
+// an export: every column goes back where it came from BY ITS HEADING (never
+// by position), nothing is guessed and the automatic setup is not asked.
+// ctx (the screen passes the live ones; a test may pass its own):
+//   schema, not, userFields, catalogHeads, customByName {normName: slot}
+// Returns { isExport, map {norm: field|'ignore'}, link {norm: field},
+//           custom {norm: {slot, name}}, roles {norm: role} } — role is one of
+//   field · custom · link (read to find the row) · app (the app fills it) ·
+//   catalog (the catalog's facts) · unknown (left for the member to place).
+var RR_IMP_LINK_FIELDS = { inventoryId: 1, masterKey: 1, masterRowId: 1, era: 1 };
+function rrImpExportLayout(headers, ctx) {
+  ctx = ctx || {};
+  var schema = ctx.schema || rrImpSchema();
+  var not = ctx.not || rrImpNotImported();
+  var uf = ctx.userFields || (typeof window !== 'undefined' && window.RR_USER_FIELDS) || [];
+  var byName = ctx.customByName || {};
+  var cat = {};
+  (ctx.catalogHeads || []).forEach(function (h) { cat[rrImpNormHeader(h)] = 1; });
+  var byHead = {};
+  schema.forEach(function (s) { if (s) byHead[rrImpNormHeader(s.header)] = s.field; });
+  var byLabel = {};
+  uf.forEach(function (f) {
+    if (!f || f.custom) return;
+    var l = '';
+    try { l = String(f.label || ''); } catch (e) { l = ''; }
+    if (l && !byHead[rrImpNormHeader(l)]) byLabel[rrImpNormHeader(l)] = f.key;
+  });
+  var out = { isExport: false, map: {}, link: {}, custom: {}, roles: {} };
+  var known = 0, total = 0;
+  (headers || []).forEach(function (h) {
+    var n = rrImpNormHeader(h);
+    if (!n || out.roles[n]) return;
+    total++;
+    var role = '', field = '';
+    var m = /^(.*\S)\s*\(\s*(custom\s*\d+)\s*\)$/i.exec(rrImpNormCell(h));
+    if (cat[n]) role = 'catalog';
+    else if (byHead[n]) {
+      field = byHead[n];
+      if (not[field]) role = RR_IMP_LINK_FIELDS[field] ? 'link' : 'app';
+      else role = rrImpIsSlot(field) ? 'custom' : 'field';
+    } else if (m && byHead[rrImpNormHeader(m[2])] && rrImpIsSlot(byHead[rrImpNormHeader(m[2])])) {
+      field = byHead[rrImpNormHeader(m[2])]; role = 'custom';
+      out.custom[n] = { slot: field, name: m[1].trim() };
+    } else if (byName[n] && rrImpIsSlot(byName[n])) {
+      field = byName[n]; role = 'custom';
+      out.custom[n] = { slot: field, name: rrImpNormCell(h) };
+    } else if (byLabel[n]) { field = byLabel[n]; role = 'field'; }
+    if (role) known++;
+    out.roles[n] = role || 'unknown';
+    if (role === 'link') { out.link[n] = field; out.map[n] = 'ignore'; }
+    else if (role === 'app' || role === 'catalog') out.map[n] = 'ignore';
+    else if (role === 'field') out.map[n] = rrImpAliasField(field);
+    else if (role === 'custom') { out.map[n] = field; if (!out.custom[n]) out.custom[n] = { slot: field, name: '' }; }
+  });
+  var hasLink = function (f) { return Object.keys(out.link).some(function (k) { return out.link[k] === f; }); };
+  var hasNum = Object.keys(out.map).some(function (k) { return out.map[k] === 'itemNum'; });
+  out.isExport = total > 0 && hasNum && hasLink('inventoryId') && (hasLink('masterKey') || hasLink('masterRowId')) && known / total >= 0.9;
+  return out;
+}
+
 // ── Heuristic column mapping (the no-AI fallback) ───────────────
 // Header-name → app field. The AI proposes the same shape; either way
 // the user confirms before anything is applied. Field names are the
@@ -258,7 +462,9 @@ var RR_IMP_HEADER_SYNONYMS = [
   { field: 'location',     re: /^(location|storage\s*location|storage|where|box\s*location|shelf)$/ },
   { field: 'priceItem',    re: /^(paid|price\s*paid|cost|purchase\s*price|bought\s*for|my\s*cost)$/ },
   { field: 'userEstWorth', re: /^(value|worth|est\.?\s*(value|worth)|estimated\s*value|current\s*value|user\s*est\.?\s*worth)$/ },
-  { field: 'yearMade',     re: /^(year|year\s*made|date\s*made|era|produced)$/ },
+  // 2026-11-29 (importroundtrip): "era" is no longer read as Year Made — on a
+  // Rail Roster export it is the catalog the item belongs to, never a year.
+  { field: 'yearMade',     re: /^(year|year\s*made|date\s*made|produced)$/ },
   { field: 'notes',        re: /^(notes?|comments?|remarks?)$/ },
   { field: 'roadName',     re: /^(road\s*name|railroad|road)$/ },
   { field: 'roadNumber',   re: /^(road\s*(number|num|no\.?)|cab\s*(number|no\.?))$/ },
@@ -294,6 +500,11 @@ function rrImpHeuristicMap(headers) {
       var _uf = (window.RR_USER_FIELDS || []).filter(function (f) { return f && f.importRe && f.importRe.test(n); })[0];
       if (_uf) hit = _uf.key;
     }
+    // 2026-11-29 (importroundtrip): every collection column answers to its
+    // OWN sheet heading ("Item Only Price", "Box Condition (1-10)", "Variation")
+    // — read off PERSONAL_SCHEMA, so a new column is recognised with nothing
+    // typed here. Never a custom slot (the member names those).
+    if (!hit) hit = rrImpOwnHeadingField(n);
     // One column per field (except ignore): a second "Value"-ish column
     // stays unmapped for the user to place.
     if (hit && hit !== 'ignore' && used[hit]) hit = null;
@@ -310,20 +521,29 @@ function rrImpHeuristicMap(headers) {
 //   { itemNum, manufacturer, gauge, yourDesc, rawGrade, location,
 //     priceItem, userEstWorth, ..., quantity, fillSig, fillRgb,
 //     srcTab, srcRow }
-function rrImpApplyMapping(tab, mapping) {
-  var colField = [];   // column index → field
+// link (2026-11-29, importroundtrip — a Rail Roster export only): { headerNorm:
+// field } for the link columns (rrImpExportLayout). Their cells ride on the
+// item as item._link (inventoryId, masterKey, masterRowId, era), read to find
+// the catalog row and to spot a copy already in the collection — never
+// written as they are.
+function rrImpApplyMapping(tab, mapping, link) {
+  var colField = [], colLink = [];   // column index → field / link field
   (tab.headers || []).forEach(function (h, i) {
-    var f = mapping[rrImpNormHeader(h)];
+    var n = rrImpNormHeader(h);
+    var f = mapping[n];
     colField[i] = f && f !== 'ignore' ? f : null;
+    colLink[i] = (link && link[n]) || null;
   });
   var out = [];
   (tab.rows || []).forEach(function (row) {
     var item = { srcTab: tab.name, srcRow: row.rowIdx, fillSig: row.fillSig || '', fillRgb: row.fillRgb || null };
+    if (link) item._link = {};
     var any = false;
     (row.cells || []).forEach(function (cell, i) {
+      var v = rrImpNormCell(cell);
+      if (colLink[i] && v !== '' && item._link[colLink[i]] === undefined) item._link[colLink[i]] = v;
       var f = colField[i];
       if (!f) return;
-      var v = rrImpNormCell(cell);
       if (v === '') return;
       if (item[f] === undefined) { item[f] = v; any = true; }
     });
@@ -1049,16 +1269,14 @@ function rrImpBuildAiPayload(tabs, fillGroups, appFields) {
     fillGroups: (fillGroups || []).map(function (g) {
       return { rgb: g.rgb, count: g.count, tabs: g.tabNames };
     }),
-    appFields: appFields || [
-      // v0.9.1519 (Brad, live: the AI put Shipper into "Custom column 1" and
-      // left it unnamed). Custom slots are NEVER offered to the model — a
-      // custom column is created by the USER, named from their own header.
-      'itemNum', 'manufacturer', 'gauge', 'yourDesc', 'rawGrade', 'location',
-      'locationDetail', 'shipper', 'subCollection', 'subType',
-      'priceItem', 'userEstWorth', 'yearMade', 'notes', 'roadName',
-      'roadNumber', 'hasBox', 'datePurchased', 'purchasedFrom', 'quantity',
-      'photoFile', 'ignore',
-    ],
+    // v0.9.1519 (Brad, live: the AI put Shipper into "Custom column 1" and
+    // left it unnamed). Custom slots are NEVER offered to the model — a
+    // custom column is created by the USER, named from their own header.
+    // 2026-11-29 (importroundtrip, drift audit #2): the list is MADE from the
+    // same destinations as the drop-down (rrImpDestinationFields) — it was a
+    // hand list that never learned the Command IDs, so "Continue" dropped a
+    // TMCC / DCS column to "not imported". The relay takes this list as sent.
+    appFields: appFields || rrImpDestinationFields().concat(['ignore']),
   };
 }
 
@@ -1254,6 +1472,13 @@ var RR_IMPORT_CORE = {
   rrImpPhotoColumnCandidates: rrImpPhotoColumnCandidates,
   rrImpPhotoIndex: rrImpPhotoIndex,
   rrImpPhotoMatch: rrImpPhotoMatch,
+  rrImpParseDelimited: rrImpParseDelimited,        // 2026-11-29 importroundtrip
+  rrImpDestinationFields: rrImpDestinationFields,
+  rrImpOwnHeadingField: rrImpOwnHeadingField,
+  rrImpAliasField: rrImpAliasField,
+  rrImpCustomHeadingName: rrImpCustomHeadingName,
+  rrImpExportLayout: rrImpExportLayout,
+  RR_IMP_FIELD_ALIAS: RR_IMP_FIELD_ALIAS,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = RR_IMPORT_CORE;

@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2183';
+const APP_VERSION = 'v0.9.2184';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7170,6 +7170,66 @@ const RR_DUPLICATE = {
   noRow: 'Its catalog entry isn’t loaded yet — try Duplicate again in a moment.',
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
+
+// ══ 2026-11-29 — IMPORT ROUND TRIP (importroundtrip) ════════════════════════
+// PLAN_2026-11-29_IMPORT_ROUND_TRIP.md ([stated] Brad 15:06 CT "Yes for 1" plan,
+// 15:44 CT "Yes" build; drift audit #1 + #2). What Export Full Collection
+// writes, Import a Spreadsheet can bring back. The import's destinations are
+// EVERY collection column (PERSONAL_SCHEMA, app.js) EXCEPT the ones named here,
+// each with its reason — never a hand-kept list of what IS importable
+// (import_round_trip_tests fails when a new column is neither). An export file
+// still CARRIES the link columns (Inventory ID, Master Key, Master Row ID, Era):
+// the import reads them to find the catalog row and to spot a copy already in
+// the collection, but never writes them as they are.
+const RR_IMPORT_NOT_DESTINATIONS = {
+  inventoryId:          'a new number is made for every imported copy (numbers belong to each collection)',
+  importBatch:          'set to THIS import, so one tap undoes it',
+  masterKey:            'the catalog link is found again through the app’s own resolver, never copied',
+  masterRowId:          'the catalog link is found again through the app’s own resolver, never copied',
+  era:                  'the catalog the copy belongs to comes with its catalog link (Manual when there is none)',
+  masterDescription:    'filled from the catalog when the row is written',
+  variationDescription: 'filled from the catalog when the row is written',
+  transferredTo:        'written only by a collection move',
+  transferredFrom:      'written only by a collection move',
+};
+if (typeof window !== 'undefined') window.RR_IMPORT_NOT_DESTINATIONS = RR_IMPORT_NOT_DESTINATIONS;
+// Columns that come back ONLY from a Rail Roster export — they hold the app's
+// own links (a group, a set, a paired engine, a Drive folder, the day the app
+// stored the copy). On any other sheet a column of that name means something
+// else ("Group" = Disney), so they are never offered there, nor to the
+// automatic setup (review 2026-11-29).
+const RR_IMPORT_EXPORT_ONLY = {
+  groupId: 'groups copies together — a group made in this app',
+  setId: 'a set made in this app',
+  matchedTo: 'the engine / tender this copy is paired with in this app',
+  photoItem: 'a Drive photo folder this app made',
+  photoBox: 'a Drive photo folder this app made',
+  stockPhotoLink: 'written only by Find stock photos',
+  dateAdded: 'the day the app stored the copy',
+  quickEntry: 'the app’s "needs details" mark',
+  // second review 2026-11-29: an everyday sheet's description and grade go to
+  // Your Description / Your Grade (never two description or condition columns
+  // fighting over one item); an export carries the app's own two as they are
+  description: 'an everyday sheet’s description is Your Description',
+  condition: 'an everyday sheet’s grade is Your Grade (the grade step converts it)',
+};
+if (typeof window !== 'undefined') window.RR_IMPORT_EXPORT_ONLY = RR_IMPORT_EXPORT_ONLY;
+// The words the import says about it (one place).
+const RR_IMP_ROUND_TRIP = {
+  alreadyHere: '{n} already in your collection — not added again',
+  alreadyHereOne: '1 already in your collection — not added again',
+  catalogCol: '— catalog facts, not imported —',
+  linkCol: '— used to find the catalog row —',
+  appCol: '— filled in by the app —',
+  emptyCol: '— empty in this file —',
+  varNote: 'Variation {v} — not in the catalog for this item',
+  stickerClash: '{n} sticker code(s) left off — another item in your collection already has that sticker',
+  folderClash: '{n} photo folder link(s) left off — another item in your collection already uses that folder',
+  looseQuotes: 'A quote mark in this file was never closed — it was read as an ordinary character. Check the columns below.',
+  exportSeen: 'This is a Rail Roster export — every column goes back where it came from.',
+  nothingNew: 'Everything in this file is already in your collection — nothing to add.',
+};
+if (typeof window !== 'undefined') window.RR_IMP_ROUND_TRIP = RR_IMP_ROUND_TRIP;
 
 // ══ 2026-11-24 — "NOW IN THE CATALOG" (catalognow) ═════════════════════════
 // PLAN_2026-11-24_HAND_TYPED_NOW_IN_CATALOG.md ([stated] Brad 11:30 CT "a

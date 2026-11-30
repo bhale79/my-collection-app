@@ -273,6 +273,14 @@ const DRAWN_CHECK = `(function () {
     ['app-collection.js', 'const _ownWas = _toOwn ? { era: pd.era, masterKey: pd.masterKey, masterRowId: pd.masterRowId', 'scaleunlink: remembers the link to put it back if the save does not land — not a write'],
     ['app-collection.js', "p.era = 'Manual'; p.masterKey = ''; p.masterRowId = '';", 'scaleunlink: rrApplyOwnPieces — a hand-entered item\'s box / sheet follows it off the catalog (link emptied, never re-pointed)'],
     ['app-collection.js', "era: 'Manual', manufacturer: p.manufacturer, masterKey: '', masterRowId: '',", 'scaleunlink: rrApplyOwnPieces — the same piece write, the link named empty'],
+    // 2026-11-29 (importroundtrip, PLAN_2026-11-29_IMPORT_ROUND_TRIP, [stated] Brad 15:44 CT "Yes"): three
+    // lines that NAME the link columns without writing them — the import's not-imported list (words), the
+    // export file's link columns it reads, and the question it asks the ONE resolver (rrCopyCatalogRow).
+    // The import still writes the link only through the two import-ui.js doors above (from the row found).
+    ['config.js', "masterKey:            'the catalog link is found again", 'the not-imported list: words, not a write'],
+    ['config.js', "masterRowId:          'the catalog link is found again", 'same'],
+    ['import-core.js', 'var RR_IMP_LINK_FIELDS = { inventoryId: 1, masterKey: 1, masterRowId: 1, era: 1 };', 'the export file\'s link columns the import READS — not a write'],
+    ['import-ui.js', "masterKey: L.masterKey || '', masterRowId: L.masterRowId || '', manufacturer: it.manufacturer || '',", 'the question handed to rrCopyCatalogRow (findMaster) — a lookup, not a write'],
   ];
   const WRITE_RE = /master(Key|RowId)\s*(:|=(?!=))/;
   const scan = files => {

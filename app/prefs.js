@@ -865,8 +865,13 @@ function rrFullExportTable(list) {
   // columns — the one THEY named says which sheet column it is: "Notes (Custom 3)"
   const seen = {};
   heads.forEach(function (h) { const k = String(h).toLowerCase(); seen[k] = (seen[k] || 0) + 1; });
+  // 2026-11-29 (importroundtrip, PLAN_2026-11-29_IMPORT_ROUND_TRIP): a custom
+  // column the member NAMED always says which one it is — "Owner (Custom 3)" —
+  // so Import a Spreadsheet puts it back in the right column BY NAME in any
+  // account (never by position).
   PERSONAL_SCHEMA.forEach(function (s, i) {
-    if (named[s.field] && seen[String(heads[i]).toLowerCase()] > 1) heads[i] = heads[i] + ' (' + (s.header || s.field) + ')';
+    const isNamedSlot = named[s.field] && uf[s.field] && uf[s.field].custom;
+    if (named[s.field] && (isNamedSlot || seen[String(heads[i]).toLowerCase()] > 1)) heads[i] = heads[i] + ' (' + (s.header || s.field) + ')';
   });
   const val = function (pd, field) {
     const v = pd[field];
