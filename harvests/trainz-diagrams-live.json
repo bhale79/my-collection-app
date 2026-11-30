@@ -1,8 +1,8 @@
 {
 "format": "rr-trainz-diagrams-1",
-"pulled": "2026-11-23",
+"pulled": "2026-11-30",
 "source": "newwishes.trainz.com/api/parts-diagrams/summary (Trainz’s own feed); every page opened, \"Diagram not found\" pages left out",
-"count": 718,
+"count": 733,
 "diagrams": [
 {
 "n": "671|671R|2020",
@@ -3110,6 +3110,11 @@
 "h": "lionel-76-prewar-parts-list-and-exploded-view-parts-diagram"
 },
 {
+"n": "78|O78|192432",
+"t": "Lionel 78 O78 Prewar Train Control Block Signal (1924-32)",
+"h": "lionel-prewar-78-o78-parts-list-and-explode-view-parts-diagram"
+},
+{
 "n": "79|19281949",
 "t": "Lionel 79 Prewar Flashing Railroad Signal (1928-1949)",
 "h": "lionel-79-prewar-parts-list-and-exploded-view-parts-diagram"
@@ -3135,9 +3140,39 @@
 "h": "lionel-87-prewar-railroad-crossing-parts-list-and-exploded-view-parts-diagram"
 },
 {
+"n": "93|19311945",
+"t": "Lionel 93 Prewar Water Tower (1931-1945)",
+"h": "lionel-prewar-93-parts-list-and-explode-view-parts-diagram"
+},
+{
 "n": "99|O99|99N|19321935",
 "t": "Lionel 99 O99,99N Prewar Color Light Train Control (1932-193",
 "h": "lionel-99-o99-99n-prewar-parts-list-and-exploded-view-parts-diagram"
+},
+{
+"n": "124|19201930",
+"t": "Lionel 124 Prewar Station (1920-1930)",
+"h": "lionel-prewar-124-parts-list-and-explode-view-parts-diagram"
+},
+{
+"n": "136|193742",
+"t": "Lionel 136 Prewar Station (1937-42)",
+"h": "lionel-prewar-136-parts-list-and-explode-view-parts-diagram"
+},
+{
+"n": "126|19231936",
+"t": "Lionel 126 Prewar Station (1923-1936)",
+"h": "lionel-prewar-126-parts-list-and-explode-view-parts-diagram"
+},
+{
+"n": "127|19231936",
+"t": "Lionel Prewar 127 Station (1923-1936) - Parts List Only",
+"h": "lionel-prewar-127-station-parts-list-and-explode-view-parts-diagram"
+},
+{
+"n": "156|193940|1942",
+"t": "Lionel 156 Prewar Station Platform (1939-40 & 1942)",
+"h": "lionel-156-prewar-parts-list-and-explode-view-parts-diagram"
 },
 {
 "n": "52|193341",
@@ -3555,6 +3590,11 @@
 "h": "lionel-lti-6-18319-new-haven-ep-5-w-tmcc-railsounds-parts-diagram"
 },
 {
+"n": "618319|628519",
+"t": "Lionel LTI 6-18319 & 6-28519 EP-5 w/TMCC & Railsounds Wiring",
+"h": "lionel-lti-6-18319-6-28519-ep-5-w-tmcc-railsounds"
+},
+{
 "n": "618965",
 "t": "Lionel LTI 6-18965 Santa Fe PB-1 w/Railsounds",
 "h": "lionel-lti-6-18965-santa-fe-pb-1-w-railsounds-parts-diagram"
@@ -3593,6 +3633,41 @@
 "n": "125|19231925",
 "t": "Lionel 125 Prewar Brick Lionville Station (1923-1925)",
 "h": "lionel-125-prewar-parts-list-and-exploded-view-parts-diagram"
+},
+{
+"n": "77|192339",
+"t": "Lionel 77 Prewar Automatic Crossing Gate (1923-39)",
+"h": "lionel-77-prewar-automatic-crossing-gate-1923-39-exploded-parts-diagram"
+},
+{
+"n": "618138",
+"t": "Lionel LTI 6-18138 Milwaukee Road F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a"
+},
+{
+"n": "618195",
+"t": "Lionel LTI 6-18195 Erie Lackawanna F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy"
+},
+{
+"n": "638101|638103",
+"t": "Lionel LTI 6-38101 & 6-38103 Texas Special F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy"
+},
+{
+"n": "638104",
+"t": "Lionel LTI 6-38104 Canadian Pacific F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy"
+},
+{
+"n": "638151",
+"t": "Lionel LTI 6-38151 Platinum Ghost F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy-copy-copy"
+},
+{
+"n": "638154",
+"t": "Lionel LTI 6-38154 Spirit of the Century F-3 Powered A",
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy-copy-copy-copy"
 }
 ]
 }
