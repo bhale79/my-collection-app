@@ -1,0 +1,12 @@
+{
+ "title": "Master fix — Master Version tab: the column D header \"Tabs changed\" (phonestart, live since v0.9.2183)",
+ "rule": "cell UPDATE; before = the value that must be in the cell right before the write; nothing else on the tab changes; no Master Version row is added for a header",
+ "said": "[stated] Brad 2026-11-30 17:11 CT \"Approve inserting the master version\" (the one master cell phonestart needs after it is live).",
+ "source": "DEPLOY_phonestart_READY.md \"After it ships\" step 1; PLAN_2026-11-28_PHONE_STARTUP.md; rules_app_build \"Master Version column D\".",
+ "tab": "Master Version",
+ "read": "2026-11-30 ~17:30 CT live (Google Sheets connector, 'Master Version'!A1:E6 — D1 and D2:D6 empty)",
+ "counts": { "rows": 1, "cells": 1 },
+ "changes": [
+  { "row": 1, "col": "D", "cell": "D1", "old": "", "new": "Tabs changed" }
+ ]
+}
