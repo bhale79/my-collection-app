@@ -986,7 +986,15 @@ function onTokenReceived(resp) {
           hideLoading();
         });
       } else {
-        driveEnsureSetup().catch(e => console.warn('Drive setup:', e));
+        // trashfolder (2026-11-29, PLAN_2026-11-29_TRASH_NO_SECOND_FOLDER.md): the
+        // settings file AND the name search found nothing, so this id is only the
+        // device's memory — the folder may be in the trash. Ask Drive first; a
+        // definite 'trashed' / 'gone' (rrSheetStatus notes it) skips the folder
+        // set-up, which would otherwise make a second "The Rail Roster" folder.
+        // Any other answer: the set-up runs exactly as before.
+        var _sgSt = '';
+        try { if (typeof rrSheetStatus === 'function') _sgSt = await rrSheetStatus(state.personalSheetId); } catch (eSt) {}
+        if (_sgSt !== 'trashed' && _sgSt !== 'gone') driveEnsureSetup().catch(e => console.warn('Drive setup:', e));
         // (v0.9.1816: the account-settings pull that used to sit HERE — and
         // therefore ran only on this fallback path — now runs on every start
         // from _rrPullAccountPrefs, above the config read.)

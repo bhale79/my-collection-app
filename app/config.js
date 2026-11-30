@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2181';
+const APP_VERSION = 'v0.9.2182';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1063,6 +1063,10 @@ const RR_SHEET_GONE = {
   // device (and as replacedSheetId in the Drive settings file) — never read by
   // the app; for Get help / support
   keptIdKey:    'lv_personal_id_replaced',
+  // trashfolder (2026-11-29, PLAN_2026-11-29_TRASH_NO_SECOND_FOLDER.md): while the
+  // home sheet is in the trash or gone, the folder set-up makes nothing — said
+  // once per session when something (a photo, a backup) needed the folders.
+  heldNoFolders: 'Your Rail Roster folder is in the Google Drive trash (or was deleted). Nothing new was saved to Drive — restore the folder from the trash, open the app again, then try once more.',
 };
 if (typeof window !== 'undefined') window.RR_SHEET_GONE = RR_SHEET_GONE;
 

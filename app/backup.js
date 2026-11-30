@@ -220,7 +220,11 @@ async function backupRestore(backupId, opts) {
     console.log('[Restore] Pre-restore snapshot:', preRestoreSnapshot.name);
   } catch (e) {
     // Auto-snapshot is required — without it, restore is too dangerous
-    throw new Error('Could not save pre-restore snapshot: ' + (e.message || e));
+    // trashfolder (2026-11-29, review round 2): keep a refusal's own words (the
+    // Rail Roster folder in the Drive trash) so the member reads WHY, not "try again".
+    const _x = new Error('Could not save pre-restore snapshot: ' + (e.message || e));
+    if (e && e.rrWords) _x.rrWords = e.rrWords;
+    throw _x;
   }
 
   // Step B: Copy the backup into the vault folder (NOT the Backups subfolder)

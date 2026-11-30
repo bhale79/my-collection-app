@@ -653,10 +653,12 @@
     return c === 1 ? W.one : W.many.replace('{n}', String(c));
   }
   function _rrCarryPush(text) { _rrCarry.push({ text: String(text), at: Date.now() }); }
+  var _rrPhotoMissWhy = '';   // trashfolder (2026-11-29): a refusal that knows its own reason (err.rrWords)
   function _rrPhotoMissFlush() {
     if (_rrPhotoMissT) { clearTimeout(_rrPhotoMissT); _rrPhotoMissT = null; }
-    if (!_rrPhotoMissN) return '';
+    if (!_rrPhotoMissN) { _rrPhotoMissWhy = ''; return ''; }
     var w = _rrPhotoMissWords(_rrPhotoMissN); _rrPhotoMissN = 0;
+    if (_rrPhotoMissWhy) { w += ' ' + _rrPhotoMissWhy; _rrPhotoMissWhy = ''; }
     return w;
   }
   // 2026-11-02 (Joseph's report — the real reason only ever reached the browser's
@@ -674,6 +676,10 @@
     rrPhotoFailed(err, where);
     n = (n == null) ? 1 : Math.max(0, parseInt(n, 10) || 0);
     if (!n) return;
+    // trashfolder (2026-11-29, review S2): "1 photo did not upload." alone hid WHY
+    // when the folder set-up refused (Rail Roster folder in the Drive trash) — a
+    // refusal that carries its own words says them after the count.
+    if (err && err.rrWords) _rrPhotoMissWhy = String(err.rrWords);
     _rrPhotoMissN += n;
     if (_rrPhotoMissT) clearTimeout(_rrPhotoMissT);
     _rrPhotoMissT = setTimeout(function () {

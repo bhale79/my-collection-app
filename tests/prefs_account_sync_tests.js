@@ -136,8 +136,10 @@ console.log('\n== E. It is wired to the one write path, and to sign-in ==');
   // planted offender: the call moved back into the fallback branch
   {
     const moved = AUTH.replace('  if (isInitial) _rrPullAccountPrefs();\n', '')
-                      .replace("        driveEnsureSetup().catch(e => console.warn('Drive setup:', e));\n",
-                               "        driveEnsureSetup().catch(e => console.warn('Drive setup:', e));\n        if (isInitial) _rrPullAccountPrefs();\n");
+                      // 2026-11-29 (trashfolder): the set-up line now asks rrSheetStatus first — planted on
+                      // the new line (was: `        driveEnsureSetup().catch(…)` alone), same v1779 mistake.
+                      .replace("        if (_sgSt !== 'trashed' && _sgSt !== 'gone') driveEnsureSetup().catch(e => console.warn('Drive setup:', e));\n",
+                               "        if (_sgSt !== 'trashed' && _sgSt !== 'gone') driveEnsureSetup().catch(e => console.warn('Drive setup:', e));\n        if (isInitial) _rrPullAccountPrefs();\n");
     const ot = moved.slice(moved.indexOf('function onTokenReceived('));
     ok('OFFENDER: the pull moved back below the config fork -> red (the exact v1779 mistake)',
        moved !== AUTH && !(ot.indexOf('_rrPullAccountPrefs()') < ot.indexOf('driveReadConfig().then(')));

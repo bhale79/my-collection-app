@@ -129,7 +129,9 @@ async function loadAllData() {
         // written over the real folder ids in the shared config file. Passing
         // the raw value lets driveWriteConfig tell "I do not know" apart from
         // "erase this" — it drops the unknown and keeps what is on record.
-        driveWriteConfig({
+        // trashfolder (2026-11-29): never while the home sheet is in the trash or
+        // gone — the search skips the trashed settings file and would make a 2nd.
+        if (!(typeof rrHomeSheetHeld === 'function' && rrHomeSheetHeld())) driveWriteConfig({
           personalSheetId: (typeof rrHomeSheet === 'function' ? rrHomeSheet() : state.personalSheetId),   // v0.9.2071: the settings file names the HOME sheet, whatever collection is open
           vaultId: driveCache.vaultId,
           photosId: driveCache.photosId,
@@ -178,7 +180,8 @@ async function loadAllData() {
     // Re-write config after every successful load so all devices can always find the Sheet ID
     if (state.personalSheetId) {
       // v0.9.1266 (R2) — same as the 'all'-era branch above: no `|| ''`.
-      driveWriteConfig({
+      // trashfolder (2026-11-29): and the same hold while the home sheet is trashed / gone.
+      if (!(typeof rrHomeSheetHeld === 'function' && rrHomeSheetHeld())) driveWriteConfig({
         personalSheetId: (typeof rrHomeSheet === 'function' ? rrHomeSheet() : state.personalSheetId),   // v0.9.2071: the settings file names the HOME sheet, whatever collection is open
         vaultId: driveCache.vaultId,
         photosId: driveCache.photosId,
@@ -3946,6 +3949,9 @@ async function rrSheetGoneStartNew(sid, close) {
     ].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     try { if (typeof driveCache !== 'undefined' && driveCache) { driveCache.vaultId = null; driveCache.photosId = null; driveCache.soldPhotosId = null; driveCache._validated = false; driveCache.itemFolders = {}; } } catch (e) {}
     rrSetHomeSheet(null, 'sheet gone');
+    // (trashfolder, 2026-11-29: the dead sheet's hold needs no clearing here — the
+    // hold follows the HOME sheet only, and from this line the home sheet is not
+    // the dead one; trash_folder_tests E1 + P7 prove the new set-up makes folders.)
     state.personalData = {};
     // the failed load's flags belong to the dead sheet: an empty NEW collection
     // must not open with "We couldn't load … Nothing is lost" (review M1)
@@ -4213,6 +4219,10 @@ async function _loadPersonalFromSheets(sheetId, forceOverwrite) {
   // when that range is empty ({range: 'Sold!A3:V1000', majorDimension: 'ROWS'}).
   // That is how an empty list is told apart from a read that never landed.
   const _plAnswered = function (r) { return !!(r && !r._failed && !r.error && typeof r.range === 'string'); };
+  // trashfolder (2026-11-29, review S3): Google answered for this sheet's
+  // collection tab — it exists, so a later "not found" from Drive's file
+  // question never holds it (drive.js rrNoteSheetLoaded; every read passes here).
+  try { if (_plAnswered(collRes) && typeof rrNoteSheetLoaded === 'function') rrNoteSheetLoaded(sheetId); } catch (eNL) {}
   // 2026-11-02: the parts change count as this read STARTS — a part changed on
   // this device while it runs makes the read older than the list (rrPartsTake).
   const _partsGen0 = (typeof rrPartsGen === 'function') ? rrPartsGen() : null;

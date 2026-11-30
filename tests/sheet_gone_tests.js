@@ -255,8 +255,10 @@ let RR_SHEET_GONE_changed = '';
   // ── P — planted offenders ──
   const src = (n) => fs.readFileSync(path.join(APP, n), 'utf8');
   const plant = (n, from, to) => { const s = src(n); const c = s.split(from).length - 1; if (c !== 1) throw new Error('plant anchor found ' + c + ' times in ' + n + ': ' + from.slice(0, 60)); return { [n]: s.split(from).join(to) }; };
+  // 2026-11-29 (trashfolder): rrSheetStatus now keeps its answer in `st` (to note the hold) —
+  // P1 is planted on that line (was: `return (e && e.status === 404) ? 'gone' : 'unknown';`), same rule.
   const plants = [
-    ['P1 any Drive error read as "gone"', () => plant('drive.js', "return (e && e.status === 404) ? 'gone' : 'unknown';", "return 'gone';"), ['A2', 'C3']],
+    ['P1 any Drive error read as "gone"', () => plant('drive.js', "st = (e && e.status === 404) ? 'gone' : 'unknown';", "st = 'gone';"), ['A2', 'C3']],
     ['P2 the start check shows "gone" too', () => plant('app-data.js', "if (st === 'gone' && why === 'load')", "if (st === 'gone')"), ['B2']],
     ['P3 no owner guard on the screen', () => plant('app-data.js', "  var owner = (typeof rrIsRealOwner === 'function') && rrIsRealOwner();\n", "  var owner = false;\n"), ['D1']],
     ['P4 no re-check before making the new sheet', () => plant('app-data.js', "if ((await rrSheetStatus(sid)) !== 'gone') {", "if (false) {"), ['E3']],

@@ -357,6 +357,10 @@ const _NEW_VAULT_NAME = 'The Rail Roster - My Collection';
 const _OLD_VAULT_NAME = 'The Boxcar Files - My Collection';
 
 async function driveSetupVault() {
+  // trashfolder (2026-11-29): the home sheet is in the trash or gone — make no
+  // folders, write no settings file (the one place every set-up passes through).
+  // The member is told once; the caller gets an error carrying the same words.
+  if (typeof rrHomeSheetHeld === 'function' && rrHomeSheetHeld()) throw _rrHeldRefusal();
   // Search for new name first, then fall back to old name
   let vaultId = null;
   // Try new name
@@ -380,6 +384,18 @@ async function driveSetupVault() {
   }
   // Create if neither exists
   if (!vaultId) {
+    // trashfolder (2026-11-29, review S1): about to make a NEW "The Rail Roster"
+    // folder. The usual reason none was found outside the trash is that the
+    // member put it there — and the settings file sits in My Drive's root, so a
+    // normal start finds it and never takes the remembered-id branch. Ask Drive
+    // about the home sheet NOW, whatever start-up did or didn't ask: a definite
+    // 'trashed' / 'gone' refuses; 'ok' / 'unknown' / no home sheet (a new
+    // member) makes the folder exactly as before.
+    var _homeId = (typeof rrHomeSheet === 'function' ? rrHomeSheet() : '') || state.personalSheetId || '';
+    if (_homeId && typeof rrSheetStatus === 'function') {
+      try { await rrSheetStatus(_homeId); } catch (eSt) {}
+      if (typeof rrHomeSheetHeld === 'function' && rrHomeSheetHeld()) throw _rrHeldRefusal();
+    }
     vaultId = await driveFindOrCreateFolder(_NEW_VAULT_NAME, 'root');
   }
 
@@ -1945,15 +1961,64 @@ async function driveReadConfig(retryCount = 0) {
 //               refusal once made an empty sheet over a real one (v0.9.1266).
 async function rrSheetStatus(sheetId) {
   if (!sheetId) return 'unknown';
+  var st;
   try {
     var r = await driveRequest('GET', '/files/' + encodeURIComponent(String(sheetId)) + '?fields=id,trashed&supportsAllDrives=true');   // a sheet in a shared drive answers 404 without the flag
-    if (!r || String(r.id || '') !== String(sheetId)) return 'unknown';
-    return r.trashed === true ? 'trashed' : 'ok';
+    if (!r || String(r.id || '') !== String(sheetId)) st = 'unknown';
+    else st = r.trashed === true ? 'trashed' : 'ok';
   } catch (e) {
-    return (e && e.status === 404) ? 'gone' : 'unknown';
+    st = (e && e.status === 404) ? 'gone' : 'unknown';
   }
+  _rrNoteSheetStatus(sheetId, st);
+  return st;
 }
 if (typeof window !== 'undefined') window.rrSheetStatus = rrSheetStatus;
+
+// ── trashfolder (2026-11-29, PLAN_2026-11-29_TRASH_NO_SECOND_FOLDER.md) ──
+// [stated] Brad 13:39 CT "yes" (plan) → 13:44 CT "Yes" (build). While the HOME
+// sheet is in the Drive trash or gone, the app makes NO folders and writes NO
+// settings file — otherwise driveSetupVault, finding no "The Rail Roster" folder
+// outside the trash, made a second one (and a settings file naming the trashed or
+// dead sheet), and a restore left the member with two. ONE marker, set only by
+// rrSheetStatus's definite answers ('trashed' / 'gone'); 'ok' clears it;
+// 'unknown' (offline, a refusal) never touches it. Lives for this session only.
+var _rrSheetHeld = {};   // sheet id → 'trashed' | 'gone'
+var _rrSheetLoaded = {}; // sheet id → it loaded this session (so it is NOT gone)
+function _rrNoteSheetStatus(sheetId, st) {
+  var k = String(sheetId || '');
+  if (!k) return;
+  // A sheet that loaded this session is not gone, whatever Drive's file question
+  // says (an account with the full Sheets permission can read a sheet that
+  // drive.file answers 404 for) — review S3. A trashed sheet still loads, so
+  // 'trashed' is held either way.
+  if (st === 'gone' && _rrSheetLoaded[k]) return;
+  if (st === 'trashed' || st === 'gone') _rrSheetHeld[k] = st;
+  else if (st === 'ok') delete _rrSheetHeld[k];
+}
+// app-data.js calls this when the home sheet's rows came back.
+function rrNoteSheetLoaded(sheetId) {
+  var k = String(sheetId || '');
+  if (!k) return;
+  _rrSheetLoaded[k] = true;
+  if (_rrSheetHeld[k] === 'gone') delete _rrSheetHeld[k];
+}
+// 'trashed' | 'gone' while the home sheet is held, else ''.
+function rrHomeSheetHeld() {
+  try {
+    var id = (typeof rrHomeSheet === 'function' ? rrHomeSheet() : '') || (typeof state !== 'undefined' && state && state.personalSheetId) || '';
+    return (id && _rrSheetHeld[String(id)]) || '';
+  } catch (e) { return ''; }
+}
+var _rrHeldSaid = false;   // the plain words, once per session
+// The refusal itself — ONE shape for both places driveSetupVault refuses.
+function _rrHeldRefusal() {
+  var hw = (typeof RR_SHEET_GONE !== 'undefined' && RR_SHEET_GONE.heldNoFolders) || 'Your Rail Roster folder is in the Google Drive trash.';
+  if (!_rrHeldSaid) { _rrHeldSaid = true; try { if (typeof showToast === 'function') showToast(hw, 9000, true); } catch (eT) {} }
+  var he = new Error(hw);   // the plain words ARE the message (a backup list prints e.message)
+  he.rrWords = hw; he.rrHeld = true;
+  return he;
+}
+if (typeof window !== 'undefined') { window.rrHomeSheetHeld = rrHomeSheetHeld; window.rrNoteSheetLoaded = rrNoteSheetLoaded; }
 
 async function driveFindPersonalSheet() {
   try {
