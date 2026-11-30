@@ -48,11 +48,14 @@
 // page 3, where item 60 is not, would be its own small betrayal. The row
 // objects in state.filteredData are the very same objects as in
 // state.masterData, so finding it is an identity lookup, not a search.
-function _restoreBrowsePage(ls) {
+function _restoreBrowsePage(ls, fromItemPage) {
   if (!ls) return;
   var want = parseInt(ls.page, 10) || 1;
   try {
-    var i = window._lastDetailIdx;
+    // keepplace (2026-11-29): the item-number page pick is only for leaving an ITEM page —
+    // _lastDetailIdx is the last item page EVER drawn, so leaving a set / catalog / paper
+    // page used to jump to the page of an older item (found by keep_place_tests K11b).
+    var i = fromItemPage === false ? -1 : window._lastDetailIdx;
     var rec = (typeof i === 'number' && i >= 0 && state.masterData) ? state.masterData[i] : null;
     if (rec && Array.isArray(state.filteredData)) {
       var pos = state.filteredData.indexOf(rec);
@@ -68,7 +71,75 @@ function _restoreBrowsePage(ls) {
   }
 }
 
+// ── keepplace (2026-11-29, PLAN_2026-11-29_KEEP_MY_PLACE.md) ─────────────────
+// Customer Tony (Cyg Van): coming back from an item, the list should keep his
+// place and show which item he came from. Every page change scrolls to the top
+// (showPage), so the page number alone was kept. THE one owner: rrReturnToRow.
+// It runs when My Collection is shown straight after an item page, by EITHER
+// road — the "Back to Collection" button (_detailBackToBrowse, below) or the
+// device / browser Back (app.js showPage, while a Back press is answered).
+//   • the copy = the one the item page being left shows, from THAT page's own
+//     history record (app.js rrNavCurCopyInv — the one he ended on if he used
+//     the arrows; '' for a set / catalog / sold page, so nothing older is ever
+//     brought back — review 2026-11-29, 1), found by INVENTORY ID, never by a
+//     position (the row's id is "share-card-<inventory id>", one per copy);
+//   • only on the Items tab (another tab's rows are hidden: nothing is paged);
+//   • on another page of the list → that page first (browse.js
+//     _rrCollPosOfInv, the record each row is drawn from);
+//   • scrolled to the middle of the screen, then a short glow (RR_RETURN_ROW
+//     in the config file: colour and length; less-motion = a plain tint);
+//   • runs ONCE, after the list has finished drawing, trying again for up to
+//     about a second; a copy not in the list any more → nothing moves.
+var _rrReturnTimer = null;
+function _rrReturnRowEl(inv) {
+  var els = document.querySelectorAll('#page-browse [id="share-card-' + String(inv).replace(/["\\]/g, '') + '"]');
+  for (var i = 0; i < els.length; i++) if (els[i].offsetParent !== null) return els[i];   // the drawn one (table or cards)
+  return null;
+}
+function rrReturnToRow(inv) {
+  if (_rrReturnTimer) { clearTimeout(_rrReturnTimer); _rrReturnTimer = null; }
+  var C = (typeof RR_RETURN_ROW !== 'undefined') ? RR_RETURN_ROW : null;   // the config file: the one place its values live
+  inv = String(inv || '').trim();
+  if (!C || !inv) return;
+  var tries = 0, paged = false;
+  var attempt = function () {
+    _rrReturnTimer = null;
+    var pg = document.getElementById('page-browse');
+    if (!pg || !pg.classList.contains('active') || !(state.filters && state.filters.owned)) return;   // left the list, or not My Collection
+    if ((state._browseTab || 'items') !== 'items') return;   // review 2026-11-29 (3): My Sets etc. — the Items rows are hidden; never page them
+    var el = _rrReturnRowEl(inv);
+    if (!el && !paged && typeof window._rrCollPosOfInv === 'function') {
+      paged = true;
+      var pos = window._rrCollPosOfInv(inv);
+      if (pos >= 0) {
+        var want = Math.floor(pos / (state.pageSize || 50)) + 1;
+        if (want !== state.currentPage && typeof renderBrowse === 'function') { state.currentPage = want; renderBrowse(); }
+        el = _rrReturnRowEl(inv);
+      } else {
+        return;   // not in this list (sold, removed, filtered out): nothing moves
+      }
+    }
+    if (!el) {
+      if (++tries < C.tries) _rrReturnTimer = setTimeout(attempt, C.everyMs);
+      return;
+    }
+    try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { try { el.scrollIntoView(); } catch (e2) {} }
+    el.style.setProperty('--rr-return-color', C.color);
+    el.style.setProperty('--rr-return-ms', C.flashMs + 'ms');
+    el.classList.remove('rr-return-flash');
+    void el.offsetWidth;   // restart the glow if it was still on
+    el.classList.add('rr-return-flash');
+    setTimeout(function () { el.classList.remove('rr-return-flash'); }, C.flashMs);
+  };
+  _rrReturnTimer = setTimeout(attempt, 0);   // after every rebuild the return does (filters, tab, page) has run
+}
+window.rrReturnToRow = rrReturnToRow;
+
 function _detailBackToBrowse() {
+  // keepplace: asked FIRST, while this item page's own record is still current — it
+  // waits (setTimeout 0) until the rebuilds below have run
+  rrReturnToRow(typeof rrNavCurCopyInv === 'function' ? rrNavCurCopyInv() : '');
+  var _leftItemPage = (typeof rrNavCurKind !== 'function') || rrNavCurKind() === 'item';   // read before showPage clears the record
   showPage('browse');
   var ls = window._lastBrowseState;
   if (ls) {
@@ -107,7 +178,7 @@ function _detailBackToBrowse() {
     }
     // LAST, on purpose: everything above rebuilds the list, and every rebuild
     // resets the reader to page one.
-    _restoreBrowsePage(ls);
+    _restoreBrowsePage(ls, _leftItemPage);
   } else if (typeof filterOwned === 'function') {
     filterOwned();
   }

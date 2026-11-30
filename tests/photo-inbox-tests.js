@@ -9249,12 +9249,14 @@ META_WRITES.length = 0; TOASTS.length = 0;
     // ── it has to be put back AFTER every rebuild, or it is overwritten ──
     const back = ac.slice(ac.indexOf('function _detailBackToBrowse'),
                           ac.indexOf('window._detailBackToBrowse ='));
+    // 2026-11-29 (keepplace): the call now also says whether an ITEM page was left
+    // (_restoreBrowsePage(ls, _leftItemPage)) — the rule checked is unchanged: called, and last.
     ok('the page is restored on the way back',
-       /_restoreBrowsePage\(ls\)/.test(back));
+       /_restoreBrowsePage\(ls\b/.test(back));
     ok('…after applyFilters, which resets the reader to page one',
-       back.indexOf('applyFilters()') < back.indexOf('_restoreBrowsePage(ls)'));
+       back.indexOf('applyFilters()') < back.indexOf('_restoreBrowsePage(ls'));
     ok('…and after the tab is rebuilt, for the same reason',
-       back.lastIndexOf('renderBrowseTab(ls.tab)') < back.indexOf('_restoreBrowsePage(ls)'));
+       back.lastIndexOf('renderBrowseTab(ls.tab)') < back.indexOf('_restoreBrowsePage(ls'));
 
     // ── RUN it: three journeys, three answers ───────────────────────────
     const src = ac.slice(ac.indexOf('function _restoreBrowsePage'),

@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2179';
+const APP_VERSION = 'v0.9.2180';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6036,6 +6036,15 @@ if (typeof window !== 'undefined') window.RR_ADD_PIECE = RR_ADD_PIECE;
 // Error Description columns — the item page and the Update Info box read them.
 const RR_ERROR_ITEM = { label: 'Error Item', desc: 'Error Description', yes: 'Yes', no: 'No' };
 if (typeof window !== 'undefined') window.RR_ERROR_ITEM = RR_ERROR_ITEM;
+
+// 2026-11-29 (keepplace, Tony: "when I return from an item, keep my place and
+// highlight it"). Back from an item page to My Collection lands on that copy's
+// row (app-collection.js rrReturnToRow) and it glows briefly: the colour, how
+// long (ms), and how often / how many times it looks for the row while the
+// list finishes drawing. The glow itself is .rr-return-flash in app.css.
+// The colour is the theme's own gold (--accent2), so it follows light, dark and high-contrast.
+const RR_RETURN_ROW = { color: 'color-mix(in srgb, var(--accent2) 35%, transparent)', flashMs: 2500, everyMs: 90, tries: 12 };
+if (typeof window !== 'undefined') window.RR_RETURN_ROW = RR_RETURN_ROW;
 
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-03 — PUT ITEMS YOU ALREADY OWN INTO A SET / GROUP

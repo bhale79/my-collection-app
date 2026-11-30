@@ -5365,6 +5365,7 @@ function showPage(name, clickedEl) {
   // showPage), so this still holds the page the user was viewing when they
   // opened it — and that's where Cancel returns them, instead of a per-flow
   // guess that could stray to the Dashboard.
+  var _rrPrevPage = (typeof window !== 'undefined') ? window._rrLastPage : '';   // keepplace: the page being left
   try { window._rrLastPage = name; } catch (e) {}
   // 2026-11-11 (backtruth): the visit list that used to be kept here
   // (_rrPageTrail, v0.9.1022) is RETIRED. It was a second record of where the
@@ -5374,6 +5375,9 @@ function showPage(name, clickedEl) {
   // sold, still "In Collection"). The browser's history is the ONE record
   // now: each step says its page and, for an item page, WHICH item
   // (rrNavItem below; back-stack.js nav).
+  // keepplace (review 2026-11-29, 1): the copy the item page being LEFT showed — read from that
+  // page's own history record before it is cleared just below (a set / catalog / sold page has no copy)
+  var _rrLeftCopy = (name === 'browse' && _rrPrevPage === 'itemdetail') ? rrNavCurCopyInv() : '';
   if (name !== 'itemdetail') { try { window._rrNavItemCur = 0; } catch (e) {} }
   if (name !== 'itemdetail') { try { delete window._detailReturn; } catch (e) {} }
   if (clickedEl) clickedEl.classList.add('active');
@@ -5401,6 +5405,13 @@ function showPage(name, clickedEl) {
     }
   } catch(e) {}
   document.getElementById('main-content').scrollTop = 0;
+  // keepplace (2026-11-29): the device / browser Back from an item page onto My Collection
+  // comes back to the row of the copy that page showed (app-collection.js rrReturnToRow —
+  // the one owner; the "Back to Collection" button asks it too). Only while a Back press
+  // is being answered (_navSuppressHistory): a sidebar tap to the list starts at the top.
+  if (name === 'browse' && _rrLeftCopy && _navSuppressHistory && typeof rrReturnToRow === 'function') {
+    try { rrReturnToRow(_rrLeftCopy); } catch (eRet) {}
+  }
   // This page's history step — back-stack.js owns every step the app makes
   // (2026-11-11, backtruth). Nothing is written while a Back press is being
   // answered (_navSuppressHistory).
@@ -5440,6 +5451,24 @@ function rrNavItem(rec) {
     return n;
   } catch (e) { return 0; }
 }
+// keepplace (2026-11-29): the copy the item page on screen shows, by its
+// inventory ID — from THIS page's own record (rrNavItem above), so a set,
+// catalog or sold page (no copy) and a Want-list view answer '' — never a copy
+// left over from an older item page. app-collection.js rrReturnToRow uses it.
+function rrNavCurCopyInv() {
+  try {
+    var cur = _rrNavItems[window._rrNavItemCur];
+    if (!cur || cur.k !== 'item' || (cur.opts && cur.opts.wantMode)) return '';
+    return String(cur.inv || '').trim();
+  } catch (e) { return ''; }
+}
+if (typeof window !== 'undefined') window.rrNavCurCopyInv = rrNavCurCopyInv;
+// What KIND of page the item page on screen is: 'item' (a catalog item or a
+// copy), 'non' (set / catalog / paper), 'sold', or '' — from the same record.
+function rrNavCurKind() {
+  try { var cur = _rrNavItems[window._rrNavItemCur]; return cur && cur.k ? String(cur.k) : ''; } catch (e) { return ''; }
+}
+if (typeof window !== 'undefined') window.rrNavCurKind = rrNavCurKind;
 // What is on screen now, for a history step.
 function rrNavCtx(name) {
   var pg = name;

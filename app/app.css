@@ -3551,3 +3551,12 @@ html.rr-menu-fold .sidebar {
 }
 html.rr-menu-fold.rr-menu-open .sidebar { transform: none; }
 html.rr-menu-fold.rr-menu-open #rr-menu-scrim { display: block; position: fixed; inset: 0; z-index: 999; background: var(--scrim); }
+
+/* keepplace (2026-11-29): back from an item page, the copy's row in My Collection glows briefly
+   (app-collection.js rrReturnToRow sets --rr-return-color / --rr-return-ms from RR_RETURN_ROW in
+   the config file — the one place). The cells carry their own backgrounds, so they glow too. */
+@keyframes rr-return-glow { from { background-color: var(--rr-return-color); } to { background-color: transparent; } }
+.rr-return-flash, .rr-return-flash > td { animation: rr-return-glow var(--rr-return-ms) ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rr-return-flash, .rr-return-flash > td { animation: none; background-color: var(--rr-return-color) !important; }
+}

@@ -6081,6 +6081,23 @@ function _rrBrowseCore(_co) {
     return _foldedFD;
   }
   state.filteredData = _foldSets(state.filteredData);
+  // keepplace (2026-11-29, PLAN_2026-11-29_KEEP_MY_PLACE.md): where a COPY sits in this list, by its
+  // inventory ID — asked only when the person comes back from an item page (app-collection.js
+  // rrReturnToRow picks the page from it). Lazy: nothing runs until asked. The record each row is
+  // drawn from (_browseRowPd(it, _rrPdForRow(it))) — never a position remembered from before.
+  window._rrCollPosOfInv = owned ? (function (_fd) {
+    return function (inv) {
+      inv = String(inv || '');
+      if (!inv) return -1;
+      for (var _i = 0; _i < _fd.length; _i++) {
+        var _it = _fd[_i];
+        if (!_it || _it._setFold) continue;
+        var _p = _browseRowPd(_it, _rrPdForRow(_it));
+        if (_p && String(_p.inventoryId || '') === inv) return _i;
+      }
+      return -1;
+    };
+  })(state.filteredData) : null;
   const total = state.filteredData.length;
   const pages = Math.ceil(total / state.pageSize);
   // v0.9.1231: nothing pulled the reader back when the list SHRANK beneath
