@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2186';
+const APP_VERSION = 'v0.9.2187';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6161,7 +6161,7 @@ const RR_SWAP_ONCE = {
     blankRows: '{n} items have nothing in {col} \u2014 they are left exactly as they are:',
     sameRows: '{n} items already have the maker number in Item # \u2014 they are left as they are:',
     naRows: '{n} items say \u201cn/a\u201d or similar in {col} \u2014 they are swapped as they are; you may want to fix their Item # afterwards:',
-    linkedRows: '{n} items were matched to a catalog entry by your inventory number \u2014 that match is taken off (your own words are kept):',
+    linkedRows: '{n} items were matched to a catalog entry by your inventory number \u2014 that match is taken off, along with the variation it filled in (your own words are kept):',
     followRows: '{n} boxes, instruction sheets or list entries are tied to an item\u2019s number \u2014 they follow it.',
     leftRows: '{n} boxes or sheets belong to items that share one number, so it cannot tell whose they are \u2014 they keep their old number:',
     notTouched: 'Your Sold and Want lists are not changed.',

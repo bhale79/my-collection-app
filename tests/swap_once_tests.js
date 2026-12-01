@@ -10,11 +10,13 @@
 // 37-1 into a date; RAW keeps them).
 //   S1  an account whose fingerprint is not on the list: no card, no swap
 //   S2  his account: the card on My Collection names the column
-//   S3  the preview lists every item to swap (23) and writes NOTHING
+//   S3  the preview lists every item to swap (24) and writes NOTHING
 //   S4  the swap: a copy of My Collection first (identical to before); every item
 //       swapped by inventory ID — the maker number in Item #, his number in the
 //       column WITH its zeros (000101, text); 1,234 and 37-1 stay exactly that; a
-//       catalog match made by his number taken off (era Manual, his words kept), a
+//       catalog match made by his number taken off with the variation IT filled in
+//       (one he typed himself kept; a box carrying it loses it too; era Manual, his
+//       words and road name kept), a
 //       match to the maker number kept; already-right and blank items left exactly
 //       as they are; "n/a" swapped as it is; a box named after the number follows it
 //       (000130-BOX → WK37-BOX), and so do its For Sale listing and its instruction
@@ -54,7 +56,7 @@
 //       stops ("already done"); that swap's log and copy are left exactly as they are
 //   S21 …or just before this one makes its copy: the same
 //   S22 a catalog match by Row ID whose row is not loaded is never judged: it stays
-//   PLANTED  P1–P33, one per claim — each must turn a check red.
+//   PLANTED  P1–P36, one per claim — each must turn a check red.
 // ═══════════════════════════════════════════════════════════════════════════
 const fs = require('fs');
 const W = require('./lib/swap-once-world.js');
@@ -69,11 +71,13 @@ const READ = () => {
   return {
     tabs: Object.keys(S.tabs),
     i1: [c('INV-1', 'itemNum'), c('INV-1', 'custom3')],
-    linked: { mk: c('INV-15', 'masterKey'), era: c('INV-15', 'era'), desc: c('INV-15', 'description'), num: c('INV-15', 'itemNum') },
-    right: { mk: c('INV-18', 'masterKey'), era: c('INV-18', 'era'), num: c('INV-18', 'itemNum') },
+    linked: { mk: c('INV-15', 'masterKey'), era: c('INV-15', 'era'), desc: c('INV-15', 'description'), num: c('INV-15', 'itemNum'), v: c('INV-15', 'variation'), road: c('INV-15', 'roadName') },
+    right: { mk: c('INV-18', 'masterKey'), era: c('INV-18', 'era'), num: c('INV-18', 'itemNum'), v: c('INV-18', 'variation') },
     same: [c('INV-19', 'itemNum'), c('INV-19', 'custom3')],
     dash: { num: c('INV-23', 'itemNum'), mk: c('INV-23', 'masterKey'), era: c('INV-23', 'era') },
     rid: { num: c('INV-24', 'itemNum'), rid: c('INV-24', 'masterRowId'), era: c('INV-24', 'era') },
+    own: { num: c('INV-26', 'itemNum'), v: c('INV-26', 'variation'), mk: c('INV-26', 'masterKey'), era: c('INV-26', 'era') },
+    box15: { num: c('INV-33', 'itemNum'), v: c('INV-33', 'variation') },
     ridGone: { num: c('INV-25', 'itemNum'), rid: c('INV-25', 'masterRowId'), era: c('INV-25', 'era') },
     blank: [c('INV-13', 'itemNum'), c('INV-13', 'custom3')],
     na: [c('INV-14', 'itemNum'), c('INV-14', 'custom3')],
@@ -352,10 +356,10 @@ async function run(browser, planted, walks) {
 const CHECK = {
   s1: r => !!(r.s1 && r.s1.card === null && !r.s1.fits && !r.s1.preview && r.s1.writes === 0),
   s2: r => !!(r.s2 && r.s2.mode === 'offer' && /MFR #/.test(r.s2.text)),
-  s3: r => !!(r.s3 && r.s3.rows === 23 && r.s3.writes === 0 && r.s3.posts === 0 && r.s3.same && /Nothing has changed yet/.test(r.s3.text)),
+  s3: r => !!(r.s3 && r.s3.rows === 24 && r.s3.writes === 0 && r.s3.posts === 0 && r.s3.same && /Nothing has changed yet/.test(r.s3.text)),
   s4: r => { const x = r.s4; return !!(x && x.backupSame && x.i1[0] === 'ATH1001' && x.i1[1] === '000101'
-    && x.linked.mk === '' && x.linked.era === 'Manual' && x.linked.desc === 'Linked by mistake' && x.linked.num === '2300'
-    && x.right.mk === 'athearn|ATH2000|' && x.right.era === 'athearn' && x.right.num === 'ATH2000'
+    && x.linked.mk === '' && x.linked.era === 'Manual' && x.linked.desc === 'Linked by mistake' && x.linked.num === '2300' && x.linked.v === '' && x.linked.road === 'Kept Road'
+    && x.right.mk === 'athearn|ATH2000|' && x.right.era === 'athearn' && x.right.num === 'ATH2000' && x.right.v === 'V-RIGHT'
     && x.same[0] === 'ATH3000' && x.same[1] === 'ath3000'
     && x.blank[0] === '000113' && x.blank[1] === '' && x.na[0] === 'n/a' && x.na[1] === '000114'
     && x.odd[0] === '1,234' && x.odd[1] === '37-1' && x.odd[2] === '000116'
@@ -363,6 +367,8 @@ const CHECK = {
     && x.setbox === '000120-BOX' && x.set[0] === 'BB-1' && x.set[1] === 'BB-2'
     && x.dash.num === '2343-P' && x.dash.mk === 'pw|2343P|1' && x.dash.era === 'pw'
     && x.rid.num === 'ATH2400' && x.rid.rid === 'R-2400' && x.rid.era === 'athearn'
+    && x.own.num === 'AT126' && x.own.v === 'MY-OWN' && x.own.mk === '' && x.own.era === 'Manual'
+    && x.box15.num === '2300-BOX' && x.box15.v === ''
     && x.ridGone.num === 'ATH2500' && x.ridGone.rid === 'R-NOT-LOADED' && x.ridGone.era === 'athearn'
     && x.label === 'Inv #' && x.status === 'done' && !!x.done && x.card === 'undo'); },
   s5: r => !!(r.s4 && r.s4.status === 'done' && r.s4.m1Reads === 3 && r.s4.begun === 1),   // one swap reads its claim back three times: made, before the copy, before the log
@@ -412,6 +418,9 @@ const P = {
   P31: ['the copy replaced without a last look', () => W.plant('swap-once.js', "      if (!(await _swStillMine(token))) { await _swRelease(token); _swSay(_swWord('busyElsewhere'), true); return; }", '', 'P31'), ['raceBackup'], 's21'],
   P32: ['a finished log\'s head cleared', () => W.plant('swap-once.js', "    if (String(h[12] || '') === token && _swBare(h[1]) === 'starting') await", "    if (String(h[12] || '') === token) await", 'P32'), ['raceBackup'], 's21'],
   P33: ['a Row ID not loaded judged wrong', () => W.plant('swap-once.js', "unknownRow = !mr; }", "unknownRow = false; }", 'P33'), ['swap'], 's4'],
+  P34: ['the wrong match\'s variation left behind', () => W.plant('swap-once.js', "if (cv && myVar && rowVar && myVar === rowVar) add(", "if (false) add(", 'P34'), ['swap'], 's4'],
+  P35: ['his own variation cleared too', () => W.plant('swap-once.js', "if (cv && myVar && rowVar && myVar === rowVar) add(", "if (cv && myVar) add(", 'P35'), ['swap'], 's4'],
+  P36: ['a box keeps the wrong row\'s variation', () => W.plant('swap-once.js', "if (linkedWrong && cvq && qv && rowVar && qv === rowVar) add(", "if (false) add(", 'P36'), ['swap'], 's4'],
   P29: ['done, log deleted: offered again', () => W.plant('swap-once.js', "    if (hint && !log) mode = '';", "    if (false) mode = '';", 'P29'), ['doneNoLog'], 's17'],
   P8: ['not checked against the sheet', () => W.plant('swap-once.js', "      if (cur === _swBare(c[want])) ok.push(cc);", '      if (true) ok.push(cc);', 'P8'), ['elsewhere'], 's6'],
   P9: ['the log stored as Google reads it', () => W.plant('swap-once.js', "    await _swPut([{ range: _SW_LOG_TAB + '!A2', values: [_SW_HEAD].concat(body) }, { range: _SW_LOG_TAB + '!A1', values: [head] }], true);", "    await _swPut([{ range: _SW_LOG_TAB + '!A2', values: [_SW_HEAD].concat(body) }, { range: _SW_LOG_TAB + '!A1', values: [head] }], false);", 'P9'), ['half'], 's7'],
@@ -456,7 +465,7 @@ const P = {
     const r = Object.assign.apply(null, [{}].concat(all));
     T('S1  an account not on the list: no card, no preview, nothing written', CHECK.s1(r), r.s1);
     T('S2  his account: the card on My Collection names the column', CHECK.s2(r), r.s2);
-    T('S3  the preview lists every item to swap (23) and writes nothing', CHECK.s3(r), r.s3);
+    T('S3  the preview lists every item to swap (24) and writes nothing', CHECK.s3(r), r.s3);
     T('S4  the swap: copy first; zeros and odd numbers kept exactly; wrong catalog match off, right one kept; already-right / blank left; n/a as is; box, For Sale, sheet follow; shared set box stays; Inv #; done', CHECK.s4(r), r.s4);
     T('S5  two presses: one swap (the claim read back three times, not six)', CHECK.s5(r), r.s4 && [r.s4.status, r.s4.m1Reads, r.s4.begun]);
     T('S6  an item changed elsewhere after the preview is left alone; the rest are swapped', CHECK.s6(r), r.s6);

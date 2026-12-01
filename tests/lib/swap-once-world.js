@@ -51,10 +51,10 @@ const SETUP = async () => {
   for (let i = 1; i <= 12; i++) mk({ itemNum: '0001' + String(i).padStart(2, '0'), custom3: 'ATH' + (1000 + i), inventoryId: 'INV-' + i, description: 'Boxcar ' + i });
   mk({ itemNum: '000113', custom3: '', inventoryId: 'INV-13', description: 'No maker number' });                       // blank: left alone
   mk({ itemNum: '000114', custom3: 'n/a', inventoryId: 'INV-14', description: 'Scratch built' });                     // n/a: swapped as is
-  mk({ itemNum: '000115', custom3: '2300', inventoryId: 'INV-15', description: 'Linked by mistake', era: 'atlas', masterKey: 'atlas|115', masterRowId: 'R-115', masterDescription: 'Wrong catalog words' });
+  mk({ itemNum: '000115', custom3: '2300', inventoryId: 'INV-15', description: 'Linked by mistake', era: 'atlas', masterKey: 'atlas|115|V-FROM-WRONG-ROW', masterRowId: 'R-115', masterDescription: 'Wrong catalog words', variation: 'V-FROM-WRONG-ROW', roadName: 'Kept Road', groupId: 'G-15' });
   mk({ itemNum: '000116', custom3: '1,234', inventoryId: 'INV-16', description: 'A number Google would turn into 1234' });   // stays text, exactly
   mk({ itemNum: '000117', custom3: '37-1', inventoryId: 'INV-17', description: 'A number Google would turn into a date' });
-  mk({ itemNum: '000118', custom3: 'ATH2000', inventoryId: 'INV-18', description: 'Rightly matched to the maker number', era: 'athearn', masterKey: 'athearn|ATH2000|', masterRowId: 'R-ATH2000' });
+  mk({ itemNum: '000118', custom3: 'ATH2000', inventoryId: 'INV-18', description: 'Rightly matched to the maker number', era: 'athearn', masterKey: 'athearn|ATH2000|', masterRowId: 'R-ATH2000', variation: 'V-RIGHT' });
   mk({ itemNum: 'ATH3000', custom3: 'ath3000', inventoryId: 'INV-19', description: 'Already right' });
   // a set: three pieces share inventory number 000120, one group, and a box named after that number
   mk({ itemNum: '000120', custom3: 'BB-1', inventoryId: 'INV-20', groupId: 'G-SET', description: 'Set engine' });
@@ -69,6 +69,10 @@ const SETUP = async () => {
   mk({ itemNum: '000124', custom3: 'ATH2400', inventoryId: 'INV-24', description: 'Matched by Row ID only', era: 'athearn', masterRowId: 'R-2400' });
   // matched by a Row ID whose catalog row is not loaded (still loading, or gone): never judged, kept
   mk({ itemNum: '000125', custom3: 'ATH2500', inventoryId: 'INV-25', description: 'Row ID not loaded', era: 'athearn', masterRowId: 'R-NOT-LOADED' });
+  // a wrong match, but the variation is HIS OWN (not the wrong row's 'A'): kept
+  mk({ itemNum: '000126', custom3: 'AT126', inventoryId: 'INV-26', description: 'His own variation', era: 'atlas', masterKey: 'atlas|126|A', variation: 'MY-OWN' });
+  // the box of the wrongly matched INV-15, carrying the wrong row's variation: follows the number and loses it
+  mk({ itemNum: '000115-BOX', custom3: '', inventoryId: 'INV-33', groupId: 'G-15', description: '', variation: 'V-FROM-WRONG-ROW' });
   state.personalData = {};
   recs.forEach(r => { state.personalData[r.inventoryId] = r; });
   state.forSaleData = { 'INV-30': { itemNum: '000130', variation: '', condition: '8', inventoryId: 'INV-30', row: 2 } };

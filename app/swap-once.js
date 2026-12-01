@@ -130,6 +130,9 @@ function rrSwapOncePlan(colKey, st) {
     if (s.items.indexOf(c.item) < 0) s.items.push(c.item);
     s.afters[c.after] = true;
   };
+  // what a wrong catalog match filled in (type and road are kept). The variation goes too —
+  // ONLY when it is that wrong row's own variation, exactly as the app's own "keep it as my
+  // own item" rule does (rrApplyOwnPieces): one he typed himself is kept ([stated] Brad 2026-11-30 "yes").
   var linkFields = ['masterKey', 'masterRowId', 'masterDescription', 'variationDescription', 'stockPhotoLink'];
   var keys = Object.keys(pd);
   keys.forEach(function (k) {
@@ -151,11 +154,11 @@ function rrSwapOncePlan(colKey, st) {
     add(Object.assign({}, me, { col: cCol, before: mfr, after: old }));
     // a catalog match made BY HIS INVENTORY NUMBER is wrong — off; a match to the maker number stays
     // (a link held only by its Row ID: the number of the catalog row it points at)
-    var mk = _swBare(p.masterKey), mkNum = mk ? (mk.split('|')[1] || '') : '';
+    var mk = _swBare(p.masterKey), mkNum = mk ? (mk.split('|')[1] || '') : '', rowVar = mk ? _swBare(mk.split('|').slice(2).join('|')) : '';   // era|number|variation — rrMasterByKey's own reading
     //  — a Row ID whose row is not loaded (the catalog still loading, or gone) is never
     //  judged: the link stays as it is (never cleared against a half-built catalog)
     var unknownRow = false;
-    if (!mk && _swBare(p.masterRowId) && typeof rrMasterByRowId === 'function') { var mr = rrMasterByRowId(_swBare(p.masterRowId)); mkNum = mr ? _swBare(mr.itemNum) : ''; unknownRow = !mr; }
+    if (!mk && _swBare(p.masterRowId) && typeof rrMasterByRowId === 'function') { var mr = rrMasterByRowId(_swBare(p.masterRowId)); mkNum = mr ? _swBare(mr.itemNum) : ''; rowVar = mr ? _swBare(mr.variation) : ''; unknownRow = !mr; }
     var linkedWrong = (mk || _swBare(p.masterRowId)) && !unknownRow && !_swSameNum(mkNum, mfr);
     if (linkedWrong) {
       out.linked.push(label);
@@ -165,6 +168,8 @@ function rrSwapOncePlan(colKey, st) {
         if (b) add(Object.assign({}, me, { col: c, before: b, after: '' }));
       });
       var ce = _swPcol('era'); if (ce && _swBare(p.era) !== 'Manual') add(Object.assign({}, me, { col: ce, before: _swBare(p.era), after: 'Manual' }));
+      var cv = _swPcol('variation'), myVar = _swBare(p.variation);
+      if (cv && myVar && rowVar && myVar === rowVar) add(Object.assign({}, me, { col: cv, before: myVar, after: '' }));
     }
     // what follows the number: THE rule (app-data.js), from the same snapshot for every item
     var plan = (typeof rrNumberMovePlan === 'function') ? rrNumberMovePlan(p, { itemNum: mfr }, st) : null;
@@ -173,6 +178,9 @@ function rrSwapOncePlan(colKey, st) {
       var q = pd[pc.key]; if (!q || !q.row || !_swBare(q.inventoryId)) return;
       var qi = { tab: T, row: q.row, idCol: cInv, id: _swBare(q.inventoryId), item: k };
       add(Object.assign({}, qi, { col: cNum, before: _swBare(pc.from), after: pc.to }));
+      // a piece carrying the wrong row's variation loses it with its item (the app's number move does the same)
+      var cvq = _swPcol('variation'), qv = _swBare(q.variation);
+      if (linkedWrong && cvq && qv && rowVar && qv === rowVar) add(Object.assign({}, qi, { col: cvq, before: qv, after: '' }));
       if (cMatch && _swBare(q.matchedTo).toUpperCase() === old.toUpperCase()) add(Object.assign({}, qi, { col: cMatch, before: _swBare(q.matchedTo), after: mfr }));
       out.follow++;
     });
