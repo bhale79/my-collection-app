@@ -1,0 +1,66 @@
+{
+ "title": "Master fix — LGB G: 5 Trainz links that opened a USA Trains product (same number, other maker) corrected or cleared",
+ "rule": "cell UPDATE keyed by Row ID + sheet row; before = the value that must be in the cell right before the write; written RAW; nothing else on the tab changes",
+ "said": "[stated] Brad 2026-11-30 20:59 CT \"yes\" (one review list for the small Märklin/LGB items) and 21:11 CT \"yes\" (approve the 5 changes of MASTER_EDIT_REVIEW_2026-11-30_SMALL_FIXES.xlsx)",
+ "source": "every Trainz link on LGB G checked 2026-12-01 UTC (1,210): 6 open another maker's product; 5 wrong (USA Trains), 1 correct (Pola 2019, made for LGB). Replacement pages opened 2026-12-01 (Trainz product JSON: vendor LGB, same model number and title as the row's description); 14007's LGB page is gone (404) and lgb.com has none, so cleared; 31076 has no LGB page on Trainz, so the wrong backup is taken out",
+ "plan": "PLAN_2026-11-25_MARKLIN_LGB_FIXES.md step 5 + 'Found during step 1'",
+ "counts": {
+  "rows": 5,
+  "cells": 5,
+  "Reference Link": 3,
+  "Notes": 2,
+  "LGB G": 5
+ },
+ "changes": [
+  {
+   "tab": "LGB G",
+   "row": 75,
+   "row_id": "TFK74TBQ7S",
+   "num": "12060",
+   "col": "Notes",
+   "cell": "N75",
+   "old": "Trainz: https://www.trainz.com/products/usa-trains-12060-g-erie-lackawanna-bay-window-caboose; Year from lgb.com, whose records begin in 2009 — the item may be older",
+   "new": "Trainz: https://www.trainz.com/products/lgb-12060-manual-switch-mechanism-2; Year from lgb.com, whose records begin in 2009 — the item may be older"
+  },
+  {
+   "tab": "LGB G",
+   "row": 525,
+   "row_id": "NPXUJMFU7J",
+   "num": "31076",
+   "col": "Notes",
+   "cell": "N525",
+   "old": "Discontinued per LGB.com; Trainz: https://www.trainz.com/products/usa-trains-31076-g-amtrak-vista-dome-passenger-car-9405; Year from lgb.com, whose records begin in 2009 — the item may be older",
+   "new": "Discontinued per LGB.com; Year from lgb.com, whose records begin in 2009 — the item may be older"
+  },
+  {
+   "tab": "LGB G",
+   "row": 95,
+   "row_id": "RK9FS2WPUX",
+   "num": "14007",
+   "col": "Reference Link",
+   "cell": "M95",
+   "old": "https://www.trainz.com/products/usa-trains-14007-g-pennsylvania-70-ton-3-bay-coal-hopper-metal-wheels",
+   "new": ""
+  },
+  {
+   "tab": "LGB G",
+   "row": 313,
+   "row_id": "456Y8KBJXM",
+   "num": "22400",
+   "col": "Reference Link",
+   "cell": "M313",
+   "old": "https://www.trainz.com/products/usa-trains-r22400-g-d-rgw-alco-pa-1-pb-2-diesel-locomotive-set",
+   "new": "https://www.trainz.com/products/lgb-22400-g-scale-red-crocodile-electric-engine-413-ln-box"
+  },
+  {
+   "tab": "LGB G",
+   "row": 1534,
+   "row_id": "W6EJDD8Y6N",
+   "num": "72302",
+   "col": "Reference Link",
+   "cell": "M1534",
+   "old": "https://www.trainz.com/products/usa-trains-72302-chicago-north-western-nw-2-g-gauge-diesel-starter-train-set",
+   "new": "https://www.trainz.com/products/lgb-72302-stainz-g-gauge-steam-passenger-starter-train-set"
+  }
+ ]
+}
