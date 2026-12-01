@@ -1,0 +1,3496 @@
+{
+ "title": "Office verdicts — Trainz gap check, O gauge, part 2: 436 \"Check this\" rows that proved to be different items (11 batches CB-TZGAPB*-20261201), approved",
+ "rule": "status approved/edited/rejected + decided date in P:Q; set = crawl_deltas cells by header; before = value the cell must hold now",
+ "review": "_Claude_Work_Files\\tz_gap_20261125\\TRAINZ_GAP_O_CHECK_THIS_SORTED_2026-11-30.xlsx, tab \"Ready to add (436)\" (sort_662.py, group 4)",
+ "said": "[stated] Brad 2026-11-30 20:44 CT \"yes\" (sort the 662), 20:57 CT \"yes\" (load the 436), 21:12 CT \"yes\" (approve them here). Each checked against the live master at Master Version 3.33 (export 2026-12-01 02:48 UTC; still 3.33 at approval).",
+ "rows": [
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00001",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "12",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00002",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "20-80004B",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00003",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "309",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00004",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "347015",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00005",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "57",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00006",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6103-1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00007",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6202-2",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00008",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6432-1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00009",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00010",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "85271",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00011",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "1672",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00012",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00013",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6001",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00014",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6010",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00015",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6011",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00016",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6012",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00017",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6013",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00018",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6014",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00019",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6015",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00020",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6016",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00021",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6020",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00022",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6021",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00023",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6022",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00024",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6024",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00025",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6025",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00026",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6027",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00027",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6040",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00028",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6043",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00029",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6044",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00030",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6045",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00031",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6046",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00032",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6050",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00033",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6054",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00034",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6055",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00035",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6056",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00036",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6057",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00037",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6058",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00038",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6061",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00039",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6062",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00040",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6066",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00041",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6068",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00042",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6074",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00043",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6075",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00044",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6076",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00045",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6077",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00046",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6078",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00047",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6081",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00048",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6082",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00049",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6083",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00050",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6084",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00051",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6085",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00052",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6086",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00053",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6095",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00054",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6096",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00055",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6104",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00056",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6123",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00057",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6125",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00058",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6201",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00059",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6202",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00060",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6203",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00061",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6204",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00062",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6212",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00063",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6213",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00064",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6214",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00065",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6215",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00066",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6221",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00067",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6223",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00068",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6224",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00069",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6234",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00070",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6730-4",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00071",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6731-1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00072",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6731-2",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00073",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6900",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00074",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6901",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00075",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6902",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00076",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6903",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00077",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6904",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00078",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6905",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00079",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6906",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00080",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6908",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00081",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6909",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00082",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6910",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00083",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6911",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00084",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6913",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00085",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6915",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00086",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6918",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00087",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6919",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00088",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6920",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00089",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6921",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00090",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6922",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00091",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6923",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00092",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6925",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00093",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6926",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00094",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6927",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00095",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6929",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00096",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6930",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00097",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6931",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00098",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "6932",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00099",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7056",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00100",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7062",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00101",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7063",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00102",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7074",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00103",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7099",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00104",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7920",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00105",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7923",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00106",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7925",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00107",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "7926",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00108",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "96010",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00109",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "96050",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00110",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "96051",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBATLAS-20261201-00111",
+   "batch": "CB-TZGAPBATLAS-20261201",
+   "item_num": "96070",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00001",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "207",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00002",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "208",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00003",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "209",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00004",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "210",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00005",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "218",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00006",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "219",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00007",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "221",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00008",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "222",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00009",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "304",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00010",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "343",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00011",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "345",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00012",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "346",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00013",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "603",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00014",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "604",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00015",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "807",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00016",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "901",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00017",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "901.1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00018",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "901.5",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00019",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "310-1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBGARGRAVES-20261201-00020",
+   "batch": "CB-TZGAPBGARGRAVES-20261201",
+   "item_num": "410-1",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBIR-20261201-00001",
+   "batch": "CB-TZGAPBIR-20261201",
+   "item_num": "1001",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBIR-20261201-00002",
+   "batch": "CB-TZGAPBIR-20261201",
+   "item_num": "1005",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBIR-20261201-00003",
+   "batch": "CB-TZGAPBIR-20261201",
+   "item_num": "3001",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBIR-20261201-00004",
+   "batch": "CB-TZGAPBIR-20261201",
+   "item_num": "4102",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00001",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-1024",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00002",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-1062",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00003",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-1113",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00004",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-21911",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00005",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-2215",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00006",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K276",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00007",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K6183",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00008",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-6487",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00009",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-1601",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00010",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-6162",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBKLINE-20261201-00011",
+   "batch": "CB-TZGAPBKLINE-20261201",
+   "item_num": "K-6519",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00001",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "11-80011",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00002",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "11-99004",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00003",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "2022111",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00004",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "20602",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00005",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "2470",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00006",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-0511",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00007",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-0781",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00008",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-0782",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00009",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-13422",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00010",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-18731",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00011",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-20289",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00012",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22953",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00013",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22972",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00014",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-23052",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00015",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-24151",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00016",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26191",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00017",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26841",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00018",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26842",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00019",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26891",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00020",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26892",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00021",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-308002",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00022",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-34181",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00023",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-35271",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00024",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-35272",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00025",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-81942",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00026",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-8372",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00027",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-8557",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00028",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-8633",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00029",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "2626",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00030",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "263T",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00031",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "384T",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00032",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-1380",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00033",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-15030",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00034",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-15065",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00035",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-15165",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00036",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-15400",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00037",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-16322",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00038",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-18689",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00039",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-18723",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00040",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-19561",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00041",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-19562",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00042",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-19563",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00043",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21060",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00044",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-2110",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00045",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-2117",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00046",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21191",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00047",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21192",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00048",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21193",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00049",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21900",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00050",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21901",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00051",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-21924",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00052",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22902",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00053",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22910",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00054",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22922",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00055",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-22965",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00056",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-23011",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00057",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25007",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00058",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25035",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00059",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25065",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00060",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25100",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00061",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25102",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00062",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25439",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00063",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-25641",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00064",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26030",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00065",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26053",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00066",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26098",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00067",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26123",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00068",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26143",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00069",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26148",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00070",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26170",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00071",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26178",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00072",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26190",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00073",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26326",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00074",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26345",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00075",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26354",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00076",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26421",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00077",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26484",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00078",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26490",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00079",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26565",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00080",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26590",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00081",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-26690",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00082",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "26800",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00083",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27020",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00084",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27021",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00085",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27050",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00086",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27051",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00087",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27052",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00088",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27120",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00089",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27142",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00090",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-27310",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00091",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-28430",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00092",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-29175",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00093",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-29180",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00094",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-29820",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00095",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-29904",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00096",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-30070",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00097",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-31730",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00098",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-32919",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00099",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-34105",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00100",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-34115",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00101",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-34118",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00102",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-34360",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00103",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-35255",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00104",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36098",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00105",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36110",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00106",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36111",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00107",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36132",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00108",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36154",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00109",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36212",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00110",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36561",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00111",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36621",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00112",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-36712",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00113",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-38101",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00114",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-38154",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00115",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-38251",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00116",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-39134",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00117",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-39138",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00118",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-42041",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00119",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-51111",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00120",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-62717",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00121",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-81020",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00122",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-81044",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00123",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-82681",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00124",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-82692",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00125",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-83155",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00126",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-83156",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00127",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-84610",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00128",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "6-8465",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00129",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "92101",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00130",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "92300",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBLIONEL-20261201-00131",
+   "batch": "CB-TZGAPBLIONEL-20261201",
+   "item_num": "92721",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00001",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "09622",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00002",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "09643",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00003",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "14000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00004",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "15000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00005",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "15300",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00006",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "2150",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00007",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "2360",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00008",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "25000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00009",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "2905",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00010",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "35200",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00011",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "35250",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00012",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "3885",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00013",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "39350",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00014",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "62",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00015",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "7215",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00016",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "865",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMARX-20261201-00017",
+   "batch": "CB-TZGAPBMARX-20261201",
+   "item_num": "9644",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMENARDS-20261201-00001",
+   "batch": "CB-TZGAPBMENARDS-20261201",
+   "item_num": "18408",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00001",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "002",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00002",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "020",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00003",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-2669-0",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00004",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "260E",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00005",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "395",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00006",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "399",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00007",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "400E",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00008",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "438",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00009",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "444",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00010",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "560",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00011",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "840",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00012",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "94",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00013",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "9E",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00014",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "1396",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00015",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-1102",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00016",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-3014-0",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00017",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-5101",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00018",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-7102",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00019",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-7301",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00020",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-7402",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00021",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-7502",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00022",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "20-7701",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00023",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "30-026",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00024",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "34022",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00025",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "5010",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBMTH-20261201-00026",
+   "batch": "CB-TZGAPBMTH-20261201",
+   "item_num": "9043",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBRMT-20261201-00001",
+   "batch": "CB-TZGAPBRMT-20261201",
+   "item_num": "5502",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00001",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "109258",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00002",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "16022",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00003",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "16242",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00004",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "171048",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00005",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "171264",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00006",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "184",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00007",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "1860",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00008",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "19802",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00009",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "198027",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00010",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "198044",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00011",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "20804",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00012",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "2098",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00013",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "232",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00014",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "25857",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00015",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "268824",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00016",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "27036",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00017",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "28041",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00018",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "29140",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00019",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "29142",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00020",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3027",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00021",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "34016",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00022",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "34020",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00023",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "34899",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00024",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "35452",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00025",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3571",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00026",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "36483",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00027",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "5036",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00028",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "56768",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00029",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "64825",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00030",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "64826",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00031",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "6600",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00032",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "6601",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00033",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "6755",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00034",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "741926",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00035",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "8325",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00036",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "910",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00037",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "9218",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00038",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "9608",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00039",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "9630",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00040",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "98719",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00041",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "U25000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00042",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "U25004",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00043",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "U25005",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00044",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "1535",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00045",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "1536",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00046",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "2037",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00047",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "26957",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00048",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00049",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3026",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00050",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3029",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00051",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3055",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00052",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3086",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00053",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "3460",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00054",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "4000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00055",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "4027",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00056",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "4028",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00057",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "4029",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00058",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "45230",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00059",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "7001",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00060",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "7002",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00061",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "7011",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00062",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "7029",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00063",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "9214",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWEAVER-20261201-00064",
+   "batch": "CB-TZGAPBWEAVER-20261201",
+   "item_num": "9216",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00001",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "10200",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00002",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "110",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00003",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "1200",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00004",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "1468",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00005",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "16750",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00006",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "1954",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00007",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "205",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00008",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2157",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00009",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2373",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00010",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2501",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00011",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2503",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00012",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2505",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00013",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2523",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00014",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2543",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00015",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2550",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00016",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2880",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00017",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2924",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00018",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "302",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00019",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3223",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00020",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3245",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00021",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3260",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00022",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3273",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00023",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "336",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00024",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "420",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00025",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "422",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00026",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "4880",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00027",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "5013",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00028",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "5207",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00029",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "6209",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00030",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "631",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00031",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "6425",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00032",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "721",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00033",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "773",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00034",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "8000",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00035",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U1004",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00036",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U1017",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00037",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U2017",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00038",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U33-14",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00039",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U33-19",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00040",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U33-22",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00041",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "U33-26",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00042",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2602",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00043",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "2622",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00044",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3249",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00045",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3250",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00046",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "3254",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00047",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "4051",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00048",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "4251",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00049",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "8104",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-TZGAPBWILLIAMS-20261201-00050",
+   "batch": "CB-TZGAPBWILLIAMS-20261201",
+   "item_num": "8401",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  }
+ ]
+}
