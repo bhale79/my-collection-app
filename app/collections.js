@@ -427,13 +427,16 @@
       vrs = res && res.valueRanges;
     }
     if (!Array.isArray(vrs)) return null;
-    var out = { max: 0, at: {} };
+    // used: every number seen on ANY of these tabs — live, sold, listed, wanted
+    // or REMOVED (Deleted Rows) — so a new row is never born with one of them.
+    var out = { max: 0, at: {}, used: {} };
     plan.forEach(function (p, i) {
       var vals = (vrs[i] && vrs[i].values) || [];
       vals.forEach(function (r, j) {
         var n = parseInt(r && r[0], 10);
         if (!(n > 0) || String(n) !== String(r[0]).trim()) return;
         if (n > out.max) out.max = n;
+        out.used[String(n)] = true;
         if (p.birth) (out.at[String(n)] = out.at[String(n)] || []).push({ tab: p.tab, idx: p.idx, row: j + 3 });
       });
     });
@@ -500,10 +503,21 @@
       var read = await _readNumbers(sid, false);
       if (!read) return { tab: tab, col: col, idx: bd.idx, rows: mine, ids: mine.map(function (i) { return String(values[i][col]); }) };
       var next = Math.max(read.max, _localHwm(sid));
+      // invreuse (audit finding 20, 2026-11-27): the sheet's highest number —
+      // Deleted Rows included — is the floor for THIS device too, so the next
+      // number it hands out starts above everything the account has ever used.
+      _bumpHwm(read.max, sid);
       var used = {};
       mine.forEach(function (i) {
         var id = String(values[i][col]);
-        if (read.at[id] || used[id]) {
+        // A REMOVED item's number come round again (another device added it,
+        // it was removed, this device's watermark never saw it) sits in Deleted
+        // Rows — or on Sold / For Sale / Want-Upgrade — and moves on like a live
+        // clash; nobody has seen it yet, so no word to the user. NOT "at or below
+        // the highest": a paired save appends the tender (minted later, higher)
+        // BEFORE the engine, and the engine's lower number is legitimately its own.
+        var recycled = !!(read.used && read.used[id]);
+        if (read.at[id] || used[id] || recycled) {
           var fresh = String(++next);
           values[i][col] = fresh;
           _noteRemap(sid, id, fresh, false);

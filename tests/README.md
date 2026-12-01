@@ -23,6 +23,26 @@ else plantsSkipped(n)` — the skip prints "n SKIPPED", never silent. Receipt
 tier "gate"; receipt_guard.py accepts it for CORE files only when every staged
 suite is in the receipt's `plants.ran_for`. Why: TEST_TIME_AUDIT_2026-11-29.md.
 
+## A load flake doesn't void the gate: re-check alone (2026-11-30)
+
+At the end of a WHOLE run that writes a receipt (`--all --receipt`, `--gate
+--receipt`; never `--only` / `--fast`, never a run without `--receipt` such as
+the nightly run), up to 2 red QUICK-tier suites are run again with nothing
+beside them, 3 times in a row. All 3 green → RECOVERED: the run passes, and the
+receipt lists it under `recovered` (the full-run FAIL lines + all 3 alone runs)
+beside `first_run_red`. Never re-checked: a browser-tier suite (it already ran
+alone); a suite this tree adds or edits; a suite whose source, or any tests/lib
+helper it requires, names an app file this tree changes (config.js, sw.js and
+index.html count too, unless the version number is all that changed in them).
+No re-check at all when more than 2 are red, a file is unclassified, git can't
+list this tree's changes, or the tree changes the runner itself, any tests/ file
+that is not a top-level suite or .md (a helper, a fixture), or anything outside
+app/ and tests/ (suites run tools/ scripts too). A suite is also never
+re-checked when anything it requires under tests/ (followed through) changed. The receipt
+records the main it compared against and the app files it saw changed. receipt_guard.py checks the recovered list again before a ship and
+names recovered suites in the ship log. Why: v0.9.2182 needed the 63-minute gate
+three times for two one-off load flakes. PLAN_2026-11-29_LONE_FLAKE_RERUN.md.
+
 ## Before a release: the fast gate (2026-10-19)
 
     node tests/run-all.js --fast --with report_builder,custom_columns

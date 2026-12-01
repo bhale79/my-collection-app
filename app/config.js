@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2189';
+const APP_VERSION = 'v0.9.2190';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -4261,6 +4261,14 @@ var RR_COLLECTIONS = {
     { tab: 'Sold',              col: 8 },
     { tab: 'For Sale',          col: 8 },
     { tab: 'Want-Upgrade List', col: 6 },
+    // invreuse (audit finding 20, 2026-11-27): a removed row keeps its number
+    // here (sheets.js RR_TRASH_TAB — the name is rrFeatureTab's; column E, filled
+    // for the tabs _rrTabIdentity knows: My Collection, For Sale, Sold,
+    // Want-Upgrade List). Read with the others, so a removed item's number is
+    // never born again on ANY device — the per-device watermark (hwmKey,
+    // localStorage) only knew the numbers THIS device had handed out, and
+    // Returned trusts Deleted Rows by number.
+    { tab: 'Deleted Rows',      col: 4 },
   ],
   maxReadBacks: 3,                       // a clash found after saving is fixed at most this many times
   words: {

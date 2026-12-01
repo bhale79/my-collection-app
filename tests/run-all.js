@@ -75,6 +75,41 @@
 // touches a CORE file unless the receipt's tier is "full+browser"
 // (node tests/run-all.js --all). Nothing untested, or changed after testing,
 // can go out.
+//
+// RE-CHECK ALONE (2026-11-30, flakerecheck). [stated] Brad 2026-11-29 22:05 CT
+// "Yes" (write the plan) → 2026-11-30 05:08 CT "Yes" (build it);
+// PLAN_2026-11-29_LONE_FLAKE_RERUN.md. The v0.9.2182 emergency ship needed the
+// 63-minute gate THREE times: runs 1 and 2 each had ONE red, a different suite
+// each time, neither touched by the release, each green alone 3 out of 3. Now,
+// at the end of a WHOLE run that writes a RECEIPT (--receipt; not --only, not
+// --fast), a red QUICK-tier suite is run again with nothing beside it,
+// RECHECK.aloneRuns times in a row; all green → it is RECOVERED. A run with no
+// --receipt (the nightly run, a builder's check) never re-checks: every red
+// stays on its board. Only when ALL of these hold (recheckPlan, below):
+//   - at most RECHECK.maxRed suites are red (more means something real);
+//   - no test file is unclassified;
+//   - git can list what this tree changes against origin/main, and the only
+//     tests/ files it changes are top-level suites (and .md notes) — a changed
+//     helper (tests/lib/) or fixture (tests/fixtures/ …) can make any suite flaky;
+//   - the red suite is in the QUICK tier — the browser tier already runs one at
+//     a time, so "it was crowded" can't explain its red (review round 1);
+//   - the red suite's OWN file is not changed or new — a suite this release adds
+//     or edits must be green the first time;
+//   - the runner itself (tests/run-all.js) is not changed (review round 2), and
+//     nothing outside app/ and tests/ is changed — suites run tools/ scripts too
+//     (review round 4);
+//   - nothing the red suite requires under tests/ (followed through; a
+//     top-level file can be a helper too) is changed by this tree (review round 3);
+//   - the red suite's source — its own file plus every tests/ file it
+//     requires — does not name an app file this tree changes (by file name; a
+//     trio file — config.js, sw.js, index.html — is left out ONLY when the
+//     version number is all that changed in it). A suite written about the code this release
+//     changes is the one most likely to catch a timing bug the release brought
+//     in, and running it alone is where such a bug hides (review round 1).
+// One red in the alone runs and it stays red. The receipt keeps everything:
+// first_run_red, recovered (each suite's full-run FAIL lines + every alone run),
+// recheck (ran / why not). `red` is what is STILL red; `passed` is true only when
+// nothing is. receipt_guard.py checks the recovered list again on Brad's PC.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -95,6 +130,7 @@ const AUDITS = ['button-audit.js', 'phone-audit.js', 'silent-audit.js', 'press-a
 // other and turn timing waits into false reds (two were killed that way on
 // the tier's first run).
 const TIMEOUT_MS = { quick: 180000, browser: 1800000 };
+const RECHECK = { maxRed: 2, aloneRuns: 3 };   // see RE-CHECK ALONE at the top
 
 function classify(name) {
   if (!/\.js$/.test(name)) return 'other';
@@ -166,6 +202,11 @@ function writeReceipt(file, o) {
     suites: o.results.length, green: o.results.length - o.red.length,
     red: o.red.map(r => r.name), unclassified: o.unclassified,
     changed_during_run: changed,
+    first_run_red: (o.firstRed || o.red).map(r => r.name),
+    recovered: (o.recovered || []).map(x => ({ name: x.name, tier: x.tier, uses: x.uses || [],
+      full_run: { verdict: x.first.verdict.slice(0, 200), fails: x.first.fails.concat(x.first.fails.length ? [] : x.first.tail).slice(0, 12).map(l => l.slice(0, 200)) },
+      alone: x.alone.map(a => ({ code: a.code, seconds: Math.round(a.ms / 100) / 10, verdict: a.verdict.slice(0, 200) })) })),
+    recheck: o.recheck || { ran: false, why: 'not asked' },
     plants: o.gate ? { mode: 'gate', ran_for: (o.plantsRanFor || []).slice().sort(), skipped_in: o.results.filter(r => r.plantsSkipped).length } : { mode: 'all' },
     seconds: o.results.reduce((m, r) => { m[r.name] = Math.round(r.ms / 100) / 10; return m; }, {}),
     core_files: cl.core || [], mutable: cl.mutable || [],
@@ -173,6 +214,7 @@ function writeReceipt(file, o) {
   };
   fs.writeFileSync(file, JSON.stringify(receipt, null, 1) + '\n');
   console.log('receipt: ' + file + ' — tier ' + receipt.tier + ', ' + (receipt.passed ? 'PASSED' : 'NOT passed') +
+              (receipt.recovered.length ? ' (recovered alone: ' + receipt.recovered.map(x => x.name).join(', ') + ')' : '') +
               (changed.length ? ' (files changed DURING the run: ' + changed.slice(0, 5).join(', ') + ')' : '') +
               ', ' + Object.keys(o.before).length + ' files fingerprinted');
   return receipt;
@@ -192,6 +234,151 @@ function changedTests() {
   } catch (e) { return null; }
 }
 let PLANTS_OFF = new Set();   // suite names that run with RR_PLANTS=off
+
+// RE-CHECK ALONE: what does this tree change, for the re-check? Stricter than
+// changedTests() (which only steers the planted proofs): ANY changed tests/ path
+// other than a top-level suite or a .md note — a fixture, a helper, a data file —
+// means null (no re-check). Files the run itself rewrites (core-files.json
+// "mutable") are left out. → { suites: Set of changed/new suite names,
+// app: [changed/new app/ paths] } or null when git cannot say.
+// Review round 2: a changed tests/run-all.js (the runner itself — "self") also
+// means null: it changes how every suite runs, and it would grade itself;
+// renames are listed under BOTH names (--no-renames), so a file moved out of
+// tests/lib/ can't hide. Also returns base (the origin/main commit compared
+// against, for the receipt) and versionOnly (the trio files whose ONLY change
+// is the version number — see versionOnlyTrio).
+function changedForRecheck() {
+  try {
+    const opt = { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] };
+    const base = execSync('git rev-parse origin/main', opt).toString().trim();
+    const out = execSync('git diff --no-renames --name-only origin/main --', opt).toString();
+    // every untracked file in the tree, except the node_modules link a cloud copy needs and Scott's import
+    // fixture (the import suite's own data, placed at the root when present — never part of a release)
+    const extra = execSync('git ls-files --others --exclude-standard', opt).toString();
+    const mutable = new Set(coreList().mutable || []);
+    const notRelease = x => x === 'node_modules' || /^node_modules\//.test(x) || x === 'Scott_Inventory_TEST_FIXTURE.xlsx';
+    const all = Array.from(new Set((out + '\n' + extra).split('\n').map(x => x.trim()).filter(Boolean).filter(x => !mutable.has(x) && !notRelease(x))));
+    // review round 4: suites also run tools/ scripts (gargauge, rosstab, page_scripts, master_list) and
+    // other folders are not fingerprinted — any changed path outside app/ and tests/ → no re-check.
+    if (all.some(x => !/^(app|tests)\//.test(x))) return null;
+    const tests = all.filter(x => /^tests\//.test(x));
+    if (tests.some(x => !/^tests\/[^/]+\.(js|md)$/.test(x))) return null;
+    if (tests.some(x => /\.js$/.test(x) && classify(x.slice(6)) === 'self')) return null;
+    const app = all.filter(x => /^app\//.test(x));
+    return { base, suites: new Set(tests.filter(x => /^tests\/[^/]+\.js$/.test(x)).map(x => x.slice(6))),
+             app, versionOnly: app.filter(p => versionOnlyTrio(p, opt)) };
+  } catch (e) { return null; }
+}
+const TRIO = ['app/config.js', 'app/sw.js', 'app/index.html'];
+// Review round 2: a trio file is exempt from the name rule ONLY when the version
+// number is all that changed against origin/main — config.js usually changes by
+// far more in a release, and index.html's script tags decide load order. Both
+// sides are compared with the APP_VERSION line, the CACHE_NAME line and every
+// ?v=<n> stamp blanked. A deleted or new trio file, or git failing, is NOT
+// version-only (fails closed).
+function stripVersion(s) {
+  return s.replace(/const APP_VERSION = '[^']*';/g, "const APP_VERSION = '';")
+          .replace(/const CACHE_NAME = '[^']*';/g, "const CACHE_NAME = '';")
+          .replace(/\?v=\d+/g, '?v=');
+}
+function versionOnlyTrio(p, opt) {
+  if (TRIO.indexOf(p) < 0) return false;
+  try {
+    const was = execSync('git show origin/main:' + p, Object.assign({ maxBuffer: 64 * 1024 * 1024 }, opt)).toString();
+    const now = fs.readFileSync(path.join(ROOT, p), 'utf8');
+    return stripVersion(was) === stripVersion(now);
+  } catch (e) { return false; }
+}
+// Review round 2: the source a suite runs is its own file PLUS every tests/lib
+// helper it requires (followed through, helpers requiring helpers). Pure apart
+// from reading files. → one string to scan.
+// Review round 3: followed into ANY file under tests/ — a top-level file can be a
+// helper too (photo-inbox-tests requires color-count.js and button-audit.js;
+// guarded_noop_tests requires silent-audit.js). uses = every tests/ file in the
+// chain (repo-relative), so a suite whose chain holds a changed tests/ file is
+// kept red, and the guard can check the chain against what a release stages.
+// A require whose target does not exist is skipped (a usage line in a comment,
+// e.g. "// require('./lib/rr-today.js')" inside lib/rr-today.js; a suite that
+// truly requires a missing file fails alone anyway). A target that exists but
+// can't be read → unreadable: true → the suite stays red (fails closed).
+function suiteChain(name) {
+  const seen = new Set();
+  const uses = [];
+  let all = '', unreadable = false;
+  function add(full) {
+    if (seen.has(full)) return;
+    seen.add(full);
+    let src = '';
+    try { src = fs.readFileSync(full, 'utf8'); } catch (e) { unreadable = true; return; }
+    uses.push(path.relative(ROOT, full).split(path.sep).join('/'));
+    all += '\n' + src;
+    const re = /require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+    let m;
+    while ((m = re.exec(src))) {
+      let p = path.resolve(path.dirname(full), m[1]);
+      if (!/\.js$/.test(p) && !fs.existsSync(p)) p += '.js';
+      if (p.indexOf(TESTS + path.sep) !== 0) continue;
+      if (!fs.existsSync(p)) continue;
+      add(p);
+    }
+  }
+  add(path.join(TESTS, name));
+  return { src: all, uses, unreadable };
+}
+function suiteSourceWithHelpers(name) { return suiteChain(name).src; }
+// Does a suite's source name one of these changed app files (by file name)? → the names it hits.
+// versionOnly: trio paths whose only change is the version number — those never count.
+function namesChangedApp(suiteSrc, appPaths, versionOnly) {
+  const skip = new Set(versionOnly || []);
+  return (appPaths || []).filter(p => !skip.has(p)).map(p => p.split('/').pop()).filter(b => suiteSrc.indexOf(b) >= 0);
+}
+
+// RE-CHECK ALONE: which red suites may be run again alone? Pure.
+//   red: [{ name, tier }] of the red suites; whole: a whole run that writes a
+//   receipt (no --only, no --fast); changed: changedForRecheck() or null;
+//   unclassified: how many files run nowhere; namesApp: { suite: [changed app
+//   files its source names] }.
+// → { ran: bool, why: string, names: [suites to re-check], kept: [{ name, why }] }
+function recheckPlan(o) {
+  const red = (o.red || []).map(r => typeof r === 'string' ? { name: r, tier: 'quick' } : r);
+  const no = why => ({ ran: false, why, names: [], kept: red.map(r => ({ name: r.name, why })) });
+  if (!red.length) return no('nothing red');
+  if (!o.whole) return no('not a whole run that writes a receipt (--receipt, no --only / --fast) — only a ship gate re-checks');
+  if (o.unclassified) return no(o.unclassified + ' unclassified test file(s) — the run is red for that');
+  if (red.length > RECHECK.maxRed) return no(red.length + ' suites red — more than ' + RECHECK.maxRed + ' means something real is wrong; nothing re-checked');
+  if (!o.changed) return no('git could not list what this tree changes against origin/main, or it changes a test helper or fixture (a tests/ file that is not a suite) — nothing re-checked');
+  const names = [], kept = [];
+  red.forEach(r => {
+    const hits = (o.namesApp || {})[r.name] || [];
+    if (r.tier !== 'quick') kept.push({ name: r.name, why: 'browser tier — it already ran alone' });
+    else if (o.changed.suites.has(r.name)) kept.push({ name: r.name, why: 'this tree adds or changes it — it must be green the first time' });
+    else if (hits.length) kept.push({ name: r.name, why: 'it names ' + hits.join(', ') + ', which this tree changes' });
+    else names.push(r.name);
+  });
+  const keptWhy = kept.map(k => k.name + ': ' + k.why).join('; ');
+  if (!names.length) return { ran: false, why: 'no red suite may be re-checked (' + keptWhy + ')', names, kept };
+  return { ran: true, why: 'up to ' + RECHECK.maxRed + ' red; its own file unchanged and naming no app file this tree changes' + (kept.length ? ' (not re-checked — ' + keptWhy + ')' : ''), names, kept };
+}
+
+// Run each named suite alone, RECHECK.aloneRuns times in a row, stopping at the
+// first red. Nothing else runs beside it (the caller awaits the whole pool first).
+async function recheckAlone(names, byName) {
+  const out = [];
+  for (const name of names) {
+    const first = byName[name];
+    const alone = [];
+    for (let k = 1; k <= RECHECK.aloneRuns; k++) {
+      const r = await runOne(name, first.tier);
+      alone.push(r);
+      console.log('  alone ' + k + '/' + RECHECK.aloneRuns + ' ' + (r.code === 0 ? ' ok ' : 'RED ') + ' ' + name.padEnd(28) +
+                  (r.ms / 1000).toFixed(1).padStart(6) + 's  ' + r.verdict.slice(0, 90));
+      if (r.code !== 0) { (r.fails.length ? r.fails : r.tail).forEach(f => console.log('        ' + f.slice(0, 110))); break; }
+    }
+    const recovered = alone.length === RECHECK.aloneRuns && alone.every(a => a.code === 0);
+    out.push({ name, tier: first.tier, first, alone, recovered });
+  }
+  return out;
+}
 
 function runOne(name, tier) {
   return new Promise(resolve => {
@@ -294,14 +481,46 @@ async function main() {
   const quickItems = items.filter(i => i.tier === 'quick');
   const browserItems = items.filter(i => i.tier === 'browser');
   const results = (await runPool(quickItems, width)).concat(await runPool(browserItems, 1));
-  const red = results.filter(r => r.code !== 0);
+  const firstRed = results.filter(r => r.code !== 0);
   const skips = results.filter(r => r.skipped > 0);
   const plantSkips = results.filter(r => r.plantsSkipped).length;
   const wall = ((Date.now() - t0) / 1000).toFixed(1);
 
   console.log('');
-  console.log(results.length + ' suite' + (results.length === 1 ? '' : 's') + ': ' + (results.length - red.length) + ' green, ' + red.length + ' red' +
+  console.log(results.length + ' suite' + (results.length === 1 ? '' : 's') + ': ' + (results.length - firstRed.length) + ' green, ' + firstRed.length + ' red' +
               (skips.length ? ', ' + skips.length + ' with skipped pins' : '') + ' — ' + wall + 's wall');
+
+  // RE-CHECK ALONE (see the top): only after the whole pool has finished.
+  const changedRC = firstRed.length && receiptFile ? changedForRecheck() : null;
+  const namesApp = {};
+  const chains = {};
+  if (changedRC) firstRed.forEach(r => {
+    const ch = suiteChain(r.name);
+    chains[r.name] = ch.uses;
+    // a tests/ file this suite requires (directly or through another) that this tree changes — review round 3
+    const testHits = ch.uses.filter(u => u !== 'tests/' + r.name && changedRC.suites.has(u.slice('tests/'.length)));
+    namesApp[r.name] = ch.unreadable ? ['(its source or a helper could not be read)']
+      : namesChangedApp(ch.src, changedRC.app, changedRC.versionOnly).concat(testHits);
+  });
+  const plan = recheckPlan({ red: firstRed.map(r => ({ name: r.name, tier: r.tier })), whole: !!receiptFile && !only && !fast,
+                             changed: changedRC, namesApp, unclassified: tiers.unclassified.length });
+  let recovered = [];
+  let red = firstRed;
+  if (plan.ran) {
+    console.log('\nre-check alone — ' + plan.names.length + ' red suite(s), ' + RECHECK.aloneRuns + ' runs each with nothing beside it (' + plan.why + '):');
+    const byName = {};
+    firstRed.forEach(r => { byName[r.name] = r; });
+    const rc = await recheckAlone(plan.names, byName);
+    recovered = rc.filter(x => x.recovered);
+    recovered.forEach(x => { x.uses = chains[x.name] || []; });
+    const back = new Set(recovered.map(x => x.name));
+    red = firstRed.filter(r => !back.has(r.name));
+    console.log('re-check alone: ' + recovered.length + ' recovered (' + RECHECK.aloneRuns + '/' + RECHECK.aloneRuns + ' green alone), ' + red.length + ' still red');
+    console.log('after the re-check: ' + results.length + ' suites: ' + (results.length - red.length) + ' green, ' + red.length + ' red (' + recovered.length + ' recovered alone)');
+    if (recovered.length) console.log('RECOVERED ALONE (red in the full run, green alone ' + RECHECK.aloneRuns + '× — load flakes; the receipt and the ship log name them — fix them at the root): ' + recovered.map(x => x.name).join(', '));
+  } else if (firstRed.length) {
+    console.log('re-check alone: not run — ' + plan.why);
+  }
   if (red.length) console.log('RED: ' + red.map(r => r.name).join(', '));
   skips.forEach(r => console.log('skipped in ' + r.name + ': ' + r.verdict.replace(/^.*?(\d+ SKIPPED)/, '$1').slice(0, 160)));
   if (gate) console.log('planted proofs skipped (run nightly) in ' + plantSkips + ' suite(s)');
@@ -315,11 +534,15 @@ async function main() {
     tiers.unclassified.forEach(n => console.log('  ' + n));
   }
   if (receiptFile) {
-    writeReceipt(receiptFile, { before, after: fingerprint(), results, red, unclassified: tiers.unclassified.length,
+    writeReceipt(receiptFile, { before, after: fingerprint(), results, red, firstRed, recovered,
+                                recheck: { ran: plan.ran, why: plan.why, max_red: RECHECK.maxRed, alone_runs: RECHECK.aloneRuns,
+                                           kept: plan.kept, base: changedRC ? changedRC.base : null,
+                                           app_changed: changedRC ? changedRC.app : null, version_only: changedRC ? changedRC.versionOnly : null },
+                                unclassified: tiers.unclassified.length,
                                 fast, only, quick: want.quick, browser: want.browser, gate, plantsRanFor });
   }
   process.exit(red.length || tiers.unclassified.length ? 1 : 0);
 }
 
-module.exports = { changedTests, classify, discover, usesBrowser, QUICK_EXTRA, BROWSER, AUDITS, fingerprint, receiptTier, writeReceipt, coreList };
+module.exports = { RECHECK, recheckPlan, changedForRecheck, namesChangedApp, stripVersion, suiteSourceWithHelpers, suiteChain, changedTests, classify, discover, usesBrowser, QUICK_EXTRA, BROWSER, AUDITS, fingerprint, receiptTier, writeReceipt, coreList };
 if (require.main === module) main();

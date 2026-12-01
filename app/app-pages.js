@@ -3003,14 +3003,23 @@ async function rrSaleReturned(key) {
     // The date in the tag is the date the sale was RECORDED with; if it was
     // changed in the sheet since, fall back to this copy's unrestored tags.
     if (!mine.length && id) mine = lines.filter(function (l) { return !l.restored && l.why.indexOf('[sale ' + id + ' ') >= 0; });
+    // invreuse (audit finding 20, 2026-11-27): when the tag finds nothing and a
+    // line is looked up by the copy's NUMBER alone (below), the line must also
+    // be the same ITEM — an inventory number handed out again after a removal
+    // (older sheets have them) must not pull another copy's rows back. Compared
+    // through baseItemNum, so a Sold "2343" still meets its archived "2343-P".
+    // The tag matches above are left alone on purpose: a grouped sale files the
+    // tender / box / B-unit under the SAME tag with THEIR OWN numbers.
+    var _numKey = function (s) { s = String(s || '').trim(); try { if (typeof baseItemNum === 'function') s = String(baseItemNum(s) || s); } catch (e) {} return s.toUpperCase(); };
+    var sameNum = function (l) { var a = _numKey(l.itemNum), b = _numKey(num); return !a || !b || a === b; };
     var collLines = mine.filter(function (l) { return l.tab !== FS_TAB; });
     var fsLines = mine.filter(function (l) { return l.tab === FS_TAB; });
     // A sale from before v0.9.1944 has no tags. The collection row and the
     // listing may still be in Deleted Rows under this copy's Inventory ID
     // (since v0.9.1762 every delete keeps a copy) — newest first.
     if (!mine.length && invId) {
-      var lc = lines.filter(function (l) { return l.tab === PERSONAL_TAB && l.invId === invId; })[0];
-      var lf = lines.filter(function (l) { return l.tab === FS_TAB && l.invId === invId; })[0];
+      var lc = lines.filter(function (l) { return l.tab === PERSONAL_TAB && l.invId === invId && sameNum(l); })[0];
+      var lf = lines.filter(function (l) { return l.tab === FS_TAB && l.invId === invId && sameNum(l); })[0];
       if (lc) collLines = [lc];
       if (lf) fsLines = [lf];
     }
