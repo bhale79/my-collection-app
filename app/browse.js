@@ -7082,6 +7082,8 @@ function rrListTop() {
     // keep-my-place / any scrollIntoView lands BELOW the pinned area, never under it
     var _pinH = (parts.pin.style.display === 'block') ? parts.pin.getBoundingClientRect().height : 0;
     mc.style.scrollPaddingTop = on ? Math.ceil(title.getBoundingClientRect().height + _pinH) + 'px' : '';
+    // swaponce (2026-11-30): the one-time Item # / MFR # swap card, for the one member it is for (swap-once.js)
+    if (typeof rrSwapOnceOffer === 'function') rrSwapOnceOffer();
   } catch (e) {}
 }
 if (typeof window !== 'undefined') window.rrListTop = rrListTop;

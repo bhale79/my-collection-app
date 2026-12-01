@@ -272,7 +272,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // (rr-sheet-gone, app-data.js _rrSgScreen): ✕ / Not now and Back close it, an outside tap does not.
 // 2026-11-29 (phonepicedit): 72 — the Your picture card on a phone (wiz-picfirst-edit, wizard.js
 // _wizPicFirstCard): Close and Back close it, an outside tap does not.
-ok('72 guarded call sites, and ONE helper behind them', sites === 72, String(sites));
+// 2026-11-30 (swaponce): 73 — the one-time Item # / MFR # swap's pop-ups (rr-swap-once-pick / -preview,
+// swap-once.js _swOverlay): Cancel, ✕ and Back close them, an outside tap does not.
+ok('73 guarded call sites, and ONE helper behind them', sites === 73, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

@@ -11101,8 +11101,9 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // TRR Pro release 7A 95→96 (collections-archive.js). 7B 96→97 (collections-handover.js). 8 97→98 (collections-all.js). 10 98→99 (collections-invoice.js).
       // 2026-10-31 99→100 (command-ids.js — Command IDs).
       // TRR Pro Release 9 Step 1 101→102 (drive-picker.js — Google's file picker, ONE door); staff PINs 102→103 (staff.js).
-      ok('every ?v= mark in app/index.html matches it — all 103, none stale',
-         stamps.length === 103 && stamps.every(t => t === '?v=' + build),
+      // swaponce 2026-11-30 103→104 (swap-once.js — the one-time Item # / MFR # swap for one member).
+      ok('every ?v= mark in app/index.html matches it — all 104, none stale',
+         stamps.length === 104 && stamps.every(t => t === '?v=' + build),
          stamps.length + ' stamps; strays: ' + stamps.filter(t => t !== '?v=' + build).slice(0, 3).join(','));
       ok('the service worker cache name moved too (build + 10, the fixed offset)',
          new RegExp("const CACHE_NAME = 'mca-v" + (build + 10) + "';").test(rd('app/sw.js')),
@@ -15825,7 +15826,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
       {
         const self = fs.readFileSync(p35.join(__dirname, 'photo-inbox-tests.js'), 'utf8');
         const h = self.indexOf("section('199h. The version trio moved together')");
-        const seg = self.slice(h, h + 2800);   // v2007/v2071 (and R9 Step 1, 2600→2800): the section grows by a history line per new file
+        const seg = self.slice(h, h + 3000);   // v2007/v2071 (and R9 Step 1, 2600→2800; swaponce 2026-11-30, 2800→3000): the section grows by a history line per new file
         ok('235 §199h derives the trio — no hardcoded build number to hand-edit',
            h > 0 && !/\?v=\d{4}/.test(seg) && !/mca-v\d{4}/.test(seg) &&
            /parseInt\(_vm\[1\], 10\)/.test(seg) && /build \+ 10/.test(seg),

@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2195';
+const CACHE_NAME = 'mca-v2196';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -121,6 +121,7 @@ const SHELL_FILES = [
   './tools.js',
   './share.js',
   './bulk-tag.js',
+  './swap-once.js',   // swaponce 2026-11-30 — one-time; remove with the file
   './scan-shelve.js',
   './vendor/qrcode-generator-2.0.4.js',   // v0.9.2023: the QR maker for printed labels (self-hosted, MIT)
   './sheet-builder.js',

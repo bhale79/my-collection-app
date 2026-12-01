@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2185';
+const APP_VERSION = 'v0.9.2186';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6117,6 +6117,92 @@ function rrMenuWidthOn() {
   return false;
 }
 if (typeof window !== 'undefined') { window.RR_MENU_WIDTH = RR_MENU_WIDTH; window.rrMenuWidthOn = rrMenuWidthOn; }
+
+// 2026-11-30 (swaponce, PLAN_2026-11-30_TONY_SWAP_ONCE.md; [stated] Brad 12:17 CT "let
+// this work for only him one time" → 12:18 CT "yes" → 12:37 CT "yes" build). ONE member
+// imported his own inventory number (000123) into Item # and the maker numbers into a
+// custom column; swap-once.js swaps them back, ONCE, for him only (Put it back is the
+// one way out; after it the offer does not come back). Everything it says and every
+// number it uses lives here.
+//   who      — fingerprints of the accounts it is for: the SHA-256 of the lower-case
+//              sign-in address. Never the address itself (this file is public).
+//   doneKey  — the account setting that says it ran (a hint; the log in his sheet decides).
+//   hideKey  — "Not now" for this visit only (sessionStorage).
+//   match    — the custom column it looks for by NAME — a maker word AND a number word
+//              (one such column, or it asks).
+//   newName  — what that column is called afterwards (+ " (2)" if that name is taken).
+//   undoDays — how long Put it back is offered. batch — cells per write (whole items).
+//   staleMin — a claim older than this, with no cell written, may be taken over.
+const RR_SWAP_ONCE = {
+  who: ['a665719889584adc9dcb3bd8c09864826ea786fdecd89d0043cd6ccf1ef8fdfa'],
+  doneKey: 'rr_swap_once_done',
+  hideKey: 'rr_swap_once_later',
+  match: /^\s*(mfr|mfg|manufacturer|maker|manuf)('?s)?\.?\s*(#|no\.?|num(ber)?|item\s*(#|no\.?|num(ber)?))\s*$/i,
+  newName: 'Inv #',
+  undoDays: 30,
+  batch: 400,
+  staleMin: 10,
+  logRows: 1000,   // the Swap log tab: at least this many rows …
+  logSpare: 50,    // … and this many more than its changes
+  logCols: 14,     // A–L the log, M the claim (a write past the tab's columns is refused by Google)
+  words: {
+    cardTitle: 'Swap your Item # and {col} columns',
+    cardBody: 'Your inventory numbers are in Item # and the maker numbers are in {col}. This puts them the right way round, once: the maker number becomes the Item #, and your inventory number moves to a column called Inv #. You see every item first; nothing changes until you say so.',
+    colAny: 'maker-number',
+    see: 'See what changes',
+    later: 'Not now',
+    pickTitle: 'Which column holds the maker numbers?',
+    pickBody: 'Pick the column that has the maker\u2019s item numbers in it.',
+    previewTitle: 'Swap Item # and {col}',
+    previewNothing: 'Nothing has changed yet.',
+    previewCounts: '{n} items will be swapped.',
+    headInv: 'Inv # (now in Item #)',
+    headMfr: 'New Item # (from {col})',
+    blankRows: '{n} items have nothing in {col} \u2014 they are left exactly as they are:',
+    sameRows: '{n} items already have the maker number in Item # \u2014 they are left as they are:',
+    naRows: '{n} items say \u201cn/a\u201d or similar in {col} \u2014 they are swapped as they are; you may want to fix their Item # afterwards:',
+    linkedRows: '{n} items were matched to a catalog entry by your inventory number \u2014 that match is taken off (your own words are kept):',
+    followRows: '{n} boxes, instruction sheets or list entries are tied to an item\u2019s number \u2014 they follow it.',
+    leftRows: '{n} boxes or sheets belong to items that share one number, so it cannot tell whose they are \u2014 they keep their old number:',
+    notTouched: 'Your Sold and Want lists are not changed.',
+    backupNote: 'A copy of your list is saved first (a tab called \u201c{tab}\u201d in your sheet). You can put everything back for {days} days. This can be done once.',
+    go: 'Swap them',
+    cancel: 'Cancel',
+    stepClaim: 'Getting ready\u2026',
+    stepBackup: 'Saving a copy of your list\u2026',
+    stepCheck: 'Checking your sheet\u2026',
+    stepPhotos: 'Keeping your pictures with their items ({a} of {b})\u2026',
+    stepWrite: 'Writing {a} of {b}\u2026',
+    done: '\u2713 {n} items swapped. Your inventory numbers are in {name}.',
+    doneLook: '{n} to look at: ',
+    skipped: '{n} left alone because they changed somewhere else first.',
+    nothingLeft: 'Nothing was swapped \u2014 every item had changed somewhere else first. Nothing was written.',
+    failed: 'The swap stopped before it finished. Open My Collection to finish it or put it back.',
+    retry: 'Could not reach your sheet just now, so nothing was changed. Please try again in a minute.',
+    already: 'The swap has already been done for this collection.',
+    busyElsewhere: 'The swap is already running on another screen. Nothing was changed here.',
+    noBackup: 'Could not save a copy of your list first, so nothing was changed. Please try again.',
+    offline: 'Connect to the internet to swap your columns.',
+    undoTitle: 'Item # and Inv # were swapped on {date}',
+    undoBody: 'If anything looks wrong you can put every item back the way it was.',
+    undo: 'Put it back',
+    undoAsk: 'Put every swapped item back the way it was before {date}?',
+    undoDone: '\u2713 {n} items put back the way they were.',
+    undoPartly: '{n} items put back. {m} changes could not be put back because those items were changed or moved since \u2014 nothing of theirs was overwritten. Try again, or fix them by hand.',
+    finishDone: '\u2713 The swap is finished: {n} items.',
+    finishPartly: '{m} changes could not be finished because those items were changed or moved since \u2014 nothing of theirs was overwritten.',
+    undoHide: 'Hide this',
+    halfTitle: 'The swap did not finish',
+    halfBody: 'It stopped before all {b} changes were written. Finish it, or put back what was written.',
+    finish: 'Finish the swap',
+  },
+};
+if (typeof window !== 'undefined') window.RR_SWAP_ONCE = RR_SWAP_ONCE;
+// The two tabs the swap makes in his sheet stay the app's OWN tabs for good — also
+// after swap-once.js is removed — so they never show as one of his collection sections
+// or load as items (the RR_FEATURE_TABS lesson). swap-once.js names them where they
+// are born; these two lines keep them registered when that file is gone.
+if (typeof rrFeatureTab === 'function') { rrFeatureTab('Before swap'); rrFeatureTab('Swap log'); }   // guarded: a test runs this tail of config.js on its own
 
 // ═══════════════════════════════════════════════════════════════
 // 2026-11-03 — PUT ITEMS YOU ALREADY OWN INTO A SET / GROUP
