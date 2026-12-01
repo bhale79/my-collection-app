@@ -1245,6 +1245,18 @@ var _ERA_KEY_TO_PERIOD = {
   redcaboose_ho:    'modern',
   tyco_ho:          'modern',
   other_ho:         'modern',
+  // hotabs2 (2026-12-01): the eight biggest Trainz HO makers. No years on their rows either.
+  // Walthers (since 1932), Athearn (since 1951), Con-Cor and Roundhouse (MDC) go back into the
+  // postwar years, but what Trainz lists is mostly later — modern here, and the research page
+  // lists Walthers, Athearn and Roundhouse under Postwar too (the Bowser pattern).
+  walthers_ho:      'modern',
+  athearn_ho:       'modern',
+  bli_ho:           'modern',
+  rapido_ho:        'modern',
+  roundhouse_ho:    'modern',
+  preiser_ho:       'modern',
+  faller_ho:        'modern',
+  concor_ho:        'modern',
   trepro:       'modern',   // v0.9.1747: T-Reproductions — website line 2011-2019; the earlier tinplate work is 1980s-90s, modern too
   microtrains_n: 'modern',  // v0.9.1719: Micro-Trains, 1972 onward — the maker's own database starts at 1972 and runs to 2026, so the whole tab is modern
   thirdrail:    'modern',   // 3rd Rail / Sunset Models brass, 1990s onward

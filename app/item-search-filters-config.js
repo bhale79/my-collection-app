@@ -141,6 +141,7 @@ window.ITEM_SEARCH_FILTERS = {
     'bluford',     // sixtabs (2026-11-15): "60011 bluford" means Bluford's 60011. ("roundhouse" is NOT here — it is also a building.)
     'blma', 'ahm', // blmaahm (2026-11-25): "4000 blma" means BLMA's 4000; "5091 ahm" AHM's.
     'bowser', 'accurail', 'intermountain', 'ihc', 'tichy', 'tyco',   // hotabs (2026-11-29): "1050 accurail" means Accurail's 1050. ("stewart", "red caboose" and "branchline" are NOT here: a person, a road, any red caboose, Lionel's "Branchline Water Tank".)
+    'walthers', 'athearn', 'rapido', 'preiser', 'faller', 'con-cor', 'concor',   // hotabs2 (2026-12-01): the eight biggest Trainz HO makers. ("broadway" and "roundhouse" are NOT here: a street, a famous train, a building.)
     'standard', 'o', 'ho', 's', 'g', 'gauge', 'scale', 'the', 'by',
   ],
 };

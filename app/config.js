@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2188';
+const APP_VERSION = 'v0.9.2189';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -855,7 +855,7 @@ window.bindOverlayClose = function (ov, closeFn, opts) {
 // cannot go out until this one word is updated. A version stamp nobody trusts
 // is worse than none — and the date sitting next to the version number is what
 // makes the version number look untrustworthy.
-const APP_DATE    = 'November 2026';
+const APP_DATE    = 'December 2026';
 
 // ── varShortLabel — SINGLE SOURCE for short variation labels (v0.9.657) ──
 // COTT Variation Details are verbatim multi-line sections that begin with a
@@ -1364,7 +1364,14 @@ const RR_MAKER_ALIASES = {                // spelling on the submission → the 
   'inter mountain': 'intermountain', 'intermountain railway': 'intermountain', 'intermountain railway company': 'intermountain',
   'international hobby corp': 'ihc', 'international hobby corp.': 'ihc', 'international hobby corporation': 'ihc',
   'branchline trains': 'branchline', 'stewart hobbies': 'stewart', 'tichy train group': 'tichy',
-  'red caboose inc': 'red caboose', 'red caboose inc.': 'red caboose', 'bowser manufacturing': 'bowser'
+  'red caboose inc': 'red caboose', 'red caboose inc.': 'red caboose', 'bowser manufacturing': 'bowser',
+  // hotabs2 (2026-12-01): the eight HO tabs for the biggest Trainz makers (groups 2 + 3)
+  'wm. k. walthers': 'walthers', 'wm k walthers': 'walthers', 'walthers mainline': 'walthers', 'walthers cornerstone': 'walthers',
+  'athearn trains': 'athearn', 'athearn genesis': 'athearn', 'athearn rtr': 'athearn',
+  'broadway limited imports': 'broadway limited', 'bli': 'broadway limited',
+  'rapido trains': 'rapido', 'rapido trains inc': 'rapido', 'rapido trains inc.': 'rapido',
+  'mdc': 'roundhouse', 'mdc roundhouse': 'roundhouse', 'model die casting': 'roundhouse',
+  'preiser kg': 'preiser', 'faller gmbh': 'faller', 'concor': 'con-cor', 'con cor': 'con-cor', 'con-cor international': 'con-cor'
 };
 // Words are matched whole (word boundaries), case-insensitive. Keep them lowercase.
 const RR_PRESORT_WORDS = {
@@ -1452,7 +1459,7 @@ const RR_MAKER_WORDS = [
   // text (MDC Roundhouse is the same brand) — so "Frank's Roundhouse HO" and "Walthers
   // Cornerstone Roundhouse HO Scale Kit" do not; "RND1166" (no dash) counts too.
   [/\bbluford\b/i, 'bluford shops', 'Bluford Shops'],
-  [/^\s*(?:mdc\s+)?roundhouse\s*$|\bathearn\s+roundhouse\b|^\s*(?:mdc\s+)?roundhouse\s+(?:ho\b|rnd)/i, 'roundhouse', 'Roundhouse'],
+  [/^\s*(?:mdc\s+)?roundhouse\s*$|\bathearn[\s\-\/]+roundhouse\b|^\s*(?:mdc\s+)?roundhouse\s+(?:ho\b|rnd)/i, 'roundhouse', 'Roundhouse'],
   // blmaahm (2026-11-25): BLMA (BLMA Models) and AHM (Associated Hobby Manufacturers, written
   // "A.H.M." on its boxes). Whole words only, so a word that merely contains the
   // letters ("ahmed", "blmax") never reads as either maker.
@@ -1471,7 +1478,22 @@ const RR_MAKER_WORDS = [
   [/^\s*stewart\s*$|\bstewart\s+hobbies\b|^\s*stewart\s+(?:ho\b|kit)/i, 'stewart', 'Stewart'],
   [/\btichy\b/i, 'tichy', 'Tichy'],
   [/^\s*red\s+caboose\s*$|\bred\s+caboose\s+inc\b|^\s*red\s+caboose\s+(?:ho\b|rc[\s\-]?\d)/i, 'red caboose', 'Red Caboose'],
-  [/\btyco\b/i, 'tyco', 'Tyco']
+  [/\btyco\b/i, 'tyco', 'Tyco'],
+  // hotabs2 (2026-12-01): the eight HO tabs for the biggest Trainz makers. They come AFTER
+  // Roundhouse above, so "Athearn Roundhouse" stays Roundhouse. "Walthers Proto" is the
+  // Proto 2000 line (its rows sit on Other HO Brands under "Proto 2000"), so it is not
+  // Walthers here. "Broadway Limited" is also a famous Pennsylvania Railroad train, so it
+  // counts only as the whole maker field, "Broadway Limited Imports", "BLI", or at the
+  // start followed by HO / Paragon / a number (the Ross rule). "Athearn-Roundhouse" and
+  // "Athearn/Roundhouse" are Roundhouse too. "Rapido" is also VIA Rail's famous train, so
+  // "VIA Rapido" / "CN Rapido" is not the maker ("Rapido Trains" always is).
+  [/\bwalthers\b(?!\s+proto)|\bwm\.?\s+k\.?\s+walthers\b/i, 'walthers', 'Walthers'],
+  [/\bathearn\b(?![\s\-\/]+roundhouse)/i, 'athearn', 'Athearn'],
+  [/^\s*broadway\s+limited\s*$|\bbroadway\s+limited\s+imports\b|\bbli\b|^\s*broadway\s+limited\s+(?:ho\b|paragon|\d)/i, 'broadway limited', 'Broadway Limited'],
+  [/\brapido\s+trains\b|^(?![\s\S]*\b(?:via|cn)\s+rapido\b)[\s\S]*\brapido\b/i, 'rapido', 'Rapido'],
+  [/\bpreiser\b/i, 'preiser', 'Preiser'],
+  [/^(?![\s\S]*\b(?:tree|timber)\s+faller)[\s\S]*\bfaller\b/i, 'faller', 'Faller'],   // a "tree faller" (a logger) is not the maker
+  [/\bcon[\s\-]?cor\b/i, 'con-cor', 'Con-Cor']
 ];
 // Words that sit where a maker goes but name a product LINE or nothing at all.
 // "Premier" is MTH's top line AND Atlas's — it can never settle a brand, so it
@@ -2300,19 +2322,26 @@ const ERAS = {
   redcaboose_ho:    { id: 'redcaboose_ho',    label: 'Red Caboose HO',   years: 'All', prefix: 'Red Caboose HO',   manufacturer: 'Red Caboose' },
   tyco_ho:          { id: 'tyco_ho',          label: 'Tyco HO',          years: 'All', prefix: 'Tyco HO',          manufacturer: 'Tyco' },
   other_ho:         { id: 'other_ho',         label: 'Other HO Brands',  years: 'All', prefix: 'Other HO Brands',  manufacturer: '' },
-  // noroundhouse (2026-11-16, [stated] Brad 16:36 CT "put it on hold for now"): the
-  // 'Roundhouse HO' catalog (era id roundhouse_ho, every row read from athearn.com) is ON
-  // HOLD until Horizon Hobby, Athearn's parent, gives written permission — athearn.com's
-  // terms allow copying only to order or for authorized retailers. Out of every catalog
-  // list in this file (this table, the real-era ids, the scale map, the tab map), and on
-  // the retired list below so every device drops the copy it saved. The master tab is
-  // untouched. The maker WORDS (the maker-word list, the brand label, the RHO badge)
-  // stay: a member's own Roundhouse piece is still a Roundhouse piece. To put it back:
-  // DEPLOY_noroundhouse_READY.md. (No list is NAMED in this comment on purpose: tests
-  // find a list by the first place its name appears in this file.)
+  // hotabs2 (2026-12-01, [stated] Brad 2026-11-28 18:00 CT "include everything we can. we
+  // can always update the list when we get permission", 18:37 CT "we will include all that
+  // trainz has", 2026-11-30 20:45 CT "yes on their own tabs", 20:58 CT "yes" to the empty
+  // tabs; PLAN_2026-11-28_CYGVAN_HO_MAKERS.md): the eight biggest Trainz HO makers get tabs
+  // of their own instead of Other HO Brands. Rows from Trainz listings only (Notes: "one
+  // source: Trainz") — athearn.com and walthers.com are still not used. No maker years — 'All'.
+  // Roundhouse comes back under its old era id (roundhouse_ho, on hold since 2026-11-16 while
+  // its rows were read from athearn.com): the new tab is read from Trainz. It starts empty and
+  // fills when the Office commits its rows; old athearn.com Row IDs are not brought back.
+  walthers_ho:      { id: 'walthers_ho',      label: 'Walthers HO',      years: 'All', prefix: 'Walthers HO',      manufacturer: 'Walthers' },
+  athearn_ho:       { id: 'athearn_ho',       label: 'Athearn HO',       years: 'All', prefix: 'Athearn HO',       manufacturer: 'Athearn' },
+  bli_ho:           { id: 'bli_ho',           label: 'Broadway Limited HO', years: 'All', prefix: 'Broadway Limited HO', manufacturer: 'Broadway Limited' },
+  rapido_ho:        { id: 'rapido_ho',        label: 'Rapido HO',        years: 'All', prefix: 'Rapido HO',        manufacturer: 'Rapido' },
+  roundhouse_ho:    { id: 'roundhouse_ho',    label: 'Roundhouse HO',    years: 'All', prefix: 'Roundhouse HO',    manufacturer: 'Roundhouse' },
+  preiser_ho:       { id: 'preiser_ho',       label: 'Preiser HO',       years: 'All', prefix: 'Preiser HO',       manufacturer: 'Preiser' },
+  faller_ho:        { id: 'faller_ho',        label: 'Faller HO',        years: 'All', prefix: 'Faller HO',        manufacturer: 'Faller' },
+  concor_ho:        { id: 'concor_ho',        label: 'Con-Cor HO',       years: 'All', prefix: 'Con-Cor HO',       manufacturer: 'Con-Cor' },
 };
 // Real-era IDs in load priority order (excluding 'all' meta-era).
-const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho', 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
+const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho', 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho', 'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho', 'preiser_ho', 'faller_ho', 'concor_ho', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
 // v0.9.1749: eras that exist for LOOKUPS ONLY. They are in REAL_ERA_IDS (so
 // the background full-catalog index fetches and caches them, and the
 // Yardmaster can file rows into their tab) but _isEraEnabled says no for
@@ -2325,9 +2354,9 @@ if (typeof window !== 'undefined') window.LOOKUP_ONLY_ERAS = LOOKUP_ONLY_ERAS;
 // copy on each device is deleted on start (_rrRetiredCatalogSweep, app-data.js), so data
 // we were asked to take down does not linger in a member's browser. An id here must not
 // also be in REAL_ERA_IDS (tests/nolionelstore_tests.js).
-// noroundhouse (2026-11-16): + roundhouse_ho — ON HOLD, not gone for good (see ERAS above;
-// tests/noroundhouse_tests.js).
-const RETIRED_ERA_IDS = ['lionelstore_parts', 'roundhouse_ho'];
+// noroundhouse (2026-11-16) put roundhouse_ho here (rows read from athearn.com, on hold);
+// hotabs2 (2026-12-01) takes it back out — the Roundhouse HO tab is now read from Trainz.
+const RETIRED_ERA_IDS = ['lionelstore_parts'];
 if (typeof window !== 'undefined') window.RETIRED_ERA_IDS = RETIRED_ERA_IDS;
 // v0.9.1934 — DUAL-SCALE ROWS FOLLOW EITHER LINE (Brad: "yes" — keep ONE row,
 // show it to both). Kato sells power packs, turnout switches, cords and
@@ -2365,6 +2394,8 @@ const ERA_SCALE = {
   blma_n: 'N', blma_ho: 'HO', blma_z: 'Z', ahm_ho: 'HO', ahm_n: 'N',   // blmaahm (2026-11-25)
   bowser_ho: 'HO', accurail_ho: 'HO', intermountain_ho: 'HO', ihc_ho: 'HO', branchline_ho: 'HO',   // hotabs (2026-11-29)
   stewart_ho: 'HO', tichy_ho: 'HO', redcaboose_ho: 'HO', tyco_ho: 'HO', other_ho: 'HO',
+  walthers_ho: 'HO', athearn_ho: 'HO', bli_ho: 'HO', rapido_ho: 'HO', roundhouse_ho: 'HO',   // hotabs2 (2026-12-01)
+  preiser_ho: 'HO', faller_ho: 'HO', concor_ho: 'HO',
   lionel_parts: '',   // v0.9.1749 — parts span O and S; blank on purpose (same meaning as kato_parts)
   mth_parts: '',      // v0.9.1750 — parts span O, HO, S, G and tinplate; blank on purpose
   traintender_parts: '',   // v0.9.1755 — parts span O, OO and G; blank on purpose (the row's Gauge column says which)
@@ -3040,6 +3071,14 @@ const ERA_TABS = {
   redcaboose_ho:    { items: 'Red Caboose HO' },
   tyco_ho:          { items: 'Tyco HO' },
   other_ho:         { items: 'Other HO Brands' },
+  walthers_ho:      { items: 'Walthers HO' },        // hotabs2 (2026-12-01) — the tabs' exact names
+  athearn_ho:       { items: 'Athearn HO' },
+  bli_ho:           { items: 'Broadway Limited HO' },
+  rapido_ho:        { items: 'Rapido HO' },
+  roundhouse_ho:    { items: 'Roundhouse HO' },
+  preiser_ho:       { items: 'Preiser HO' },
+  faller_ho:        { items: 'Faller HO' },
+  concor_ho:        { items: 'Con-Cor HO' },
 };
 
 // ═══════════════════════════════════════════════════════════════════
@@ -5241,19 +5280,20 @@ window.MANUAL_MANUFACTURERS = {
   // makers, and every maker the catalog itself has that this list lacked —
   // those spelled EXACTLY as the catalog's own maker name (Atlas, Kato,
   // Marklin, Micro-Trains …), so a hand-entered item can later be matched to
-  // the catalog by its maker. Kept in A-Z order (case ignored).
+  // the catalog by its maker. Kept in A-Z order (case ignored). hotabs2 (2026-12-01): + the
+  // eight HO tab makers' own names (Broadway Limited, Con-Cor, Faller, Preiser, Rapido, Roundhouse).
   all: [
     '3rd Rail', 'Accucraft', 'Accurail', 'AHM', 'All-Nation', 'American Flyer',
     'American Models', 'Aristo-Craft', 'Athearn', 'Atlas', 'Atlas O', 'Bachmann',
     'Bev-Bel', 'Binkley', 'BLMA', 'Bluford Shops', 'Bowser', 'Branchline',
-    'Central Valley', 'Display-Craft', 'Dorfan', 'English', 'GarGraves', 'Globe',
+    'Broadway Limited', 'Central Valley', 'Con-Cor', 'Display-Craft', 'Dorfan', 'English', 'Faller', 'GarGraves', 'Globe',
     'Gould', 'Hafner', 'IHC', 'Industrial Rail', 'InterMountain', 'Ives', 'K-Line',
     'Kato', 'Kusan', 'LaBelle', 'Lee Town', 'LGB', 'Life-Like', 'Lindberg', 'Lionel',
     'Lionel Corporation Tinplate', 'Main Line Models', 'Mantua', 'Marklin', 'Marx',
     'McCoy', 'MDC Roundhouse', 'Menards', 'Menzies', 'Micro-Trains', 'Model Power',
-    'MTH', 'New England Models', 'Northeastern Scale Models', 'Penn Line',
-    'Pride Lines', 'Proto 2000', 'Red Caboose', 'Right-of-Way Industries', 'RMT',
-    'Robins Rails', 'Ross Custom Switches', 'S-Helper Service', 'Silver Streak',
+    'MTH', 'New England Models', 'Northeastern Scale Models', 'Penn Line', 'Preiser',
+    'Pride Lines', 'Proto 2000', 'Rapido', 'Red Caboose', 'Right-of-Way Industries', 'RMT',
+    'Robins Rails', 'Ross Custom Switches', 'Roundhouse', 'S-Helper Service', 'Silver Streak',
     'Sparrows Point Division', 'Stewart', 'Sunset Models', 'T-Reproductions',
     'Tichy', 'Train Miniature', 'Tyco', 'Ulrich', 'Unique Art', 'USA Trains',
     'Varney', 'Walthers', 'Weaver', 'Williams', 'Williams by Bachmann',

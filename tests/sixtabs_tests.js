@@ -34,6 +34,9 @@ const J = (o) => String(JSON.stringify(o)).slice(0, 400);
 const NEW = [
   { id: 'bluford_n', tab: 'Bluford Shops N', mfr: 'Bluford Shops', scale: 'N', wic: 'n' },
   { id: 'bluford_ho', tab: 'Bluford Shops HO', mfr: 'Bluford Shops', scale: 'HO', wic: 'ho' },
+  // hotabs2 (2026-12-01): Roundhouse HO is back — its tab is now read from Trainz ([stated] Brad
+  // 2026-11-28 18:00 CT "include everything we can", 2026-11-30 20:45 CT "yes on their own tabs").
+  { id: 'roundhouse_ho', tab: 'Roundhouse HO', mfr: 'Roundhouse', scale: 'HO', wic: 'ho' },
 ];
 function world(files) {
   const ctx = { window: {}, console, localStorage: undefined, navigator: { userAgent: 'test' }, location: { hostname: 'test', search: '', origin: 'https://test' }, document: undefined,

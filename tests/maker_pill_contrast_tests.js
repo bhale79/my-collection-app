@@ -68,7 +68,8 @@ async function measure(browser, planted, theme, custom) {
     const S = ms => new Promise(r => setTimeout(r, ms));
     try { applyTheme(); } catch (e) {}
     if (th === 'high-contrast') document.documentElement.dataset.theme = 'high-contrast';
-    const M = Object.keys((window.WHAT_I_COLLECT || {}).MANUFACTURERS || {}).concat(['walthers', 'walthers mainline', 'WalthersProto', 'a maker typed by hand']);
+    // hotabs2: Walthers became a real maker choice — each maker name is checked ONCE (case-insensitive), so the family is still 3 rows
+    const M = Object.keys((window.WHAT_I_COLLECT || {}).MANUFACTURERS || {}).concat(['walthers', 'walthers mainline', 'WalthersProto', 'a maker typed by hand']).filter((k, i, a) => a.findIndex(x => x.toLowerCase() === k.toLowerCase()) === i);
     state.masterData = []; try { _rebuildMasterIndex(); } catch (e) {}
     state.personalData = {};
     M.forEach((m, i) => { state.personalData['I' + i] = { inventoryId: String(i + 1), row: i + 3, itemNum: String(50000 + i), variation: '', owned: true, condition: '8', era: 'Manual', manufacturer: m, itemType: 'Boxcar', description: 'x' }; });

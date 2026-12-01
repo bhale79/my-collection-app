@@ -104,7 +104,7 @@ console.log('\n== P · planted (config) ==');
   ok('P4 PLANTED (BLMA Z left off ERA_SCALE): A goes red', redA(F('config.js', "blma_z: 'Z', ", "", 'ERA_SCALE'), /blma_z: ERA_SCALE/));
   ok('P5 PLANTED (AHM HO\'s maker written "A.H.M."): A goes red', redA(F('config.js', "prefix: 'AHM HO',               manufacturer: 'AHM' }", "prefix: 'AHM HO',               manufacturer: 'A.H.M.' }", 'ERAS maker'), /ahm_ho: ERAS/));
   ok('P6 PLANTED (AHM N given Bluford\'s badge): A goes red', redA(F('era-badges-config.js', "    ahm_n:          'AHMN',", "    ahm_n:          'BLN',", 'badge'), /ahm_n: a badge/));
-  ok('P7 PLANTED (no "AHM" brand label): A goes red', redA(F('app.js', ", ahm:'AHM' }", " }", 'brand label'), /ahm_ho: the brand label/));
+  ok('P7 PLANTED (no "AHM" brand label): A goes red', redA(F('app.js', ", ahm:'AHM', ", ", ", 'brand label'), /ahm_ho: the brand label/));
   ok('P8 PLANTED (BLMA N left out of the browse groups): A goes red', redA(F('browse.js', "  blma_n:         'modern',", "", 'browse group'), /blma_n: Master Catalog browse/));
   ok('P9 PLANTED (AHM N left out of the What I Collect era order): A goes red', redA(F('onboarding-config.js', "'ahm_ho', 'ahm_n'],", "'ahm_ho'],", 'era order'), /ahm_n: What I Collect/));
   ok('P10 PLANTED (BLMA HO left off the barcode list): A goes red', redA(F('barcode.js', "'blma_n','blma_ho','blma_z'];", "'blma_n','blma_z'];", 'barcode list'), /blma_ho: barcode lookup/));

@@ -89,9 +89,11 @@ const WHAT_I_COLLECT = {
                 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o',
                 'bachmann_on30', 'bachmann_hon30', 'bachmann_all',
                 'ross', 'gargraves',                       // rosstab (2026-11-05): Ross Custom Switches, GarGraves — after the long tail
-                'bluford_n', 'bluford_ho',    // sixtabs (2026-11-15): Bluford Shops — after the long tail (Roundhouse on hold 2026-11-16, noroundhouse)
+                'bluford_n', 'bluford_ho',    // sixtabs (2026-11-15): Bluford Shops — after the long tail (Roundhouse back 2026-12-01 with the hotabs2 tabs below)
                 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho',   // hotabs (2026-11-29): the ten HO tabs from Trainz (Tony's makers)
                 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho',
+                'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho',   // hotabs2 (2026-12-01): the eight biggest Trainz HO makers
+                'preiser_ho', 'faller_ho', 'concor_ho',
                 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'],   // blmaahm (2026-11-25): BLMA, AHM — after the long tail
 
   // Accent color per era — pulled into card styling.
@@ -262,6 +264,14 @@ const WHAT_I_COLLECT = {
     redcaboose_ho:    'ho',
     tyco_ho:          'ho',
     other_ho:         'ho',
+    walthers_ho:      'ho',   // hotabs2 (2026-12-01)
+    athearn_ho:       'ho',
+    bli_ho:           'ho',
+    rapido_ho:        'ho',
+    roundhouse_ho:    'ho',
+    preiser_ho:       'ho',
+    faller_ho:        'ho',
+    concor_ho:        'ho',
   },
 
   // ── Session 137: Manufacturer preference (Tier 3.15) ──
@@ -312,6 +322,15 @@ const WHAT_I_COLLECT = {
     tichy:           { id: 'tichy',         label: 'Tichy',         default: false },
     'red caboose':   { id: 'red caboose',   label: 'Red Caboose',   default: false },
     tyco:            { id: 'tyco',          label: 'Tyco',          default: false },
+    // hotabs2 (2026-12-01): the eight biggest Trainz HO makers — same rule (key = ERAS.<tab>.manufacturer lowercased)
+    walthers:           { id: 'walthers',         label: 'Walthers',         default: false },
+    athearn:            { id: 'athearn',          label: 'Athearn',          default: false },
+    'broadway limited': { id: 'broadway limited', label: 'Broadway Limited', default: false },
+    rapido:             { id: 'rapido',           label: 'Rapido',           default: false },
+    roundhouse:         { id: 'roundhouse',       label: 'Roundhouse',       default: false },
+    preiser:            { id: 'preiser',          label: 'Preiser',          default: false },
+    faller:             { id: 'faller',           label: 'Faller',           default: false },
+    'con-cor':          { id: 'con-cor',          label: 'Con-Cor',          default: false },
     // v0.9.1159 — these three makers have had ERAS entries, master tabs and
     // catalog rows since 2026-07-28, but were never added here, so they could not
     // be picked in the manufacturer chip OR in "What I Collect" — and because the
@@ -512,6 +531,15 @@ WHAT_I_COLLECT.eraColors.tichy_ho = WHAT_I_COLLECT.eraColors.mpc_ho;
 WHAT_I_COLLECT.eraColors.redcaboose_ho = WHAT_I_COLLECT.eraColors.pw_ho;
 WHAT_I_COLLECT.eraColors.tyco_ho = WHAT_I_COLLECT.eraColors.bachmann_ho;
 WHAT_I_COLLECT.eraColors.other_ho = WHAT_I_COLLECT.eraColors.mod_ho;
+// hotabs2 (2026-12-01): the eight HO tabs take existing HO colours by reference (no new literal)
+WHAT_I_COLLECT.eraColors.walthers_ho = WHAT_I_COLLECT.eraColors.atlas_ho;
+WHAT_I_COLLECT.eraColors.athearn_ho = WHAT_I_COLLECT.eraColors.bachmann_ho;
+WHAT_I_COLLECT.eraColors.bli_ho = WHAT_I_COLLECT.eraColors.mth_ho;
+WHAT_I_COLLECT.eraColors.rapido_ho = WHAT_I_COLLECT.eraColors.kato_ho;
+WHAT_I_COLLECT.eraColors.roundhouse_ho = WHAT_I_COLLECT.eraColors.bachmann_ho;
+WHAT_I_COLLECT.eraColors.preiser_ho = WHAT_I_COLLECT.eraColors.mod_ho;
+WHAT_I_COLLECT.eraColors.faller_ho = WHAT_I_COLLECT.eraColors.menards_ho;
+WHAT_I_COLLECT.eraColors.concor_ho = WHAT_I_COLLECT.eraColors.mpc_ho;
 WHAT_I_COLLECT.eraColors.lionel_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1749: by reference; the picker never shows it
 WHAT_I_COLLECT.eraColors.mth_parts = WHAT_I_COLLECT.eraColors.mth_o;   // v0.9.1750: same
 WHAT_I_COLLECT.eraColors.traintender_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1755: same

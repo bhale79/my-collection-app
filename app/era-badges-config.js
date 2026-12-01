@@ -86,6 +86,13 @@ const ERA_BADGES = {
     redcaboose_ho:    'RCBHO',
     tyco_ho:          'TYCHO',
     other_ho:         'OTHHO',
+    walthers_ho:      'WALHO',  // hotabs2 (2026-12-01): the eight biggest Trainz HO makers (roundhouse_ho keeps RHO above)
+    athearn_ho:       'ATHHO',
+    bli_ho:           'BLIHO',
+    rapido_ho:        'RAPHO',
+    preiser_ho:       'PREHO',
+    faller_ho:        'FALHO',
+    concor_ho:        'CCRHO',
     // Session 86: Menards per-scale split ('MENARDS_HO' uppercased is noise).
     menards_ho:     'MNHO',
   },
