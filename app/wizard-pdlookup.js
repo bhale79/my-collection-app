@@ -124,63 +124,206 @@ function _rrEraKeyOf(v) {
   return low;                                        // 'manual' or something we don't know
 }
 
+// ══ 2026-11-30 (alreadyown — Paul Harris; [stated] Brad: "Any time we add
+// something we should check") — THE "do you already own this?" rule ══════════
+// ONE rule, ONE place. The Add screen's "You have this item" box (wizard.js
+// _wizOwnedMount), the Photo Inbox card, the Duplicate Checker (tools.js) and
+// the spreadsheet Import's preview all ask it — they used to ask two different
+// rules (rrOwnedCopies matched on the number ALONE, so a Lionel 2338 listed an
+// MTH 2338; rrFindOwnedCopy compared maker and era). An owned copy is the SAME
+// thing when either:
+//   'road'   — same Road Name AND Road Number, both filled on both sides
+//              (Paul's rule; it is what tells hand-typed HO cars apart);
+//   'number' — same item number (2343 / 2343P / 2343-P one family, baseItemNum)
+//              and NO KNOWN difference in maker, era or road number. A blank
+//              field is "cannot tell", never a difference (v0.9.1045's rule).
+// Same number WITH a known difference is 'other': "same number, different item".
+// Copies on the For Sale list are not counted (opts.keepForSale keeps them —
+// the Photo Inbox's attach-photos picker); sold copies are not owned.
+function _rrOwnNorm(s) {
+  return String(s == null ? '' : s).replace(/^'+/, '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+// A road number as the eye reads it: no sheet apostrophe, no "#", no spaces,
+// no leading zeros ("#0606" = "606"), but "0" stays "0".
+function _rrOwnRoadNum(s) {
+  return _rrOwnNorm(s).replace(/^#\s*/, '').replace(/\s+/g, '').replace(/^0+(?=[0-9a-z])/, '');
+}
+// review 2026-11-30: a "number" with no digit in it ("N/A", "?", "none", "-")
+// is no number at all — it never makes a family. Lionel's modern "6-" prefix is
+// one spelling (6-18319 = 18319 — the app's rule, app.js rrNumSame / RR_NUM_PREFIX).
+function _rrOwnNumKey(n) {
+  var s = String(n == null ? '' : n).replace(/^'+/, '').trim();
+  if (!s || !/\d/.test(s)) return '';
+  var pre = (typeof RR_NUM_PREFIX === 'string') ? RR_NUM_PREFIX.toLowerCase() : '';
+  if (pre && s.toLowerCase().indexOf(pre) === 0 && /^\d{2}/.test(s.slice(pre.length))) s = s.slice(pre.length);
+  var b = (typeof baseItemNum === 'function') ? baseItemNum(s) : s;
+  return String(b == null ? '' : b).trim().toLowerCase();
+}
+// review 2026-11-30: which unit of a number family — baseItemNum makes 2343,
+// 2343P, 2343-P, 2343T and 2343C one family, but the dummy (T / D) and the
+// B-unit (C) are other pieces of an AA / ABA set than the powered unit (P or
+// no letter). A box is its own kind. Lionel's P / T / C convention (rules).
+function _rrOwnUnitKind(n) {
+  var s = String(n == null ? '' : n).replace(/^'+/, '').trim().toUpperCase();
+  if (!s) return '';
+  if (/-BOX$/.test(s)) return 'box';
+  if (/[0-9][-]?[TD]$/.test(s)) return 'dummy';
+  if (/[0-9][-]?C$/.test(s)) return 'bunit';
+  return 'powered';
+}
+function _rrOwnMakerAgree(a, b) {
+  if (!a || !b) return true;
+  return (typeof rrMakerSame === 'function') ? rrMakerSame(a, b) : a === b;
+}
+// What we know about one item, in the form the rule compares.
+function rrOwnRec(src) {
+  src = src || {};
+  var era = _rrEraKeyOf(src.era);
+  return {
+    num: _rrOwnNumKey(src.itemNum),
+    kind: _rrOwnUnitKind(src.itemNum),
+    rawNum: String(src.itemNum == null ? '' : src.itemNum).replace(/^'+/, '').trim().toLowerCase(),
+    maker: _rrOwnNorm(src.maker),
+    era: (era === 'manual' || era === 'all') ? '' : era,
+    road: _rrOwnNorm(src.roadName),
+    rnum: _rrOwnRoadNum(src.roadNumber),
+    variation: _rrOwnNorm(src.variation)
+  };
+}
+function rrOwnRecOfPd(p) {
+  p = p || {};
+  return rrOwnRec({ itemNum: p.itemNum, maker: p.manufacturer, era: p.era, roadName: p.roadName, roadNumber: p.roadNumber, variation: p.variation });
+}
+// THE rule, for two records: 'road' | 'number' | 'other' | ''.
+// Makers compare by the app's one maker rule (config.js rrMakerSame: "M.T.H." =
+// "MTH", "Walthers" = "Walthers Mainline", a product-line word is no information).
+// review 2026-11-30: a road name + number match also needs the makers to agree —
+// an MTH O-gauge Union Pacific 4014 is not a Kato N-scale Union Pacific 4014.
+function rrOwnSame(a, b) {
+  if (!a || !b) return '';
+  var makerOk = _rrOwnMakerAgree(a.maker, b.maker);
+  if (a.road && a.rnum && b.road && b.rnum && a.road === b.road && a.rnum === b.rnum && makerOk) return 'road';
+  if (a.num && b.num && a.num === b.num) {
+    var clash = !makerOk
+             || (a.era && b.era && a.era !== b.era)
+             || (a.rnum && b.rnum && a.rnum !== b.rnum)
+             || (a.kind && b.kind && a.kind !== b.kind);
+    return clash ? 'other' : 'number';
+  }
+  return '';
+}
+// The owned copies, indexed by number family and by road name + number.
+// Built fresh on each ask (a few ms for thousands of rows) — a cache would go
+// stale the moment a copy is edited in place. A caller asking many times in a
+// row (the Import preview, the Duplicate Checker) builds it once and passes it.
+function rrOwnIndexBuild(opts) {
+  opts = opts || {};
+  var st = (typeof state !== 'undefined' && state) ? state : ((typeof window !== 'undefined' && window.state) || {});
+  var pdm = st.personalData || {}, fs = st.forSaleData || {};
+  var onSale = {};
+  if (!opts.keepForSale) {
+    Object.keys(fs).forEach(function (k) {
+      var e = fs[k];
+      var inv = String((e && e.inventoryId) || '').trim();
+      if (inv) onSale[inv] = true;
+      if (k) onSale[String(k).trim()] = true;
+    });
+  }
+  var idx = { byNum: {}, byRoad: {}, all: [], onSale: 0 };
+  Object.keys(pdm).forEach(function (k) {
+    var p = pdm[k];
+    if (!p || !p.owned) return;
+    var inv = String(p.inventoryId || '').trim();
+    if (!opts.keepForSale && inv && onSale[inv]) { idx.onSale++; return; }
+    var rec = rrOwnRecOfPd(p);
+    var e = { key: k, pd: p, rec: rec };
+    idx.all.push(e);
+    if (rec.num) (idx.byNum[rec.num] = idx.byNum[rec.num] || []).push(e);
+    if (rec.road && rec.rnum) { var rk = rec.road + '|' + rec.rnum; (idx.byRoad[rk] = idx.byRoad[rk] || []).push(e); }
+  });
+  return idx;
+}
+// cand = { itemNum, maker, era, roadName, roadNumber } → { matches, others }.
+//   matches: [{ pd, key, why: 'road'|'number', exact }] — exact number first,
+//            then by variation; others: [{ pd, key }] (same number, different item).
+function rrOwnedMatches(cand, opts) {
+  opts = opts || {};
+  var out = { matches: [], others: [] };
+  try {
+    var c = rrOwnRec(cand);
+    // Adding a BOX on its own: the box is not "this item" (the Add screen's
+    // box line says whether the box is already in the collection — v0.9.1431).
+    // The Duplicate Checker still pairs two boxes: it asks rrOwnSame directly.
+    if (/-box$/i.test(c.rawNum)) c.num = '';
+    if (!c.num && !(c.road && c.rnum)) return out;
+    var idx = opts.index || rrOwnIndexBuild(opts);
+    var pool = [];
+    if (c.num && idx.byNum[c.num]) pool = pool.concat(idx.byNum[c.num]);
+    if (c.road && c.rnum && idx.byRoad[c.road + '|' + c.rnum]) pool = pool.concat(idx.byRoad[c.road + '|' + c.rnum]);
+    var seen = {};
+    pool.forEach(function (e) {
+      if (seen[e.key]) return;
+      seen[e.key] = true;
+      if (opts.skipKey && e.key === opts.skipKey) return;
+      var why = rrOwnSame(c, e.rec);
+      if (why === 'road' || why === 'number') out.matches.push({ pd: e.pd, key: e.key, why: why, exact: !!(c.rawNum && e.rec.rawNum === c.rawNum) });
+      else if (why === 'other') out.others.push({ pd: e.pd, key: e.key });
+    });
+    out.matches.sort(function (a, b) {
+      return (b.exact - a.exact)
+        || String(a.pd.variation || '').localeCompare(String(b.pd.variation || ''), undefined, { numeric: true });
+    });
+  } catch (e) { console.warn('[rrOwnedMatches]', e); }
+  return out;
+}
+// The matching copies alone. A bare number still works (cand = { itemNum }) —
+// with nothing else known there is no difference to find, so every copy of
+// that number family is listed, as before.
+function rrOwnedCopies(cand, opts) {
+  if (cand == null || typeof cand !== 'object') cand = { itemNum: cand };
+  return rrOwnedMatches(cand, opts).matches;
+}
+// A short name for an owned copy: "Lionel Postwar 2338 Diesel", or for a
+// hand-typed car with no number, "Walthers · GTW 40813".
+function rrOwnLabel(p) {
+  p = p || {};
+  var eraLabel = '';
+  try {
+    var k = _rrEraKeyOf(p.era);
+    eraLabel = (k && k !== 'manual' && typeof ERAS !== 'undefined' && ERAS[k] && ERAS[k].label) ? ERAS[k].label : '';
+  } catch (e) {}
+  var who = eraLabel || String(p.manufacturer || '').trim();
+  var road = [String(p.roadName || '').trim(), String(p.roadNumber || '').replace(/^'+/, '').trim()].filter(Boolean).join(' ');
+  var num = String(p.itemNum || '').replace(/^'+/, '').trim();
+  return [who, num, num ? (p.itemType || '') : road].filter(Boolean).join(' ').trim() || road;
+}
+
+// v0.9.1045's answer, now from the one rule: { pd, agrees, label } or null.
+// agrees === false: you own something with this number, but a DIFFERENT item.
 function rrFindOwnedCopy(num, master) {
   try {
-    var n = String(num == null ? '' : num).trim();
-    if (!n) return null;
-    var pds = Object.values((window.state || {}).personalData || {});
-    var base = (typeof baseItemNum === 'function') ? baseItemNum(n) : n;
-    var cands = pds.filter(function (p) {
-      if (!p || !p.owned || !p.itemNum) return false;
-      if (String(p.itemNum) === n) return true;
-      return (typeof baseItemNum === 'function') && baseItemNum(String(p.itemNum)) === base;
-    });
-    if (!cands.length) return null;
-
-    var mEra = '', mMfr = '';
+    var cand = { itemNum: num };
     if (master) {
-      mEra = _rrEraKeyOf(master._era || master.era || '');
-      mMfr = String(master.manufacturer || '').toLowerCase();
-      if (!mMfr && master._era && typeof _manufacturerOfEra === 'function') {
-        try { mMfr = String(_manufacturerOfEra(master._era) || '').toLowerCase(); } catch (e) {}
+      cand.era = master._era || master.era || '';
+      cand.maker = (typeof rrMakerOf === 'function') ? (rrMakerOf({ row: master }) || '') : (master.manufacturer || '');
+      if (!cand.maker && master._era && typeof _manufacturerOfEra === 'function') {
+        try { cand.maker = _manufacturerOfEra(master._era) || ''; } catch (e) {}
       }
     }
-
-    function judge(p) {
-      var pEra = _rrEraKeyOf(p.era);
-      var pMfr = String(p.manufacturer || '').toLowerCase();
-      // Only a KNOWN difference counts against it. A blank field means we
-      // cannot tell, and we do not accuse on a guess.
-      var eraClash = !!(mEra && pEra && pEra !== 'manual' && pEra !== mEra);
-      var mfrClash = !!(mMfr && pMfr && pMfr !== mMfr);
-      var score = 0;
-      if (mEra && pEra === mEra) score += 4;
-      if (mMfr && pMfr === mMfr) score += 2;
-      return { clash: eraClash || mfrClash, score: score };
-    }
-
-    var best = null, bestJ = null;
-    cands.forEach(function (p) {
-      var j = judge(p);
-      if (!best) { best = p; bestJ = j; return; }
-      // a copy that does not clash always beats one that does
-      if (bestJ.clash && !j.clash) { best = p; bestJ = j; return; }
-      if (bestJ.clash === j.clash && j.score > bestJ.score) { best = p; bestJ = j; }
-    });
-    if (!best) return null;
-
-    var eraLabel = '';
-    try {
-      var k = _rrEraKeyOf(best.era);
-      eraLabel = (typeof ERAS !== 'undefined' && ERAS[k] && ERAS[k].label) ? ERAS[k].label : String(best.era || '');
-    } catch (e) { eraLabel = String(best.era || ''); }
-    var label = [eraLabel, best.itemNum, best.itemType].filter(Boolean).join(' ');
-
-    return { pd: best, agrees: !bestJ.clash, label: label };
+    var r = rrOwnedMatches(cand);
+    var hit = r.matches[0] || null, agrees = true;
+    if (!hit && r.others[0]) { hit = r.others[0]; agrees = false; }
+    if (!hit) return null;
+    return { pd: hit.pd, agrees: agrees, label: rrOwnLabel(hit.pd) };
   } catch (e) {
     console.warn('[rrFindOwnedCopy]', e);
     return null;
   }
+}
+if (typeof window !== 'undefined') {
+  window.rrOwnRec = rrOwnRec; window.rrOwnRecOfPd = rrOwnRecOfPd; window.rrOwnSame = rrOwnSame;
+  window.rrOwnIndexBuild = rrOwnIndexBuild; window.rrOwnedMatches = rrOwnedMatches;
+  window.rrOwnedCopies = rrOwnedCopies; window.rrOwnLabel = rrOwnLabel;
 }
 if (typeof window !== 'undefined') { window.rrFindOwnedCopy = rrFindOwnedCopy; window._rrEraKeyOf = _rrEraKeyOf; }
 

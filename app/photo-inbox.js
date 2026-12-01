@@ -2409,8 +2409,9 @@
       out.ownedAgrees = _own.agrees;      // false = same number, different item
       out.ownedLabel = _own.label;
     } else {
-      var pds = Object.values((window.state || {}).personalData || {});
-      out.ownedPd = pds.find(function (p) { return p && p.owned && String(p.itemNum) === num; }) || null;
+      // 2026-11-30 (alreadyown): no second, number-only search here — the one
+      // rule (wizard-pdlookup.js) already looked and found no copy.
+      out.ownedPd = null;
       out.ownedAgrees = true;
     }
     return out;
@@ -2554,7 +2555,16 @@
         + rrEsc(lk.ownedLabel) + ' \u2014 same number, different item. This one is new to your collection.'
         + _pinSeeItLink(lk.ownedPd) + '</div>';
     }
-    var _ownAll = (typeof rrOwnedCopies === 'function') ? rrOwnedCopies(lk.num) : [];
+    // 2026-11-30 (alreadyown): the list comes from THE one rule with the row's
+    // own maker and era — it used to list every copy of the NUMBER, so the
+    // amber line above could say "different item" while the box below said
+    // "You have this item" about the very same copy.
+    var _ownCand = { itemNum: lk.num };
+    if (lk.master) {
+      _ownCand.era = lk.master._era || '';
+      _ownCand.maker = (typeof rrMakerOf === 'function') ? (rrMakerOf({ row: lk.master }) || '') : (lk.maker || '');
+    }
+    var _ownAll = (typeof rrOwnedCopies === 'function') ? rrOwnedCopies(_ownCand) : [];
     if (_ownAll.length && typeof _rrOwnedPanelHtml === 'function') {
       html += '<div style="margin-top:0.45rem">' + _rrOwnedPanelHtml(_ownAll, 'pin') + '</div>';
     } else if (lk.ownedPd && lk.ownedAgrees !== false) {

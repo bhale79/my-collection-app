@@ -18042,7 +18042,10 @@ META_WRITES.length = 0; TOASTS.length = 0;
     section('258. Duplicate Checker: rows open their own copy, Back re-scans');
     await (async function () {
       const p58 = require('path');
-      const tl58 = fs.readFileSync(p58.join(__dirname, '..', 'app', 'tools.js'), 'utf8');
+      // 2026-11-30 (alreadyown): the checker groups by THE one "already own"
+      // rule, which lives in wizard-pdlookup.js (loaded before tools.js in the app).
+      const tl58 = fs.readFileSync(p58.join(__dirname, '..', 'app', 'wizard-pdlookup.js'), 'utf8') + '\n' +
+                   fs.readFileSync(p58.join(__dirname, '..', 'app', 'tools.js'), 'utf8');
       const MASTERS = [
         { itemNum: '6464-475', variation: '1', roadName: 'Boston & Maine', itemType: 'Boxcar' },
         { itemNum: '6464-475', variation: '2', roadName: 'Boston & Maine', itemType: 'Boxcar' },

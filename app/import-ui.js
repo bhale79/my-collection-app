@@ -2403,6 +2403,7 @@ function _impStepPreview() {
   picks.forEach(function (w) { html += _impPreviewCard(w); });
   html += '<div class="imp-card" style="text-align:center"><strong>' + ws.length.toLocaleString() + '</strong> items ready to import.' +
     '<div class="imp-muted" style="margin-top:0.3rem">One tap removes the whole batch afterward if anything looks wrong.</div></div>';
+  html += _impAlreadyOwnHtml(ws);   // 2026-11-30 (alreadyown)
   // Session 85: a photo-shaped column that was NOT mapped gets one honest
   // warning here — Brad's rule: photos cannot be imported automatically
   // later, so say it before the user commits to rows-only.
@@ -2416,6 +2417,44 @@ function _impStepPreview() {
   html += '<div class="imp-foot"><button class="imp-btn" onclick="_imp.step=\'triage\';_impRender()">← Back</button>' +
     '<button class="imp-btn primary" onclick="_impToPhotosOrWrite()">Import ' + ws.length.toLocaleString() + ' items</button></div>';
   _impBody().innerHTML = html;
+}
+
+// 2026-11-30 (alreadyown — [stated] Brad: "Any time we add something we
+// should check"): before the import writes, say how many rows look like items
+// already in the collection — by THE one rule (rrOwnedMatches, wizard-pdlookup.js:
+// same catalog item, or same Road Name + Road Number). Told, never blocked —
+// a second copy is often real. The owned copies are indexed ONCE for the batch.
+function _impOwnCandOf(w) {
+  var it = w.item || {}, m = w.master;
+  var maker = it.manufacturer || '';
+  if (m && typeof rrMakerOf === 'function') { try { maker = rrMakerOf({ row: m }) || maker; } catch (e) {} }
+  return { itemNum: w.catalogNum || it.itemNum || '', maker: maker, era: m ? (m._era || '') : '',
+           roadName: it.roadName || (m && m.roadName) || '', roadNumber: it.roadNumber || '' };
+}
+function _impAlreadyOwnHtml(ws) {
+  if (typeof rrOwnedMatches !== 'function' || typeof rrOwnIndexBuild !== 'function' || !ws || !ws.length) return '';
+  var D = (typeof RR_DUPLICATE !== 'undefined' && RR_DUPLICATE.own) || {};
+  var idx = rrOwnIndexBuild(), hits = [];
+  var track = (typeof RR_HOW_MANY !== 'undefined' && RR_HOW_MANY.bucket) || '';
+  ws.forEach(function (w) {
+    // track and switches: owning many is the point (the Duplicate Checker's rule too)
+    if (track && typeof getTypeBucket === 'function') {
+      try { if (getTypeBucket(w.master || { itemType: (w.item || {}).itemType || '' }) === track) return; } catch (e) {}
+    }
+    var r = rrOwnedMatches(_impOwnCandOf(w), { index: idx });
+    if (r.matches.length) hits.push(w);
+  });
+  if (!hits.length) return '';
+  var list = hits.slice(0, 8).map(function (w) {
+    var it = w.item || {};
+    var name = [it.itemNum, [it.roadName, it.roadNumber].filter(Boolean).join(' ')].filter(Boolean).join(' · ') || ('row ' + it.srcRow);
+    return '<li>' + _impEsc(name) + ' <span class="imp-muted">(' + _impEsc(it.srcTab || '') + ', row ' + _impEsc(String(it.srcRow || '')) + ')</span></li>';
+  }).join('');
+  var more = hits.length > 8 ? '<div class="imp-muted">' + _impEsc(String(D.importMore || '').replace('{n}', (hits.length - 8).toLocaleString())) + '</div>' : '';
+  return '<div class="imp-card rr-imp-own" style="border-color:var(--accent2)"><b>' +
+    _impEsc(String(D.importLead || '').replace('{n}', hits.length.toLocaleString())) + '</b> ' +
+    '<span class="imp-muted">' + _impEsc(D.importNote || '') + '</span>' +
+    '<ul style="margin:0.4rem 0 0 1.1rem;padding:0;font-size:0.82rem">' + list + '</ul>' + more + '</div>';
 }
 
 function _impGradeFor(raw) {

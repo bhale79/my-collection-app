@@ -118,15 +118,20 @@ ok('no badge color reads worse than with white', worse.length === 0, worse.join(
 
 section('E · the badge builders ask the rule');
 const mfr = grab(browse, '_mfrBadge');
-ok('maker badge letters come from rrInkOn(fill)', /color:' \+ rrInkOn\(col\)/.test(mfr) && !/;color:#fff;/.test(mfr));
+// 2026-11-30 (makercolors): the maker badge asks rrMakerPill (onboarding-config.js),
+// which asks rrPillColors (config.js) — the same two inks, read where the pill is
+// painted, the fill nudged until one reaches 4.5 (the full measure on every theme
+// is tests/maker_pill_contrast_tests.js).
+ok('maker badge letters come from rrMakerPill (the one rule)', /var pill = \(typeof rrMakerPill === 'function'\) \? rrMakerPill\(mfr\)/.test(mfr) && /color:' \+ pill\.ink \+ '/.test(mfr) && !/;color:#fff;/.test(mfr));
 {
-  // run the REAL _mfrBadge: Lionel (var(--accent)) and MTH (#e74c3c)
-  // v0.9.2048: the badge escapes its label (rrEsc, app.js) — the REAL one is handed in
+  // run the REAL _mfrBadge with a stand-in rrMakerPill that records what it was asked
   const rrEsc = new Function(grab(APP('app.js'), 'rrEsc') + '\nreturn rrEsc;')();
-  const run = (m) => new Function('window', '_manufacturerOfItem', 'rrInkOn', 'rrEsc', grab(browse, '_mfrBadge') + '\nreturn _mfrBadge({});')(
-    { WHAT_I_COLLECT: { MANUFACTURERS: { lionel: { label: 'Lionel', color: 'var(--accent)' }, mth: { label: 'MTH', color: '#e74c3c' } } } }, () => m, W.rrInkOn, rrEsc);
-  ok('Lionel badge → var(--ink-on-accent)', /color:var\(--ink-on-accent\)/.test(run('lionel')), run('lionel'));
-  ok('MTH badge → the better of the two inks', /color:var\(--ink-(dark|light)\)/.test(run('mth')));
+  const asked = [];
+  const pillFn = (m) => { asked.push(m); return m === 'lionel' ? { bg: 'var(--accent)', ink: 'var(--ink-on-accent)', border: '0' } : { bg: '#c0392b', ink: 'var(--ink-light)', border: '0' }; };
+  const run = (m) => new Function('window', '_manufacturerOfItem', 'rrMakerPill', 'rrEsc', grab(browse, '_mfrBadge') + '\nreturn _mfrBadge({});')(
+    { WHAT_I_COLLECT: { MANUFACTURERS: { lionel: { label: 'Lionel', color: 'var(--accent)' }, mth: { label: 'MTH', color: '#e74c3c' } } } }, () => m, pillFn, rrEsc);
+  ok('Lionel badge → the letters rrMakerPill gave', /color:var\(--ink-on-accent\)/.test(run('lionel')), run('lionel'));
+  ok('MTH badge → the letters rrMakerPill gave', /color:var\(--ink-light\)/.test(run('mth')) && asked.indexOf('mth') >= 0);
 }
 const eraFn = grab(era, 'eraBadgeHTML');
 ok('era badge letters come from rrInkOn(accent)', /color:' \+ _escape\(rrInkOn\(accent\)\)/.test(eraFn) && !/;color:#fff;/.test(eraFn));
@@ -145,8 +150,8 @@ ok('a price reads ≥ 4.5 on the content area\'s rows (was 2.2 in gold)', W.rrCo
 ok('high contrast: price on black ≥ 7', W.rrContrast(cssVarIn(HCMAIN, '--worth'), '#000000') >= 7);
 
 section('G · planted offenders are caught');
-const v1850mfr = mfr.replace("color:' + rrInkOn(col) + ';'", "color:#fff;'");
-ok('G1 v1850\'s maker badge (white on any fill) is caught', v1850mfr !== mfr && !/color:' \+ rrInkOn\(col\)/.test(v1850mfr));
+const v1850mfr = mfr.replace("';color:' + pill.ink + ';", "';color:#fff;");
+ok('G1 v1850\'s maker badge (white on any fill) is caught', v1850mfr !== mfr && !/color:' \+ pill\.ink \+ '/.test(v1850mfr));
 {
   const R = room(VARS);
   const always = new Function('return function () { return "var(--ink-light)"; }')();

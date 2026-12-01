@@ -150,6 +150,7 @@ function runCollHeader(src, dir) {
     findPD: () => ({}), _displayItemNum: it => it.itemNum, _COLL_EXTRA_COLS: [],
     rrDateTs: () => 0, rrCatalogNumberKey: ctx.K, rrCompareCatalogKeys: ctx.CK,
     _rrPdForRow: () => null, _browseRowPd: (it, p) => p,
+    _collSortLevels: () => [{ col: 'num', dir: dir }],   // 2026-11-30 (multisort): the sort's levels (browse.js)
   };
   vm.createContext(c);
   // 2026-11-28 (copysort): the header sort is now a function, run on the copy
@@ -181,7 +182,8 @@ function runCollHeader(src, dir) {
 ` + BROWSE.slice(BROWSE.indexOf(DEF_END));
   const d = runCollDefault(old).map(r => r.itemNum);
   T('G1 PLANTED old default sort: 6-8359 is not beside 8359 (F1 can fail)', JSON.stringify(d) !== JSON.stringify(OWNED_WANT), d.join(' '));
-  const oldHdr = BROWSE.replace("      if (_col === 'num') { r = rrCompareCatalogKeys(a.numKey, b.numKey); }   // v0.9.1902: the one number order\n      else if (_numeric)", '      if (_numeric)');
+  // 2026-11-30 (multisort): the comparison now runs per sort level (L.numeric)
+  const oldHdr = BROWSE.replace("        if (_col === 'num') { r = rrCompareCatalogKeys(a.numKey, b.numKey); }   // v0.9.1902: the one number order\n        else if (L.numeric)", '        if (L.numeric)');
   if (oldHdr === BROWSE) throw new Error('planted offender G2 no longer matches browse.js — update the test');
   const up = runCollHeader(oldHdr, 'asc');
   T('G2 PLANTED old header key: 4 and 004 are not told apart — 4 lands first (F3 can fail)', up.indexOf('4') < up.indexOf('004'), up.join(' '));

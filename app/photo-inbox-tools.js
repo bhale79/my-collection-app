@@ -1430,7 +1430,7 @@
   }
   function _pinAttachDefault(el) {
     var num = String((document.getElementById('pin-rv-num') || {}).value || '').trim();
-    var copies = (num && typeof rrOwnedCopies === 'function') ? rrOwnedCopies(num) : [];
+    var copies = (num && typeof rrOwnedCopies === 'function') ? rrOwnedCopies({ itemNum: num }, { keepForSale: true }) : [];   // 2026-11-30 (alreadyown): photos may go to a copy that is listed for sale
     if (copies.length) {
       _pinAttachRows(el, 'Your ' + (copies.length > 1 ? copies.length + ' copies' : 'copy') + ' of ' + num, copies);
     } else {

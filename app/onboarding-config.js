@@ -286,8 +286,9 @@ const WHAT_I_COLLECT = {
     'usa trains':{ id: 'usa trains', label: 'USA Trains', color: '#c0392b', default: false },
     lgb:    { id: 'lgb',    label: 'LGB',    color: '#f39c12',       default: false },
     // v0.9.1690: Maerklin (H0 / Z / Gauge 1). Key equals ERAS.marklin_*.manufacturer
-    // lowercased. No color: on purpose — nothing reads MANUFACTURERS[].color, and the
-    // era cards already carry the three Maerklin reds in eraColors.
+    // lowercased. No color — 2026-11-30 (makercolors): a maker with none gets the
+    // readable outlined label (rrMakerPill below); MANUFACTURERS[].color IS read,
+    // by the maker label on every list (browse.js _mfrBadge).
     marklin: { id: 'marklin', label: 'Marklin', default: false },
     kato:    { id: 'kato',    label: 'Kato',    default: false },   // v0.9.1693
     // v0.9.1719: the key MUST stay 'micro-trains' — it is matched against the
@@ -320,10 +321,9 @@ const WHAT_I_COLLECT = {
     // _manufacturerOfEra() returns and what the chip filter compares against.
     // Hence 'k-line' with the hyphen, matching ERAS.kline.manufacturer 'K-Line'.
     //
-    // No `color:` on purpose. Nothing in the app reads MANUFACTURERS[].color (the
-    // era cards use eraColors instead), so inventing three more hex literals would
-    // add dead colour the ratchet has to carry. If a maker colour is ever wired
-    // up, give all nine of the above a var() and these three with them.
+    // No `color:` — 2026-11-30 (makercolors): MANUFACTURERS[].color is read by
+    // the maker label (browse.js _mfrBadge → rrMakerPill); a maker with none gets
+    // the readable outlined label, so no color is needed here.
     'k-line':  { id: 'k-line',   label: 'K-Line',   default: false },
     williams:  { id: 'williams', label: 'Williams', default: false },
     marx:      { id: 'marx',     label: 'Marx',     default: false },
@@ -334,6 +334,17 @@ const WHAT_I_COLLECT = {
     'aristo-craft': { id: 'aristo-craft', label: 'Aristo-Craft', default: false },
     accucraft:      { id: 'accucraft',    label: 'Accucraft',    default: false },
     bachmann:       { id: 'bachmann',     label: 'Bachmann',     default: false },
+  },
+
+  // ── 2026-11-30 (makercolors — PLAN_2026-11-30_MAKER_LABEL_COLORS.md) ──
+  // Label colors for makers that are NOT catalog lines. They cannot go in
+  // MANUFACTURERS: that list is the What-I-Collect allow-list, and a key there
+  // with no catalog tab would offer a maker with nothing behind it.
+  // family: true — the color covers every name that starts with the key
+  // ("Walthers Mainline", "Walthers Proto", "WalthersProto").
+  // [stated] Brad 2026-11-30: Walthers gets a color of its own (customer Paul Harris).
+  PILL_COLORS: {
+    walthers: { color: '#1f4e79', family: true },
   },
 
   // ── v0.9.1159: what the option sets looked like BEFORE this version ──
@@ -505,6 +516,36 @@ WHAT_I_COLLECT.eraColors.lionel_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1
 WHAT_I_COLLECT.eraColors.mth_parts = WHAT_I_COLLECT.eraColors.mth_o;   // v0.9.1750: same
 WHAT_I_COLLECT.eraColors.traintender_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1755: same
 WHAT_I_COLLECT.eraColors.atlas_parts = WHAT_I_COLLECT.eraColors.atlas;   // v0.9.1802: same
+
+// ── 2026-11-30 (makercolors): THE maker label's colors — every list's maker
+// pill asks here (browse.js _mfrBadge). A maker with a color (MANUFACTURERS, or
+// PILL_COLORS by family) keeps its hue, made readable on the theme in use by
+// rrPillColors (config.js) — read where the pill is painted, the cream page
+// (.main). A maker with no color gets the OUTLINED label: the page's own text
+// color on no fill, with a thin border — the same pair every sentence on the
+// page is written in, so it reads on every theme by construction. (Before: a
+// var(--text-dim) fill with letters chosen against the root's value of that
+// variable — 2.45:1 on the Dark theme.) → { bg, ink, border }.
+function rrMakerColorOf(maker) {
+  var k = String(maker || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!k) return '';
+  var M = WHAT_I_COLLECT.MANUFACTURERS || {}, P = WHAT_I_COLLECT.PILL_COLORS || {};
+  if (M[k] && M[k].color) return M[k].color;
+  if (P[k] && P[k].color) return P[k].color;
+  var fam = Object.keys(P).filter(function (f) { return P[f].family && k.replace(/[^a-z0-9]/g, '').indexOf(f.replace(/[^a-z0-9]/g, '')) === 0; })[0];
+  return fam ? P[fam].color : '';
+}
+function rrMakerPill(maker, scope) {
+  var col = rrMakerColorOf(maker);
+  if (!col || typeof rrPillColors !== 'function') {
+    return { bg: 'transparent', ink: 'var(--text)', border: '1px solid var(--text-dim)', outlined: true };
+  }
+  var sc = scope || (typeof document !== 'undefined' && document.querySelector && document.querySelector('.main')) || null;
+  var pc = rrPillColors(col, sc);
+  return { bg: pc.bg, ink: pc.ink, border: '1px solid transparent', outlined: false };
+}
+window.rrMakerColorOf = rrMakerColorOf;
+window.rrMakerPill = rrMakerPill;
 
 window.GMAIL_HELP      = GMAIL_HELP;
 window.WHAT_I_COLLECT  = WHAT_I_COLLECT;

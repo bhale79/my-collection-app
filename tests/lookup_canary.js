@@ -612,5 +612,25 @@ T('regression: 9099 scale hint still HO',
   delete global.rrCopyCatalogRow; delete global._plantedUnlinked;
 }
 
+// ── 2026-11-30 (alreadyown — Paul Harris): THE "already own" rule never
+// matches on the number alone. A Lionel 2338 and an MTH 2338 are two items;
+// the Add screen's "You have this item" box once listed both (number only).
+{
+  const _pdl = fs.readFileSync(path.join(__dirname, '..', 'app', 'wizard-pdlookup.js'), 'utf8');
+  const _rule = ['_rrEraKeyOf', '_rrOwnNorm', '_rrOwnRoadNum', '_rrOwnNumKey', '_rrOwnUnitKind', '_rrOwnMakerAgree', 'rrOwnRec', 'rrOwnSame'].map(n => grab(_pdl, n)).join('\n');
+  const _mk = new Function('baseItemNum', 'ERAS', _rule + '\nreturn { rrOwnRec, rrOwnSame, _rrOwnMakerAgree };');
+  const R = _mk(n => String(n).toUpperCase().replace(/[-]?[PDTC]$/i, ''), { pw: { label: 'Lionel Postwar' }, mth_o: { label: 'MTH O' } });
+  const lio = R.rrOwnRec({ itemNum: '2338', maker: 'Lionel', era: 'pw' });
+  const mth = R.rrOwnRec({ itemNum: '2338', maker: 'MTH', era: 'mth_o' });
+  T('alreadyown: a Lionel 2338 is not an MTH 2338 ("same number, different item")', R.rrOwnSame(lio, mth), 'other');
+  T('alreadyown: …but the same Lionel 2338 is', R.rrOwnSame(lio, R.rrOwnRec({ itemNum: '2338', maker: 'lionel', era: 'Lionel Postwar' })), 'number');
+  T('alreadyown: a bare number with nothing else known cannot be told apart (listed, never accused)', R.rrOwnSame(R.rrOwnRec({ itemNum: '2338' }), mth), 'number');
+  // planted: the clash check removed — the number alone decides again (must be caught)
+  const _src = grab(_pdl, 'rrOwnSame');
+  if (_src.split("return clash ? 'other' : 'number';").length !== 2) throw new Error('alreadyown canary: the anchor moved; update this test');
+  const _bad = new Function('_rrOwnMakerAgree', _src.replace("return clash ? 'other' : 'number';", "return 'number';") + '\nreturn rrOwnSame;')(R._rrOwnMakerAgree);
+  T('alreadyown planted: without the clash check a Lionel 2338 "is" the MTH one (this canary sees it)', _bad(lio, mth) !== 'other', true);
+}
+
 console.log(fails ? ('\n' + fails + ' CANARY FAILURE(S) — a lookup path regressed.') : '\nALL CANARIES GREEN');
 process.exit(fails ? 1 : 0);

@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2187';
+const APP_VERSION = 'v0.9.2188';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -609,16 +609,59 @@ function rrContrast(a, b) {
   if (la == null || lb == null) return null;
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
-function _rrCssVar(name) {
-  try { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); } catch (e) { return ''; }
+// 2026-11-30 (makercolors): an optional element to read the variable AT — the
+// content area (.main) gives the cream page its own palette, so a variable can
+// mean one color on the page and another at the document's root.
+function _rrCssVar(name, el) {
+  try { return getComputedStyle(el || document.documentElement).getPropertyValue(name).trim(); } catch (e) { return ''; }
 }
 // resolve "var(--x)" / "var(--x, fallback)" to the color it currently means
-function _rrResolveColor(c) {
+function _rrResolveColor(c, el) {
   var s = String(c || '').trim();
   var m = s.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*([^)]+))?\)$/);
   if (!m) return s;
-  return _rrCssVar(m[1]) || (m[2] || '').trim();
+  return _rrCssVar(m[1], el) || (m[2] || '').trim();
 }
+// ── 2026-11-30 (makercolors — PLAN_2026-11-30_MAKER_LABEL_COLORS.md; customer
+// Paul Harris: "dark blue text on a dark background") ─────────────────────────
+// MEASURED (real Chromium, every maker × every theme): on the Dark theme every
+// maker with no color of its own drew 2.45:1. Its fill was var(--text-dim),
+// which the cream page (.main) paints dark brown, while rrInkOn read the SAME
+// variable at the root — light tan — and so picked the dark navy letters.
+// Lionel, Atlas, Menards and A.C. Gilbert sat at 4.27–4.4 (4.5 is the standard).
+// rrPillColors reads the fill and both inks where the pill is painted (scope)
+// and, when neither ink reaches RR_PILL_MIN_CONTRAST, moves the fill's
+// lightness — the hue stays — just until the better ink does. → { bg, ink }.
+var RR_PILL_MIN_CONTRAST = 4.6;   // a little over 4.5, so rounding never lands under it
+function _rrRgbOf(c) {
+  var s = String(c || '').trim(), m = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (m) { var h = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1]; return [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  m = s.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
+  return m ? [+m[1], +m[2], +m[3]] : null;
+}
+function _rrHex(rgb) { return '#' + rgb.map(function (v) { var h = Math.max(0, Math.min(255, Math.round(v))).toString(16); return h.length < 2 ? '0' + h : h; }).join(''); }
+function _rrShade(rgb, t) {   // t > 0 toward white, t < 0 toward black (the hue is kept)
+  return rgb.map(function (v) { return t >= 0 ? v + (255 - v) * t : v * (1 + t); });
+}
+function rrPillColors(fill, scope) {
+  var dark = _rrCssVar('--ink-dark', scope), light = _rrCssVar('--ink-light', scope);
+  var rgb = _rrRgbOf(_rrResolveColor(fill, scope));
+  if (!rgb || !_rrRgbOf(dark) || !_rrRgbOf(light)) return { bg: fill, ink: rrInkOn(fill) };   // nothing to measure: the old rule
+  var hex = _rrHex(rgb);
+  var cd = rrContrast(dark, hex), cl = rrContrast(light, hex);
+  var useDark = cd >= cl;
+  // review 2026-11-30: a var(--accent) fill that already reads keeps the skin's own
+  // letters, var(--ink-on-accent) — rrSyncInkOnAccent keeps them right when the skin changes.
+  if (Math.max(cd, cl) >= RR_PILL_MIN_CONTRAST && /^var\(\s*--accent\s*[,)]/.test(String(fill || '').trim())) return { bg: fill, ink: 'var(--ink-on-accent)' };
+  if (Math.max(cd, cl) >= RR_PILL_MIN_CONTRAST) return { bg: fill, ink: useDark ? 'var(--ink-dark)' : 'var(--ink-light)' };
+  for (var i = 1; i <= 40; i++) {
+    var c = _rrHex(_rrShade(rgb, (useDark ? 1 : -1) * i * 0.02));
+    if (rrContrast(useDark ? dark : light, c) >= RR_PILL_MIN_CONTRAST) return { bg: c, ink: useDark ? 'var(--ink-dark)' : 'var(--ink-light)' };
+  }
+  // 40 steps reach white or black, where one of the two inks always reads
+  return { bg: _rrHex(_rrShade(rgb, useDark ? 1 : -1)), ink: useDark ? 'var(--ink-dark)' : 'var(--ink-light)' };
+}
+if (typeof window !== 'undefined') { window.rrPillColors = rrPillColors; window.RR_PILL_MIN_CONTRAST = RR_PILL_MIN_CONTRAST; }
 function rrInkOn(fill) {
   var s = String(fill || '').trim();
   if (/^var\(\s*--accent\s*[,)]/.test(s)) return 'var(--ink-on-accent)';
@@ -7298,8 +7341,36 @@ const RR_DUPLICATE = {
   from: 'Copied from {num} — change what’s different',
   gone: 'That item is no longer in your collection — nothing to duplicate.',
   noRow: 'Its catalog entry isn’t loaded yet — try Duplicate again in a moment.',
+  // 2026-11-30 (alreadyown — PLAN_2026-11-30_ALREADY_OWN_CHECK.md; [stated] Brad 20:20 CT
+  // "Any time we add something we should check"). The words of the one "already own"
+  // rule (wizard-pdlookup.js rrOwnedMatches) wherever it speaks.
+  own: {
+    othersLead: 'Same number, different item:',
+    othersMore: '+{n} more',
+    whyNumber: 'same catalog item',
+    whyRoad: 'same road name and number',
+    importLead: '{n} of these look like items you already have.',
+    importNote: 'They will still be added as new copies. If that is not what you want, go back and leave those rows out.',
+    importMore: '…and {n} more.',
+  },
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
+
+// ══ 2026-11-30 — SORT BY MORE THAN ONE COLUMN (multisort) ═════════════════════
+// PLAN_2026-11-30_MULTI_SORT.md ([stated] Brad 20:45 CT "yes"). Customer Paul Harris:
+// Reporting Mark, then Road Number. The words and the number of levels; the
+// behaviour is browse.js _collSortLevels / _collSortLineHtml / _collColumnSort.
+const RR_MULTI_SORT = {
+  max: 3,
+  sortedBy: 'Sorted by',
+  sortBy: 'Sort by',
+  thenBy: 'then by',
+  pick: 'Pick a column',
+  clear: 'Clear',
+  flipTip: 'Flip this one — A to Z, or Z to A',
+  dropTip: 'Stop sorting by this one',
+};
+if (typeof window !== 'undefined') window.RR_MULTI_SORT = RR_MULTI_SORT;
 
 // ══ 2026-11-29 — IMPORT ROUND TRIP (importroundtrip) ════════════════════════
 // PLAN_2026-11-29_IMPORT_ROUND_TRIP.md ([stated] Brad 15:06 CT "Yes for 1" plan,

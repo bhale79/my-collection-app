@@ -76,7 +76,7 @@ function _COLL_COLS_FIELDS_OK() {
   return rows.length === 8 && rows.every(function (l) { return /field: '[A-Za-z]+'/.test(l); });
 }
 ok('the chosen columns are part of the list’s "did anything change?" check',
-   /\(typeof _collVisibleCols === 'function' \? _collVisibleCols\(\)\.join\(','\) : ''\)\s*\n\s*\]\.join\('~'\)/.test(js),
+   /\(typeof _collVisibleCols === 'function' \? _collVisibleCols\(\)\.join\(','\) : ''\),?\s*\n[\s\S]{0,500}?\]\.join\('~'\)/.test(js),   // 2026-11-30: the theme/skin term may follow it
    'without this, + Add / × / drag / Done rewrote the headings and the rows kept their old cells (v1861 and before)');
 ok('Maker and Item # cannot be dragged or removed',
    /th\.rr-th-edit:not\(\.locked\)/.test(eng) && /locked \? 'false' : 'true'/.test(eng) && /locked: _COLL_LOCKED,/.test(js));
@@ -138,7 +138,7 @@ ok('a column is no longer unsortable just for being addable',
 ok('only Photo has nothing to sort by', /noSort: function \(c\) \{ return c\.col === 'photo'; \}/.test(js));
 ok('every extra column gets a sort key', /_COLL_EXTRA_COLS\.forEach\(function \(xc\) \{[\s\S]{0,300}_row\[xc\.col\] = raw;/.test(js));
 ok('money columns sort by value, not by their text',
-   /if \(xc\.col === _col && xc\.money\) _numeric = true;/.test(js));
+   /if \(xc\.col === l\.col && xc\.money\) num = true;/.test(js));   // 2026-11-30 (multisort): per sort level
 ok('blank cells sort to the bottom in BOTH directions',
    /if \(ea !== eb\) return ea \? 1 : -1;/.test(js),
    'sorting by Location and getting 1,300 empty rows first answers nothing');

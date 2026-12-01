@@ -3553,9 +3553,9 @@ function renderWizardStep() {
       '<div style="display:flex;flex-direction:column;gap:0.7rem;padding-top:0.25rem">' +
         _dupFrom +
         '<div><label style="' + _lblStyle + '">Road name (optional)</label>' +
-          '<input type="text" id="manual-roadname" autocomplete="off"' + _roadDl.attr + ' value="' + _esc(d.manualRoadName) + '" placeholder="e.g. B&amp;O / Baltimore and Ohio" oninput="wizard.data.manualRoadName=this.value" style="' + _inStyle + '">' + _roadDl.html + '</div>' +
+          '<input type="text" id="manual-roadname" autocomplete="off"' + _roadDl.attr + ' value="' + _esc(d.manualRoadName) + '" placeholder="e.g. B&amp;O / Baltimore and Ohio" oninput="wizard.data.manualRoadName=this.value;_wizOwnedRefresh()" style="' + _inStyle + '">' + _roadDl.html + '</div>' +
         '<div><label style="' + _lblStyle + '">Road number / cab # (optional)</label>' +
-          '<input type="text" id="manual-roadnum" value="' + _esc(d.manualRoadNumber) + '" placeholder="e.g. 606" oninput="wizard.data.manualRoadNumber=this.value" style="' + _inStyle + '"></div>' +
+          '<input type="text" id="manual-roadnum" value="' + _esc(d.manualRoadNumber) + '" placeholder="e.g. 606" oninput="wizard.data.manualRoadNumber=this.value;_wizOwnedRefresh()" style="' + _inStyle + '"></div>' +
           '<div><label style="font-size:0.82rem;color:var(--text-mid);display:block;margin:0.55rem 0 0.25rem">Scale / Gauge</label>' +
           '<select id="manual-gauge" onchange="wizard.data.manualGauge=this.value" style="' + _inStyle + '">' +
             [''].concat(RR_MANUAL_GAUGES).map(function(g){ return '<option value="' + g + '"' + ((d.manualGauge||'') === g ? ' selected' : '') + '>' + (g || '— not sure —') + '</option>'; }).join('') +   // v0.9.2034: ONE list (config.js) — Melissa's missing N
@@ -3861,7 +3861,7 @@ function renderWizardStep() {
           style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;
           padding:0.75rem 1rem;color:var(--text);font-family:var(--font-body);font-size:1rem;outline:none"
           autocomplete="off"
-          oninput="wizard.data['${s.id}']=this.value; if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='itemNum') { debouncedItemSuggestions(this.value); _wizOwnedRefresh(); } if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='set_num') updateSetSuggestions(this.value); if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='eph_itemNumRef') updateMockupRefSuggestions(this.value); ${_showCollPicker ? '_filterCollPicker(this.value)' : ''}"
+          oninput="wizard.data['${s.id}']=this.value; if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='itemNum') { debouncedItemSuggestions(this.value); _wizOwnedRefresh(); } if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='manualItemNum') _wizOwnedRefresh(); if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='set_num') updateSetSuggestions(this.value); if(this.id==='wiz-input' && wizard.steps[wizard.step].id==='eph_itemNumRef') updateMockupRefSuggestions(this.value); ${_showCollPicker ? '_filterCollPicker(this.value)' : ''}"
           onkeydown="handleSuggestionKey(event)">
         <div id="wiz-suggestions" style="display:none;flex-direction:column;gap:1px;margin-top:4px;max-height:340px;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:4px;-webkit-overflow-scrolling:touch"></div>
         ${s.optional ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:0.5rem">Optional — press Next to skip</div>' : ''}
@@ -7866,47 +7866,31 @@ function renderWizardStep() {
 // Patching the render sites individually is how features miss a path.
 // The Photo Inbox review card shares the same list via _rrOwnedPanelHtml.
 
-// Every owned copy of a number — the whole list, not just the first match.
-// baseItemNum makes 2343P / 2343-P / 2343 one family (catalog vs app
-// conventions); exact matches sort first, then by variation number.
-window.rrOwnedCopies = function (num) {
-  var n = String(num || '').trim();
-  if (!n || n.toLowerCase().indexOf('-box') >= 0) return [];
-  var bi = (typeof baseItemNum === 'function') ? baseItemNum : function (x) { return String(x).toLowerCase(); };
-  var base = String(bi(n)).toLowerCase();
-  if (!base) return [];
-  var out = [];
-  var pdMap = (typeof state !== 'undefined' && state.personalData) || {};
-  Object.keys(pdMap).forEach(function (k) {
-    var pd = pdMap[k];
-    if (!pd || !pd.owned) return;
-    var pn = String(pd.itemNum || '').trim();
-    if (!pn) return;
-    if (String(bi(pn)).toLowerCase() !== base) return;
-    out.push({ pd: pd, key: k, exact: pn.toLowerCase() === n.toLowerCase() });
-  });
-  out.sort(function (a, b) {
-    return (b.exact - a.exact)
-      || String(a.pd.variation || '').localeCompare(String(b.pd.variation || ''), undefined, { numeric: true });
-  });
-  return out;
-};
+// 2026-11-30 (alreadyown): "which copies do you own?" is answered by THE one
+// rule, rrOwnedMatches / rrOwnedCopies in wizard-pdlookup.js (loaded first).
+// The number-only list that lived here listed an MTH 2338 under a Lionel 2338
+// and never saw a hand-typed car. Nothing here decides a match any more.
 
 // The list itself — shared by the wizard panel and the Photo Inbox card.
 // src rides into each row's click so the opener knows which modal to hide.
-window._rrOwnedPanelHtml = function (copies, src) {
+window._rrOwnedPanelHtml = function (copies, src, others) {
   var esc = (typeof rrEsc === 'function') ? rrEsc
     : function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   var rows = copies.map(function (c) {
     var pd = c.pd;
     var inv = String(pd.inventoryId || '').replace(/['"\\]/g, '');
+    // 2026-11-30 (alreadyown): a hand-typed car is known by its road name and
+    // number — shown in place of a missing item number, or beside one.
+    var _num = String(pd.itemNum || '').replace(/^'+/, '').trim();
+    var _road = [String(pd.roadName || '').trim(), String(pd.roadNumber || '').replace(/^'+/, '').trim()].filter(Boolean).join(' ');
     var bits = [];
+    if (_num && _road && c.why === 'road') bits.push(esc(_road));
     if (String(pd.variation || '').trim()) bits.push('Var ' + esc(String(pd.variation).trim()));
     if (String(pd.condition || '').trim()) bits.push('Cond ' + esc(String(pd.condition).trim()));
     if (String(pd.location || '').trim()) bits.push(esc(String(pd.location).trim()));
     return '<button type="button" onclick="_rrOwnedOpen(\'' + inv + '\',\'' + src + '\')"'
       + ' style="display:flex;align-items:center;gap:0.5rem;width:100%;box-sizing:border-box;text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.45rem 0.6rem;margin-top:0.35rem;cursor:pointer;color:var(--text);font-family:var(--font-body)">'
-      + '<span style="font-family:var(--font-mono);font-weight:700;font-size:0.85rem;color:var(--accent2,#c9922a);flex-shrink:0">' + esc(String(pd.itemNum || '')) + '</span>'
+      + '<span style="font-family:var(--font-mono);font-weight:700;font-size:0.85rem;color:var(--accent2,#c9922a);flex-shrink:0">' + esc(_num || _road) + '</span>'
       + '<span style="font-size:0.76rem;color:var(--text-dim);flex:1;min-width:0">' + (bits.join(' \u00b7 ') || 'no variation recorded') + '</span>'
       + '<span style="font-size:0.7rem;color:var(--text-dim);flex-shrink:0">view \u203a</span>'
       + '</button>';
@@ -7916,7 +7900,45 @@ window._rrOwnedPanelHtml = function (copies, src) {
     + (copies.length > 1 ? ' \u2014 ' + copies.length + ' copies' : '') + '</div>'
     + rows
     + '<div style="font-size:0.68rem;color:var(--text-dim);margin-top:0.4rem">Adding another copy is fine \u2014 tap a copy to see its details.</div>'
+    + _rrOwnedOthersHtml(others, src)
     + '</div>';
+};
+// 2026-11-30 (alreadyown): same number, but a known difference (another maker,
+// another era, another car number) — told, never counted (v0.9.1045's rule).
+window._rrOwnedOthersHtml = function (others, src) {
+  if (!others || !others.length) return '';
+  var esc = (typeof rrEsc === 'function') ? rrEsc : function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  var D = (typeof RR_DUPLICATE !== 'undefined' && RR_DUPLICATE.own) || {};
+  var shown = others.slice(0, 3).map(function (o) {
+    var inv = String((o.pd && o.pd.inventoryId) || '').replace(/['"\\]/g, '');
+    var lbl = esc((typeof rrOwnLabel === 'function') ? rrOwnLabel(o.pd) : String(o.pd.itemNum || ''));
+    return inv ? '<a href="#" onclick="event.preventDefault();_rrOwnedOpen(\'' + inv + '\',\'' + src + '\')" style="color:var(--text-mid)">' + lbl + '</a>' : lbl;
+  });
+  if (others.length > 3) shown.push((D.othersMore || '+{n} more').replace('{n}', others.length - 3));
+  return '<div class="rr-own-others" style="font-size:0.7rem;color:var(--text-dim);margin-top:0.45rem;line-height:1.45">'
+    + esc(D.othersLead || 'Same number, different item:') + ' ' + shown.join(' \u00b7 ') + '</div>';
+};
+// The one description of the add on screen, for the rule — what the save
+// would write: the number, the maker (_resolveSaveMfr / the hand-typed
+// maker), the era only when the add really has one, the road name and number.
+window._wizOwnedCand = function () {
+  var d = (typeof wizard !== 'undefined' && wizard && wizard.data) || {};
+  if (d._manualEntry) {
+    return { itemNum: d.manualItemNum || '', maker: d.manualManufacturer || '', era: '',
+             roadName: d.manualRoadName || '', roadNumber: d.manualRoadNumber || '' };
+  }
+  var row = (typeof _wizAddRow === 'function') ? _wizAddRow() : null;
+  var era = '';
+  // the picked catalog row knows its own era best (review 2026-11-30: d._era can
+  // be a guess made before the row was picked)
+  if (row && row._era && row._era !== 'all') era = row._era;
+  else if (d._era && d._era !== 'all') era = d._era;
+  var maker = '';
+  try { maker = (typeof _resolveSaveMfr === 'function') ? (_resolveSaveMfr() || '') : ''; } catch (e) {}
+  var rnum = '';
+  try { if (typeof rrCarNumbers === 'function') rnum = rrCarNumbers(d)[0] || ''; } catch (e) {}
+  return { itemNum: d.itemNum || '', maker: maker, era: era,
+           roadName: (row && row.roadName) || '', roadNumber: rnum };
 };
 
 // Open a copy WITHOUT losing the add in progress — the _wizPeekDetail /
@@ -7966,9 +7988,10 @@ window._wizOwnedMount = function () {
     if (['collection', 'want', 'set'].indexOf(wizard.tab) < 0) return;
     var modal = document.getElementById('wizard-modal');
     if (!modal || !modal.classList.contains('open')) return;
-    var copies = rrOwnedCopies(wizard.data.itemNum);
+    var _own = rrOwnedMatches(_wizOwnedCand());   // 2026-11-30 (alreadyown): the one rule, the whole add
+    var copies = _own.matches;
     if (!copies.length) return;
-    var html = _rrOwnedPanelHtml(copies, 'wiz');
+    var html = _rrOwnedPanelHtml(copies, 'wiz', _own.others);
     var box = modal.querySelector('.modal') || modal.firstElementChild;
     var r = box ? box.getBoundingClientRect() : null;
     var roomRight = r ? ((window.innerWidth || 0) - r.right) : 0;
@@ -7994,14 +8017,26 @@ window._wizOwnedMount = function () {
       place();
       window._wizOwnedGlue = setInterval(place, 200);
     } else {
-      var inp = document.getElementById('wiz-input');
-      if (!inp) return;   // small screens: the band lives on the number step only
+      // Small screens: a band in the step itself. 2026-11-30 (alreadyown): not
+      // only under the number box — also under a hand-typed car's road
+      // number, and at the top of the Ready-to-save step, because a match by
+      // road name + number is only known after the number step.
       var band = document.createElement('div');
       band.id = 'wiz-owned-band';
       band.style.cssText = 'margin-top:0.6rem';
       band.innerHTML = html;
-      var anchor = document.getElementById('wiz-match') || inp.parentElement;
-      if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(band, anchor.nextSibling);
+      var inp = document.getElementById('wiz-input');
+      var rn = document.getElementById('manual-roadnum');
+      var _st = (wizard.steps && wizard.steps[wizard.step]) || {};
+      if (inp) {
+        var anchor = document.getElementById('wiz-match') || inp.parentElement;
+        if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(band, anchor.nextSibling);
+      } else if (rn && rn.parentElement && rn.parentElement.parentElement) {
+        rn.parentElement.parentElement.insertBefore(band, rn.parentElement.nextSibling);
+      } else if (_st.type === 'confirm') {
+        var wb = document.getElementById('wizard-body');
+        if (wb) { band.style.cssText = 'margin:0 0 0.6rem'; wb.insertBefore(band, wb.firstChild); }
+      }
     }
   } catch (e) {}
 };

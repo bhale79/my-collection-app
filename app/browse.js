@@ -239,7 +239,10 @@ function _mfrBadge(item) {
     var WIC = (typeof window !== 'undefined' && window.WHAT_I_COLLECT) || {};
     var mc = (WIC.MANUFACTURERS && WIC.MANUFACTURERS[mfr.toLowerCase()]) || null;
     var lbl = (mc && mc.label) || mfr;
-    var col = (mc && mc.color) || 'var(--text-dim)';
+    // 2026-11-30 (makercolors): the colors come from THE one place (rrMakerPill,
+    // onboarding-config.js) — readable on every theme; a maker with no color is
+    // outlined instead of a var(--text-dim) fill (2.45:1 on the Dark theme).
+    var pill = (typeof rrMakerPill === 'function') ? rrMakerPill(mfr) : { bg: 'transparent', ink: 'var(--text)', border: '1px solid var(--text-dim)' };
     // v0.9.1513: class + title so the badge clips inside its own cell and the
     // full maker is still readable on hover (Brad: "CARARAMA" overran Item #).
     // 2026-11-28 (pauldisplay): a made-up maker with a word too long even for
@@ -250,7 +253,7 @@ function _mfrBadge(item) {
     return '<td style="max-width:9rem;overflow:hidden"><span class="mfr-badge"'
          + (split ? ' data-pill-split="1"' : '') + ' title="'
          + rrEsc(lbl) + '" style="display:inline-block;padding:0.13rem 0.5rem;'
-         + 'border-radius:10px;background:' + col + ';color:' + rrInkOn(col) + ';'   // v0.9.1851: readable letters on any fill
+         + 'border-radius:10px;background:' + pill.bg + ';color:' + pill.ink + ';border:' + pill.border + ';'   // v0.9.1851 / 2026-11-30: readable letters on any fill, every theme
          + 'font-weight:700;letter-spacing:0.06em;'   /* 2026-11-28 pauldisplay: the letter size is RR_MFR_PILL.baseRem, set by the .mfr-badge rule below — one place */
          + 'text-transform:uppercase;white-space:nowrap;line-height:1.2">'
          + rrEsc(lbl) + '</span></td>';
@@ -808,6 +811,104 @@ function _collSortBy(col) {
   if (typeof renderBrowse === 'function') renderBrowse();
 }
 if (typeof window !== 'undefined') { window._renderCollectionHeader = _renderCollectionHeader; window._collSortBy = _collSortBy; }
+
+// ── 2026-11-30 (multisort — PLAN_2026-11-30_MULTI_SORT.md; customer Paul Harris:
+// "sort by Reporting Mark, then Road Number" to see at a show whether he owns a car) ──
+// ONE sort state: state._collSort keeps { col, dir } — every reader of it is
+// unchanged — and gains `then`: [{ col, dir }], the "then by" levels (up to
+// RR_MULTI_SORT.max in all). Clicking a heading works exactly as before (a
+// first sort, or flip it) and starts over with one level; the "Sorted by" line
+// above the list adds, flips and removes the other levels. It is a plain list
+// of buttons and drop-downs, so it is the same on a phone (where the cards have
+// no headings to click — there the line is always shown) and on a computer.
+function _collSortLevels() {
+  var cs = state._collSort;
+  if (!cs || !cs.col) return [];
+  return [{ col: cs.col, dir: cs.dir === 'desc' ? 'desc' : 'asc' }].concat(Array.isArray(cs.then) ? cs.then.filter(function (l) { return l && l.col; }) : []);
+}
+function _collSortSetLevels(levels) {
+  levels = (levels || []).filter(function (l) { return l && l.col; });
+  var seen = {};
+  levels = levels.filter(function (l) { if (seen[l.col]) return false; seen[l.col] = true; return true; });
+  var max = (typeof RR_MULTI_SORT !== 'undefined' && RR_MULTI_SORT.max) || 3;
+  levels = levels.slice(0, max);
+  state._collSort = levels.length ? { col: levels[0].col, dir: levels[0].dir, then: levels.slice(1).map(function (l) { return { col: l.col, dir: l.dir }; }) } : null;
+  _renderCollectionHeader();
+  if (typeof renderBrowse === 'function') renderBrowse();
+}
+// The columns a level may use: the ones on his table that sort (Photo has nothing to sort by).
+function _collSortChoices() {
+  var t = rrTable('collection');
+  return rrTableVisible('collection').filter(function (col) {
+    var c = rrTableCol('collection', col);
+    if (!c || col === 'actions') return false;
+    return !((typeof t.noSort === 'function') ? t.noSort(c) : c.noSort);
+  }).map(function (col) { return { col: col, label: String(rrTableLabel('collection', col) || col) }; });
+}
+function _collSortPick(i, col) {
+  var L = _collSortLevels();
+  if (!col) return;
+  if (i >= L.length) L.push({ col: col, dir: 'asc' }); else L[i] = { col: col, dir: L[i].dir };
+  _collSortSetLevels(L);
+}
+function _collSortFlip(i) { var L = _collSortLevels(); if (!L[i]) return; L[i].dir = L[i].dir === 'desc' ? 'asc' : 'desc'; _collSortSetLevels(L); }
+function _collSortDrop(i) { var L = _collSortLevels(); L.splice(i, 1); _collSortSetLevels(L); }
+function _collSortClear() { _collSortSetLevels([]); }
+function _collSortLineHtml(phone) {
+  var W = (typeof RR_MULTI_SORT !== 'undefined') ? RR_MULTI_SORT : {};
+  var L = _collSortLevels(), ch = _collSortChoices();
+  if (!L.length && !phone) return '';
+  var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  var sel = function (i, cur) {
+    var used = L.map(function (l) { return l.col; });
+    return '<select class="rr-sort-pick" data-level="' + i + '" onchange="_collSortPick(' + i + ',this.value)" ' +
+      'style="font-family:var(--font-body);font-size:0.8rem;padding:0.15rem 0.3rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);max-width:11rem">' +
+      (cur ? '' : '<option value="">' + esc(W.pick || 'Pick a column') + '</option>') +
+      // review 2026-11-30: a sorted column taken off the table still sorts — it keeps its own name here
+      (cur && !ch.some(function (c) { return c.col === cur; }) ? '<option value="' + esc(cur) + '" selected>' + esc(rrTableLabel('collection', cur) || cur) + '</option>' : '') +
+      ch.filter(function (c) { return c.col === cur || used.indexOf(c.col) < 0; }).map(function (c) {
+        return '<option value="' + esc(c.col) + '"' + (c.col === cur ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+      }).join('') + '</select>';
+  };
+  var btn = 'border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:6px;font-size:0.78rem;line-height:1.2;cursor:pointer;padding:0.12rem 0.4rem;font-family:var(--font-body)';
+  var parts = L.map(function (l, i) {
+    return '<span class="rr-sort-level" data-level="' + i + '" style="display:inline-flex;align-items:center;gap:0.25rem;white-space:nowrap">' +
+      (i ? '<span style="color:var(--text-dim)">' + esc(W.thenBy || 'then by') + '</span>' : '') +
+      sel(i, l.col) +
+      '<button type="button" class="rr-sort-flip" title="' + esc(W.flipTip || '') + '" onclick="_collSortFlip(' + i + ')" style="' + btn + '">' + (l.dir === 'desc' ? '▼' : '▲') + '</button>' +
+      (i ? '<button type="button" class="rr-sort-drop" title="' + esc(W.dropTip || '') + '" onclick="_collSortDrop(' + i + ')" style="' + btn + ';color:var(--t-accent)">×</button>' : '') +
+      '</span>';
+  });
+  var max = W.max || 3;
+  var addMore = L.length && L.length < max && ch.length > L.length;
+  return '<div id="coll-sort-line" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem 0.6rem;font-size:0.82rem;color:var(--text);margin:0 0 0.5rem">' +
+    '<strong style="font-weight:700">' + esc(L.length ? (W.sortedBy || 'Sorted by') : (W.sortBy || 'Sort by')) + '</strong>' +
+    (L.length ? parts.join('') : sel(0, '')) +
+    (addMore ? '<span class="rr-sort-add" style="display:inline-flex;align-items:center;gap:0.25rem"><span style="color:var(--text-dim)">' + esc(W.thenBy || 'then by') + '</span>' + sel(L.length, '') + '</span>' : '') +
+    (L.length ? '<button type="button" class="rr-sort-clear" onclick="_collSortClear()" style="' + btn + '">' + esc(W.clear || 'Clear') + '</button>' : '') +
+    '</div>';
+}
+// Drawn with the list (renderBrowse) — My Collection's Items view only.
+function _collSortLineRender(phone) {
+  try {
+    var old = document.getElementById('coll-sort-line');
+    var on = !!(state.filters && state.filters.owned) && (state._browseTab || 'items') === 'items';
+    var html = on ? _collSortLineHtml(!!phone) : '';
+    if (!html) { if (old) old.remove(); return; }
+    var wrap = document.querySelector('#browse-items-panel .browse-table-wrap');
+    if (!wrap || !wrap.parentElement) return;
+    var box = document.createElement('div');
+    box.innerHTML = html;
+    var el = box.firstChild;
+    if (old && old.outerHTML === el.outerHTML) return;   // nothing changed: an open drop-down stays open
+    if (old) old.replaceWith(el); else wrap.parentElement.insertBefore(el, wrap);
+  } catch (e) { console.warn('[sort line]', e); }
+}
+if (typeof window !== 'undefined') {
+  window._collSortLevels = _collSortLevels; window._collSortSetLevels = _collSortSetLevels; window._collSortPick = _collSortPick;
+  window._collSortFlip = _collSortFlip; window._collSortDrop = _collSortDrop; window._collSortClear = _collSortClear;
+  window._collSortLineRender = _collSortLineRender;
+}
 
 // ── Era-aware master catalog table headers ──
 // Lionel eras use Road/Variation columns; Atlas uses Sub Type/Track-Power/MSRP;
@@ -5100,7 +5201,10 @@ function _rrBrowseCore(_co) {
       // this term, + Add / × / drag / Done rewrote the HEADINGS and this check
       // told the ROWS nothing had changed — eleven headings over nine cells
       // until a filter, a sort or a save happened to come along.
-      (typeof _collVisibleCols === 'function' ? _collVisibleCols().join(',') : '')
+      (typeof _collVisibleCols === 'function' ? _collVisibleCols().join(',') : ''),
+      // 2026-11-30 (makercolors, review): the maker labels are drawn for the theme
+      // and skin in use — a change of either draws them again.
+      (document.documentElement.dataset.theme || '') + '|' + (typeof _rrCssVar === 'function' ? _rrCssVar('--accent') : '')
     ].join('~');
     var _rrTb = document.getElementById('browse-tbody');
     if (_rrSig === window._rrBrowseSig && _rrTb && _rrTb.children.length > 0) { try { rrListTop(); } catch (eLt) {} return; }   // listtop: the kept rows still get the right top (review 2026-11-29, M1)
@@ -5109,6 +5213,10 @@ function _rrBrowseCore(_co) {
   } catch (eSig) { window._rrBrowseSigPending = null; }
   _refreshBrowseHeadersForEra();
   if (typeof _renderHierarchyChips === 'function') _renderHierarchyChips();
+  // 2026-11-30 (multisort, review): the "Sorted by" line is drawn — or taken
+  // away — on every real draw, BEFORE any early return (the catalog's "Please
+  // select a filter" prompt returned before the rows and left it on screen).
+  try { _collSortLineRender(rrIsPhone()); } catch (eSl) {}
   }   // end if (!_co)
   let { type, road, owned, unowned, boxed, search } = state.filters;   // v0.9.1798: `type` is re-pointed per count variant
   // 2026-11-26 (makersearch): a space before or after the words typed (a phone
@@ -5865,13 +5973,15 @@ function _rrBrowseCore(_co) {
   // key comes from ITS copy (_rrPdForRow — the same record its cells draw), so
   // what is sorted is what is shown. Ties: item number, then Inventory ID.
   function _collColumnSort(_list) {
-    var _cs = state._collSort;
-    var _dir = (_cs.dir === 'desc') ? -1 : 1;
-    var _col = _cs.col;
-    var _numeric = (_col === 'num' || _col === 'worth' || _col === 'added');   // v0.9.719
-    // v0.9.1547: a money column sorts by value, not by the text of the value.
-    _COLL_EXTRA_COLS.forEach(function (xc) { if (xc.col === _col && xc.money) _numeric = true; });
-    var _blankLast = !_numeric;
+    // 2026-11-30 (multisort): every level — the heading's sort, then each
+    // "then by" — compares with the same rules a one-column sort always used.
+    var _levels = _collSortLevels().map(function (l) {
+      var num = (l.col === 'num' || l.col === 'worth' || l.col === 'added');   // v0.9.719
+      // v0.9.1547: a money column sorts by value, not by the text of the value.
+      _COLL_EXTRA_COLS.forEach(function (xc) { if (xc.col === l.col && xc.money) num = true; });
+      return { col: l.col, dir: l.dir === 'desc' ? -1 : 1, numeric: num, blankLast: !num };
+    });
+    var _dir = _levels[0].dir;
     var _keyed = _list.map(function(it) {
       var pd = _browseRowPd(it, _rrPdForRow(it)) || {};   // copysort: exactly the record the row DRAWS (same resolver as its cells)
       var _rt = [it.roadName, it.itemType].filter(Boolean).join(' \u00b7 ') || it.description || '';
@@ -5921,20 +6031,25 @@ function _rrBrowseCore(_co) {
       return _row;
     });
     _keyed.sort(function(a, b) {
-      var r;
-      // v0.9.1547: blanks go to the bottom either way. Sorting by Location
-      // to see where things are, and getting 1,300 empty rows first, is not
-      // an answer to the question that was asked.
-      if (_blankLast) {
-        var ea = !String(a[_col] || '').trim(), eb = !String(b[_col] || '').trim();
-        if (ea !== eb) return ea ? 1 : -1;
+      for (var li = 0; li < _levels.length; li++) {
+        var L = _levels[li], _col = L.col, r;
+        // v0.9.1547: blanks go to the bottom either way. Sorting by Location
+        // to see where things are, and getting 1,300 empty rows first, is not
+        // an answer to the question that was asked. (2026-11-30: at every level.)
+        if (L.blankLast) {
+          var ea = !String(a[_col] || '').trim(), eb = !String(b[_col] || '').trim();
+          if (ea !== eb) return ea ? 1 : -1;
+          if (ea && eb) continue;
+        }
+        if (_col === 'num') { r = rrCompareCatalogKeys(a.numKey, b.numKey); }   // v0.9.1902: the one number order
+        else if (L.numeric) { r = a[_col] - b[_col]; }
+        else { r = String(a[_col]).localeCompare(String(b[_col]), undefined, { numeric: true, sensitivity: 'base' }); }
+        if (r) return r * L.dir;
       }
-      if (_col === 'num') { r = rrCompareCatalogKeys(a.numKey, b.numKey); }   // v0.9.1902: the one number order
-      else if (_numeric) { r = a[_col] - b[_col]; }
-      else { r = String(a[_col]).localeCompare(String(b[_col]), undefined, { numeric: true, sensitivity: 'base' }); }
-      if (r === 0) r = (a.it.itemNum || '').localeCompare(b.it.itemNum || '', undefined, { numeric: true });
-      if (r === 0) r = a.inv - b.inv;   // copysort
-      return r * _dir;
+      // the tiebreaks, as before: item number, then the copy's own ID (copysort)
+      var t = (a.it.itemNum || '').localeCompare(b.it.itemNum || '', undefined, { numeric: true });
+      if (t === 0) t = a.inv - b.inv;
+      return t * _dir;
     });
     return _keyed.map(function(x) { return x.it; });
   }
@@ -6277,6 +6392,7 @@ function _rrBrowseCore(_co) {
   // Rows
   const tbody = document.getElementById('browse-tbody');
   const isMobile = rrIsPhone();
+  _collSortLineRender(isMobile);   // 2026-11-30 (multisort): the "Sorted by" line (drawn at the top of the draw too)
   const cardsEl = document.getElementById('browse-cards');
   const tableEl = document.querySelector('.item-table');
   let _ephRowsHtml = '';

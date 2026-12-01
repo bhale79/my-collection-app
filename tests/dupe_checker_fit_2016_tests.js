@@ -36,6 +36,7 @@ try { chromium = require('playwright').chromium; }
 catch (e) { console.log('FAILED  —  dupe_checker_fit_2016_tests needs playwright and it is not installed.'); process.exit(1); }
 const APP = path.join(__dirname, '..', 'app');
 const TOOLS = fs.readFileSync(path.join(APP, 'tools.js'), 'utf8');
+const PDL = fs.readFileSync(path.join(APP, 'wizard-pdlookup.js'), 'utf8');   // 2026-11-30 (alreadyown): the For Sale skip lives in the one rule's index
 let pass = 0, fail = 0;
 function T(n, cond, detail) { console.log((cond ? 'PASS' : 'FAIL') + '  ' + n + (cond ? '' : '  -> ' + String(JSON.stringify(detail)).slice(0, 600))); cond ? pass++ : fail++; }
 function planted(src, from, to, what) {
@@ -197,7 +198,7 @@ async function listing(browser, files) {
   T('L4 …saved → back on Collection Tools, re-scanned: 147 is gone, so 6-36814 has one copy left and drops off', /tools/.test(L.page) && L.after.nums.length === 0 && /3 copies/.test(L.after.note), L);
   T('L5 a cancelled listing → back on Collection Tools, the same list (nothing left out that was not listed)', L.cancelled && /tools/.test(L.cancelled.page) && /^2 copies/.test(L.cancelled.list.note) && L.cancelled.list.invs.join(',') === '147,457', L.cancelled);
   T('page errors (L)', L.errs.length === 0, L.errs);
-  const L5 = await listing(browser, { 'tools.js': planted(TOOLS, "    if (_dupeOnForSale(pd)) { onSale++; return; }\n", '', 'skip') });
+  const L5 = await listing(browser, { 'wizard-pdlookup.js': planted(PDL, "    if (!opts.keepForSale && inv && onSale[inv]) { idx.onSale++; return; }\n", '', 'skip') });
   T('X-L1 PLANTED: listed copies counted again → 466 shows (caught)', L5.first.invs.indexOf('466') >= 0, L5.first.invs);
   const L6 = await listing(browser, { 'tools.js': planted(TOOLS, "event.stopPropagation();window._toolsRerun=&apos;dupes&apos;;listForSaleFromCollection", "event.stopPropagation();listForSaleFromCollection", 'flag') });
   T('X-L4 PLANTED: no return flag on For Sale → the list is not re-scanned after the save (caught)', L6.after.note === '' && L6.after.invs.length === 0, L6);

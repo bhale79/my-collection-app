@@ -282,7 +282,11 @@ function rrTableHeaderHtml(id) {
         '</span></th>';
     }
     if (noSort) return '<th data-col="' + col + '"' + helpAttr('') + ' style="white-space:nowrap;' + style + '">' + label + '</th>';
-    var arrow = (cs.col === col) ? (cs.dir === 'desc' ? ' ▼' : ' ▲') : '';
+    // 2026-11-30 (multisort): with "then by" levels each sorted heading carries
+    // its place in the order (1, 2, 3) after its arrow; one level looks as before.
+    var _lv = cs.col ? [{ col: cs.col, dir: cs.dir }].concat(Array.isArray(cs.then) ? cs.then : []) : [];
+    var _li = -1; _lv.forEach(function (l, i) { if (l && l.col === col && _li < 0) _li = i; });
+    var arrow = (_li >= 0) ? ((_lv[_li].dir === 'desc' ? ' ▼' : ' ▲') + (_lv.length > 1 ? '<sup class="rr-sort-n" style="font-size:0.65em;margin-left:1px">' + (_li + 1) + '</sup>' : '')) : '';
     return '<th data-col="' + col + '" onclick="' + t.sortCall + '(\'' + col + '\')" style="cursor:pointer;white-space:nowrap;' + style + '"' +
       helpAttr('Click to sort by ' + label + '.') + '>' + label + arrow + '</th>';
   }).join('');

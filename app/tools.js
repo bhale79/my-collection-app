@@ -1263,16 +1263,9 @@ async function toolCreateSet(idx) {
 // every copy (#, Inv #, Condition, Price Paid, Grouped?). The buttons are on
 // their own line, so they are not a column.
 var DUPE_COLS = '2rem 4rem 4.5rem 5rem minmax(0,1fr)';
-// v0.9.2016: is this owned copy already on the For Sale list? The list is
-// keyed by inventory number; an older row may sit under another key, so its
-// own inventoryId is checked too.
-function _dupeOnForSale(pd) {
-  var inv = String((pd && pd.inventoryId) || '').trim();
-  var fs = state.forSaleData || {};
-  if (!inv) return false;
-  if (fs[inv]) return true;
-  return Object.keys(fs).some(function (k) { var e = fs[k]; return e && String(e.inventoryId || '').trim() === inv; });
-}
+// v0.9.2016: a copy already on the For Sale list is not counted.
+// 2026-11-30 (alreadyown): the For Sale skip that lived here (_dupeOnForSale)
+// is now part of the one rule's index — wizard-pdlookup.js rrOwnIndexBuild.
 function runDuplicateChecker() {
   var out = document.getElementById('duplicate-checker-results');
   if (!out) return;
@@ -1283,28 +1276,84 @@ function runDuplicateChecker() {
     return;
   }
 
-  // Group owned items by itemNum|variation.
-  // v0.9.919: carry each copy's REAL personalData store key (inventoryId-based)
-  // alongside it — the old code rebuilt an itemNum|variation|row key that no
-  // longer matches the store, so "Add to For Sale List" opened an empty wizard.
-  // v0.9.2016 ([stated] Brad: "the dulplicate finder should not include
-  // items in the sales list"): a copy already on the For Sale list is not
-  // counted — _dupeOnForSale, by the copy's inventory number.
-  var groups = {}, onSale = 0;
-  Object.keys(state.personalData).forEach(function(storeKey) {
-    var pd = state.personalData[storeKey];
-    if (!pd || !pd.owned) return;
-    if (_dupeOnForSale(pd)) { onSale++; return; }
-    var key = (pd.itemNum || '').trim().toUpperCase() + '|' + (pd.variation || '').trim().toUpperCase();
-    if (!groups[key]) groups[key] = { itemNum: pd.itemNum, variation: pd.variation, copies: [] };
-    groups[key].copies.push({ storeKey: storeKey, pd: pd });
+  // 2026-11-30 (alreadyown — Paul Harris): copies are grouped by THE one
+  // "already own" rule (rrOwnSame, wizard-pdlookup.js), the same rule the Add
+  // screen's "You have this item" box uses:
+  //   · same item number family, same variation, and no known difference in
+  //     maker, era or road number (it grouped by "itemNum|variation" text alone,
+  //     so a Lionel 2343 and an MTH 2343 were reported as duplicates); or
+  //   · same Road Name + Road Number (hand-typed cars — never compared before).
+  // Each group says why. Kept from before: copies on the For Sale list are not
+  // counted (v0.9.2016), and each row carries its REAL store key (v0.9.919).
+  // Track and switches are not reported — owning many is the point ("How many?").
+  var idx = rrOwnIndexBuild();
+  var onSale = idx.onSale;
+  var _trackBucket = (typeof RR_HOW_MANY !== 'undefined' && RR_HOW_MANY.bucket) || '';
+  var entries = idx.all.filter(function (e) {
+    if (!_trackBucket || typeof getTypeBucket !== 'function') return true;
+    try { return getTypeBucket(e.pd) !== _trackBucket; } catch (eB) { return true; }
+  });
+  // review 2026-11-30: the rule is not transitive — a copy with no maker
+  // "matches" a Lionel 2338 AND an MTH 2338, which do not match each other — so
+  // a copy joins a group only when it is the same thing as EVERY copy already in
+  // it. Copies that know the most (maker, era) go first, so a blank copy joins
+  // the first group it fits instead of bridging two.
+  function same(x, y) {
+    var w = rrOwnSame(x.rec, y.rec);
+    if (w === 'road') return 'road';
+    if (w === 'number' && x.rec.variation === y.rec.variation) return 'number';
+    return '';
+  }
+  var inSet = {}, near = {};
+  entries.forEach(function (e) { inSet[e.key] = true; near[e.key] = []; });
+  function link(list) {
+    list = list.filter(function (e) { return inSet[e.key]; });
+    for (var i = 0; i < list.length; i++) for (var j = i + 1; j < list.length; j++) {
+      near[list[i].key].push(list[j]); near[list[j].key].push(list[i]);
+    }
+  }
+  Object.keys(idx.byNum).forEach(function (k) { link(idx.byNum[k]); });
+  Object.keys(idx.byRoad).forEach(function (k) { link(idx.byRoad[k]); });
+  var known = function (e) { return (e.rec.maker ? 2 : 0) + (e.rec.era ? 1 : 0); };
+  var groupOf = {}, groupsList = [];
+  function fits(e, g) {
+    var whys = [];
+    var all = g.members.every(function (m) { var w = same(e, m); if (w) whys.push(w); return !!w; });
+    return all ? whys : null;
+  }
+  function addTo(g, e, whys) { g.members.push(e); groupOf[e.key] = g; whys.forEach(function (w) { g.why[w] = true; }); }
+  function place(e, blankPass) {
+    var gs = [], seen = {};
+    near[e.key].forEach(function (o) { var g = groupOf[o.key]; if (g && !seen[g.id]) { seen[g.id] = true; gs.push(g); } });
+    var ok = gs.map(function (g) { return { g: g, w: fits(e, g) }; }).filter(function (x) { return x.w; });
+    // a copy that cannot tell (no maker, no era) joins only when ONE group fits —
+    // never the bridge between a Lionel and an MTH group
+    if (ok.length === 1 || (ok.length > 1 && !blankPass)) { addTo(ok[0].g, e, ok[0].w); return; }
+    if (ok.length > 1) return;
+    var mate = near[e.key].filter(function (o) { return !groupOf[o.key] && (blankPass || known(o) > 0) && same(e, o); })[0];
+    if (!mate) return;
+    var g = { id: groupsList.length + 1, members: [], why: {} };
+    groupsList.push(g);
+    addTo(g, mate, []); addTo(g, e, [same(e, mate)]);
+  }
+  var withNear = entries.filter(function (e) { return near[e.key].length; });
+  withNear.filter(function (e) { return known(e) > 0; }).forEach(function (e) { if (!groupOf[e.key]) place(e, false); });
+  withNear.filter(function (e) { return known(e) === 0; }).forEach(function (e) { if (!groupOf[e.key]) place(e, true); });
+  var groups = {};
+  groupsList.forEach(function (g) {
+    // the list shows the copies in collection order, as before
+    var ms = entries.filter(function (e) { return groupOf[e.key] === g; });
+    var first = ms[0].pd;
+    groups[g.id] = { itemNum: first.itemNum, variation: first.variation, why: Object.keys(g.why),
+      copies: ms.map(function (e) { return { storeKey: e.key, pd: e.pd }; }),
+      road: [String(first.roadName || '').trim(), String(first.roadNumber || '').replace(/^'+/, '').trim()].filter(Boolean).join(' ') };
   });
 
   // Keep only groups with 2+ copies
   var dupes = Object.values(groups).filter(function(g) { return g.copies.length > 1; });
 
   var saleNote = onSale ? '<div class="rr-dupe-salenote" style="font-size:0.78rem;color:var(--text-dim);margin-top:0.5rem">' +
-    onSale + ' cop' + (onSale === 1 ? 'y' : 'ies') + ' on your For Sale list ' + (onSale === 1 ? 'isn\u2019t' : 'aren\u2019t') + ' counted.</div>' : '';
+    onSale + ' cop' + (onSale === 1 ? 'y' : 'ies') + ' on your For Sale list ' + (onSale === 1 ? 'isn’t' : 'aren’t') + ' counted.</div>' : '';
 
   if (!dupes.length) {
     out.innerHTML = '<div style="padding:0.75rem;background:rgba(46,204,113,0.08);border:1px solid rgba(46,204,113,0.25);border-radius:8px;color:#4dc880;font-size:0.85rem">✓ No duplicates found — every item in your collection is unique!</div>' + saleNote;
@@ -1322,24 +1371,27 @@ function runDuplicateChecker() {
     dupes.length + ' item' + (dupes.length > 1 ? 's' : '') + ' with duplicates:' + saleNote + '</div>';
 
   dupes.forEach(function(g) {
-    var masterEntry = state.masterData && state.masterData.find(function(m) {
-      return (m.itemNum || '').trim().toUpperCase() === (g.itemNum || '').trim().toUpperCase();
-    });
-    var roadName = masterEntry ? (masterEntry.roadName || masterEntry.itemType || '') : '';
-    var varLabel = g.variation ? ' <span style="font-size:0.75rem;color:var(--text-dim);background:var(--surface2);padding:1px 5px;border-radius:4px">' + g.variation + '</span>' : '';
+    // 2026-11-30 (alreadyown): the group's own words, never a number-only
+    // catalog lookup (that named an MTH 2343 with Lionel's road).
+    var _g0 = g.copies[0].pd || {};
+    var roadName = g.road || _g0.itemType || '';
+    var _D = (typeof RR_DUPLICATE !== 'undefined' && RR_DUPLICATE.own) || {};
+    var _whyTxt = g.why.map(function (w) { return w === 'road' ? (_D.whyRoad || 'same road name and number') : (_D.whyNumber || 'same catalog item'); }).join(' \u00b7 ');
+    var varLabel = g.variation ? ' <span style="font-size:0.75rem;color:var(--text-dim);background:var(--surface2);padding:1px 5px;border-radius:4px">' + rrEsc(String(g.variation)) + '</span>' : '';
 
     html += '<div class="tools-result-row" style="flex-direction:column;align-items:flex-start;gap:0.5rem">' +
       '<div style="font-size:0.88rem;color:var(--text);display:flex;align-items:center;gap:0.5rem">' +
         '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d4a843" stroke-width="2" style="flex-shrink:0"><rect x="2" y="2" width="13" height="13" rx="2"/><rect x="9" y="9" width="13" height="13" rx="2"/></svg>' +
-        '<strong>' + g.itemNum + '</strong>' + varLabel +
-        (roadName ? '<span style="color:var(--text-dim);font-size:0.8rem">· ' + roadName + '</span>' : '') +
+        '<strong>' + rrEsc(String(g.itemNum || g.road || '')) + '</strong>' + varLabel +
+        (roadName && roadName !== (g.itemNum || g.road) ? '<span style="color:var(--text-dim);font-size:0.8rem">· ' + rrEsc(roadName) + '</span>' : '') +
+        (_whyTxt ? '<span class="rr-dupe-why" style="color:var(--text-dim);font-size:0.72rem;font-style:italic">' + rrEsc(_whyTxt) + '</span>' : '') +
         '<span style="font-size:0.75rem;color:var(--t-gold);border:1px solid rgba(212,168,67,0.4);border-radius:4px;padding:0.1rem 0.4rem;flex-shrink:0">' + g.copies.length + ' copies</span>' +
       '</div>';
 
-    // Find master data index for this item (for showItemDetailPage)
-    var masterIdx = state.masterData ? state.masterData.findIndex(function(m) {
-      return (m.itemNum || '').trim().toUpperCase() === (g.itemNum || '').trim().toUpperCase();
-    }) : -1;
+    // 2026-11-30 (alreadyown): no number-only catalog lookup for the group —
+    // each copy finds its own row through findMaster below; a copy with none
+    // (hand-typed) hands -1 on, and the For Sale step reads the copy itself.
+    var masterIdx = -1;
 
     // Column header row
     // v0.9.2016 ([stated] Brad: "add to sales list goes beyound the box"):
@@ -1358,7 +1410,7 @@ function runDuplicateChecker() {
 
     g.copies.forEach(function(copy, i) {
       var pd = copy.pd;
-      var invId    = pd.inventoryId || '—';
+      var invId    = pd.inventoryId ? rrEsc(String(pd.inventoryId)) : '—';
       var condStr  = pd.condition ? pd.condition + '/10' : '—';
       var condColor = pd.condition ? (pd.condition >= 8 ? '#2ecc71' : pd.condition >= 5 ? '#d4a843' : '#e74c3c') : 'var(--text-dim)';
       var price    = pd.priceItem ? _currencySymbol() + parseFloat(pd.priceItem).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
@@ -1372,14 +1424,14 @@ function runDuplicateChecker() {
           return p.groupId === pd.groupId && p.itemNum !== pd.itemNum;
         });
         if (partners.length > 0) {
-          groupedStr = partners.map(function(p){ return p.itemNum; }).join(', ');
+          groupedStr = rrEsc(partners.map(function(p){ return p.itemNum; }).join(', '));
         } else if (pd.matchedTo) {
-          groupedStr = pd.matchedTo;
+          groupedStr = rrEsc(String(pd.matchedTo));
         } else {
           groupedStr = '<span style="color:var(--text-dim)">Yes</span>';
         }
       } else if (pd.matchedTo) {
-        groupedStr = pd.matchedTo;
+        groupedStr = rrEsc(String(pd.matchedTo));
       }
 
       // v0.9.919: pass the real store key so listForSaleFromCollection finds
