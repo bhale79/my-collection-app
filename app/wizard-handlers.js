@@ -563,8 +563,16 @@ async function wizardChooseCategory(catId) {
     wizard.steps = getSteps('collection');
     wizard.step = 0;
     renderWizardStep();
-    // Auto-advance past the itemCategory step (already chosen)
-    setTimeout(() => wizardNext(), 150);
+    // 2026-12-01 (manualmaker, hand-test T-2026-12-01-01; [stated] Brad 08:41 CT "yes and
+    // emergency ship it"): NO auto-advance here. This used to press Next 150 ms later "past the
+    // itemCategory step" — but the manual step list has no such step any more; its step 0 IS
+    // "Who made this item?". With a maker carried in from the first screen's Manufacturer filter
+    // (remembered from the last add — often Lionel) the question was skipped unseen and a
+    // hand-typed RMT car was saved as Lionel (so the "You have this item" check, which is
+    // maker-aware, found nothing); with no maker it popped "Please select or type a manufacturer"
+    // as the screen opened. The question always shows now, the carried maker pre-picked on it
+    // (_wizSetKind, wizard.js) — one tap when right, visible when wrong.
+    // Test: tests/manual_maker_tests.js.
   } else if (catId !== 'lionel' && wizard.tab !== 'want') {
     // Switch to ephemera/set tab — but NOT for want list (want list uses same simple flow for all types)
     wizard.tab = catId;
