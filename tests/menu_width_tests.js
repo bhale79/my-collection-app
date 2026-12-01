@@ -47,6 +47,8 @@
 //       as before (no edge, no icons only, no saved width, the usual width at Extra Large)
 //   T28b an owner in recording mode: the same · T28c 'all' opens it for every member
 //   T29 an owner signing in after the menu was built gets the edge
+//   T30 as shipped (menuall, 2026-12-01: open to every member): a member who is not an owner gets it ·
+//   T30b recording mode: the edge, the usual width · T30c signed out: no edge
 //   PLANTED  P1–P16 here (P17–P37 in menu_width_plants_tests.js)
 // ═══════════════════════════════════════════════════════════════════════════
 const W = require('./lib/menu-width-world.js');
@@ -98,6 +100,9 @@ function T(n, cond, detail) { console.log((cond ? 'PASS' : 'FAIL') + '  ' + n + 
     T('T28b an owner in recording mode: today\'s menu', C.t28b(r), r.t28 && r.t28.recording);
     T('T28c the switch set to everyone opens it for a member', C.t28c(r), r.t28 && r.t28.all);
     T('T29 an owner signing in after the menu was built gets the edge', C.t29(r), r.t28 && [r.t28.nobody, r.t28.signedIn]);
+    T('T30 as shipped (open to every member, menuall 2026-12-01): a member who is not an owner gets the edge and their width', C.t30(r), r.t28 && r.t28.shipped);
+    T('T30b as shipped, recording mode: the edge but the usual width (a help video never shows a saved width)', C.t30b(r), r.t28 && r.t28.shippedRec);
+    T('T30c as shipped, signed out behind the sign-in screen: no edge', C.t30c(r), r.t28 && r.t28.shippedOut);
     const errs = [].concat(ra.errs, rb.errs, d.ipadSide.errs, d.phone.errs, c.errs, ra.walkErr || [], rb.walkErr || []);
     T('T0  no page errors', errs.length === 0, errs.slice(0, 3));
     const ids = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P8b', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P16'];

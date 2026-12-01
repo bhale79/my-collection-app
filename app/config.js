@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2190';
+const APP_VERSION = 'v0.9.2191';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6180,7 +6180,9 @@ const RR_MENU_WIDTH = {
   // [stated] Brad 2026-11-30 05:05 CT "Can we make this an owner only thing for me to test?"
   // → 05:06 CT "Yes". Off, a member's menu is exactly as before: no edge, no icons
   // only, no saved width painted, the usual width at every text size.
-  who: 'owners',
+  // 2026-12-01 (menuall): OPEN TO EVERY MEMBER — hand-test T-2026-11-30-08 PASSED on
+  // Brad's owner account (v0.9.2188), [stated] Brad 06:08 CT "do 1 and 2" (2 = get it to Tony).
+  who: 'all',
   key: 'rr_menu_w',
   slim: 60,
   widest: 400,

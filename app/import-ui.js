@@ -331,7 +331,8 @@ async function _impLoadFile(file) {
         tab.headers = raw[hIdx].map(rrImpNormCell);
         for (var dr = hIdx + 2; dr <= ws.rowCount; dr++) {
           var row = ws.getRow(dr);
-          var cells = (row.values || []).slice(1);
+          // impzeros (2026-12-01): a number Excel SHOWS with leading zeros (format 000000) is read as shown
+          var cells = (row.values || []).slice(1).map(function (v, i) { return rrImpZeroPad(v, row.getCell(i + 1).numFmt); });
           var isEmpty = true;
           for (var c = 0; c < cells.length; c++) if (rrImpNormCell(cells[c]) !== '') { isEmpty = false; break; }
           if (isEmpty) continue;

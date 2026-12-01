@@ -35,7 +35,7 @@ const PLANTS = {
   P15: ['the words measured short', () => plant('app-setup.js', 'need = Math.max(need, c.getBoundingClientRect().width + pad);', 'need = Math.max(need, c.getBoundingClientRect().width);', 'P15')],
   P16: ['a window resize does not refit', () => plant('app-setup.js', '    try { _rrMenuOnResize(); } catch (e) {}   // menuwidth: the menu fits the new window (a third at most)\n', '', 'P16')],
   P17: ['the edge never built', () => plant('app-setup.js', '  nav.parentNode.insertBefore(edge, nav.nextSibling);\n', '', 'P17')],
-  P18: ['the saved width never read', () => plant('app-setup.js', 'if (v === undefined) { if (_rrMenuDrag) return; v = _rrMenuSaved(); }', "if (v === undefined) { if (_rrMenuDrag) return; v = ''; }", 'P18')],
+  P18: ['the saved width never read', () => plant('app-setup.js', "rrRecordingMode()) ? '' : _rrMenuSaved(); }", "rrRecordingMode()) ? '' : ''; }", 'P18')],
   P19: ['a click with no movement saves', () => plant('app-setup.js', '    if (d.v === null) return;   // no real movement', '    if (false) return;   // no real movement', 'P19')],
   P20: ['the edge does not report its width', () => plant('app-setup.js', "      edge.setAttribute('aria-valuenow', String(now));\n", '', 'P20')],
   P21: ['the menu appearing is not watched', () => plant('app-setup.js', '      if (has && !_rrMenuHadSize) { _rrMenuWords = null; rrMenuWidthApply(); }', '', 'P21')],
@@ -43,6 +43,8 @@ const PLANTS = {
   P35: ['recording mode ignored', () => plant('config.js', "      if (typeof rrRecordingMode === 'function' && rrRecordingMode()) return false;   // recording mode hides the owner tools\n", '', 'P35')],
   P36: ['no repaint for the person signed in', () => plant('app-setup.js', '  try { rrMenuWidthApply(); } catch (e) {}\n}', '}', 'P36')],
   P37: ['"all" does not open it', () => plant('config.js', "  if (who === 'all') return true;\n", '', 'P37')],
+  P38: ['still owners only', () => plant('config.js', "  who: 'all',", "  who: 'owners',", 'P38')],
+  P39: ['his own width in a help video', () => plant('app-setup.js', "v = (typeof rrRecordingMode === 'function' && rrRecordingMode()) ? '' : _rrMenuSaved(); }", "v = _rrMenuSaved(); }", 'P39')],
   P33: ['the page not told when the app first shows', () => plant('app-setup.js', '  if (painted !== _rrMenuPainted && !_rrMenuDrag) _rrMenuTellPage();', "  if (_rrMenuPainted !== '' && painted !== _rrMenuPainted && !_rrMenuDrag) _rrMenuTellPage();", 'P33')],
   P22: ['a row added later is not watched', () => plant('app-setup.js', '  try { _rrMenuMO = new MutationObserver(rrMenuWidthRefit); _rrMenuMO.observe(nav, { childList: true, characterData: true, subtree: true }); } catch (e) {}\n', '', 'P22')],
   P23: ['a symbol icon shrinks to nothing', () => plant('app.css', '.sidebar.rr-menu-slim .nav-section > button:not(.rr-menu-measure) > span:not(.nav-badge) { font-size: 0.92rem !important; }', '', 'P23')],
@@ -93,7 +95,8 @@ async function setup(pg, quiet) {
     window.buildDashboard = () => {}; window.showToast = function () {};
     // no account push ever fires mid-walk (it is batched 1.5 s later and would run a sync in the middle of another walk)
     window.rrPrefsQueuePush = function () {};
-    // signed in as an OWNER (the address is read from the app, never typed here): the switch is 'owners' for now
+    // signed in as an OWNER (the address is read from the app, never typed here); the switch is 'all' since
+    // 2026-12-01 (menuall), so every walk but 'owner' runs as it would for any member
     state.user = { name: 'Tester', email: RR_OWNER_EMAILS[0] };
     var au = document.getElementById('auth-screen'); if (au) au.style.display = 'none';
     document.getElementById('app').classList.add('active');
@@ -382,20 +385,31 @@ const WALKS = {
   async owner(pg, r) {
     const look = () => pg.evaluate(() => { const ed = document.getElementById('rr-menu-edge'), nav = window.__nav();
       return { edge: !!ed && !ed.hidden && getComputedStyle(ed).display !== 'none', slim: nav.classList.contains('rr-menu-slim'), inline: nav.style.getPropertyValue('--sidebar-w'), w: window.__w(), usual: window.__usual() }; });
-    await pg.evaluate(async () => { window.__quiet(true); localStorage.setItem('rr_menu_w', 'slim'); state.user = { name: 'Tester', email: 'tester@example.test' }; updateUserUI(); await window.__frames(); });
+    // T30 first, with the switch exactly as shipped: a member who is not an owner gets the edge
+    await pg.evaluate(async () => { window.__quiet(true); window.__whoShipped = RR_MENU_WIDTH.who; localStorage.setItem('rr_menu_w', '320'); state.user = { name: 'Tester', email: 'tester@example.test' }; updateUserUI(); await window.__frames(); });
+    const shipped = await look();
+    // T30b as shipped, recording mode (Brad's help videos): the edge, but the USUAL width — never his own saved one
+    await pg.evaluate(async () => { rrSetRecordingMode(true); rrMenuWidthApply(); await window.__frames(); });
+    const shippedRec = await look();
+    // T30c as shipped, signed out behind the sign-in screen: no edge
+    await pg.evaluate(async () => { rrSetRecordingMode(false); state.user = null; var au = document.getElementById('auth-screen'); if (au) au.style.display = ''; document.getElementById('app').classList.remove('active'); rrMenuWidthApply(); await window.__frames(); });
+    const shippedOut = await pg.evaluate(() => { const ed = document.getElementById('rr-menu-edge'); return { edge: !!ed && !ed.hidden && !!ed.offsetParent && ed.getBoundingClientRect().width > 0 }; });   // what a person could see or grab
+    await pg.evaluate(async () => { var au = document.getElementById('auth-screen'); if (au) au.style.display = 'none'; document.getElementById('app').classList.add('active'); await window.__frames(); });
+    // the rest of this walk proves the 'owners' setting still works, so it sets it itself
+    await pg.evaluate(async () => { RR_MENU_WIDTH.who = 'owners'; localStorage.setItem('rr_menu_w', 'slim'); state.user = { name: 'Tester', email: 'tester@example.test' }; updateUserUI(); await window.__frames(); });
     const member = await look();
     await pg.evaluate(async () => { localStorage.setItem('rr_menu_w', '320'); setFontScale('extra-large'); await window.__frames(); await window.__frames(); });
     const memberBig = await look();
     await pg.evaluate(async () => { setFontScale('normal'); state.user = { name: 'Tester', email: RR_OWNER_EMAILS[0] }; rrSetRecordingMode(true); rrMenuWidthApply(); await window.__frames(); });
     const recording = await look();
-    await pg.evaluate(async () => { rrSetRecordingMode(false); state.user = { name: 'Tester', email: 'tester@example.test' }; RR_MENU_WIDTH.who = 'all'; rrMenuWidthApply(); await window.__frames(); });
+    await pg.evaluate(async () => { rrSetRecordingMode(false); state.user = { name: 'Tester', email: 'tester@example.test' }; RR_MENU_WIDTH.who = 'all'; localStorage.setItem('rr_menu_w', '320'); rrMenuWidthApply(); await window.__frames(); });
     const all = await look();
     await pg.evaluate(async () => { RR_MENU_WIDTH.who = 'owners'; state.user = null; rrMenuWidthApply(); await window.__frames(); });
     const nobody = await look();
     await pg.evaluate(async () => { state.user = { name: 'Tester', email: RR_OWNER_EMAILS[0] }; updateUserUI(); await window.__frames(); });
     const signedIn = await look();
-    r.t28 = { member, memberBig, recording, all, nobody, signedIn };
-    await pg.evaluate(() => window.__quiet(false));
+    r.t28 = { member, memberBig, recording, all, nobody, signedIn, shipped, shippedRec, shippedOut };
+    await pg.evaluate(() => { RR_MENU_WIDTH.who = window.__whoShipped; window.__quiet(false); });
     await reset(pg);
   },
   // T9 a reload paints the saved width · T18 a words-tight width saved at Normal text, then
@@ -504,6 +518,9 @@ const CHECK = {
   t28b: r => !!(r.t28 && !r.t28.recording.edge && !r.t28.recording.slim && r.t28.recording.inline === ''),
   t28c: r => !!(r.t28 && r.t28.all.edge && r.t28.all.w === 320),
   t29: r => !!(r.t28 && !r.t28.nobody.edge && r.t28.signedIn.edge && r.t28.signedIn.w === 320),
+  t30: r => !!(r.t28 && r.t28.shipped.edge && r.t28.shipped.w === 320),
+  t30b: r => !!(r.t28 && r.t28.shippedRec.edge && !r.t28.shippedRec.slim && Math.abs(r.t28.shippedRec.w - r.t28.shippedRec.usual) <= 1),
+  t30c: r => !!(r.t28 && !r.t28.shippedOut.edge),
   t10: d => ['slim', '320'].every(v => d.ipadSide[v].fold && !d.ipadSide[v].edge && !d.ipadSide[v].slim && d.ipadSide[v].inline === '') && d.ipadSide.openW === d.ipadSide.usual,
   t10b: d => ['slim', '320'].every(v => !d.phone[v].edge && !d.phone[v].slim && d.phone[v].inline === ''),
   t12: c => c.before === false && c.slim === true && c.back === false,
@@ -548,6 +565,8 @@ const PLANTED = {
   P35: ['T28b', b => computer(b, PLANTS.P35[1](), ['owner']), CHECK.t28b],
   P36: ['T29', b => computer(b, PLANTS.P36[1](), ['owner']), CHECK.t29],
   P37: ['T28c', b => computer(b, PLANTS.P37[1](), ['owner']), CHECK.t28c],
+  P38: ['T30', b => computer(b, PLANTS.P38[1](), ['owner']), CHECK.t30],
+  P39: ['T30b', b => computer(b, PLANTS.P39[1](), ['owner']), CHECK.t30b],
 };
 async function runPlanted(browser, ids, T) {
   for (let i = 0; i < ids.length; i += 4) {

@@ -2,7 +2,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // THE LEFT MENU'S WIDTH — the second half of the planted offenders (menuwidth,
 // 2026-11-29). Every claim in menu_width_tests.js must be able to go red; these
-// are P17–P37 (the walks, checks and plants are in tests/lib/menu-width-world.js).
+// are P17–P39 (the walks, checks and plants are in tests/lib/menu-width-world.js).
 // Split from menu_width_tests.js so each suite stays well inside 180 s with four
 // suites running at once.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -15,7 +15,7 @@ function T(n, cond, detail) { console.log((cond ? 'PASS' : 'FAIL') + '  ' + n + 
 (async () => {
   const browser = await W.launch();
   try {
-    const ids = ['P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25', 'P26', 'P27', 'P28', 'P29', 'P30', 'P31', 'P32', 'P33', 'P34', 'P35', 'P36', 'P37'];
+    const ids = ['P17', 'P18', 'P19', 'P20', 'P21', 'P22', 'P23', 'P24', 'P25', 'P26', 'P27', 'P28', 'P29', 'P30', 'P31', 'P32', 'P33', 'P34', 'P35', 'P36', 'P37', 'P38', 'P39'];
     if (plantsOn()) await W.runPlanted(browser, ids, T); else plantsSkipped(ids.length);
   } finally { await browser.close(); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

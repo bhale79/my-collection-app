@@ -442,7 +442,9 @@ function rrMenuWidthApply(v) {
   var C = RR_MENU_WIDTH;
   var nav = document.querySelector('.sidebar'), edge = document.getElementById('rr-menu-edge');
   if (!nav) return;
-  if (v === undefined) { if (_rrMenuDrag) return; v = _rrMenuSaved(); }
+  // menuall (2026-12-01): recording mode (Brad's help videos) paints the USUAL width, never his own saved
+  // one, so a video shows the menu a new member has. The edge stays: every member has it.
+  if (v === undefined) { if (_rrMenuDrag) return; v = (typeof rrRecordingMode === 'function' && rrRecordingMode()) ? '' : _rrMenuSaved(); }
   if (_rrMenuShowWords && v === 'slim') v = '';
   var beside = _rrMenuBeside(nav);
   if (beside && !_rrMenuShown(nav)) return;
@@ -725,7 +727,7 @@ function updateUserUI() {
       avatarEl.textContent = (_uName || '?')[0].toUpperCase();
     }
   }
-  // menuwidth (2026-11-30): the menu's edge is owners-only for now (RR_MENU_WIDTH.who) —
+  // menuwidth (2026-11-30): who gets the menu's edge is ONE switch, RR_MENU_WIDTH.who ('all' since 2026-12-01) —
   // the person signed in is known from here, so the menu repaints for them. This is also
   // how a width chosen on another computer arrives: the settings replay calls this
   // (app-auth.js _rrPullAccountPrefs).

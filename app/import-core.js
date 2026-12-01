@@ -53,6 +53,37 @@ function rrImpNormCell(v) {
   return String(v).trim();
 }
 
+// ── impzeros (2026-12-01): a number shown with leading zeros ─────
+// Excel can STORE 123 and SHOW 000123: the cell's number format is all zeros
+// ("000000"). Import read the stored number, so the zeros were lost (customer
+// Tony's Inv #). This turns such a cell into the text Excel shows. ONLY a
+// whole, non-negative number whose format's first part is zeros and nothing
+// else; every other value and format comes back untouched (a formula keeps its
+// shape, with its result padded). The save side already keeps a leading zero
+// (rrSheetCell, sheets.js). PLAN_2026-12-01_IMPORT_LEADING_ZEROS.md.
+function rrImpZeroPad(v, numFmt) {
+  // Excel wraps formats in tags that do not change the digits: a locale/currency tag "[$]" /
+  // "[$-409]" (the customer's own file: "[$]000000") and a colour "[Red]". Those are looked past;
+  // anything else in brackets (a condition such as [<100]) keeps the format out.
+  var f = String(numFmt || '').split(';')[0]
+    .replace(/\[\$[^\]]*\]/g, '')
+    .replace(/\[(black|blue|cyan|green|magenta|red|white|yellow|color\s*\d+)\]/gi, '')
+    .trim();
+  if (!/^0{2,}$/.test(f)) return v;                       // not a zeros-only format (incl. plain "0")
+  var pad = function (n) {
+    if (typeof n !== 'number' || !isFinite(n) || n < 0 || n % 1 !== 0) return null;
+    var t = String(n);
+    return t.length >= f.length ? t : new Array(f.length - t.length + 1).join('0') + t;
+  };
+  if (typeof v === 'number') { var p = pad(v); return p === null ? v : p; }
+  if (v && typeof v === 'object' && v.result !== undefined) {   // a formula (=A2+1): pad its result
+    var q = pad(v.result);
+    if (q === null) return v;
+    var o = {}; for (var k in v) o[k] = v[k]; o.result = q; return o;
+  }
+  return v;
+}
+
 // ── Header-row detection ────────────────────────────────────────
 // Input: first N rows of a tab as arrays of normalized strings.
 // Output: 0-based index of the most header-like row, or -1 if the tab
@@ -1427,6 +1458,7 @@ function rrImpPhotoMatch(items, idx) {
 
 var RR_IMPORT_CORE = {
   rrImpNormCell: rrImpNormCell,
+  rrImpZeroPad: rrImpZeroPad,
   rrImpDetectHeaderRow: rrImpDetectHeaderRow,
   rrImpNormHeader: rrImpNormHeader,
   rrImpLayoutKey: rrImpLayoutKey,
