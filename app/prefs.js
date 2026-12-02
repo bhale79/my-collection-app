@@ -883,6 +883,9 @@ function rrFullExportTable(list) {
       const known = ((state && state.contactsData) || []).some(function (c) { return c && c.id === id; });
       if (known) { try { const n = window._ctLabel(id); if (n) return n; } catch (e) {} }
     }
+    // 2026-12-01 (isyesno): Has Instruction Sheet says what the app shows — THE answer
+    // (rrCopyHasIS: the plain Yes, or a sheet record); otherwise the stored word
+    if (field === 'hasIS' && typeof rrCopyHasIS === 'function') { try { if (rrCopyHasIS(pd)) return 'Yes'; } catch (e) {} }
     // a yes/no the record holds as true/false (Quick Entry) is written the way
     // the sheet holds it: "Yes", or blank (rrCarryPersonalRow, app.js)
     if (typeof v === 'boolean') return v ? 'Yes' : '';

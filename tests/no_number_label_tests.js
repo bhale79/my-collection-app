@@ -49,7 +49,9 @@ async function scenario(pg) {
       r[F.inventoryId] = inv;
       return rrPersonalRecordFromRow(r, ++rowN);
     };
-    state.masterData = [{ itemNum: '2343', variation: '', itemType: 'Diesel', _era: 'pw', _tab: 'Lionel PW - Items', description: 'Santa Fe F3 AA', roadName: 'Santa Fe', rowId: 'RID-2343' }];
+    state.masterData = [{ itemNum: '2343', variation: '', itemType: 'Diesel', _era: 'pw', _tab: 'Lionel PW - Items', description: 'Santa Fe F3 AA', roadName: 'Santa Fe', rowId: 'RID-2343' },
+      // the master holds ~28,700 spaced numbers (measured 2026-12-01): Atlas HO "10 004 627", Micro-Trains "020 00 000"
+      { itemNum: '10 004 627', variation: '', itemType: 'Boxcar', _era: 'atlasho', _tab: 'Atlas HO', description: 'Boxcar', rowId: 'RID-ATHO' }];
     _rebuildMasterIndex();
     state.personalSheetId = 'SHEET';
     state.personalData = {
@@ -58,13 +60,38 @@ async function scenario(pg) {
       'C3': copy('C3', { itemNum: 'Amtrak', customName: 'Amtrak', era: 'Manual', manufacturer: 'Williams', condition: '7' }),
       'C4': copy('C4', { itemNum: '6464-100', era: 'Manual', manufacturer: 'Lionel', condition: '6' }),
       'C5': copy('C5', { itemNum: '6464-200', customName: 'My boxcar', era: 'Manual', manufacturer: 'Lionel', condition: '6' }),
+      // nonumspace (2026-12-01, customer Tony): real maker numbers WITH a space are numbers ...
+      'C6': copy('C6', { itemNum: '21362 (Ser A1499)', era: 'Manual', manufacturer: 'Proto 2000', condition: '8' }),
+      'C7': copy('C7', { itemNum: 'AC100 (Ser 1441)', era: 'Manual', manufacturer: 'Athearn', condition: '8' }),
+      'C8': copy('C8', { itemNum: 'R36 *', era: 'Manual', manufacturer: 'YOHNP', condition: '8' }),
+      // ... while a typed Custom Name that starts with a digit is still a name
+      'C9': copy('C9', { itemNum: '4-6-2 Pacific', customName: '4-6-2 Pacific', era: 'Manual', manufacturer: 'Bachmann', condition: '7' }),
+      // and a name made of words is still a name with no copy telling us so
+      'C10': copy('C10', { itemNum: 'Amtrak Genesis', era: 'Manual', manufacturer: 'Kato', condition: '7' }),
+      // the app's own made-up name for a maker whose name starts with a digit
+      'C11': copy('C11', { itemNum: '3rd Rail \u00b7 Santa Fe \u00b7 Diesel \u00b7 #96', era: 'Manual', manufacturer: '3rd Rail', condition: '8' }),
+      // review 2026-12-01: that maker ALONE is the made-up name when nothing else was typed
+      // a made-up name whose first word holds a digit but is NOT an ordinal (a shape test: only the · check keeps it a name)
+      'C13': copy('C13', { itemNum: '2-Rail Shops \u00b7 Steam \u00b7 #7', era: 'Manual', manufacturer: '2-Rail Shops', condition: '8' }),
+      'C12': copy('C12', { itemNum: '3rd Rail', era: 'Manual', manufacturer: '3rd Rail', condition: '8' }),
     };
     const P = state.personalData;
     // A — with the copy, and with the bare slot (the member's copies decide)
     R.withPd = ['C1', 'C2', 'C3', 'C4', 'C5'].map(k => rrNumLabel(P[k].itemNum, P[k]));
     R.bare = ['C1', 'C2', 'C3', 'C4', 'C5'].map(k => rrNumLabel(P[k].itemNum));
     R.catalogRow = rrNumLabel('2343', state.masterData[0]);
+    R.spacedCat = [rrNumLabel('10 004 627'), rrNumLabel('10 004 627', state.masterData[1]), !!_noNumTag('10 004 627'), !!_noNumTag('10 004 627', state.masterData[1])];
     R.unknown = rrNumLabel('9999');
+    const N = ['C6', 'C7', 'C8', 'C9', 'C10'];
+    R.withPd2 = N.map(k => rrNumLabel(P[k].itemNum, P[k]));
+    R.bare2 = N.map(k => rrNumLabel(P[k].itemNum));
+    R.tag2 = N.map(k => !!_noNumTag(P[k].itemNum, P[k]));
+    R.madeUp = [rrNumLabel(P.C11.itemNum, P.C11), rrNumLabel(P.C11.itemNum), !!_noNumTag(P.C11.itemNum, P.C11),
+                rrNumLabel(P.C13.itemNum, P.C13), rrNumLabel(P.C13.itemNum), !!_noNumTag(P.C13.itemNum, P.C13)];
+    R.maker = [rrNumLabel(P.C12.itemNum, P.C12), rrNumLabel(P.C12.itemNum), !!_noNumTag(P.C12.itemNum, P.C12)];
+    // nothing to ask: a Sold row (no Custom Name field, no longer owned), and no copy at all
+    R.sold = [rrNumLabel('2-6-0 Mogul', { itemNum: '2-6-0 Mogul', description: 'Mogul', salePrice: '40' }), rrNumLabel('2-6-0 Mogul'),
+              rrNumLabel('21362 (Ser A1499)', { itemNum: '21362 (Ser A1499)', salePrice: '40' }), rrNumLabel('9999', { itemNum: '9999' })];
     // B — the NO # tag
     R.tag = ['C1', 'C2', 'C3', 'C4', 'C5'].map(k => !!_noNumTag(P[k].itemNum));
     // C — the share PDF, as text
@@ -115,7 +142,14 @@ const RULES = {
   C1: ['the share PDF prints "Amtrak" and the composed name, never "No. Amtrak"', r => !r.pdfErr && has(r.pdf, '(Amtrak)') && !has(r.pdf, 'No. Amtrak') && !has(r.pdf, 'No. Williams')],
   C2: ['the share PDF still prints "No. 2343" for a catalog copy', r => !r.pdfErr && has(r.pdf, '(No. 2343)')],
   D1: ['Remove asks "Remove Amtrak …" for the named copy and "Remove No. 2343 …" for the catalog copy', r => r.asked.length === 2 && /^Remove Amtrak from your collection\?/.test(r.asked[0]) && /^Remove No\. 2343 from your collection\?/.test(r.asked[1])],
-  D2: ['answering no removes nothing', r => r.stillThere === 5],
+  D2: ['answering no removes nothing', r => r.stillThere === 13],
+  E4: ['the app\'s own made-up name stays a name even when the maker starts with a digit ("3rd Rail · Santa Fe · …")', r => r.madeUp[0] === r.madeUp[1] && r.madeUp[0].indexOf('No. ') !== 0 && r.madeUp[2] === true && r.madeUp[3] === r.madeUp[4] && r.madeUp[3].indexOf('No. ') !== 0 && r.madeUp[5] === true],
+  E1: ['a real number with a space is a number: "No. 21362 (Ser A1499)" · "No. AC100 (Ser 1441)" · "No. R36 *"; a Custom Name "4-6-2 Pacific" and "Amtrak Genesis" stay names', r => J(r.withPd2) === J(['No. 21362 (Ser A1499)', 'No. AC100 (Ser 1441)', 'No. R36 *', '4-6-2 Pacific', 'Amtrak Genesis'])],
+  E2: ['the bare slot gives the same answers', r => J(r.bare2) === J(r.withPd2)],
+  E5: ['the maker "3rd Rail" saved alone is a name, with its "NO #" tag', r => J(r.maker) === J(['3rd Rail', '3rd Rail', true])],
+  E7: ['a spaced catalog number nobody owns ("10 004 627", Atlas HO) is a number: "No. 10 004 627", no "NO #" tag', r => J(r.spacedCat) === J(['No. 10 004 627', 'No. 10 004 627', false, false])],
+  E6: ['with nothing to ask (a Sold row, no copy) a spaced name stays a name; a number Tony still owns stays a number; "9999" stays a number', r => J(r.sold) === J(['2-6-0 Mogul', '2-6-0 Mogul', 'No. 21362 (Ser A1499)', 'No. 9999'])],
+  E3: ['the "NO #" tag is gone from the three real numbers and stays on the two names', r => J(r.tag2) === J([false, false, false, true, true])],
 };
 
 // S — source: the files whose every label now goes through rrNumLabel
@@ -132,8 +166,20 @@ function scanOffenders(read) {
   return bad;
 }
 
+// S5 — no screen keeps its own copy of the old space-only rule (the item page title did, until nonumspace)
+const OLD_RULE = /indexOf\(' '\)\s*===\s*-1\s*\?\s*'No\. '/;
+function oldRuleOffenders(read, files) {
+  const bad = [];
+  files.forEach(f => read(f).split('\n').forEach((line, i) => { if (!/^\s*\/\//.test(line) && OLD_RULE.test(line)) bad.push(f + ':' + (i + 1)); }));
+  return bad;
+}
+
 (async () => {
   const src = (n) => fs.readFileSync(path.join(APP, n), 'utf8');
+  const ALLJS = fs.readdirSync(APP).filter(n => /\.js$/.test(n));
+  const bad5 = oldRuleOffenders(src, ALLJS);
+  ok('S5 no screen writes its own space-only "No. " rule (the item page title asks rrNoNumberName)', bad5.length === 0, bad5.join(', '));
+  ok('S6 …and the scan fires on the old item-page title, planted', oldRuleOffenders(n => n === 'app-collection.js' ? src(n) + "\nvar t = (String(it.itemNum||'').indexOf(' ')===-1 ? 'No. ' + it.itemNum : it.itemNum);" : src(n), ALLJS).length === 1);
   const bad = scanOffenders(src);
   ok('S1 share / sell / contacts / non-item pages write no \'No. \' + … of their own', bad.length === 0, bad.join(', '));
   ok('S2 the scan fires on a planted offender', scanOffenders(n => n === 'sell.js' ? src(n) + "\nvar x = 'No. ' + num;" : src(n)).length === 1);
@@ -157,6 +203,11 @@ function scanOffenders(read) {
     ['P3 the "NO #" tag back to the space-only rule', () => plant('browse.js', "  if (!((typeof rrNoNumberName === 'function') ? rrNoNumberName(v, pd) : v.indexOf(' ') !== -1)) return '';", "  if (v.indexOf(' ') === -1) return '';"), ['B1']],
     ['P4 the Remove prompt back to \'Remove No. \'', () => plant('app-collection.js', "    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?", "    if (!(await appConfirm('Remove No. ' + itemNum + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?"), ['D1']],
     ['P5 a name with no copy lookup (bare slot = always a number)', () => plant('config.js', "    return named && !numbered;", "    return false;"), ['A2', 'B1']],
+    ['P6 any space makes a name again (Tony\'s "NO #" back)', () => plant('config.js', "    if (!/\\d/.test(w0)) return true;", "    return true;"), ['E1', 'E3']],
+    ['P7 the made-up name (maker · road · type) loses its own check', () => plant('config.js', "    if (v.indexOf('\u00b7') !== -1) return true;\n", ""), ['E4']],
+    ['P10 "nothing to ask" no longer asks the catalog (Atlas HO numbers get the "NO #" tag)', () => plant('config.js', "      if (MB && typeof MB.has === 'function' && MB.has(v)) return false;\n", ""), ['E7']],
+    ['P8 an ordinal first word ("3rd Rail") is no longer a name', () => plant('config.js', "    if (/^\\d+(st|nd|rd|th)$/i.test(w0)) return true;\n", ""), ['E5']],
+    ['P9 nothing to ask now means "number" (sold names get "No.")', () => plant('config.js', "    if (!named && !numbered) return nothingToAsk();\n", ""), ['E6']],
   ];
   if (!plantsOn()) plantsSkipped(plants.length);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)
   else for (const [name, mkServed, mustRed] of plants) {

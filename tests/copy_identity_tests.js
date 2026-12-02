@@ -175,7 +175,8 @@ ok('the photo-folder repair only writes when the copy is NAMED (id given, or onl
    /async function openPhotoFolder\(itemNum, storedLink, invId\)/.test(ac)
    && /var _pfKey = \(invId && state\.personalData\[invId\]\) \? invId : '';/.test(ac)
    && /rrCopyInvFor\(itemNum, '', true\)/.test(ac));
-ok('…and the collection row hands it that copy\'s id', /openPhotoFolder\(\\''\+_rrAttrArg\(item\.itemNum\)\+'\\',\\''\+_rrAttrArg\(_hasPhoto\|\|''\)\+'\\',\\''\+_rrAttrArg\(_myInvIdM\|\|''\)/.test(APP('browse.js')));
+// 2026-12-01 (emptycam): the folder the camera's check FOUND comes first (data-cam-link), the stored link after it — the copy's id is still handed on
+ok('…and the collection row hands it that copy\'s id', /openPhotoFolder\(\\''\+_rrAttrArg\(item\.itemNum\)\+'\\',(?:this\.getAttribute\(\\'data-cam-link\\'\)\|\|)?\\''\+_rrAttrArg\(_hasPhoto\|\|''\)\+'\\',\\''\+_rrAttrArg\(_myInvIdM\|\|''\)/.test(APP('browse.js')));
 ok('the dead first-find photo function is GONE, not left loaded',
    ac.indexOf('function addPhotosFromCollection') < 0 && APP('app-pages.js').indexOf('addPhotosFromCollection(') < 0);
 

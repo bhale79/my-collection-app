@@ -1967,6 +1967,9 @@ if (typeof window !== 'undefined') window.rrThumbForgetFid = rrThumbForgetFid;
 // button: call it wherever an item's photo set changes (photo-inbox flush,
 // wizard photo save, link refresh paths). Takes the pd or the raw cache key.
 function rrThumbBust(pdOrKey) {
+  // emptycam: a photo change on a COPY also forgets that copy's shared folder read. Only when given the
+  // copy — _thumbFor's own "the folder answered empty" bust passes a key and must not throw reads away.
+  try { if (pdOrKey && typeof pdOrKey === 'object' && typeof rrFolderReadForget === 'function' && typeof rrPhotoLinkOf === 'function') { var _fl = rrPhotoLinkOf(pdOrKey); if (_fl) rrFolderReadForget(_fl); } } catch (eF) {}
   try {
     var k = (pdOrKey && typeof pdOrKey === 'object') ? String(pdOrKey.inventoryId || pdOrKey.itemNum || '') : String(pdOrKey || '');
     if (!k) return;
@@ -1979,6 +1982,17 @@ function rrThumbBust(pdOrKey) {
   } catch (e) {}
 }
 if (typeof window !== 'undefined') window.rrThumbBust = rrThumbBust;
+// 2026-12-01 (emptycam): "is a picture of this item already known?" — the thumbnail's own
+// remembered main photo, still fresh. The list camera asks this first, so a camera whose
+// thumbnail is already known costs no Drive call (browse.js camera pass).
+function rrThumbKnown(pd) {
+  try {
+    if (!pd) return false;
+    var k = String(pd.inventoryId || pd.itemNum || '');
+    return !!(k && _thumbFids()[k] && _thumbFresh(k));
+  } catch (e) { return false; }
+}
+if (typeof window !== 'undefined') window.rrThumbKnown = rrThumbKnown;
 async function _thumbFor(pd) {
   var c = _thumbFids(), k = String(pd.inventoryId || pd.itemNum);
   if (c[k] && _thumbFresh(k)) return c[k];
@@ -1993,7 +2007,8 @@ async function _thumbFor(pd) {
   // no longer keeps its own copy of the sheet-cell-else-Drive-search dance.
   var _link = (typeof rrPhotoFolderFor === 'function') ? await rrPhotoFolderFor(pd).catch(function () { return null; }) : pd.photoItem;
   if (!_link) return _was;
-  var files = await driveGetFolderPhotos(_link).catch(function () { return null; });
+  // emptycam (2026-12-01): ONE read of the folder shared with the list's camera and thumbnail passes
+  var files = await ((typeof rrFolderPhotosOnce === 'function') ? rrFolderPhotosOnce(_link) : driveGetFolderPhotos(_link)).catch(function () { return null; });
   // 2026-11-02: THE MAIN PICTURE — the ONE rule (rrMainPhotoOf, app-collection.js:
   // the gallery's own order, so the list shows what the item page shows first).
   // It used to be the first file by NAME, which let a box flap stand for an engine.

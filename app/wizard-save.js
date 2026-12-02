@@ -1748,14 +1748,19 @@ async function savePhotoOnlyUpdate() {
   }
   d._saveComplete = true;   // v0.9.689
   closeWizard();
-  // Refresh camera icons on current browse view
+  // Refresh camera icons on current browse view. emptycam (2026-12-01): the old
+  // cam-<num>-<var> ids no longer existed anywhere (rows are keyed by copy now), so
+  // this showed nothing. The folder just got pictures: forget any shared read of it,
+  // and show this folder's cameras now (the next list draw asks the folder afresh).
   if (folderLink) {
-    const itemNum = pd.itemNum;
-    const variation = pd.variation || '';
-    const c1 = document.getElementById('cam-' + itemNum + '-' + variation);
-    const c2 = document.getElementById('cam-' + itemNum + '-' + variation + '-m');
-    if (c1) c1.style.display = 'inline';
-    if (c2) c2.style.display = 'inline';
+    if (typeof rrFolderReadForget === 'function') rrFolderReadForget(folderLink);
+    var rrEndsWith = function (s, t) { return s.length >= t.length && s.slice(s.length - t.length) === t; };
+    try {
+      document.querySelectorAll('[data-rr-hascam]').forEach(function (el) {
+        var on = (el.getAttribute('data-cam-link') === folderLink) || (pd && pd.inventoryId && rrEndsWith(String(el.getAttribute('data-rr-hascam') || ''), '-c' + String(pd.inventoryId).replace(/[^A-Za-z0-9_-]/g, '_')));
+        if (on) el.style.display = 'inline';
+      });
+    } catch (eCam) {}
   }
   // Bug 12 (Session 154): re-render the item detail page so the newly added
   // photo shows immediately instead of requiring a back-out / refresh.
@@ -2133,12 +2138,20 @@ async function saveWizardItem() {
   const _isPairedCheck = d.tenderMatch && d.tenderMatch !== 'none';
   const _isSetCheck = d.setMatch === 'set-now';
   const _hasAnyBox = d.hasBox === 'Yes' || _isPairedCheck || _isSetCheck;
+  // 2026-12-01 (isyesno, Tony: "Yes ends up No"): an instruction sheet is a grouped piece too
+  // (Session 154) — the save makes a {num}-IS piece on Yes, and since 2026-11-29 a piece counts
+  // for its item only inside a group. A group was minted for a box only, so a Yes with no box
+  // saved a loose piece the item never saw. A sheet about to be made gets its group as a box does.
+  // Exactly when the sheet block below makes its piece (same {itemNum}-IS check as _isAlready there),
+  // so a second copy of a number that already has a sheet piece gets no empty group.
+  const _isPieceComing = d.hasIS === 'Yes' && !d._hasISExisting && tab === 'collection' && !d.boxOnly && !d._setMode
+    && !Object.values(state.personalData || {}).some(function (p) { return p && p.owned && String(p.itemNum || '').trim() === itemNum + '-IS'; });
   // v0.9.2029: "Add Another Item" — the new item joins the copy's group.
   if (tab === 'collection' && !d.boxOnly && !d._setMode) {
     const _atg = rrAddToGroupId(d);
     if (_atg) d._existingGroupId = _atg;
   }
-  let groupId = d._existingGroupId || (_hasAnyBox ? ('GRP-' + _rawItemNum + '-' + Date.now()) : '');
+  let groupId = d._existingGroupId || ((_hasAnyBox || _isPieceComing) ? ('GRP-' + _rawItemNum + '-' + Date.now()) : '');
 
   // Session 115: mint a groupId when the user opted to link ANY
   // candidate on the Confirm step (box, tender, engine, A/B partner,
@@ -2401,6 +2414,9 @@ async function saveWizardItem() {
           yearMade: d.yearMade || '',
           isError: d.isError === 'Yes' ? 'Yes' : 'No',
           errorDesc: d.isError === 'Yes' ? (d.errorDesc || '') : '',
+          // 2026-12-01 (isyesno): the member's own plain answer, on the item's own row (app.js
+          // Has Instruction Sheet). Not asked (a set, a hidden toggle) = undefined = carried.
+          hasIS: (d.hasIS === 'Yes' || (d.hasIS === 'No' && !d._hasISDefaulted)) ? d.hasIS : undefined,   // only the review page's fallback No is not an answer (carried, never written) — a Yes, however it was set, always is
           inventoryId: _engineInvId,
           location: d.location || '',
           ..._rrUserFieldValues(d),
@@ -3195,7 +3211,9 @@ async function saveWizardItem() {
         return p && p.owned && String(p.itemNum || '').trim() === _wantIS2;
       });
     } catch (e) {}
-    if (d.hasIS === 'Yes' && tab === 'collection' && !_isAlready) {
+    // 2026-12-01 (isyesno, review r2): a copy being finished whose sheet is already RECORDED (a -IS piece or an
+    // Instruction Sheets row of its own — wizard.js sets _hasISExisting) never gets a twin piece either.
+    if (d.hasIS === 'Yes' && tab === 'collection' && !_isAlready && !d._hasISExisting) {
       try {
         const isSheetNum = (d.is_sheetNum || '').trim() || itemNum + '-IS';
         const isPhotoObj = d.photosIS || {};

@@ -60,17 +60,21 @@ ok('B: saving a column layout writes through the account door',
    && /function _rrTableWrite\(k, v\) \{\s*\n\s*if \(typeof rrPrefWrite === 'function'\) rrPrefWrite\(k, v\)/.test(src('table-columns.js')));
 
 // ── C: instruction sheets tell the truth ─────────────────────────
-ok('C: an EXISTING -IS row answers hasIS before any preference default',
-   /_wantIS = String\(wizard\.data\.itemNum[\s\S]{0,400}wizard\.data\.hasIS = 'Yes'/.test(wiz)
-   && wiz.indexOf('_isRow') > 0);
-ok('C: …the derivation runs BEFORE the lv_def_hasIS fallback',
-   wiz.indexOf('_wantIS = String(wizard.data.itemNum') < wiz.indexOf('wizard.data.hasIS = _defHasIS'));
+// 2026-12-01 (isyesno, review): the v0.9.1585 lookup went by item NUMBER (any owned {num}-IS row),
+// so a second copy borrowed the first copy's sheet — and since the answer is now SAVED on the
+// item's row, a borrowed Yes would stick. A copy being finished answers with ITS OWN answer
+// (rrCopyHasIS); a brand-new add starts from the preference. tests/is_yes_no_tests.js Y4/F1.
+ok('C: a copy being finished answers hasIS with ITS OWN answer (rrCopyHasIS) before any preference default — never by number',
+   /wizard\.data\._existingInventoryId\) \{[\s\S]{0,300}rrCopyHasIS\(_exPd\)\) \{\s*\n\s*wizard\.data\.hasIS = 'Yes'/.test(wiz)
+   && !/_wantIS = String\(wizard\.data\.itemNum/.test(wiz));
+ok('C: …the copy\'s own answer runs BEFORE the lv_def_hasIS fallback',
+   wiz.indexOf('rrCopyHasIS(_exPd)') > 0 && wiz.indexOf('rrCopyHasIS(_exPd)') < wiz.indexOf('wizard.data.hasIS = _defHasIS'));
 ok('C: the -IS save is IDEMPOTENT — an item that owns its -IS row never mints a twin',
-   /_isAlready = Object\.values\(state\.personalData[\s\S]{0,300}d\.hasIS === 'Yes' && tab === 'collection' && !_isAlready/.test(wsave));
+   /_isAlready = Object\.values\(state\.personalData[\s\S]{0,700}d\.hasIS === 'Yes' && tab === 'collection' && !_isAlready && !d\._hasISExisting/.test(wsave));
 ok('C: the final check always answers the IS question for a plain collection item',
-   /final review page[\s\S]{0,500}wizard\.data\.hasIS = 'No'/.test(wiz));
+   /final review page[\s\S]{0,1400}wizard\.data\.hasIS = 'No';\s*\n\s*wizard\.data\._hasISDefaulted = true/.test(wiz));
 ok('C: the internal derived flag never becomes a review row',
-   /'_hasISExisting'\]\)/.test(wiz));
+   /'_hasISExisting','_hasISDefaulted'\]\)/.test(wiz));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 // v0.9.1864: the exit used to sit HERE, so every check added below it (v1588)

@@ -182,7 +182,7 @@ const startsOf = pg => pg.evaluate(async () => {
       out.cell = row[F.otherCmdId];
       // 2026-11-28 (customcols): Custom 6-10 were appended after the four (column rule), so the four are no longer the sheet's last — they stay together straight after Transferred From.
       var _oAt = PERSONAL_SCHEMA.findIndex(s => s.field === 'otherCmdId');
-      out.lastCol = PERSONAL_SCHEMA[_oAt].field + '=' + PERSONAL_SCHEMA[_oAt].header + (PERSONAL_SCHEMA[_oAt - 1].field === 'dccAddress' && PERSONAL_SCHEMA.slice(_oAt + 1).every(s => /^custom\d+$/.test(s.field)) ? '' : ' MOVED');
+      out.lastCol = PERSONAL_SCHEMA[_oAt].field + '=' + PERSONAL_SCHEMA[_oAt].header + (PERSONAL_SCHEMA[_oAt - 1].field === 'dccAddress' && PERSONAL_SCHEMA.slice(_oAt + 1).every(s => /^custom\d+$/.test(s.field) || s.field === 'hasIS')   /* the columns appended after it: Custom 6-10 (customcols), Has Instruction Sheet (isyesno 2026-12-01) */ ? '' : ' MOVED');
       out.card = document.getElementById('cmdid-card').textContent.replace(/\s+/g, ' ').trim();
       out.asked = window.__confirms.slice();
       const q = rrCmdIdQuery('other 5');

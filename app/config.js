@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2192';
+const APP_VERSION = 'v0.9.2193';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6768,14 +6768,40 @@ if (typeof window !== 'undefined') window.rrToday = rrToday;
 function rrNoNumberName(num, pd) {
   var v = String(num == null ? '' : num).trim();
   if (!v) return false;
-  if (v.indexOf(' ') !== -1) return true;
+  // 2026-12-01 (nonumspace, customer Tony): a space alone no longer makes a name. Real maker
+  // numbers carry one — "21362 (Ser A1499)", "AC100 (Ser 1441)", "R36 *". A value with a space
+  // is a name when it is the app's own made-up name (maker · road · type) or its first word
+  // holds no digit ("Amtrak Genesis"); one that STARTS like a number goes on to the copy checks
+  // below, so a typed Custom Name such as "4-6-2 Pacific" is still a name.
+  // A first word that is a plain ordinal ("3rd Rail", the O-scale maker, saved alone as the
+  // made-up name) is a name too. When nothing can be asked — no copy with a Custom Name field
+  // and no owned copy holding this slot (a Sold row, a share card, a removed item's service
+  // history) — a spaced value keeps the old answer, "name", UNLESS the catalog holds that exact
+  // number: the master has ~28,700 spaced ones (Atlas HO/N/Z "10 004 627", Micro-Trains
+  // "020 00 000"). That is an existence check on the catalog's own exact index, never a lookup
+  // that picks a row.
+  var spaced = v.indexOf(' ') !== -1;
+  var nothingToAsk = function () {
+    if (!spaced) return false;
+    try {
+      var MB = (typeof state !== 'undefined' && state && state.masterByItem) || null;
+      if (MB && typeof MB.has === 'function' && MB.has(v)) return false;
+    } catch (eMB) {}
+    return true;
+  };
+  if (spaced) {
+    if (v.indexOf('·') !== -1) return true;
+    var w0 = v.split(/\s+/)[0];
+    if (!/\d/.test(w0)) return true;
+    if (/^\d+(st|nd|rd|th)$/i.test(w0)) return true;
+  }
   if (pd && typeof pd === 'object' && pd.customName !== undefined && pd.customName !== null) {
     var cn = String(pd.customName).trim();
     return !!cn && cn === v;
   }
   try {
     var P = (typeof state !== 'undefined' && state && state.personalData) || null;
-    if (!P) return false;
+    if (!P) return nothingToAsk();
     var named = false, numbered = false;
     for (var k in P) {
       if (!Object.prototype.hasOwnProperty.call(P, k)) continue;
@@ -6784,8 +6810,9 @@ function rrNoNumberName(num, pd) {
       var c = String(p.customName == null ? '' : p.customName).trim();
       if (c && c === v) named = true; else numbered = true;
     }
+    if (!named && !numbered) return nothingToAsk();
     return named && !numbered;
-  } catch (e) { return false; }
+  } catch (e) { return nothingToAsk(); }
 }
 function rrNumLabel(num, pd) {
   var v = String(num == null ? '' : num);

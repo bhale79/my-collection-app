@@ -60,7 +60,9 @@ function getSteps(tab) {
         { id: 'is_photos',     title: 'Condition & photos', type: 'drivePhotos', label: 'IS',
           conditionSlider: { key: 'is_condition', label: 'Sheet Condition' },
           pricePaidField: { key: 'is_pricePaid', label: 'What Did You Pay? ($)' },
-          moneyField: { key: 'is_estValue', label: 'Est. Worth ($)' },
+          // 2026-12-01 (isyesno, Tony: the sheet steps would not save without a worth): optional
+          // here — blank = no value. Every other type keeps its rule (wizard.js validation).
+          moneyField: { key: 'is_estValue', label: 'Est. Worth ($) \u2014 optional', optional: true },
           views: [
             { key: 'IS-FRONT',  label: 'Front of Sheet', abbr: 'Front'  },
             { key: 'IS-BACK',   label: 'Back of Sheet',  abbr: 'Back'   },

@@ -204,6 +204,12 @@ const PERSONAL_SCHEMA = [
   { field: 'custom8',              header: 'Custom 8' },
   { field: 'custom9',              header: 'Custom 9' },
   { field: 'custom10',             header: 'Custom 10' },
+  // 2026-12-01 (isyesno, customer Tony, [stated] Brad 09:20 CT "Yes"): the member's
+  // own plain Yes / No to "has an instruction sheet?" — no sheet details needed.
+  // A sheet entered as its own record (a -IS piece, an Instruction Sheets row)
+  // also counts as Yes (app-collection.js rrCopyHasIS, THE answer). Written by
+  // the Add screen and the Update Info box. Appended at END (column rule).
+  { field: 'hasIS',                header: 'Has Instruction Sheet' },
 ];
 const PERSONAL_HEADERS = PERSONAL_SCHEMA.map(s => s.header);
 const PERSONAL_FIELD_INDEX = {};

@@ -6737,18 +6737,22 @@ function renderWizardStep() {
       // Saving Yes creates a grouped {itemNum}-IS row (S154) but never
       // stored the answer on the item, so every revisit re-defaulted to
       // the lv_def_hasIS preference ('No') and the screen lied.
-      if (!_cdHideToggles && !wizard.data.hasIS) {
+      // 2026-12-01 (isyesno, review): that lookup went by item NUMBER — any owned {num}-IS row —
+      // so a second copy borrowed the first copy's sheet, and now that the answer is SAVED on the
+      // item's row (Has Instruction Sheet) the borrowed Yes would stick for good. Only a copy being
+      // finished (Quick Entry / photo fill) is revisited here, and it answers with ITS OWN answer —
+      // THE answer (rrCopyHasIS: its plain Yes, or a sheet record of its own). A brand-new add starts
+      // from the preference; the save still never makes a twin -IS piece (wizard-save.js _isAlready).
+      if (!_cdHideToggles && !wizard.data.hasIS && wizard.data._existingInventoryId) {
         try {
-          var _wantIS = String(wizard.data.itemNum || '').trim() + '-IS';
-          var _isRow = Object.values(state.personalData || {}).filter(function (p) {
-            return p && p.owned && String(p.itemNum || '').trim() === _wantIS;
-          })[0];
-          if (_isRow) {
+          var _exPd = (state.personalData || {})[wizard.data._existingInventoryId];
+          if (_exPd && typeof rrCopyHasIS === 'function' && rrCopyHasIS(_exPd)) {
             wizard.data.hasIS = 'Yes';
-            wizard.data._hasISExisting = true;   // save-side: do not create a twin
-            if (!wizard.data.is_condition && _isRow.condition) wizard.data.is_condition = _isRow.condition;
+            if (typeof rrCopyISRecord === 'function' && rrCopyISRecord(_exPd)) wizard.data._hasISExisting = true;   // save-side: do not create a twin
+          } else if (_exPd && String(_exPd.hasIS == null ? '' : _exPd.hasIS).trim().toLowerCase() === 'no') {
+            wizard.data.hasIS = 'No';   // its own stored No wins over the preference too
           }
-        } catch (e) {}
+        } catch (eEx) {}
       }
       if (!_cdHideToggles && !wizard.data.hasIS) wizard.data.hasIS = _defHasIS;
       if (!_cdHideToggles && !wizard.data._setMode && !wizard.data.hasMasterBox) wizard.data.hasMasterBox = _defMasterBox;
@@ -7504,16 +7508,25 @@ function renderWizardStep() {
     })();
     // v0.9.1585 (Brad: "instruction sheets is not on the final review page
     // before you see an item"): a collection item whose flow never visited
-    // the details step answers the IS question HERE — No, unless a real
-    // -IS row or a Yes already said otherwise. Display + honesty only;
-    // saving 'No' changes nothing.
+    // the details step answers the IS question HERE. 2026-12-01 (isyesno):
+    // the answer is now SAVED on the item's row (Has Instruction Sheet), so a
+    // copy being finished shows its OWN answer (rrCopyHasIS), and the fallback
+    // No is shown but never saved (_hasISDefaulted → wizard-save carries the
+    // column) — it must not overwrite an answer the copy already holds.
     if (wizard.tab === 'collection' && !_isEph && !wizard.data.boxOnly
         && !wizard.data._photoOnly && !wizard.data._setMode && !wizard.data.hasIS) {
-      wizard.data.hasIS = 'No';
+      var _rvPd = wizard.data._existingInventoryId ? (state.personalData || {})[wizard.data._existingInventoryId] : null;
+      if (_rvPd && typeof rrCopyHasIS === 'function' && rrCopyHasIS(_rvPd)) {
+        wizard.data.hasIS = 'Yes';
+        if (typeof rrCopyISRecord === 'function' && rrCopyISRecord(_rvPd)) wizard.data._hasISExisting = true;
+      } else {
+        wizard.data.hasIS = 'No';
+        wizard.data._hasISDefaulted = true;
+      }
     }
     const _skipKeys = new Set(['tab','itemCategory','_photoOnly','_tenderDone','_setDone','tenderMatch','setMatch','setType','unitPower','unit2Power','unit3Power','wantErrorPhotos','photosMasterBox','boxOnly','entryMode','_setId','_rawItemNum','matchedItem','_partialMatches','_partialQuery','_partialNum','_typedAsIs','_itemGrouping','_fromWantList','_fromWantKey','_fromWantMateKeys','_returnPage','_manualEntry','_drivePhotos','_setMode','_setGroupId','_setFinalItems','_setItemIndex','_setItemsSaved','_setEntryMode','_resolvedSet','_setLocoNum','_setPrice','_setDate','_setWorth','_setCondition','_setHasBoxChecked','_setWantPhotos','_setPhotoThenSave','_prefilledCondition','_setQEPhotos','_setMemberPhotos','set_hasBox','set_boxCond','set_boxPhotos','set_notes','_suggestions_cache','_biBoxPhotoFile','_idItemPhotoFile','_boxAutoKnown','_completingQuickEntry','_existingGroupId','_fillItemMode','_wizSaveLock','_photoInventoryId','_addPhotoDriveId','_addPhotoDriveIds','_saveComplete','_era','suggestedRoadName','_manualEra','_alsoListForSale','_fromUpgradeList','_fromUpgradeKey','_fromUpgradeMateKeys','_cleanupWishlistMatches','_suggestedPricePaid','forSale_salePrice','forSale_dateListed','selectedForSaleKey','selectedSoldKey',
       '_photoUploadsInFlight','_identifyMeta','_identifyMfrHints','_identifyScaleHint','_identifyTypeHint','_alreadyOwnedFyi',
-      '_skipAllPhotos','soldTo','soldAt','_hasISExisting']);  // v0.9.906 + v1585: internal flags — never review rows
+      '_skipAllPhotos','soldTo','soldAt','_hasISExisting','_hasISDefaulted']);  // v0.9.906 + v1585: internal flags — never review rows
     // Skip set_num from summary if it's already shown in the header
     if (wizard.data._resolvedSet || wizard.data.set_num) _skipKeys.add('set_num');
     // Skip notes from summary for tabs that have inline notes on confirm step
@@ -8668,7 +8681,8 @@ async function _wizardNextCore() {
     // For simplified types (Catalog/Paper/IS/Science/Construction) est worth is embedded and required
     const _valMaster = _wizAddRow();   // 2026-11-01: the add's one row — no second lookup
     const _valType = (_valMaster && _valMaster.itemType) ? _valMaster.itemType : '';
-    const _valIsEmbedded = ['Science Set','Construction Set','Catalog','Instruction Sheet'].includes(_valType)
+    // 2026-12-01 (isyesno): an Instruction Sheet's worth is optional (blank = no value), as on its own steps
+    const _valIsEmbedded = ['Science Set','Construction Set','Catalog'].includes(_valType)
       || _valType.toLowerCase().includes('paper') || _valType.toLowerCase().includes('catalog');
     if (_valIsEmbedded && !(wizard.data.userEstWorth || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
@@ -8717,8 +8731,9 @@ async function _wizardNextCore() {
       showToast('Please enter an estimated worth.'); return;
     }
   }
-  // drivePhotos with moneyField (IS flow): est worth required
-  if (s.type === 'drivePhotos' && s.moneyField) {
+  // drivePhotos with moneyField: est worth required — unless the field says it is optional
+  // (2026-12-01 isyesno: the instruction-sheet steps; blank = no value)
+  if (s.type === 'drivePhotos' && s.moneyField && !s.moneyField.optional) {
     if (!(wizard.data[s.moneyField.key] || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
     }

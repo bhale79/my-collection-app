@@ -1339,6 +1339,60 @@ async function driveGetFolderPhotos(folderLink) {
   } catch(e) { console.error('driveGetFolderPhotos:', e); return null; }
 }
 
+// ── 2026-12-01 (emptycam, customer Tony: "a camera icon on items I never added a
+// picture to"). THE one answer to "does this folder hold pictures?" for every 📷
+// that says an item HAS photos. A folder LINK is not a picture — an empty folder
+// shows no camera. rrFolderPhotosOnce shares ONE read of a folder between the
+// passes of one screen draw WHILE it is in flight (the thumbnail and the camera ask
+// within moments of each other), so the camera costs no extra Drive call. rrCamReveal shows every
+// hidden camera marked data-rr-hascam="<key>" once the folder answers with at least
+// one picture, and points its tap at the folder it found. A failed read (signed
+// out, offline) leaves the camera hidden — the main list's long-standing look.
+// tests/empty_camera_tests.js.
+var _rrFolderReadMemo = {};
+function rrFolderPhotosOnce(link) {
+  link = String(link || '');
+  if (!link) return Promise.resolve(null);
+  // Shared only WHILE the read is in flight (the passes of one draw ask within moments of each
+  // other). The moment Drive answers, the entry goes: the next look always reads afresh, so a
+  // picture just added, changed or deleted is never answered from a finished read (the v0.9.2193
+  // gate: list_photo_tests went red on a 3-second keep).
+  var m = _rrFolderReadMemo[link];
+  if (m) return m.p;
+  var entry = {};
+  var p = Promise.resolve().then(function () { return driveGetFolderPhotos(link); }).catch(function () { return null; });
+  entry.p = p.then(function (r) { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; return r; },
+                   function () { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; return null; });
+  _rrFolderReadMemo[link] = entry;
+  return entry.p;
+}
+function rrFolderReadForget(link) { if (link) delete _rrFolderReadMemo[String(link)]; else _rrFolderReadMemo = {}; }
+function _rrCamSel(key) { return '[data-rr-hascam="' + String(key).replace(/["\\]/g, '\\$&') + '"]'; }
+function rrCamShow(key, link) {
+  if (!key || typeof document === 'undefined') return;
+  document.querySelectorAll(_rrCamSel(key)).forEach(function (el) {
+    if (link) el.setAttribute('data-cam-link', link);
+    el.style.display = 'inline';
+  });
+}
+// known (optional): true when a picture of this item is already known (the thumbnail's
+// remembered photo) — shown at once, no Drive call.
+function rrCamReveal(key, link, known) {
+  if (!key || !link || typeof document === 'undefined') return Promise.resolve(false);
+  if (!document.querySelector(_rrCamSel(key))) return Promise.resolve(false);
+  if (known) { rrCamShow(key, link); return Promise.resolve(true); }
+  return rrFolderPhotosOnce(link).then(function (photos) {
+    if (!(photos && photos.length > 0)) return false;
+    rrCamShow(key, link);
+    return true;
+  });
+}
+if (typeof window !== 'undefined') {
+  window.rrFolderPhotosOnce = rrFolderPhotosOnce;
+  window.rrFolderReadForget = rrFolderReadForget;
+  window.rrCamReveal = rrCamReveal;
+}
+
 // Fetch a Drive file as an authenticated blob URL for use in <img loading="lazy" src>
 const _blobCache = {};
 const _thumbLinkCache = {};

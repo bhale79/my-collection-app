@@ -1334,7 +1334,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
     <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.25rem">
-          <span style="font-family:var(--font-head);font-size:1.6rem;color:var(--t-accent);letter-spacing:0.03em">${rrEsc(_wantMode ? ('Wanted: ' + (_wantHeading || (it.itemNum + (_wantPartner ? ' with a ' + _wantPartner : '')))) : (!String(it.itemNum||'').trim() ? String((pd && (pd.yourDescription || pd.description)) || it.description || 'No item number').split(' ').slice(0, 8).join(' ') : (String(it.itemNum||'').indexOf(' ')===-1 ? 'No. ' + it.itemNum + (it.poweredDummy === 'P' ? '-P' : it.poweredDummy === 'D' ? '-D' : '') : it.itemNum)))}</span>${typeof window._noNumTag==='function' ? window._noNumTag(it.itemNum) : ''}
+          <span style="font-family:var(--font-head);font-size:1.6rem;color:var(--t-accent);letter-spacing:0.03em">${rrEsc(_wantMode ? ('Wanted: ' + (_wantHeading || (it.itemNum + (_wantPartner ? ' with a ' + _wantPartner : '')))) : (!String(it.itemNum||'').trim() ? String((pd && (pd.yourDescription || pd.description)) || it.description || 'No item number').split(' ').slice(0, 8).join(' ') : (!((typeof rrNoNumberName === 'function') ? rrNoNumberName(it.itemNum, pd) : String(it.itemNum||'').indexOf(' ')!==-1) ? 'No. ' + it.itemNum + (it.poweredDummy === 'P' ? '-P' : it.poweredDummy === 'D' ? '-D' : '') : it.itemNum)))}</span>${typeof window._noNumTag==='function' ? window._noNumTag(it.itemNum, pd) : ''}
           ${isForSale ? `<span style="font-size:1rem;color:var(--gold);font-family:var(--font-head);letter-spacing:0.02em">— on the sale list for <span id="fs-price-span">${_fsPrice}</span></span> <a href="javascript:_fsEditPrice()" style="font-size:0.78rem;color:var(--accent2);text-decoration:none;font-weight:700">edit</a>` : ''}
           ${it.variation ? `<span${typeof rrTermAttrs === 'function' ? rrTermAttrs('variation') : ''} style="font-size:0.9rem;color:var(--text-dim);background:var(--surface2);border-radius:6px;padding:0.15rem 0.6rem">Var. ${rrEsc(it.variation)}</span>` : ''}
           ${it.itemType ? `<span class="tag">${rrEsc(rrTypeWord(it.itemType))}</span>` : ''}
@@ -2596,16 +2596,46 @@ function rrCopySheets(pd) {
     return !!li && !!num && (li === num || li === base) && isOnlyCopy();
   });
 }
-function rrCopyHasIS(pd) {
+// 2026-12-01 (isyesno, customer Tony, [stated] Brad 09:20 CT "Yes"; PLAN_2026-12-01_TONY_THREE_FIXES.md).
+// Two questions, kept apart:
+//   rrCopyISRecord(pd) — is a sheet ENTERED for this copy as its own record? (a -IS piece in its
+//     group, an Instruction Sheets row — rrCopySheets). Add a Piece / "Add instruction sheet" ask
+//     this: a plain Yes still lets the member add the sheet's details and pictures.
+//   rrCopyHasIS(pd) — THE answer the item page, the Update Info box and the Add screen show:
+//     the member's own plain Yes (the copy's Has Instruction Sheet column), or a record.
+// Tony's "Yes ends up No": the Add screen saved its Yes as a {num}-IS piece with NO group (a group
+// was minted only for a box), and since 2026-11-29 a piece counted only inside a group. The save
+// now mints the group (wizard-save.js); an ungrouped {num}-IS piece already saved counts for the
+// copy when it is the ONLY owned copy of that number (the group-less sheet rule above — it cannot
+// belong to another copy).
+function rrCopyISRecord(pd) {
   if (!pd) return false;
   var gid = String(pd.groupId || '').trim();
-  if (gid && Object.keys(state.personalData || {}).some(function (k) {
-    var p = state.personalData[k];
+  var num = _rrSheetNum(pd.itemNum);
+  var P = state.personalData || {};
+  if (gid && Object.keys(P).some(function (k) {
+    var p = P[k];
     return p && p.owned && String(p.groupId || '').trim() === gid && /-IS$/i.test(String(p.itemNum || '').trim());
   })) return true;
+  if (num && pd.owned && !/-IS$/i.test(num)) {
+    var want = num + '-IS', loose = false, copies = 0;
+    Object.keys(P).forEach(function (k) {
+      var p = P[k];
+      if (!p || !p.owned) return;
+      var pn = _rrSheetNum(p.itemNum);
+      if (pn === num) copies++;
+      else if (pn === want && !String(p.groupId || '').trim()) loose = true;
+    });
+    if (loose && copies === 1) return true;
+  }
   return rrCopySheets(pd).length > 0;
 }
-if (typeof window !== 'undefined') { window.rrCopySheets = rrCopySheets; window.rrCopyHasIS = rrCopyHasIS; }
+function rrCopyHasIS(pd) {
+  if (!pd) return false;
+  if (String(pd.hasIS == null ? '' : pd.hasIS).trim().toLowerCase() === 'yes') return true;
+  return rrCopyISRecord(pd);
+}
+if (typeof window !== 'undefined') { window.rrCopySheets = rrCopySheets; window.rrCopyHasIS = rrCopyHasIS; window.rrCopyISRecord = rrCopyISRecord; }
 
 // The pieces this copy's group is missing, in RR_ADD_PIECE order.
 function rrAddPieceMissing(pdOrKey) {
@@ -2621,7 +2651,7 @@ function rrAddPieceMissing(pdOrKey) {
       if (p && p.owned && p.groupId === pd.groupId) nums.push(String(p.itemNum || '').trim().toUpperCase());
     });
   }
-  var hasIS = rrCopyHasIS(pd);   // 2026-11-29 (updateinfofields): THE one answer
+  var hasIS = rrCopyISRecord(pd);   // 2026-12-01 (isyesno): a sheet RECORD — a plain Yes still offers the sheet's details
   var up = num.toUpperCase();
   return C.pieces.filter(function (pc) {
     if (pc.kind === 'box')  return nums.indexOf(up + '-BOX') < 0;
@@ -5330,8 +5360,9 @@ function showItemPanel(idx, pdKey, mode) {
     // page shows can be changed here. Error Item is the copy's own two columns (the
     // save below already writes both); its description shows only while it is Yes,
     // as in the Add steps. Turning it to No keeps the words on the row (nothing typed is lost).
-    // The Instruction Sheet line is not a column — a sheet is a piece of the group — so
-    // it says Yes / No (rrCopyHasIS) and, on No, opens the Add a Piece sheet step.
+    // The Instruction Sheet line says Yes / No (rrCopyHasIS). 2026-12-01 (isyesno): with no sheet
+    // record it is the copy's own Has Instruction Sheet column, a plain Yes / No; the Add a Piece
+    // sheet step stays beside it for the sheet's details.
     ...((function () {
       var _EI = (typeof RR_ERROR_ITEM !== 'undefined') ? RR_ERROR_ITEM : { label: 'Error Item', desc: 'Error Description', yes: 'Yes', no: 'No' };
       var _P = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
@@ -5828,14 +5859,38 @@ function showItemPanel(idx, pdKey, mode) {
       } else if (f.type === 'sheet') {
         // 2026-11-29 (updateinfofields): Yes / No from THE answer (rrCopyHasIS, on the
         // live copy); on No, a button into the Add a Piece sheet step for THIS copy.
+        // 2026-12-01 (isyesno, Tony: "I can no longer just say Yes"): with no sheet RECORD the
+        // line is the member's own plain Yes / No (the copy's Has Instruction Sheet column, saved
+        // by Save All Changes like any field); a record makes it Yes, as before. "Add instruction
+        // sheet" stays beside it — the optional extra for the sheet's details and pictures.
         const _SW = RR_ADD_PIECE.panel;
-        const _has = (typeof rrCopyHasIS === 'function') && rrCopyHasIS(_live);
+        const _rec = (typeof rrCopyISRecord === 'function') ? rrCopyISRecord(_live) : ((typeof rrCopyHasIS === 'function') && rrCopyHasIS(_live));
+        const _ans = String(pd.hasIS == null ? '' : pd.hasIS).trim().toLowerCase() === 'yes';
+        const _has = _rec || _ans;
         row.setAttribute('data-rr-panel-sheet', _has ? 'yes' : 'no');
-        const valEl = document.createElement('span');
-        valEl.style.cssText = 'font-size:0.88rem;color:var(--text)';
-        valEl.textContent = _has ? _SW.yes : _SW.no;
-        valWrap.appendChild(valEl);
-        if (_has) {
+        if (!_rec && mode === 'edit') {
+          const sel = document.createElement('select');
+          sel.id = 'panel-inp-hasIS';
+          sel.setAttribute('aria-label', _SW.label);
+          sel.style.cssText = 'background:var(--bg);border:1px solid #2980b9;border-radius:6px;padding:0.3rem 0.5rem;color:var(--text);font-family:var(--font-body);font-size:0.88rem';
+          [['No', _SW.no], ['Yes', _SW.yes]].forEach(function (o) {
+            const opt = document.createElement('option');
+            opt.value = o[0]; opt.textContent = o[1];
+            if ((o[0] === 'Yes') === _ans) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = function () {
+            pd.hasIS = sel.value;   // the working copy — Save All Changes writes it (rrPersonalUpdateRow carries it)
+            row.setAttribute('data-rr-panel-sheet', sel.value === 'Yes' ? 'yes' : 'no');
+          };
+          valWrap.appendChild(sel);
+        } else {
+          const valEl = document.createElement('span');
+          valEl.style.cssText = 'font-size:0.88rem;color:var(--text)';
+          valEl.textContent = _has ? _SW.yes : _SW.no;
+          valWrap.appendChild(valEl);
+        }
+        if (_rec) {
           const help = document.createElement('div');
           help.style.cssText = 'font-size:0.72rem;color:var(--text-dim);margin-top:0.2rem;line-height:1.4';
           help.textContent = _SW.help;
@@ -6216,10 +6271,12 @@ function openISDetail(rowKey) {
         <span style="color:var(--text-dim);min-width:110px;flex-shrink:0">${l}</span>
         <span>${rrEsc(v)}</span>
       </div>`).join('')}
-      ${it.photoLink?`<div style="margin-top:0.75rem"><a href="${rrEsc(it.photoLink)}" target="_blank" rel="noopener" style="font-size:0.82rem;color:var(--t-sea);text-decoration:none">📷 View Photos ↗</a></div>`:''}
+      ${it.photoLink?`<div data-rr-hascam="is-${String(rowKey).replace(/[^A-Za-z0-9_-]/g, '_')}" style="margin-top:0.75rem;display:none"><a href="${rrEsc(it.photoLink)}" target="_blank" rel="noopener" style="font-size:0.82rem;color:var(--t-sea);text-decoration:none">📷 View Photos ↗</a></div>`:''}
     </div>`;
   overlay.appendChild(box);
   document.body.appendChild(overlay);
+  // emptycam (2026-12-01): "View Photos" shows only when the sheet's folder holds a picture (drive.js rrCamReveal)
+  if (it.photoLink && typeof rrCamReveal === 'function') rrCamReveal('is-' + String(rowKey).replace(/[^A-Za-z0-9_-]/g, '_'), it.photoLink);   // the key is reduced to [A-Za-z0-9_-] on both sides
   if (window.BackStack && BackStack.wire) BackStack.wire(overlay); // v0.9.806 TODO-012: device Back closes this pop-up
 }
 

@@ -352,6 +352,7 @@ function _cdToggleBox(colId, val) {
 
 function _cdToggleIS(val) {
   wizard.data.hasIS = val;
+  delete wizard.data._hasISDefaulted;   // 2026-12-01 (isyesno): a real answer, saved
   var reveal = document.getElementById('cd-is-reveal');
   if (reveal) reveal.style.display = (val === 'Yes') ? 'block' : 'none';
   // v0.9.1972: on a computer the sheet's condition slider is in the left column
@@ -477,6 +478,7 @@ function _confirmEdit(key) {
 
 function _confirmPickOpt(key, val) {
   wizard.data[key] = val;
+  if (key === 'hasIS') delete wizard.data._hasISDefaulted;   // 2026-12-01 (isyesno): picked on the review page = a real answer, saved
   var valEl = document.getElementById('confirm-val-' + key);
   var btnEl = document.getElementById('confirm-edit-btn-' + key);
   if (valEl) valEl.textContent = val;

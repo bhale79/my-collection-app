@@ -6500,7 +6500,7 @@ function _rrBrowseCore(_co) {
           <td style="max-width:170px">
             <span style="min-width:0">
               <span class="item-num" style="display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom" title="${rrEsc(it.itemNum || '')}">${rrEsc((r.tabId === 'catalogs' && typeof _catalogDisplayLabel === 'function') ? _catalogDisplayLabel(it.year, it.catType, it.itemNum) : (it.itemNum || '—'))}</span>
-              ${_photoLink ? `<span role="button" onclick="event.stopPropagation();openPhotoFolder('${_rrAttrArg(it.itemNum||'')}','${_rrAttrArg(_photoLink)}')" style="font-size:0.85rem;cursor:pointer" title="Open photo folder">📷</span>` : ''}
+              ${_photoLink ? `<span role="button" data-rr-hascam="eph-${rrEsc(r.tabId)}-${it.row}" onclick="event.stopPropagation();openPhotoFolder('${_rrAttrArg(it.itemNum||'')}',this.getAttribute('data-cam-link')||'${_rrAttrArg(_photoLink)}')" style="font-size:0.85rem;cursor:pointer;display:none" title="Open photo folder">📷</span>` : ''}
             </span>
           </td>
           <td style="text-align:center"><span class="text-dim">—</span></td>
@@ -6683,7 +6683,10 @@ function _rrBrowseCore(_co) {
                          + (_isThisCopyUG ? '<span title="This copy on Upgrade list" style="font-size:0.8rem;color:var(--t-purple)">↑</span>' : '')
                          + (_isGrouped ? '<span title="Grouped item" style="font-size:0.8rem">🔗</span>' : '')
                          + (_isQE ? '<span title="Quick Entry — details incomplete" style="font-size:0.8rem">⚡</span>' : '')
-                         + (_hasPhoto ? '<span role="button" title="Has photo" style="font-size:0.8rem" onclick="event.stopPropagation();openPhotoFolder(\''+_rrAttrArg(item.itemNum)+'\',\''+_rrAttrArg(_hasPhoto||'')+'\',\''+_rrAttrArg(_myInvIdM||'')+'\')">📷</span>' : '');
+                         // emptycam (2026-12-01): hidden until the folder answers with a picture (drive.js rrCamReveal).
+                         // Drawn only for a copy WITH a photo link (as before): a blank cell would make the camera
+                         // pass search Drive by number on every draw (review 2026-12-01).
+                         + ((pd && pd.owned && (typeof rrPhotoLinkOf === 'function' ? rrPhotoLinkOf(pd) : pd.photoItem)) ? '<span role="button" data-rr-hascam="' + rrEsc(_rrRowDomKey(item)) + '" title="Has photo" style="font-size:0.8rem;display:none" onclick="event.stopPropagation();openPhotoFolder(\''+_rrAttrArg(item.itemNum)+'\',this.getAttribute(\'data-cam-link\')||\''+_rrAttrArg(_hasPhoto||'')+'\',\''+_rrAttrArg(_myInvIdM||'')+'\')">📷</span>' : '');
       // v0.9.921 (chunk 2): share keys are per-copy identity — use inventoryId
       // (stable) instead of row number (shifts when sheet rows change). Items
       // without an owned copy / legacy rows keep the composite fallback.
@@ -6829,7 +6832,7 @@ function _rrBrowseCore(_co) {
               return '<span style="font-size:0.7rem;color:var(--accent3);font-weight:600" title="Grouped: ' + rrEsc(_dispNum + ' + ' + _co.join(', ')) + '">🔗 ' + _lbl + '</span>';
             } return _groupId ? '<span style="font-size:0.6rem;color:var(--accent3)" title="Grouped">🔗</span>' : ''; })()}
             ${_isQuick ? '<span role="button" onclick="event.stopPropagation();completeQuickEntry(\''+_rrAttrArg(item.itemNum)+'\',\''+_escVar+'\','+globalIdx+',\''+(pd.inventoryId||'')+'\')" style="font-size:0.72rem;background:#2ecc71;color:#fff;border-radius:4px;padding:1px 5px;cursor:pointer;font-weight:700" title="Complete this Quick Entry">⚡</span>' : ''}
-            ${pd && pd.photoItem ? '<span style="font-size:0.78rem;opacity:0.75" title="Has photo">📷</span>' : ''}
+            ${(pd && pd.owned && (typeof rrPhotoLinkOf === 'function' ? rrPhotoLinkOf(pd) : pd.photoItem)) ? '<span data-rr-hascam="' + rrEsc(_rrRowDomKey(item)) + '" style="font-size:0.78rem;opacity:0.75;display:none" title="Has photo">📷</span>' : ''}
             ${_statusBadges}
           </div>
         </td>`;
@@ -6889,7 +6892,7 @@ function _rrBrowseCore(_co) {
         <td>
           <span class="item-num">${rrEsc(_displayItemNum(item))}${_isErrCar ? '<sup style="color:var(--t-accent);font-size:0.65rem">*</sup>' : ''}${_isQuick ? '<span role="button" onclick="event.stopPropagation();completeQuickEntry(\''+_rrAttrArg(item.itemNum)+'\',\''+_rrAttrArg(item.variation||'')+'\','+globalIdx+',\''+(pd.inventoryId||'')+'\')" style="font-size:0.6rem;background:#2ecc71;color:#fff;border-radius:3px;padding:1px 4px;vertical-align:middle;font-weight:600;cursor:pointer" title="Complete this Quick Entry">⚡</span>' : ''}</span>${_noNumTag(item.itemNum)}${_eraBadgeHtml}${_lineBadgeHtml}
           ${_itemExternalLinkHTML(item)}
-          <span role="button" id="cam-${_rrRowDomKey(item)}" style="margin-left:5px;font-size:0.85rem;cursor:pointer;display:none" onclick="event.stopPropagation();openPhotoFolder('${_rrAttrArg(item.itemNum)}','${_rrAttrArg(pd&&pd.photoItem?pd.photoItem:'')}')" title="Open photo folder">📷</span>
+          <span role="button" id="cam-${_rrRowDomKey(item)}" data-rr-hascam="${rrEsc(_rrRowDomKey(item))}" style="margin-left:5px;font-size:0.85rem;cursor:pointer;display:none" onclick="event.stopPropagation();openPhotoFolder('${_rrAttrArg(item.itemNum)}',this.getAttribute('data-cam-link')||'${_rrAttrArg(pd&&pd.photoItem?pd.photoItem:'')}')" title="Open photo folder">📷</span>
         </td>
         <td><span class="tag">${rrEsc((typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '—')}</span></td>
         ${_browseCellFields(item).map(function (f) {
@@ -6979,7 +6982,7 @@ function _rrBrowseCore(_co) {
       // v0.9.1682: no folder → the stock photo thumbnail (STOCK tag on it)
       // when the user chose one; same for an empty folder below.
       if (!_link) { if (typeof window._stockThumb === 'function') window._stockThumb(pd2, 'thumb-' + _rrRowDomKey(item)); return; }
-      driveGetFolderPhotos(_link).then(function(photos) {
+      ((typeof rrFolderPhotosOnce === 'function') ? rrFolderPhotosOnce(_link) : driveGetFolderPhotos(_link)).then(function(photos) {   // emptycam: ONE read shared with the camera
         if (photos && photos.length > 0) {
           const fileId = photos[0].id;
           const el = document.getElementById('thumb-' + _rrRowDomKey(item));
@@ -7061,8 +7064,11 @@ function _rrBrowseCore(_co) {
     _ephemeraRows.forEach(function(r) {
       if (!r._eph || !r.item || !r.item.photoLink) return;
       var _tid = 'eph-thumb-' + r.tabId + '-' + r.item.row;
+      // emptycam (2026-12-01): the paper item's 📷 starts hidden too — the same folder read shows it
+      var _ecKey = 'eph-' + r.tabId + '-' + r.item.row;
+      if (typeof rrCamReveal === 'function') rrCamReveal(_ecKey, r.item.photoLink);
       if (!document.getElementById(_tid)) return;
-      driveGetFolderPhotos(r.item.photoLink).then(function(photos) {
+      ((typeof rrFolderPhotosOnce === 'function') ? rrFolderPhotosOnce(r.item.photoLink) : driveGetFolderPhotos(r.item.photoLink)).then(function(photos) {
         var el = document.getElementById(_tid);
         if (!el) return;
         if (photos && photos.length > 0) {
@@ -7092,22 +7098,17 @@ function _rrBrowseCore(_co) {
       if (rrIsSample(item)) return;                    // v0.9.1871: same — a sample never looks for a folder
       const pd2 = _rrPdForRow(item);
       if (!pd2 || !pd2.owned) return;
-      const camEl = document.getElementById('cam-' + _rrRowDomKey(item));
-      if (!camEl) return;
+      // emptycam (2026-12-01): EVERY camera of this row — the list, the phone card, the
+      // column view — is marked data-rr-hascam and starts hidden; one folder read shows them all.
+      const _camKey = _rrRowDomKey(item);
+      if (!document.querySelector('[data-rr-hascam="' + String(_camKey).replace(/["\\]/g, '\\$&') + '"]')) return;
       // v0.9.1197: the ONE photo resolver (drive.js rrPhotoFolderFor).
       const _camLinkP = (typeof rrPhotoFolderFor === 'function')
         ? rrPhotoFolderFor(pd2, _displayItemNum(item))
         : Promise.resolve(pd2.photoItem || '');
       _camLinkP.then(function (_camLink) {
         if (!_camLink) return;
-        driveGetFolderPhotos(_camLink).then(function(photos) {
-          if (photos && photos.length > 0) {
-            const c1 = document.getElementById('cam-' + _rrRowDomKey(item));
-            const c2 = document.getElementById('cam-' + _rrRowDomKey(item) + '-m');
-            if (c1) c1.style.display = 'inline';
-            if (c2) c2.style.display = 'inline';
-          }
-        });
+        if (typeof rrCamReveal === 'function') rrCamReveal(_camKey, _camLink, (typeof rrThumbKnown === 'function') && rrThumbKnown(pd2));
       });
     });
   }
