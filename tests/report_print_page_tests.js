@@ -107,6 +107,17 @@ ok('A4 the words and the paper look live once, in config.js (RR_REPORT_PRINT)', 
       window.driveGetFolderPhotos = async () => [{ id: 'pic-1' }];
       window.loadDriveThumb = (id, img) => { img.src = pic; return true; };
       window.__appPrinted = 0; window.print = function () { window.__appPrinted++; };
+      // browsergate (2026-12-01): the print PAGE's own print() is counted, never run.
+      // Since Chrome for Testing 158 a headless print() starts a real print job, and
+      // the PDF read below then fails "Page is already being printed". The wrap sits
+      // on window.open, so it is on the tab before the app writes or prints it.
+      window.__pagePrinted = 0;
+      const realOpenTab = window.open;
+      window.open = function () {
+        const w = realOpenTab.apply(this, arguments);
+        if (w) { try { w.print = function () { window.__pagePrinted++; }; } catch (e) {} }
+        return w;
+      };
       window.__toasts = []; const st = window.showToast; window.showToast = function (m) { window.__toasts.push(String(m)); try { return st.apply(this, arguments); } catch (e) {} };
     }, PIC);
 
@@ -117,10 +128,13 @@ ok('A4 the words and the paper look live once, in config.js (RR_REPORT_PRINT)', 
       new Promise((res, rej) => setTimeout(() => rej(new Error('no print page opened — Print sent the app to the printer?')), 15000)),
     ]);
     async function printAndRead(trigger) {
+      const printsBefore = await pg.evaluate(() => window.__pagePrinted);
       const popP = nextPopup();
       await pg.evaluate(trigger);
       const pop = await popP;
       await pop.waitForFunction(() => document.body && document.body.classList.contains('rr-report-print'), null, { timeout: 15000 });
+      // the app sends the print page to the printer once it is written (counted above)
+      const sentToPrinter = await pg.waitForFunction(n => window.__pagePrinted > n, printsBefore, { timeout: 15000 }).then(() => true, () => false);
       await pop.waitForTimeout(300);
       const r = await pop.evaluate(() => {
         const cs = el => el ? getComputedStyle(el).color : null;
@@ -140,7 +154,7 @@ ok('A4 the words and the paper look live once, in config.js (RR_REPORT_PRINT)', 
       });
       const pdf = await pop.pdf({ format: 'Letter' });
       const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
-      return { pop, r, pages };
+      return { pop, r, pages, sentToPrinter };
     }
 
     section('B · the Insurance report, row Print');
@@ -157,6 +171,7 @@ ok('A4 the words and the paper look live once, in config.js (RR_REPORT_PRINT)', 
     ok('B9 two rows fit one sheet — no blank or extra first page', b.pages === 1, b.pages);
     ok('B10 the print page is titled with the report and the date (what "Save as PDF" names the file)', /Insurance Report — /.test(b.r.title), b.r.title);
     ok('B11 the app\'s own window.print() was never called', (await pg.evaluate(() => window.__appPrinted)) === 0);
+    ok('B12 the print page itself was sent to the printer (its print() is counted, never run)', b.sentToPrinter === true, b.sentToPrinter);
     await b.pop.close();
 
     section('C · another report (Full Collection)');
@@ -168,6 +183,7 @@ ok('A4 the words and the paper look live once, in config.js (RR_REPORT_PRINT)', 
     section('D · the pop-up\'s own Print button');
     const d = await printAndRead(() => { _repSetType('insurance'); buildReport(); document.getElementById('rep-print-btn').click(); });
     ok('D1 the same clean page', /Insurance Documentation/.test(d.r.text) && d.r.buttons === 0 && !d.r.sidebar && d.r.rows === 2, d.r);
+    ok('D2 that page was sent to the printer too', d.sentToPrinter === true, d.sentToPrinter);
     await d.pop.close();
 
     section('E · blocked pop-up, double tap');

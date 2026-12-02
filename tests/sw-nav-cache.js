@@ -143,7 +143,12 @@ async function scenario(name, run) {
   // How most visits actually arrive.
   await scenario('landing page hop into the app', async page => {
     await page.goto(BASE + '/', { waitUntil: 'load' });
-    await page.waitForTimeout(900);
+    // browsergate (2026-12-01): wait for the hop to LAND, not a fixed 0.9 s. On
+    // Chrome for Testing 158 the hop took longer and the marker read hit the page
+    // mid-navigation ("Execution context was destroyed"). No hop in 10 s = FAIL.
+    const landed = await page.waitForURL(u => u.pathname === '/app/' || u.pathname === '/app/index.html',
+      { waitUntil: 'load', timeout: 10000 }).then(() => true, () => false);
+    if (!landed) return '(never reached /app/)';
     return readMarker(page);
   });
 
