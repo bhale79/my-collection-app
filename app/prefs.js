@@ -1669,13 +1669,10 @@ async function _rrSubTypeMerge(key, keep){
       if (String(t.pd.subType) !== t.from) { left++; continue; }
       var wrote = false;
       try {
-        // ONLY the Sub Type cell: the row as this device holds it, with that one
-        // cell changed, through the safe save (it re-reads the row and writes just
-        // the cells that differ) — an edit made on another device is never put back.
-        var _vals = rrPersonalUpdateRow(t.pd, { subType: keep });
-        var _was = rrRecordRow(t.pd), _sti = PERSONAL_FIELD_INDEX.subType;
-        for (var _c = 0; _c < _vals.length; _c++) { if (_c !== _sti) _vals[_c] = _was[_c]; }   // every other cell exactly as he has it (no re-link)
-        wrote = await rrPersonalSafeWrite(t.pd, _vals, Object.assign({}, t.pd), { user: true, quiet: true });
+        // ONLY the Sub Type cell, through the safe save — the ONE single-cell writer
+        // (rrPersonalWriteOneField, config.js; 2026-12-02 dupbycolumn moved it there
+        // so the Duplicate Checker's "Change the number" uses the same one).
+        wrote = await rrPersonalWriteOneField(t.pd, 'subType', keep);
       } catch (e) { console.warn('[subtype tidy] write failed:', e); wrote = false; }
       if (wrote) { t.pd.subType = keep; changed++; } else { left++; }
     }

@@ -284,11 +284,12 @@ const PLANTS = [
   ['P10', 'M5', 'no guard against two presses', s => Object.assign({}, s, { prefs: s.prefs.replace("if (_rrStTidyBusy){ if (typeof showToast", "if (false){ if (typeof showToast") })],
   ['P11', 'M4', 'the saved list keeps the old spelling', s => Object.assign({}, s, { prefs: s.prefs.replace("if (had) rrSaveSubTypes(list);", ';') })],
   ['P12', 'G2', 'only a–z and 0–9 count as letters', s => Object.assign({}, s, { cfg: s.cfg.replace("[^\\\\p{L}\\\\p{N}]', 'gu'", "[^a-z0-9]', 'g'") })],
-  ['P13', 'M7', 'the merge writes the whole row with the bare writer', s => Object.assign({}, s, { prefs: s.prefs.replace("wrote = await rrPersonalSafeWrite(t.pd, _vals, Object.assign({}, t.pd), { user: true, quiet: true });", "wrote = await personalWriteRow(t.pd, rrPersonalUpdateRow(t.pd, { subType: keep }));") })],
-  ['P14', 'M7', 'the safe save is given no record to compare with', s => Object.assign({}, s, { prefs: s.prefs.replace("wrote = await rrPersonalSafeWrite(t.pd, _vals, Object.assign({}, t.pd), { user: true, quiet: true });", "wrote = await rrPersonalSafeWrite(t.pd, _vals, null, { user: true, quiet: true });") })],
+  // 2026-12-02 (dupbycolumn): the single-cell write moved to rrPersonalWriteOneField (config.js) — P13/P14/P17 plant there
+  ['P13', 'M7', 'the merge writes the whole row with the bare writer', s => Object.assign({}, s, { prefs: s.prefs.replace("wrote = await rrPersonalWriteOneField(t.pd, 'subType', keep);", "wrote = await personalWriteRow(t.pd, rrPersonalUpdateRow(t.pd, { subType: keep }));") })],
+  ['P14', 'M7', 'the safe save is given no record to compare with', s => Object.assign({}, s, { cfg: s.cfg.replace("return await rrPersonalSafeWrite(pd, vals, Object.assign({}, pd), { user: true, quiet: true });", "return await rrPersonalSafeWrite(pd, vals, null, { user: true, quiet: true });") })],
   ['P15', 'X1', 'the question shows his spellings unescaped', s => Object.assign({}, s, { prefs: s.prefs.replace("return '“' + _locEsc(s) + '”'; }).join(' / ');", "return '“' + s + '”'; }).join(' / ');") })],
   ['P16', 'M8', 'the merge writes the record it had before the reload', s => Object.assign({}, s, { prefs: s.prefs.replace("      t.pd = now;\n", "\n") })],
-  ['P17', 'M7', 'the merge hands over the re-linked whole row', s => Object.assign({}, s, { prefs: s.prefs.replace("var _vals = rrPersonalUpdateRow(t.pd, { subType: keep });", "var _vals = rrPersonalUpdateRow(t.pd, { subType: keep, condition: '' });").replace("for (var _c = 0; _c < _vals.length; _c++) { if (_c !== _sti) _vals[_c] = _was[_c]; }", ";") })],
+  ['P17', 'M7', 'the merge hands over the re-linked whole row', s => Object.assign({}, s, { cfg: s.cfg.replace("for (var c = 0; c < vals.length; c++) { if (c !== i) vals[c] = was[c]; }   // every other cell exactly as he has it", "upd.condition = ''; vals = rrPersonalUpdateRow(pd, upd);") })],
 ];
 
 (async () => {

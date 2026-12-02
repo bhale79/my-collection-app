@@ -42,8 +42,10 @@ function buildToolsPage() {
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a843" stroke-width="2"><rect x="2" y="2" width="13" height="13" rx="2"/><rect x="9" y="9" width="13" height="13" rx="2"/><line x1="12" y1="6" x2="12" y2="12"/><line x1="9" y1="9" x2="15" y2="9"/></svg>' +
         'Duplicate Checker' +
       '</div>' +
-      '<div class="tools-card-desc">Works across all eras and manufacturers. Scans your collection for items you own more than once — same item number and variation. Review each duplicate group to decide which copy to keep, sell, or remove.</div>' +
-      '<button onclick="runDuplicateChecker()" style="padding:0.55rem 1.1rem;border-radius:8px;border:1.5px solid #d4a843;background:var(--bg-card);background:color-mix(in srgb, rgb(212,168,67) 10%, var(--bg-card));color:var(--t-gold);font-family:var(--font-body);font-size:0.85rem;font-weight:600;cursor:pointer">Scan for Duplicates</button>' +
+      '<div class="tools-card-desc">Works across all eras and manufacturers. Scans your collection for items you own more than once — same item number and variation. Review each duplicate group to decide which copy to keep, sell, or remove.<span id="rr-dupcol-desc"></span></div>' +
+      // 2026-12-02 (dupbycolumn): the buttons are drawn when the page opens
+      // (rrDupBtnsRender) — the second one only for a member with columns of his own.
+      '<div id="rr-dup-btns"><button onclick="runDuplicateChecker()" style="padding:0.55rem 1.1rem;border-radius:8px;border:1.5px solid #d4a843;background:var(--bg-card);background:color-mix(in srgb, rgb(212,168,67) 10%, var(--bg-card));color:var(--t-gold);font-family:var(--font-body);font-size:0.85rem;font-weight:600;cursor:pointer">Scan for Duplicates</button></div>' +
       '<div id="duplicate-checker-results" style="margin-top:1rem"></div>' +
     '</div>';
 
@@ -380,6 +382,7 @@ function buildToolsPage() {
 
   html += '</div>';   // v0.9.1869: closes #tools-all
   container.innerHTML = html;
+  try { rrDupBtnsRender(); } catch (eDB) { console.warn('[dupcol] buttons:', eDB); }
 
   // v0.9.1310 (Brad): "when you hit details, and hit back, it goes to
   // collection tools, not the duplicate checker." Coming back from a
@@ -1266,6 +1269,214 @@ var DUPE_COLS = '2rem 4rem 4.5rem 5rem minmax(0,1fr)';
 // v0.9.2016: a copy already on the For Sale list is not counted.
 // 2026-11-30 (alreadyown): the For Sale skip that lived here (_dupeOnForSale)
 // is now part of the one rule's index — wizard-pdlookup.js rrOwnIndexBuild.
+// ══ 2026-12-02 — THE DUPLICATE CHECKER BY ONE OF YOUR OWN COLUMNS (dupbycolumn) ══
+// PLAN_2026-12-01_TONY_IDEAS.md item 2. The words, the saved column and the rule are
+// config.js (RR_DUP_COLUMN, rrDupColChosen, rrDupColGroups); this is the screen.
+//   rrDupBtnsRender()      the card's buttons: "…by Item #" always; "Scan by <column>"
+//                          only for a member with columns of his own. Each has its
+//                          hover words (title) and an ⓘ that shows them on a tap.
+//   rrDupColRun(pick)      asks which column the first time (or on "change"), then lists
+//                          every value used more than once. Sets count once.
+//   rrDupColLink / rrDupColChange / rrDupColFine — the three answers to each value.
+// Every write goes through an existing one-way door: linking is rrLinkOwnedToGroup
+// (wizard-save.js), a number is rrPersonalWriteOneField (config.js). A busy flag
+// stops a second press while one is writing.
+var _rrDupColBusy = false;
+var _rrDupColLast = null;   // what is on screen: { colKey, label, groups }
+var RR_DUP_BTN_STYLE = 'padding:0.55rem 1.1rem;border-radius:8px;border:1.5px solid #d4a843;background:var(--bg-card);background:color-mix(in srgb, rgb(212,168,67) 10%, var(--bg-card));color:var(--t-gold);font-family:var(--font-body);font-size:0.85rem;font-weight:600;cursor:pointer';
+var RR_DUP_INFO_STYLE = 'width:1.6rem;height:1.6rem;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font-family:var(--font-body);font-size:0.8rem;cursor:pointer;margin-left:0.3rem;vertical-align:middle';
+function _rrDupEsc(s) { return (typeof rrEsc === 'function') ? rrEsc(String(s == null ? '' : s)) : String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function rrDupInfoToggle(id) {
+  var el = document.getElementById(id);
+  if (el) el.style.display = (el.style.display === 'none' || !el.style.display) ? 'block' : 'none';
+}
+function rrDupBtnsRender() {
+  var box = document.getElementById('rr-dup-btns');
+  if (!box || typeof RR_DUP_COLUMN === 'undefined') return;
+  var W = RR_DUP_COLUMN;
+  var tipBox = 'display:none;margin:0.45rem 0 0.2rem;padding:0.5rem 0.65rem;border-radius:8px;background:var(--surface2);color:var(--text-mid);font-size:0.8rem;line-height:1.4';
+  var html = '<div style="display:flex;flex-wrap:wrap;gap:0.5rem 1rem;align-items:center">' +
+    '<span><button id="rr-dup-by-item" onclick="runDuplicateChecker()" title="' + _rrDupEsc(W.tipItem) + '" style="' + RR_DUP_BTN_STYLE + '">' + _rrDupEsc(W.btnItem) + '</button>' +
+      '<button onclick="rrDupInfoToggle(\'rr-dup-tip-item\')" aria-label="' + _rrDupEsc(W.info) + '" title="' + _rrDupEsc(W.info) + '" style="' + RR_DUP_INFO_STYLE + '">ⓘ</button></span>';
+  var cols = (typeof rrDupColChoices === 'function') ? rrDupColChoices() : [];
+  var desc = document.getElementById('rr-dupcol-desc');
+  if (desc) desc.textContent = cols.length ? ' ' + W.descExtra : '';
+  if (cols.length) {
+    var ch = rrDupColChosen();
+    html += '<span><button id="rr-dup-by-col" onclick="rrDupColRun(false)" title="' + _rrDupEsc(W.tipCol) + '" style="' + RR_DUP_BTN_STYLE + '">' +
+        _rrDupEsc(ch ? W.btnColNamed(ch.label) : W.btnCol) + '</button>' +
+      '<button onclick="rrDupInfoToggle(\'rr-dup-tip-col\')" aria-label="' + _rrDupEsc(W.info) + '" title="' + _rrDupEsc(W.info) + '" style="' + RR_DUP_INFO_STYLE + '">ⓘ</button>' +
+      (ch ? ' <a href="#" id="rr-dup-col-change" onclick="rrDupColRun(true);return false" title="' + _rrDupEsc(W.changeTip) + '" style="font-size:0.78rem;color:var(--text-dim);margin-left:0.3rem">' + _rrDupEsc(W.change) + '</a>' : '') +
+      '</span>';
+  }
+  html += '</div>' +
+    '<div id="rr-dup-tip-item" style="' + tipBox + '">' + _rrDupEsc(W.tipItem) + '</div>' +
+    (cols.length ? '<div id="rr-dup-tip-col" style="' + tipBox + '">' + _rrDupEsc(W.tipCol) + '</div>' : '');
+  box.innerHTML = html;
+}
+// A copy in words: number (variation) · road or type.
+function _rrDupColCopyWords(pd) {
+  if (!pd) return '';
+  var road = [String(pd.roadName || '').trim(), String(pd.roadNumber || '').replace(/^'+/, '').trim()].filter(Boolean).join(' ');
+  return String(pd.itemNum || '') + (pd.variation ? ' (' + pd.variation + ')' : '') + ((road || pd.itemType) ? ' · ' + (road || pd.itemType) : '');
+}
+function rrDupColRun(pick) {
+  var out = document.getElementById('duplicate-checker-results');
+  if (!out || typeof RR_DUP_COLUMN === 'undefined') return;
+  var W = RR_DUP_COLUMN;
+  if (!state.personalData || !Object.keys(state.personalData).length) {
+    out.innerHTML = '<div style="padding:0.75rem;background:rgba(240,80,8,0.08);border:1px solid rgba(240,80,8,0.25);border-radius:8px;color:var(--t-accent);font-size:0.85rem">' + _rrDupEsc(W.notLoaded) + '</div>';
+    return;
+  }
+  var ch = rrDupColChosen();
+  if (pick || !ch) {
+    var cols = rrDupColChoices();
+    out.innerHTML = '<div class="rr-dupcol-pick" style="padding:0.75rem;border:1px solid var(--border);border-radius:8px">' +
+      '<div style="font-weight:600;margin-bottom:0.3rem">' + _rrDupEsc(W.pickTitle) + '</div>' +
+      '<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.6rem">' + _rrDupEsc(W.pickIntro) + '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:0.4rem">' +
+      cols.map(function (c) {
+        return '<button class="rr-dupcol-choice" data-key="' + _rrDupEsc(c.key) + '" onclick="rrDupColPick(this.getAttribute(\'data-key\'))" style="' + RR_DUP_BTN_STYLE + '">' + _rrDupEsc(c.label) + '</button>';
+      }).join('') +
+      '<button onclick="document.getElementById(\'duplicate-checker-results\').innerHTML=\'\'" style="padding:0.55rem 1rem;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-family:var(--font-body);cursor:pointer">' + _rrDupEsc(W.pickCancel) + '</button>' +
+      '</div></div>';
+    return;
+  }
+  out.innerHTML = '<div style="color:var(--text-dim);font-size:0.85rem">' + _rrDupEsc(W.scanning) + '</div>';
+  var res = rrDupColGroups(ch.key);
+  _rrDupColLast = { colKey: ch.key, label: ch.label, groups: res.groups };
+  var hiddenNote = res.fineHidden ? '<div class="rr-dupcol-hidden" style="font-size:0.78rem;color:var(--text-dim);margin-top:0.4rem">' + _rrDupEsc(W.hidden(res.fineHidden)) +
+    ' <a href="#" class="rr-dupcol-unhide" onclick="rrDupColFineClear(_rrDupColLast.colKey);rrDupColRun(false);return false" style="color:var(--text-dim)">' + _rrDupEsc(W.fineReset) + '</a></div>' : '';
+  if (!res.groups.length) {
+    out.innerHTML = '<div class="rr-dupcol-none" style="padding:0.75rem;background:rgba(46,204,113,0.08);border:1px solid rgba(46,204,113,0.25);border-radius:8px;color:#4dc880;font-size:0.85rem">' + _rrDupEsc(W.none(ch.label)) + '</div>' + hiddenNote;
+    return;
+  }
+  var small = 'padding:0.35rem 0.7rem;border-radius:7px;font-family:var(--font-body);font-size:0.78rem;cursor:pointer;';
+  var html = '<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.75rem">' + _rrDupEsc(W.head(res.groups.length, ch.label)) + hiddenNote + '</div>';
+  res.groups.forEach(function (g, gi) {
+    var nItems = g.units.reduce(function (t, u) { return t + u.keys.length; }, 0);
+    html += '<div class="tools-result-row rr-dupcol-group" data-norm="' + _rrDupEsc(g.norm) + '" style="flex-direction:column;align-items:flex-start;gap:0.45rem">' +
+      '<div style="font-size:0.88rem;color:var(--text)"><strong>' + _rrDupEsc(ch.label) + ' ' + _rrDupEsc(g.shown) + '</strong> ' +
+        '<span style="color:var(--text-dim);font-size:0.78rem">· ' + _rrDupEsc(W.used(nItems)) + '</span></div>';
+    g.units.forEach(function (u, ui) {
+      var pds = u.keys.map(function (k) { return state.personalData[k]; }).filter(Boolean);
+      var words = pds.map(_rrDupColCopyWords).join(' + ');
+      html += '<div class="rr-dupcol-unit" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;font-size:0.82rem;padding-left:0.4rem">' +
+        '<span>' + _rrDupEsc(words) + '</span>' +
+        (u.keys.length > 1 ? '<span style="font-size:0.72rem;color:var(--text-dim);border:1px solid var(--border);border-radius:4px;padding:0 0.35rem">' + _rrDupEsc(W.inSet(u.keys.length)) + '</span>' : '') +
+        '<button class="rr-dupcol-change" onclick="rrDupColChange(' + gi + ',' + ui + ')" style="' + small + 'border:1px solid var(--border);background:var(--surface);color:var(--text-mid)">' + _rrDupEsc(W.changeNum) + '</button>' +
+        '</div>';
+    });
+    html += '<div style="display:flex;flex-wrap:wrap;gap:0.4rem">' +
+      '<button class="rr-dupcol-link" onclick="rrDupColLink(' + gi + ')" style="' + small + 'border:1.5px solid #8b5cf6;background:var(--bg-card);color:var(--t-purple);font-weight:600">' + _rrDupEsc(W.link) + '</button>' +
+      '<button class="rr-dupcol-fine" onclick="rrDupColFine(' + gi + ')" title="' + _rrDupEsc(W.fineTip) + '" style="' + small + 'border:1px solid var(--border);background:transparent;color:var(--text-dim)">' + _rrDupEsc(W.fine) + '</button>' +
+      '</div></div>';
+  });
+  out.innerHTML = html;
+}
+function rrDupColPick(key) {
+  if (!rrDupColChoose(key)) return;
+  rrDupBtnsRender();
+  rrDupColRun(false);
+}
+function _rrDupColCanWrite() {
+  var W = RR_DUP_COLUMN;
+  if (_rrDupColBusy) { if (typeof showToast === 'function') showToast(W.busy, 2500); return false; }
+  // offline (no network, or the app started offline): a write would only be queued, so none is started
+  var _off = (typeof _rrOfflineNow === 'function') ? _rrOfflineNow() : (typeof navigator !== 'undefined' && navigator.onLine === false);
+  if (_off) { if (typeof showToast === 'function') showToast(W.offline, 3500, true); return false; }
+  return true;
+}
+async function rrDupColLink(gi) {
+  var W = RR_DUP_COLUMN, L = _rrDupColLast, g = L && L.groups[gi];
+  if (!g || !_rrDupColCanWrite()) return;
+  _rrDupColBusy = true;   // before the question, so a second press cannot ask twice
+  var bad = 0, linked = 0, ok = false, refusedFirst = false;
+  try {
+    var sets = {};
+    g.units.forEach(function (u) { if (/^(SET|OWN)-/i.test(u.gid)) sets[u.gid] = true; });
+    var setIds = Object.keys(sets);
+    if (setIds.length > 1) { if (typeof showToast === 'function') showToast(W.linkTwoSets, 5000, true); return; }
+    var lines = g.units.map(function (u) {
+      return '• ' + _rrDupEsc(u.keys.map(function (k) { return _rrDupColCopyWords(state.personalData[k]); }).join(' + '));
+    }).join('\n');
+    ok = await appConfirm(W.linkAsk(g.units.length, _rrDupEsc(g.shown)) + '\n\n' + lines, { title: _rrDupEsc(W.linkTitle), ok: _rrDupEsc(W.linkOk), cancel: _rrDupEsc(W.pickCancel) });
+    if (!ok) return;
+    var lead = state.personalData[g.units[0].keys[0]] || {};
+    var target = setIds[0] || ((g.units.filter(function (u) { return u.gid; })[0] || {}).gid) ||
+      ('GRP-' + String(lead.itemNum || 'set').replace(/[^A-Za-z0-9-]/g, '-') + '-' + Date.now());
+    var todo = g.units.filter(function (u) { return u.gid !== target; });
+    var words = L.label + ' ' + g.shown;
+    // Every entry is asked FIRST (the door's own refusals, nothing written), so a
+    // refusal links nothing rather than half of them. The door says why itself.
+    for (var c = 0; c < todo.length; c++) {
+      var rc = null;
+      try { rc = await rrLinkOwnedToGroup(todo[c].keys[0], target, { target: words, checkOnly: true }); } catch (e) { rc = null; }
+      if (!rc || !rc.ok) { refusedFirst = true; return; }
+    }
+    for (var i = 0; i < todo.length; i++) {
+      var r = null;
+      try { r = await rrLinkOwnedToGroup(todo[i].keys[0], target, { target: words }); } catch (e) { r = null; }
+      if (r && r.ok) linked++; else bad++;
+    }
+  } finally {
+    _rrDupColBusy = false;
+  }
+  if (!ok) return;
+  if (refusedFirst) { if (typeof showToast === 'function') setTimeout(function () { showToast(W.linkNone, 3000, true); }, 4600); return; }
+  if (typeof showToast === 'function') showToast(bad ? W.linkPart(linked, linked + bad) : W.linkDone, bad ? 6000 : 4000, !!bad);
+  rrDupColRun(false);
+}
+async function rrDupColChange(gi, ui) {
+  var W = RR_DUP_COLUMN, L = _rrDupColLast, g = L && L.groups[gi], u = g && g.units[ui];
+  if (!u || !_rrDupColCanWrite()) return;
+  var pd0 = state.personalData[u.keys[0]];
+  if (!pd0) return;
+  _rrDupColBusy = true;
+  var changed = 0, left = 0, val = null, stop = false;
+  try {
+    val = await appPrompt(W.changeAsk(_rrDupEsc(pd0.itemNum || ''), _rrDupEsc(L.label)), String(pd0[L.colKey] == null ? '' : pd0[L.colKey]).replace(/^'+/, ''),
+      { title: _rrDupEsc(W.changeTitle(L.label)), ok: _rrDupEsc(W.changeOk), cancel: _rrDupEsc(W.pickCancel) });
+    if (val == null) { stop = true; return; }
+    val = String(val).trim();
+    var nv = rrDupColNorm(val);
+    if (nv === g.norm) { stop = true; if (typeof showToast === 'function') showToast(W.changeSame, 3000); return; }
+    if (nv) {
+      var mine = {}; u.keys.forEach(function (k) { mine[k] = true; });
+      var taken = Object.keys(state.personalData).some(function (k) {
+        var p = state.personalData[k];
+        return !mine[k] && p && p.owned && rrDupColNorm(p[L.colKey]) === nv;
+      });
+      if (taken) { stop = true; if (typeof showToast === 'function') showToast(W.changeTaken(val), 5000, true); return; }
+    }
+    for (var i = 0; i < u.keys.length; i++) {
+      var pd = state.personalData[u.keys[i]];
+      // still the old number on this device? (an edit since the list was drawn wins)
+      if (!pd || rrDupColNorm(pd[L.colKey]) !== g.norm) { left++; continue; }
+      var wrote = false;
+      try { wrote = await rrPersonalWriteOneField(pd, L.colKey, val); } catch (e) { console.warn('[dupcol] write failed:', e); wrote = false; }
+      if (wrote) { pd[L.colKey] = val; changed++; } else { left++; }
+    }
+  } finally {
+    _rrDupColBusy = false;
+  }
+  if (stop) return;
+  if (typeof showToast === 'function') showToast(!left ? W.changeDone(val) : (changed ? W.changePart(changed, changed + left, val) : W.changeLeft), left ? 6000 : 4000, !!left);
+  rrDupColRun(false);
+}
+function rrDupColFine(gi) {
+  var W = RR_DUP_COLUMN, L = _rrDupColLast, g = L && L.groups[gi];
+  if (!g) return;
+  rrDupColFineAdd(L.colKey, g.norm);
+  if (typeof showToast === 'function') showToast(W.fineDone(g.shown), 3500);
+  rrDupColRun(false);
+}
+if (typeof window !== 'undefined') {
+  window.rrDupBtnsRender = rrDupBtnsRender; window.rrDupInfoToggle = rrDupInfoToggle;
+  window.rrDupColRun = rrDupColRun; window.rrDupColPick = rrDupColPick;
+  window.rrDupColLink = rrDupColLink; window.rrDupColChange = rrDupColChange; window.rrDupColFine = rrDupColFine;
+}
+
 function runDuplicateChecker() {
   var out = document.getElementById('duplicate-checker-results');
   if (!out) return;

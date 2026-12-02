@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2195';
+const APP_VERSION = 'v0.9.2196';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7516,6 +7516,167 @@ const RR_DUPLICATE = {
   },
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
+
+// ══ 2026-12-02 — ONE CELL OF A MEMBER'S ROW (dupbycolumn; first used by subtypelist) ══
+// The ONE way to change a single field of an owned copy: the row exactly as this
+// device holds it (rrRecordRow — no re-link, nothing else touched), with that one
+// cell taken from the row builder, handed to the safe save (rrPersonalSafeWrite,
+// app.js) together with the record as opened — it re-reads the row and writes only
+// the cells that differ, so an edit made on another device is never put back.
+// The Sub Type tidy-up (prefs.js) and the Duplicate Checker's "Change the number"
+// (tools.js) both come here. Returns what the safe save returns (true = written).
+window.rrPersonalWriteOneField = async function (pd, field, value) {
+  if (!pd || typeof PERSONAL_FIELD_INDEX === 'undefined') return false;
+  var i = PERSONAL_FIELD_INDEX[field];
+  if (i == null) return false;
+  var upd = {}; upd[field] = value;
+  var vals = rrPersonalUpdateRow(pd, upd);
+  var was = rrRecordRow(pd);
+  for (var c = 0; c < vals.length; c++) { if (c !== i) vals[c] = was[c]; }   // every other cell exactly as he has it
+  return await rrPersonalSafeWrite(pd, vals, Object.assign({}, pd), { user: true, quiet: true });
+};
+
+// ══ 2026-12-02 — THE DUPLICATE CHECKER BY ONE OF YOUR OWN COLUMNS (dupbycolumn) ══
+// PLAN_2026-12-01_TONY_IDEAS.md item 2 ([stated] Brad 2026-12-01 08:19–08:36 CT, the
+// brainstorm → "ok"; 2026-12-02 05:11 CT "Can you start those for tony"). Customer
+// Tony keeps his own inventory number in one of his own columns; a number used twice
+// is right inside a set and a typing mistake anywhere else. The words, the saved
+// choice and the one rule live here; the screen is tools.js (rrDupColRun).
+//   · Only the member's OWN columns (the custom slots that are switched on or named)
+//     are offered. The choice is the column's KEY (custom3), never its name, so a
+//     rename does not break it, and it follows the account (rrPrefWrite).
+//   · The rule (rrDupColGroups): owned copies only (sold ones are not owned); the
+//     same value apart from case, outer spaces and leading zeros (rrNumZeroKey —
+//     000123 is 123); copies in the same group or set are ONE entry, so a set
+//     sharing its number is never reported; a value marked "These are fine" never
+//     comes back.
+const RR_DUP_COLUMN = {
+  btnItem: 'Scan for Duplicates by Item #',
+  btnCol: 'Scan by My Column',
+  btnColNamed: function (name) { return 'Scan by ' + name; },
+  change: 'change',
+  changeTip: 'Pick a different one of your columns to check',
+  descExtra: '…or the same value in one of your own columns, such as your own inventory number. Pieces in the same set don’t count.',
+  tipItem: 'Finds copies that share the same item number and variation, like two of the same boxcar. Use it to decide which copy to keep, sell or remove.',
+  tipCol: 'Finds items that share the same value in a column you made, like your own inventory number. Pieces in the same set are left out, so you only see numbers used twice by mistake or set pieces not yet linked. Each one offers Link as a set, Change the number, or These are fine.',
+  info: 'What does this do?',
+  pickTitle: 'Which of your columns?',
+  pickIntro: 'Pick the column to check for the same value used twice, such as your own inventory number. You can change it later.',
+  pickCancel: 'Cancel',
+  scanning: 'Scanning…',
+  notLoaded: 'Collection data not loaded yet — try again in a moment.',
+  noColumn: 'That column is no longer one of yours — pick another.',
+  none: function (name) { return '✓ No value in ' + name + ' is used twice — every one is used once (sets count once).'; },
+  head: function (n, name) { return n + (n === 1 ? ' value in ' : ' values in ') + name + ' used more than once:'; },
+  used: function (n) { return 'used on ' + n + (n === 1 ? ' item' : ' items'); },
+  inSet: function (n) { return 'a set of ' + n; },
+  hidden: function (n) { return n + (n === 1 ? ' value' : ' values') + ' you marked “These are fine” ' + (n === 1 ? 'is' : 'are') + ' not shown.'; },
+  link: 'Link as a set',
+  linkTitle: 'Link these as a set?',
+  linkAsk: function (n, val) { return 'These ' + n + ' share “' + val + '”. They will be linked as one set, so they stay together and this number no longer shows here.'; },
+  linkOk: 'Link them',
+  linkTwoSets: 'Two of these are already in different sets — remove one from its set first, then link.',
+  linkDone: '✓ Linked as a set',
+  linkNone: 'Nothing was linked.',
+  linkPart: function (a, b) { return a + ' of ' + b + ' were linked; the rest could not be — refresh and check this number again.'; },
+  changeNum: 'Change the number',
+  changeTitle: function (name) { return 'Change ' + name; },
+  changeAsk: function (num, name) { return 'The new ' + name + ' for ' + num + ':'; },
+  changeOk: 'Save',
+  changeSame: 'That is the same number — nothing changed.',
+  changeTaken: function (val) { return '“' + val + '” is already used on another item — pick another, or link them as a set.'; },
+  changeDone: function (val) { return '✓ Changed to “' + val + '”'; },
+  changeLeft: 'It was changed somewhere else first — nothing was written. Refresh and try again.',
+  changePart: function (a, b, val) { return a + ' of ' + b + ' now say “' + val + '”; the rest were changed somewhere else first and left as they were — refresh and check.'; },
+  fine: 'These are fine',
+  fineTip: 'This number is shared on purpose (a shelf or lot number) — don’t show it again',
+  fineDone: function (val) { return '“' + val + '” won’t be shown again'; },
+  fineReset: 'Show them again',
+  busy: 'One moment — still saving the last change.',
+  offline: 'Connect to the internet to change your collection.',
+};
+if (typeof window !== 'undefined') window.RR_DUP_COLUMN = RR_DUP_COLUMN;
+window.RR_DUPCOL_KEY_PREF = 'lv_dupcol_key';     // the column chosen (its key: custom3)
+window.RR_DUPCOL_FINE_PREF = 'lv_dupcol_fine';   // JSON list of "custom3|123" marked These are fine
+// The member's own columns, in slot order: [{ key, label }].
+window.rrDupColChoices = function () {
+  return (window.RR_USER_FIELDS || []).filter(function (f) {
+    return f.custom && window.rrFieldEnabled(f);
+  }).map(function (f) { return { key: f.key, label: window.rrFieldLabel(f) }; });
+};
+// The chosen column, only while it is still one of his: { key, label } or null.
+window.rrDupColChosen = function () {
+  var k = '';
+  try { k = String(window.rrPrefRead(window.RR_DUPCOL_KEY_PREF) || '').trim(); } catch (e) {}
+  if (!k) return null;
+  return window.rrDupColChoices().filter(function (c) { return c.key === k; })[0] || null;
+};
+window.rrDupColChoose = function (key) {
+  if (!window.rrIsCustomSlot(key)) return false;
+  window.rrPrefWrite(window.RR_DUPCOL_KEY_PREF, key);
+  return true;
+};
+// The one rule for "the same value": case, outer spaces and leading zeros set aside.
+window.rrDupColNorm = function (v) {
+  var s = String(v == null ? '' : v).replace(/^'+/, '').trim();
+  if (!s) return '';
+  return String(window.rrNumZeroKey ? window.rrNumZeroKey(s) : s).toLowerCase();
+};
+window.rrDupColFineList = function () {
+  var t = '';
+  try { t = String(window.rrPrefRead(window.RR_DUPCOL_FINE_PREF) || ''); } catch (e) {}
+  if (!t) return [];
+  try { var a = JSON.parse(t); return Array.isArray(a) ? a.map(String) : []; } catch (e) { return []; }
+};
+window.rrDupColFineAdd = function (colKey, norm) {
+  var id = String(colKey) + '|' + String(norm);
+  var list = window.rrDupColFineList();
+  if (list.indexOf(id) < 0) { list.push(id); window.rrPrefWrite(window.RR_DUPCOL_FINE_PREF, JSON.stringify(list)); }
+};
+// "Show them again": forget every "These are fine" for this one column.
+window.rrDupColFineClear = function (colKey) {
+  var pre = String(colKey) + '|';
+  var list = window.rrDupColFineList();
+  var keep = list.filter(function (id) { return id.indexOf(pre) !== 0; });
+  if (keep.length !== list.length) window.rrPrefWrite(window.RR_DUPCOL_FINE_PREF, keep.length ? JSON.stringify(keep) : '');
+};
+// The values used more than once:
+//   { groups: [{ norm, shown, units: [{ gid, keys: [storeKey…] }] }], fineHidden }
+// A unit is one copy, or every copy of one group/set together. Groups are listed in
+// value order (numbers by number); units in collection order.
+window.rrDupColGroups = function (colKey) {
+  var out = { groups: [], fineHidden: 0 };
+  var pdm = (typeof state !== 'undefined' && state && state.personalData) || {};
+  var fine = {};
+  window.rrDupColFineList().forEach(function (id) { fine[id] = true; });
+  var byVal = {};
+  Object.keys(pdm).forEach(function (k) {
+    var p = pdm[k];
+    if (!p || !p.owned) return;
+    var raw = p[colKey];
+    var norm = window.rrDupColNorm(raw);
+    if (!norm) return;
+    var b = byVal[norm] || (byVal[norm] = { norm: norm, shown: String(raw).replace(/^'+/, '').trim(), units: [], unitOf: {} });
+    var gid = String(p.groupId || '').trim();
+    if (gid && b.unitOf[gid]) { b.unitOf[gid].keys.push(k); return; }
+    var u = { gid: gid, keys: [k] };
+    b.units.push(u);
+    if (gid) b.unitOf[gid] = u;
+  });
+  Object.keys(byVal).forEach(function (n) {
+    var b = byVal[n];
+    if (b.units.length < 2) return;
+    if (fine[colKey + '|' + n]) { out.fineHidden++; return; }
+    out.groups.push({ norm: n, shown: b.shown, units: b.units });
+  });
+  out.groups.sort(function (a, b) {
+    var na = /^\d+$/.test(a.norm) ? parseInt(a.norm, 10) : NaN, nb = /^\d+$/.test(b.norm) ? parseInt(b.norm, 10) : NaN;
+    if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+    if (!isNaN(na) !== !isNaN(nb)) return isNaN(na) ? 1 : -1;
+    return a.norm.localeCompare(b.norm);
+  });
+  return out;
+};
 
 // ══ 2026-11-30 — SORT BY MORE THAN ONE COLUMN (multisort) ═════════════════════
 // PLAN_2026-11-30_MULTI_SORT.md ([stated] Brad 20:45 CT "yes"). Customer Paul Harris:
