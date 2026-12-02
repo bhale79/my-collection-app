@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2194';
+const APP_VERSION = 'v0.9.2195';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -5249,6 +5249,90 @@ window.rrRememberSubType = function (name) {
   window.rrSaveSubTypes(list);
   return true;
 };
+// ── 2026-12-01 (subtypelist; PLAN_2026-12-01_TONY_IDEAS.md item 1; [stated]
+// Brad 2026-12-01 16:28 CT "Yes"). Customer Tony: Sub Type should offer "the
+// ones he has already used, as well as typing a new one — it is hard to remember
+// the exact spelling he used before". His sub types came in with his import, so
+// the saved list (above) never held them. THE list a Sub Type box offers is now
+// rrSubTypeChoices: the item's own value, the saved list, then every sub type
+// in his OWN collection, spelled as he used it (most used first). The Add steps'
+// box and Update Info both ask it; the box stays free text.
+// A copy's sub type counts only on an owned TRAIN copy — a paper section's sub
+// type is the app's own word ("Consumer Postwar"), and an instruction sheet's
+// row (-IS) is not his word either. ONE rule, used by the list, the tidy-up and
+// Preferences → Sub Types → "+ Add from items I already entered".
+window.rrSubTypeIsOwn = function (pd) {
+  if (!pd || !pd.owned) return false;
+  if (!String(pd.subType == null ? '' : pd.subType).trim()) return false;
+  if (typeof ephSectionOfType === 'function' && ephSectionOfType(pd.itemType)) return false;
+  if (/-IS$/i.test(String(pd.itemNum || ''))) return false;
+  return true;
+};
+// Every own sub type in the collection: { spelling: copies }, exact spellings
+// (trimmed, inner spaces folded), so two spellings of one word stay apart here —
+// the tidy-up below is what puts them together, on the member's say-so.
+window.rrSubTypeCounts = function () {
+  var out = {};
+  var pdAll = (typeof state !== 'undefined' && state && state.personalData) ? state.personalData : {};
+  Object.keys(pdAll).forEach(function (k) {
+    var pd = pdAll[k];
+    if (!window.rrSubTypeIsOwn(pd)) return;
+    var s = String(pd.subType).trim().replace(/\s+/g, ' ');
+    out[s] = (out[s] || 0) + 1;
+  });
+  return out;
+};
+window.rrSubTypeChoices = function (extra) {
+  var out = [], seen = {};
+  function add(v) { var s = String(v == null ? '' : v).trim().replace(/\s+/g, ' '); if (!s) return; var k = s.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(s); }
+  (extra || []).forEach(add);
+  window.rrSavedSubTypes().forEach(add);
+  var c = window.rrSubTypeCounts();
+  Object.keys(c).sort(function (a, b) { return (c[b] - c[a]) || a.localeCompare(b); }).forEach(add);
+  return out;
+};
+// Two spellings are "near" when they are the same letters and digits once case,
+// spaces and punctuation are set aside: "PFE R-40-23" / "PFE R40-23" / "pfe r40 23".
+// Nothing cleverer (no guessing at plurals or typos) — every merge is shown first.
+// Letters (any alphabet — Ä, Ö, é stay themselves) and digits only, lower case.
+var _RR_ST_NOT_WORD = (function () { try { return new RegExp('[^\\p{L}\\p{N}]', 'gu'); } catch (e) { return null; } })();
+window.rrSubTypeTidyKey = function (s) {
+  s = String(s == null ? '' : s).toLowerCase();
+  if (_RR_ST_NOT_WORD) return s.replace(_RR_ST_NOT_WORD, '');
+  var out = '';   // an older browser: a letter is anything with an upper and a lower case
+  for (var i = 0; i < s.length; i++) { var c = s.charAt(i); if (/[0-9]/.test(c) || c.toUpperCase() !== c.toLowerCase()) out += c; }
+  return out;
+};
+// The groups to offer: two or more spellings with one tidy key, most copies first.
+//   [{ key, spellings: [{ s, n }] }]  (spellings most-used first)
+window.rrSubTypeNearGroups = function () {
+  var c = window.rrSubTypeCounts(), by = {};
+  Object.keys(c).forEach(function (s) {
+    var k = window.rrSubTypeTidyKey(s);
+    if (!k) return;
+    (by[k] = by[k] || []).push({ s: s, n: c[s] });
+  });
+  return Object.keys(by).filter(function (k) { return by[k].length > 1; }).map(function (k) {
+    var sp = by[k].sort(function (a, b) { return (b.n - a.n) || a.s.localeCompare(b.s); });
+    return { key: k, spellings: sp, total: sp.reduce(function (t, x) { return t + x.n; }, 0) };
+  }).sort(function (a, b) { return (b.total - a.total) || a.key.localeCompare(b.key); });
+};
+// Every word the tidy-up shows, in ONE place.
+var RR_SUBTYPE_TIDY = {
+  title: 'Tidy up spellings',
+  intro: 'These sub types are spelled more than one way in your collection. Pick the spelling to keep — every copy using another spelling changes to it.',
+  copies: function (n) { return n + (n === 1 ? ' copy' : ' copies'); },
+  use: 'Use this spelling',
+  confirmTitle: 'Change the spelling?',
+  confirm: function (n, from, to) { return n + (n === 1 ? ' item' : ' items') + ' will change from ' + from + ' to “' + to + '”. Nothing else on them changes.'; },
+  ok: 'Change them', cancel: 'Cancel',
+  working: function (a, b) { return 'Changing ' + a + ' of ' + b + '…'; },
+  done: function (n, to) { return '✓ ' + n + (n === 1 ? ' item now says' : ' items now say') + ' “' + to + '”'; },
+  partly: function (m) { return m + (m === 1 ? ' item was' : ' items were') + ' changed somewhere else first and left as it is.'; },
+  busy: 'Already changing spellings — one moment.',
+  offline: 'Connect to the internet to change spellings.',
+};
+if (typeof window !== 'undefined') window.RR_SUBTYPE_TIDY = RR_SUBTYPE_TIDY;
 // One <datalist> + the attribute that points at it. Suggestions only: the
 // input stays free text, which is the rule everywhere else in this app.
 window.rrDatalistFor = function (id, values) {

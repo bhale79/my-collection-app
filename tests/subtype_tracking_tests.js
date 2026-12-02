@@ -244,9 +244,10 @@ async function open(browser, planted) {
   // with the saved list when it does — and the user-field loop skips it, so it is never
   // drawn twice. Same rule (never twice; not on a catalog item unless it is a user field),
   // the new form; both planted offenders kept. The behaviour itself: tests/paul_display_tests.js U.
-  const _stBoxRe = /key: 'subType', val: pd\.subType \|\| '—', type: 'text',\s*\n\s*suggest: \(_stUser && _stDef\.choices === 'subtypes'\) \? 'subtypes' : '',\s*\n\s*when: function \(\) \{ return _stUser \|\| _handNow\(\); \} \}\]/;
+  const _stBoxRe = /key: 'subType', val: pd\.subType \|\| '—', type: 'text',\s*\n\s*suggest: 'subtypes',[^\n]*\n\s*when: function \(\) \{ return _stUser \|\| _handNow\(\); \} \}\]/;
   const _stSkipRe = /if \(f\.key === 'subType'\) return false;/;
-  T('SRC: the edit panel offers the saved list; Sub Type is one box under Type and the user-field loop skips it', /suggest === 'subtypes' && typeof rrSavedSubTypes === 'function'/.test(rd('app-collection.js')) && _stBoxRe.test(rd('app-collection.js')) && _stSkipRe.test(rd('app-collection.js')), true);
+  // 2026-12-01 (subtypelist): the edit panel's list is now rrSubTypeChoices — the saved list FIRST, then his own sub types (subtype_list_tests.js L3)
+  T('SRC: the edit panel offers the saved list; Sub Type is one box under Type and the user-field loop skips it', /suggest === 'subtypes' && typeof rrSubTypeChoices === 'function'/.test(rd('app-collection.js')) && _stBoxRe.test(rd('app-collection.js')) && _stSkipRe.test(rd('app-collection.js')), true);
   { const ac = rd('app-collection.js');
     const noGuard = ac.replace("      if (f.key === 'subType') return false;", '');
     const notManualOnly = ac.replace('when: function () { return _stUser || _handNow(); } }]', 'when: function () { return true; } }]');

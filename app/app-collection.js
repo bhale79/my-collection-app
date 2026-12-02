@@ -5298,7 +5298,7 @@ function showItemPanel(idx, pdKey, mode) {
         : _rrSubTypeIsUserField());
       return [{ label: (_stDef && typeof rrFieldLabel === 'function') ? rrFieldLabel(_stDef) : 'Sub Type',
                 key: 'subType', val: pd.subType || '—', type: 'text',
-                suggest: (_stUser && _stDef.choices === 'subtypes') ? 'subtypes' : '',
+                suggest: 'subtypes',   // 2026-12-01 (subtypelist): the box always offers his own sub types — also on a hand-entered item with Track Sub Types off
                 when: function () { return _stUser || _handNow(); } }];
     })(),
     // 2026-11-27 (scaleunlink): an item NOT tied to the catalog keeps its own Scale/Gauge —
@@ -5787,8 +5787,8 @@ function showItemPanel(idx, pdKey, mode) {
               _sVals = rrSavedLocations().map(function (l) { return l.name; });
             } else if (f.suggest === 'locationDetails' && typeof rrLocationDetails === 'function') {
               _sVals = rrLocationDetails(pd.location || '');
-            } else if (f.suggest === 'subtypes' && typeof rrSavedSubTypes === 'function') {
-              _sVals = rrSavedSubTypes();   // v0.9.1863: the same list the wizard's chips show
+            } else if (f.suggest === 'subtypes' && typeof rrSubTypeChoices === 'function') {
+              _sVals = rrSubTypeChoices([pd.subType]);   // 2026-12-01 (subtypelist): THE list — his saved ones + every sub type in his collection, as spelled (the Add steps' box asks the same)
             } else if (f.suggest === 'makers' && typeof rrKnownMakers === 'function') {
               _sVals = rrKnownMakers([pd.manufacturer]);   // 2026-11-03: the makers the app knows, plus this item's own
             } else if (f.suggest === 'roads' && typeof rrRoadNameChoices === 'function') {

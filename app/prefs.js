@@ -1517,11 +1517,10 @@ function _seedSubTypesFromItems(){
   list.forEach(function(s){ have[s.toLowerCase()] = true; });
   var added = 0;
   Object.values((typeof state !== 'undefined' && state.personalData) ? state.personalData : {}).forEach(function(pd){
-    if (!pd || !pd.owned) return;
+    // 2026-12-01 (subtypelist): the ONE "is this his own sub type?" rule (config.js
+    // rrSubTypeIsOwn — owned train copies; a paper section's word and -IS rows are not his)
+    if (typeof rrSubTypeIsOwn === 'function' ? !rrSubTypeIsOwn(pd) : (!pd || !pd.owned)) return;
     var v = String(pd.subType || '').trim(); if (!v) return;
-    // a paper section's sub type is the app's own word — not the user's
-    if (typeof ephSectionOfType === 'function' && ephSectionOfType(pd.itemType)) return;
-    if (/-IS$/i.test(String(pd.itemNum || ''))) return;
     if (have[v.toLowerCase()]) return;
     have[v.toLowerCase()] = true; list.push(v); added++;
   });
@@ -1572,6 +1571,7 @@ function _openSubTypesModal(){
     +   '</div>'
     +   '<div id="st-list" style="margin-top:0.85rem"></div>'
     +   '<button id="st-seed-btn" class="pref-btn" style="margin-top:0.85rem;font-size:0.8rem">+ Add from items I already entered</button>'
+    +   '<div id="st-tidy" style="margin-top:1rem"></div>'
     + '</div>'
     + '</div>';
   document.body.appendChild(modal);
@@ -1582,8 +1582,122 @@ function _openSubTypesModal(){
   var nm = document.getElementById('st-new-name');
   if (nm) nm.addEventListener('keydown', function(e){ if (e.key === 'Enter') _addSavedSubType(); });
   _renderSubTypeList();
+  _rrSubTypeTidyRender();
 }
 if (typeof window !== 'undefined') { window._openSubTypesModal = _openSubTypesModal; }
+
+// ── Tidy up spellings — 2026-12-01 (subtypelist; PLAN_2026-12-01_TONY_IDEAS.md
+// item 1; [stated] Brad 2026-12-01 16:28 CT "Yes") ────────────────────────────
+// Customer Tony's sub types came in with his import in more than one spelling
+// ("PFE R-40-23" / "PFE R40-23"). Without this the list offers both forever.
+// The groups come from config.js rrSubTypeNearGroups (same letters and digits
+// once case, spaces and punctuation are set aside); the words from RR_SUBTYPE_TIDY.
+// A merge is shown first (appConfirm), then each copy is written by its RECORD
+// through personalWriteRow — the app's one guarded whole-row writer, which finds
+// the copy by inventory ID and refuses a row that is no longer it — with only
+// subType named (rrPersonalUpdateRow), so nothing else on the copy changes. A
+// copy whose sub type is no longer the old spelling when its turn comes is left
+// alone and counted. One merge at a time (_rrStTidyBusy).
+var _rrStTidyBusy = false;
+function _rrSubTypeTidyRender(){
+  var el = document.getElementById('st-tidy'); if (!el) return;
+  var W = window.RR_SUBTYPE_TIDY || {};
+  var groups = (typeof rrSubTypeNearGroups === 'function') ? rrSubTypeNearGroups() : [];
+  if (!groups.length){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div style="border-top:1px solid var(--border);padding-top:0.85rem">'
+    + '<strong style="font-size:0.95rem;color:var(--text)">' + _locEsc(W.title || '') + '</strong>'
+    + '<div style="font-size:0.8rem;color:var(--text-dim);line-height:1.5;margin:0.3rem 0 0.6rem">' + _locEsc(W.intro || '') + '</div>'
+    + groups.map(function(g, gi){
+        return '<div class="st-tidy-group" data-st-key="' + _locEsc(g.key) + '" style="border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.65rem;margin-bottom:0.5rem;background:var(--surface2)">'
+          + g.spellings.map(function(x, si){
+              return '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;color:var(--text);padding:0.15rem 0;cursor:pointer">'
+                + '<input type="radio" name="st-tidy-' + gi + '" value="' + _locEsc(x.s) + '"' + (si === 0 ? ' checked' : '') + '>'
+                + '<span style="flex:1">' + _locEsc(x.s) + '</span>'
+                + '<span style="color:var(--text-dim);font-size:0.78rem">' + _locEsc(W.copies ? W.copies(x.n) : String(x.n)) + '</span>'
+                + '</label>';
+            }).join('')
+          + '<button class="pref-btn st-tidy-use" data-st-gi="' + gi + '" style="margin-top:0.4rem;font-size:0.8rem">' + _locEsc(W.use || '') + '</button>'
+          + '</div>';
+      }).join('')
+    + '</div>';
+  el.querySelectorAll('.st-tidy-use').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var gi = parseInt(btn.getAttribute('data-st-gi'), 10);
+      var pickEl = el.querySelector('input[name="st-tidy-' + gi + '"]:checked');
+      var g = groups[gi];
+      if (!g || !pickEl) return;
+      _rrSubTypeMerge(g.key, pickEl.value);
+    });
+  });
+}
+async function _rrSubTypeMerge(key, keep){
+  var W = window.RR_SUBTYPE_TIDY || {};
+  if (_rrStTidyBusy){ if (typeof showToast === 'function') showToast(W.busy || '', 2500); return { busy: true }; }
+  keep = String(keep == null ? '' : keep).trim().replace(/\s+/g, ' ');
+  if (!keep || typeof rrSubTypeTidyKey !== 'function' || rrSubTypeTidyKey(keep) !== key) return { refused: true };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false){ if (typeof showToast === 'function') showToast(W.offline || '', 3500, true); return { offline: true }; }
+  // The copies to change: his own sub types in this group, spelled any other way.
+  var targets = [], froms = {};
+  Object.keys((typeof state !== 'undefined' && state.personalData) || {}).forEach(function(k){
+    var pd = state.personalData[k];
+    if (typeof rrSubTypeIsOwn !== 'function' || !rrSubTypeIsOwn(pd)) return;
+    var cur = String(pd.subType).trim().replace(/\s+/g, ' ');
+    if (cur === keep || rrSubTypeTidyKey(cur) !== key) return;
+    targets.push({ k: k, pd: pd, from: String(pd.subType) });
+    froms[cur] = (froms[cur] || 0) + 1;
+  });
+  if (!targets.length) { _rrSubTypeTidyRender(); return { changed: 0, left: 0 }; }
+  // the confirm box shows its text as HTML: his spellings come from the sheet, so they are escaped
+  var fromWords = Object.keys(froms).map(function(s){ return '“' + _locEsc(s) + '”'; }).join(' / ');
+  _rrStTidyBusy = true;   // from the question on: a second tap while it is open does nothing
+  var ok = false;
+  try {
+    ok = await appConfirm(W.confirm ? W.confirm(targets.length, fromWords, _locEsc(keep)) : '', { title: W.confirmTitle || '', ok: W.ok || 'OK', cancel: W.cancel || 'Cancel' });
+  } catch (e) { ok = false; }
+  if (!ok) { _rrStTidyBusy = false; return { cancelled: true }; }
+  var changed = 0, left = 0;
+  try {
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      if (typeof showToast === 'function' && (i === 0 || (i + 1) % 10 === 0)) showToast(W.working ? W.working(i + 1, targets.length) : '', 2000);
+      // the copy as this device holds it NOW (a reload while the question was open
+      // swaps in new records — the same copy is found again by its inventory ID)
+      var now = (state.personalData || {})[t.k];
+      if (!now || String(now.inventoryId || '') !== String(t.pd.inventoryId || '')) { left++; continue; }
+      t.pd = now;
+      // still the old spelling on this device right now? (an edit since the preview wins)
+      if (String(t.pd.subType) !== t.from) { left++; continue; }
+      var wrote = false;
+      try {
+        // ONLY the Sub Type cell: the row as this device holds it, with that one
+        // cell changed, through the safe save (it re-reads the row and writes just
+        // the cells that differ) — an edit made on another device is never put back.
+        var _vals = rrPersonalUpdateRow(t.pd, { subType: keep });
+        var _was = rrRecordRow(t.pd), _sti = PERSONAL_FIELD_INDEX.subType;
+        for (var _c = 0; _c < _vals.length; _c++) { if (_c !== _sti) _vals[_c] = _was[_c]; }   // every other cell exactly as he has it (no re-link)
+        wrote = await rrPersonalSafeWrite(t.pd, _vals, Object.assign({}, t.pd), { user: true, quiet: true });
+      } catch (e) { console.warn('[subtype tidy] write failed:', e); wrote = false; }
+      if (wrote) { t.pd.subType = keep; changed++; } else { left++; }
+    }
+    // the saved list follows: the other spellings in this group become the kept one
+    if (typeof rrSavedSubTypes === 'function' && typeof rrSaveSubTypes === 'function') {
+      var had = false;
+      var list = rrSavedSubTypes().map(function(s){
+        if (rrSubTypeTidyKey(s) === key) { had = true; return keep; }
+        return s;
+      });
+      if (had) rrSaveSubTypes(list);
+    }
+  } finally {
+    _rrStTidyBusy = false;
+  }
+  try { window._rrBrowseSig = null; window._rrCollPageSig = null; } catch (e) {}
+  if (typeof showToast === 'function') showToast((W.done ? W.done(changed, keep) : '') + (left && W.partly ? ' ' + W.partly(left) : ''), 5000);
+  _renderSubTypeList();
+  _rrSubTypeTidyRender();
+  return { changed: changed, left: left };
+}
+if (typeof window !== 'undefined') { window._rrSubTypeMerge = _rrSubTypeMerge; window._rrSubTypeTidyRender = _rrSubTypeTidyRender; }
 
 // v0.9.932 (Brad): section open/closed state survives the page rebuilds that
 // every checkbox toggle triggers. _prefsSectionState maps section title ->

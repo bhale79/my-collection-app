@@ -3169,6 +3169,12 @@ function _wizUserFieldsHtml(d) {
     if (f.choices === 'subtypes' && typeof rrSavedSubTypes === 'function') {
       var _cur = String(d[f.key] || '').trim().toLowerCase();
       _chips = _wizChoiceChipsHtml(f.key, rrSavedSubTypes(), _cur);
+      // 2026-12-01 (subtypelist): as he types, the box also offers every sub type
+      // already in his collection, spelled as he used it (config.js rrSubTypeChoices
+      // — THE list; Update Info asks the same one). The chips stay the saved list.
+      if (typeof rrDatalistFor === 'function' && typeof rrSubTypeChoices === 'function') {
+        _dl2 = rrDatalistFor('wiz-' + f.key + '-list', rrSubTypeChoices([d[f.key]]));
+      }
     }
     var _remember = (f.choices === 'subtypes') ? ' onchange="_wizChoiceTyped(\'' + f.key + '\', this.value)"' : '';
     return '<div style="margin-bottom:0.75rem">' +
