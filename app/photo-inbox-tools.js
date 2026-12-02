@@ -1418,7 +1418,12 @@
       if (String(pd.variation || '').trim()) bits.push('Var ' + _pinAttachEsc(String(pd.variation).trim()));
       if (String(pd.condition || '').trim()) bits.push('Cond ' + _pinAttachEsc(String(pd.condition).trim()));
       if (String(pd.location || '').trim()) bits.push(_pinAttachEsc(String(pd.location).trim()));
-      bits.push(pd.photoItem ? 'has photos' : 'no photos yet');
+      // 2026-12-02 (hasphotowords): "has photos" only when the copy's folder HOLDS a picture —
+      // the camera's one check (drive.js rrPhotoWordsFill), never the link alone
+      var _pl = (typeof rrPhotoLinkOf === 'function') ? rrPhotoLinkOf(pd) : (pd.photoItem || '');
+      bits.push((typeof rrPhotoWordAttrs === 'function')
+        ? '<span' + rrPhotoWordAttrs(_pl, 'has photos', 'no photos yet') + '>' + _pinAttachEsc(rrPhotoWordStart(_pl, 'no photos yet')) + '</span>'
+        : (_pl ? 'has photos' : 'no photos yet'));
       h += '<button type="button" onclick="_pinAttachOwnedGo(' + i + ')"'
         + ' style="display:flex;align-items:center;gap:0.5rem;width:100%;box-sizing:border-box;text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.6rem;margin-top:0.35rem;cursor:pointer;color:var(--text);font-family:var(--font-body)">'
         + '<span style="font-family:var(--font-mono);font-weight:700;font-size:0.85rem;color:var(--accent2,#c9922a);flex-shrink:0">' + _pinAttachEsc(String(pd.itemNum || '')) + '</span>'
@@ -1427,6 +1432,7 @@
     });
     if (!items.length) h += '<div style="font-size:0.82rem;color:var(--text-dim);padding:0.6rem 0">No owned items match \u2014 try another search.</div>';
     el.innerHTML = h;
+    if (typeof rrPhotoWordsFill === 'function') rrPhotoWordsFill(el);
   }
   function _pinAttachDefault(el) {
     var num = String((document.getElementById('pin-rv-num') || {}).value || '').trim();
@@ -2927,6 +2933,13 @@
 
   function _rescueRender(plan) {
     var old = document.getElementById('rr-rescue-ov'); if (old) old.remove();
+    // 2026-12-02 (hasphotowords): the single-copy line's photo words ask the folder too
+    function _rescuePhotoWord(p) {
+      var _pl = p ? ((typeof rrPhotoLinkOf === 'function') ? rrPhotoLinkOf(p) : (p.photoItem || '')) : '';
+      var yes = 'has photos (will add to its folder)', no = _pl ? 'no photos yet (will add to its folder)' : 'no photos yet';
+      if (typeof rrPhotoWordAttrs !== 'function') return ' · ' + (_pl ? yes : no);
+      return ' · <span' + rrPhotoWordAttrs(_pl, yes, no) + '>' + _rescueEsc(rrPhotoWordStart(_pl, no)) + '</span>';
+    }
     var ov = document.createElement('div');
     ov.id = 'rr-rescue-ov';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem';
@@ -2939,9 +2952,13 @@
         var opts = u.candidates.map(function (k) {
           var p = state.personalData[k];
           var lbl = p.itemNum + (p.variation ? ' · Var ' + p.variation : '') +
-            (p.condition ? ' · Cond ' + p.condition : '') + (p.location ? ' · ' + p.location : '') +
-            (p.photoItem ? ' · has photos' : ' · no photos yet');
-          return '<option value="' + _rescueEsc(k) + '"' + (k === u.target ? ' selected' : '') + '>' + _rescueEsc(lbl) + '</option>';
+            (p.condition ? ' · Cond ' + p.condition : '') + (p.location ? ' · ' + p.location : '');
+          // 2026-12-02 (hasphotowords): the folder answers, not the link (an <option> holds text only:
+          // the label rides along as data-pw-pre)
+          var _pl = (typeof rrPhotoLinkOf === 'function') ? rrPhotoLinkOf(p) : (p.photoItem || '');
+          var _pwA = (typeof rrPhotoWordAttrs === 'function') ? rrPhotoWordAttrs(_pl, 'has photos', 'no photos yet', lbl + ' · ') : '';
+          var _pwT = (typeof rrPhotoWordStart === 'function') ? rrPhotoWordStart(_pl, 'no photos yet') : (_pl ? 'has photos' : 'no photos yet');
+          return '<option value="' + _rescueEsc(k) + '"' + (k === u.target ? ' selected' : '') + _pwA + '>' + _rescueEsc(lbl + ' · ' + _pwT) + '</option>';
         }).join('');
         return '<div style="display:flex;gap:0.5rem;align-items:center;padding:0.45rem 0.2rem;border-bottom:1px solid var(--border)">' +
           '<input type="checkbox" data-ri="' + i + '"' + (u.auto ? ' checked' : '') + '>' +
@@ -2949,7 +2966,7 @@
           (u.role ? ' <span style="color:var(--text-dim);font-size:0.75rem">(' + _rescueEsc(u.role) + ')</span>' : '') +
           ' — ' + u.files.length + ' photo' + (u.files.length > 1 ? 's' : '') +
           (u.candidates.length > 1 ? '<br><select data-rs="' + i + '" onchange="_rrRescuePick(' + i + ',this.value)" style="max-width:100%">' + opts + '</select>'
-            : '<br><span style="font-size:0.75rem;color:var(--text-mid)">' + _rescueEsc((state.personalData[u.target] || {}).itemNum || '') + (state.personalData[u.target] && state.personalData[u.target].photoItem ? ' · has photos (will add to its folder)' : ' · no photos yet') + '</span>') +
+            : '<br><span style="font-size:0.75rem;color:var(--text-mid)">' + _rescueEsc((state.personalData[u.target] || {}).itemNum || '') + _rescuePhotoWord(state.personalData[u.target]) + '</span>') +
           '</div></div>';
       }).join('');
       rows += plan.skipped ? '<div style="padding:0.5rem 0.2rem;color:var(--text-dim);font-size:0.8rem">' + plan.skipped + ' photo' + (plan.skipped > 1 ? 's' : '') + ' had no owned match and stay in the inbox.</div>' : '';
@@ -2963,6 +2980,7 @@
       (plan.units.length ? '<button class="pref-btn" style="background:var(--accent);color:#fff" onclick="rrPhotoRescueApply(this)">Apply</button>' : '') +
       '</div></div>';
     document.body.appendChild(ov);
+    if (typeof rrPhotoWordsFill === 'function') rrPhotoWordsFill(ov);   // 2026-12-02 (hasphotowords)
   }
 
   window._rrRescuePick = function (i, key) {

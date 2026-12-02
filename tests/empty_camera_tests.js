@@ -244,7 +244,7 @@ const RULES = {
       plant('browse.js', "+ ((pd && pd.owned && (typeof rrPhotoLinkOf === 'function' ? rrPhotoLinkOf(pd) : pd.photoItem)) ? '<span role=\"button\" data-rr-hascam=", "+ ((pd && pd.owned) ? '<span role=\"button\" data-rr-hascam="),
       ), [['phone', 'A4']]],
     ['P10 …and on the column view', () => plant('browse.js', "${(pd && pd.owned && (typeof rrPhotoLinkOf === 'function' ? rrPhotoLinkOf(pd) : pd.photoItem)) ? '<span data-rr-hascam=", "${(pd && pd.owned) ? '<span data-rr-hascam="), [['computer', 'A4']]],
-    ['P11 a finished read is kept for good (no clean-up when Drive answers)', () => plant('drive.js', "  entry.p = p.then(function (r) { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; return r; },", "  entry.p = p.then(function (r) { return r; },"), [['computer', 'H1']]],
+    ['P11 a finished read is kept for good (no clean-up when Drive answers)', () => plant('drive.js', "  entry.p = p.then(function (r) { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; _rrPhotoAnswerKeep(link, r, gen0); return r; },", "  entry.p = p.then(function (r) { _rrPhotoAnswerKeep(link, r, gen0); return r; },"), [['computer', 'H1']]],
     ['P12 a photo change mid-read no longer forgets the read in flight', () => plant('dashboard.js', "var _fl = rrPhotoLinkOf(pdOrKey); if (_fl) rrFolderReadForget(_fl);", ""), [['computer', 'H1']]],
   ];
   if (!plantsOn()) plantsSkipped(plants.length);   // the gate skips planted proofs; they run nightly (tests/lib/plants.js)

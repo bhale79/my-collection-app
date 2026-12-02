@@ -116,6 +116,10 @@ function driveKnownFolderIds() {
 }
 
 async function driveRequest(method, endpoint, body) {
+  // 2026-12-02 (hasphotowords, review): ANY change to Drive (a move, a trash, a rename,
+  // a new folder) retires every remembered "does this folder hold a picture?" answer —
+  // one place every photo move and delete passes through (rrPhotoDriveChanged).
+  if (String(method || 'GET').toUpperCase() !== 'GET' && typeof rrPhotoDriveChanged === 'function') rrPhotoDriveChanged();
   if (!accessToken) {
     // Try restore from localStorage
     var saved = localStorage.getItem('lv_token');
@@ -208,6 +212,7 @@ async function _rrUploadKeepingOriginal(file, create) {
 // (Lens staging sends its cleanup stamp this way — one request, not two).
 async function driveUploadFile(file, name, folderId, extraMeta) {
   if (file && file._rrOriginal) return _rrUploadKeepingOriginal(file, function (orig) { return driveUploadFile(orig, name, folderId, extraMeta); });   // v0.9.1872
+  if (typeof rrPhotoDriveChanged === 'function') rrPhotoDriveChanged();   // 2026-12-02 (hasphotowords): every photo upload lands here
   if (!folderId) throw new Error('Missing folderId for upload: ' + name);
   if (!accessToken) {
     var _s = localStorage.getItem('lv_token');
@@ -1359,14 +1364,102 @@ function rrFolderPhotosOnce(link) {
   // gate: list_photo_tests went red on a 3-second keep).
   var m = _rrFolderReadMemo[link];
   if (m) return m.p;
-  var entry = {};
+  var entry = {}, gen0 = _rrPhotoGen;
   var p = Promise.resolve().then(function () { return driveGetFolderPhotos(link); }).catch(function () { return null; });
-  entry.p = p.then(function (r) { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; return r; },
+  entry.p = p.then(function (r) { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; _rrPhotoAnswerKeep(link, r, gen0); return r; },
                    function () { if (_rrFolderReadMemo[link] === entry) delete _rrFolderReadMemo[link]; return null; });
   _rrFolderReadMemo[link] = entry;
   return entry.p;
 }
-function rrFolderReadForget(link) { if (link) delete _rrFolderReadMemo[String(link)]; else _rrFolderReadMemo = {}; }
+function rrFolderReadForget(link) {
+  if (link) { delete _rrFolderReadMemo[String(link)]; delete _rrPhotoAnswers[String(link)]; }
+  else { _rrFolderReadMemo = {}; _rrPhotoAnswers = {}; }
+}
+
+// ── 2026-12-02 (hasphotowords, [stated] Brad 11:24 CT "yes"; the emptycam review's
+// leftover): every WORD that says an item "has photos" asks the same question as the
+// camera — does the folder hold a picture? — never the link alone.
+//   rrPhotoWordAttrs / rrPhotoWordsFill — a word drawn "checking photos…", then filled
+//     by the folder's answer (the copy picker, the Photo Inbox choosers).
+//   rrFolderHasPhotosKnown / rrFolderHasPhotosCheckAll — the answers every read leaves
+//     behind (10 minutes; a photo change forgets its folder's, rrFolderReadForget), and
+//     a gentle pass that asks the folders a report needs, 4 at a time (reports.js).
+// A read that fails (signed out, offline) says so ("photo folder, not checked") — it
+// never claims photos. tests/photo_words_tests.js.
+var RR_PHOTO_WORDS = { checking: 'checking photos\u2026', unknown: 'photo folder (not checked)', keepMs: 10 * 60 * 1000 };
+var _rrPhotoAnswers = {};
+// Each answer carries the "Drive generation" it was read in. Any change to Drive (driveRequest
+// with anything but GET, every photo upload — driveUploadFile) moves the generation on, so an
+// answer read before the change — even a read that was still on its way — is never used again.
+var _rrPhotoGen = 0;
+var _rrPhotoPassesOn = 0;   // a report's pass is running: its answers do not time out mid-pass
+function rrPhotoDriveChanged() { _rrPhotoGen++; }
+function _rrPhotoAnswerKeep(link, r, gen) {
+  if (gen !== undefined && gen !== _rrPhotoGen) return;   // Drive changed while this read was out
+  _rrPhotoAnswers[String(link)] = { at: Date.now(), gen: _rrPhotoGen, has: (r == null) ? null : (r.length > 0) };
+}
+// true / false = the folder's answer; null = the read failed; undefined = not asked lately
+function rrFolderHasPhotosKnown(link) {
+  var a = _rrPhotoAnswers[String(link || '')];
+  if (!a) return undefined;
+  if (a.gen !== _rrPhotoGen) { delete _rrPhotoAnswers[String(link)]; return undefined; }
+  if (!_rrPhotoPassesOn && Date.now() - a.at > RR_PHOTO_WORDS.keepMs) { delete _rrPhotoAnswers[String(link)]; return undefined; }
+  return a.has;
+}
+function rrFolderHasPhotosCheckAll(links, onProgress) {
+  var seen = {}, todo = [];
+  (links || []).forEach(function (l) {
+    l = String(l || '');
+    if (!l || seen[l]) return; seen[l] = 1;
+    if (rrFolderHasPhotosKnown(l) === undefined) todo.push(l);
+  });
+  var total = todo.length, done = 0, i = 0;
+  if (!total) return Promise.resolve(0);
+  _rrPhotoPassesOn++;
+  return new Promise(function (resolve0) {
+    var fired = false;
+    var resolve = function (n) { if (fired) return; fired = true; _rrPhotoPassesOn = Math.max(0, _rrPhotoPassesOn - 1); stampAll(); resolve0(n); };
+    // the answers of this pass all count from the moment it ends (a pass longer than the keep
+    // time would otherwise find its first answers expired and start over)
+    var stampAll = function () { var t = Date.now(); todo.forEach(function (l) { var a = _rrPhotoAnswers[l]; if (a) a.at = t; }); };
+    function next() {
+      if (i >= total) { if (done >= total) resolve(total); return; }
+      var l = todo[i++];
+      rrFolderPhotosOnce(l).then(function () {
+        done++;
+        try { if (onProgress) onProgress(done, total); } catch (e) {}
+        if (done >= total) resolve(total); else next();
+      });
+    }
+    for (var k = 0; k < 4; k++) next();
+  });
+}
+function _rrPwEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+// The attributes of one word: link = the copy's folder link ('' = none); yes / no = the
+// words to show; pre = text in front (an <option>'s label — options hold text only).
+function rrPhotoWordAttrs(link, yes, no, pre) {
+  return ' data-rr-photoword="' + _rrPwEsc(link || '') + '" data-pw-yes="' + _rrPwEsc(yes) + '" data-pw-no="' + _rrPwEsc(no) + '"'
+    + (pre ? ' data-pw-pre="' + _rrPwEsc(pre) + '"' : '');
+}
+// The text a word starts with, so it is never a guess: no link = the "no" word; a link =
+// "checking photos…" until the folder answers.
+function rrPhotoWordStart(link, no) { return link ? RR_PHOTO_WORDS.checking : no; }
+function rrPhotoWordsFill(root) {
+  if (typeof document === 'undefined') return;
+  (root || document).querySelectorAll('[data-rr-photoword]').forEach(function (el) {
+    if (el.getAttribute('data-pw-done')) return;
+    el.setAttribute('data-pw-done', '1');
+    var link = el.getAttribute('data-rr-photoword') || '';
+    var pre = el.getAttribute('data-pw-pre') || '';
+    var set = function (w) { el.textContent = pre + w; };
+    if (!link) { set(el.getAttribute('data-pw-no') || ''); return; }
+    set(RR_PHOTO_WORDS.checking);
+    rrFolderPhotosOnce(link).then(function (ph) {
+      if (ph == null) set(RR_PHOTO_WORDS.unknown);
+      else set(ph.length ? (el.getAttribute('data-pw-yes') || '') : (el.getAttribute('data-pw-no') || ''));
+    });
+  });
+}
 function _rrCamSel(key) { return '[data-rr-hascam="' + String(key).replace(/["\\]/g, '\\$&') + '"]'; }
 function rrCamShow(key, link) {
   if (!key || typeof document === 'undefined') return;
@@ -1391,6 +1484,12 @@ if (typeof window !== 'undefined') {
   window.rrFolderPhotosOnce = rrFolderPhotosOnce;
   window.rrFolderReadForget = rrFolderReadForget;
   window.rrCamReveal = rrCamReveal;
+  window.rrFolderHasPhotosKnown = rrFolderHasPhotosKnown;
+  window.rrPhotoDriveChanged = rrPhotoDriveChanged;
+  window.rrFolderHasPhotosCheckAll = rrFolderHasPhotosCheckAll;
+  window.rrPhotoWordAttrs = rrPhotoWordAttrs;
+  window.rrPhotoWordStart = rrPhotoWordStart;
+  window.rrPhotoWordsFill = rrPhotoWordsFill;
 }
 
 // Fetch a Drive file as an authenticated blob URL for use in <img loading="lazy" src>

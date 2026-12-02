@@ -841,6 +841,16 @@ function _rbMatchCount() {
   return (_rbRowsCache || []).filter(r => _rbRowPasses(r, f, null)).length;
 }
 function _rbPaintMatch() {
+  // 2026-12-02 (hasphotowords): a report being built with Has Photo asks the folders, then repaints
+  if (_rbState && _rbUsesPhoto(_rbState)) {
+    const _ask = _rbPhotoLinksToAsk(_rbRowsForPhoto(_rbRowsCache || [], _rbState.filters));
+    if (_ask.length) {
+      const _say = (d, t) => { ['rb-match-top', 'rb-match-foot'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = _rbPhotoProgressText(d, t); }); };
+      _say(0, _ask.length);
+      _rbPhotoAfter.builder = true;
+      if (_rbPhotoPass(_ask, _say)) return;
+    }
+  }
   const n = _rbMatchCount(), total = (_rbRowsCache || []).length;
   const txt = n === total ? `All ${total.toLocaleString()} of your items` : `${n.toLocaleString()} of your ${total.toLocaleString()} items match`;
   const top = document.getElementById('rb-match-top');
@@ -1415,6 +1425,87 @@ function _rbAttachForSale(out) {
 // Does a row pass the filters? `skip` names filter groups to leave out (the
 // chip counts ask "how many if I picked this", so a group is counted with
 // every OTHER group's picks in force).
+// ── 2026-12-02 (hasphotowords, [stated] Brad 11:24 CT "yes"): the Has Photo column and filter
+// say Yes only when the copy's folder HOLDS a picture — the camera's one check (drive.js) —
+// never the link alone. A report that uses either first asks the folders it needs
+// (rrFolderHasPhotosCheckAll, 4 at a time, a progress line), then draws; the answers are
+// kept 10 minutes and a photo change forgets its folder's. tests/photo_words_tests.js.
+const RB_PHOTO_UNCHECKED = "Couldn't check";
+function _rbPhotoLink(pd) { return (typeof rrPhotoLinkOf === 'function') ? rrPhotoLinkOf(pd) : String((pd && pd.photoItem) || ''); }
+// true / false = the folder's answer; null = not known (not asked yet, or the read failed)
+function _rbHasPhoto(pd) {
+  const l = _rbPhotoLink(pd || {});
+  if (!l) return false;
+  if (typeof rrFolderHasPhotosKnown !== 'function') return true;
+  const k = rrFolderHasPhotosKnown(l);
+  return (k === true || k === false) ? k : null;
+}
+function _rbUsesPhoto(def) {
+  const f = (def && def.filters) || {};
+  return !!((def && def.colEnabled && def.colEnabled.hasPhoto) || (f.hasPhoto && f.hasPhoto !== 'Either'));
+}
+// The folder links a report still has to ask — only the rows that pass every OTHER filter
+// (review: a Has Photo report limited to one era must not ask the whole collection).
+function _rbRowsForPhoto(rows, f) {
+  const f2 = Object.assign({}, f || {}, { hasPhoto: 'Either' });
+  return (rows || []).filter(r => _rbRowPasses(r, f2, null));
+}
+function _rbPhotoLinksToAsk(rows) {
+  if (typeof rrFolderHasPhotosKnown !== 'function') return [];
+  const out = [], seen = {};
+  (rows || []).forEach(r => {
+    const l = r && r.pd ? _rbPhotoLink(r.pd) : '';
+    if (l && !seen[l] && !(_rbPhotoSettled && _rbPhotoSettled[l]) && rrFolderHasPhotosKnown(l) === undefined) { seen[l] = 1; out.push(l); }
+  });
+  return out;
+}
+// ONE pass at a time (a double-click, the builder and the report asking together): a caller
+// that arrives while one runs waits on that same pass, then asks again for anything left.
+let _rbPhotoPassP = null;
+// What to do when the pass ends — each ONCE, however many times it was asked for during the
+// pass (review: a busy pass ended in several redraws).
+const _rbPhotoAfter = { report: false, builder: false, exportDef: null };
+// The folders the finished pass(es) asked: while their redraws run, those are never asked
+// again — a folder Drive changed mid-pass shows "?" instead of starting the pass over (no
+// loop). A folder NEVER asked (a caller that joined mid-pass with other rows — review r2)
+// still is: one more pass for just those, and the set only grows, so it always ends.
+let _rbPhotoSettled = null;
+// Every screen waiting on the pass sees the SAME live count — a caller that joins mid-pass
+// is told the pass's progress too, not left at "0 of N" (review r3 nit).
+let _rbPhotoListeners = [];
+let _rbPhotoLast = null;
+function _rbPhotoPass(links, onProgress) {
+  if (_rbPhotoPassP) {
+    if (typeof onProgress === 'function') {
+      _rbPhotoListeners.push(onProgress);
+      if (_rbPhotoLast) { try { onProgress(_rbPhotoLast[0], _rbPhotoLast[1]); } catch (e) {} }
+    }
+    return _rbPhotoPassP;
+  }
+  if (!links.length || typeof rrFolderHasPhotosCheckAll !== 'function') return null;
+  const cur = links.slice();
+  _rbPhotoListeners = (typeof onProgress === 'function') ? [onProgress] : [];
+  _rbPhotoLast = null;
+  const tell = (d, t) => { _rbPhotoLast = [d, t]; _rbPhotoListeners.slice().forEach(fn => { try { fn(d, t); } catch (e) {} }); };
+  const done = () => {
+    _rbPhotoPassP = null;
+    _rbPhotoListeners = []; _rbPhotoLast = null;
+    const settled = _rbPhotoSettled || {};
+    cur.forEach(l => { settled[l] = 1; });
+    _rbPhotoSettled = settled;
+    const a = { report: _rbPhotoAfter.report, builder: _rbPhotoAfter.builder, exportDef: _rbPhotoAfter.exportDef };
+    _rbPhotoAfter.report = false; _rbPhotoAfter.builder = false; _rbPhotoAfter.exportDef = null;
+    try {
+      if (a.report && typeof buildReport === 'function') buildReport();
+      if (a.builder) { if (_rbActiveTab === 'preview' && typeof _rbRepaintPreview === 'function') _rbRepaintPreview(); else _rbPaintMatch(); }
+      if (a.exportDef) exportCustomReport(a.exportDef);
+    } finally { if (!_rbPhotoPassP) _rbPhotoSettled = null; }   // a follow-up pass keeps the set until IT ends
+  };
+  _rbPhotoPassP = rrFolderHasPhotosCheckAll(links, tell).then(n => { done(); return n; }, () => { done(); return 0; });
+  return _rbPhotoPassP;
+}
+function _rbPhotoProgressText(done, total) { return 'Checking photo folders ' + done.toLocaleString() + ' of ' + total.toLocaleString() + '\u2026'; }
+
 function _rbRowPasses(row, f, skip) {
   f = f || {}; skip = skip || {};
   const pd = row.pd, master = row.master;
@@ -1428,7 +1519,9 @@ function _rbRowPasses(row, f, skip) {
   if (Array.isArray(f.itemType) && f.itemType.length && f.itemType.indexOf(master.itemType || pd.itemType || '') < 0) return false;
   if (f.hasBox && f.hasBox!=='Either' && pd.hasBox!==f.hasBox) return false;
   if (f.allOriginal && f.allOriginal!=='Either' && pd.allOriginal!==f.allOriginal) return false;
-  if (f.hasPhoto && f.hasPhoto!=='Either') { const h=!!pd.photoItem; if(f.hasPhoto==='Yes'&&!h) return false; if(f.hasPhoto==='No'&&h) return false; }
+  // 2026-12-02 (hasphotowords): Has Photo = the copy's folder HOLDS a picture (_rbHasPhoto) — a
+  // folder that could not be checked is neither Yes nor No
+  if (f.hasPhoto && f.hasPhoto!=='Either') { const h=_rbHasPhoto(pd); if(f.hasPhoto==='Yes'&&h!==true) return false; if(f.hasPhoto==='No'&&h!==false) return false; }
   // 2026-10-31 (Command IDs, [stated] Brad 16:02 CT "the report needs to filter
   // items that have a command id"): a real filter, usable on any report.
   if (f.hasCmdId && f.hasCmdId!=='Either') { const h=(typeof rrCmdIdHas==='function') && rrCmdIdHas(pd); if(f.hasCmdId==='Yes'&&!h) return false; if(f.hasCmdId==='No'&&h) return false; }
@@ -1510,7 +1603,7 @@ function _rbCellVal(key, pd, master, row) {
     case 'saleNotes':     return (row.fs && row.fs.notes) || '';
     case 'location':      return pd.location || '';
     case 'notes':         return pd.notes || '';
-    case 'hasPhoto':      return pd.photoItem ? 'Yes' : 'No';
+    case 'hasPhoto':      { const h = _rbHasPhoto(pd); return h === true ? 'Yes' : (h === false ? 'No' : RB_PHOTO_UNCHECKED); }
     case 'groupId':       return pd.groupId || '';
     case 'isError':       return pd.isError || '';
     case 'subType':       return pd.subType || master.subType || '';
@@ -1537,7 +1630,7 @@ function _rbCellHTML(key, val) {
     case 'priceItem':
     case 'askingPrice':
     case 'userEstWorth': { const n = parseFloat(String(val).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? rrEsc(val) : `<span style="font-family:var(--font-mono);color:var(--accent2)">${sym}${n.toLocaleString()}</span>`; }
-    case 'hasPhoto':     return val==='Yes' ? '<span style="color:var(--t-green)">✓</span>' : '<span class="text-dim">—</span>';
+    case 'hasPhoto':     return val==='Yes' ? '<span style="color:var(--t-green)">✓</span>' : (val===RB_PHOTO_UNCHECKED ? '<span class="text-dim" title="The photo folder could not be checked just now">?</span>' : '<span class="text-dim">—</span>');
     default:             return rrEsc(val);
   }
 }
@@ -1571,6 +1664,14 @@ function buildCustomReport(def) {
   if (!cols.length) { tbody.innerHTML=`<tr><td class="ui-empty">No columns selected — click Edit to configure</td></tr>`; return; }
 
   thead.innerHTML = '<tr>' + cols.map(c=>`<th>${rrEsc(c.label)}</th>`).join('') + '</tr>';
+  if (_rbUsesPhoto(def)) {
+    const _ask = _rbPhotoLinksToAsk(_rbRowsForPhoto(_rbAllRows(), def.filters));
+    if (_ask.length) {
+      tbody.innerHTML = `<tr><td colspan="${cols.length}" class="ui-empty" id="rb-photo-progress">${rrEsc(_rbPhotoProgressText(0, _ask.length))}</td></tr>`;
+      _rbPhotoAfter.report = true;
+      if (_rbPhotoPass(_ask, (d, t) => { const el = document.getElementById('rb-photo-progress'); if (el) el.textContent = _rbPhotoProgressText(d, t); })) return;
+    }
+  }
   const items = _rbGetItems(def);
   if (!items.length) {
     tbody.innerHTML=`<tr><td colspan="${cols.length}" class="ui-empty">No items match these filters</td></tr>`; return;
@@ -1595,6 +1696,14 @@ function buildCustomReport(def) {
 }
 
 function exportCustomReport(def) {
+  if (_rbUsesPhoto(def)) {
+    const _ask = _rbPhotoLinksToAsk(_rbRowsForPhoto(_rbAllRows(), def.filters));
+    if (_ask.length) {
+      if (typeof showToast === 'function') showToast(_rbPhotoProgressText(0, _ask.length));
+      _rbPhotoAfter.exportDef = def;
+      if (_rbPhotoPass(_ask, null)) return;
+    }
+  }
   const cols = _rbReportCols(def);
   const items = _rbGetItems(def);
   const esc = v => `"${(v||'').toString().replace(/"/g,'""')}"`;

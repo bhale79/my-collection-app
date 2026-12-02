@@ -1922,12 +1922,17 @@ function rrShowCopyPicker(idx) {
     if (p.pricePaid) bits.push('Paid ' + ((typeof _currencySymbol === 'function' ? _currencySymbol() : '$') + p.pricePaid));
     var _d = (typeof rrBestDate === 'function') ? rrBestDate(p) : (p.dateAdded || p.datePurchased || '');
     if (_d) bits.push('Added ' + ((typeof _formatDate === 'function') ? _formatDate(_d) : _d));
-    bits.push(rrPhotoLinkOf(p) ? 'Has photos' : 'No photos');   // 2026-11-02
+    // 2026-12-02 (hasphotowords): "Has photos" only when the copy's folder HOLDS a picture —
+    // the camera's one check (drive.js rrPhotoWordsFill), never the link alone
+    var _pl = rrPhotoLinkOf(p);
+    var _pw = (typeof rrPhotoWordAttrs === 'function')
+      ? '<span' + rrPhotoWordAttrs(_pl, 'Has photos', 'No photos') + '>' + rrEsc(rrPhotoWordStart(_pl, 'No photos')) + '</span>'
+      : rrEsc(_pl ? 'Has photos' : 'No photos');
     var isCur = inv && inv === cur;
     return '<button onclick="rrPickCopy(' + idx + ',\'' + rrJsArg(inv) + '\')" style="display:block;width:100%;text-align:left;padding:0.6rem 0.75rem;margin-bottom:0.45rem;border-radius:9px;cursor:pointer;font-family:var(--font-body);'
       + (isCur ? 'border:2px solid var(--accent);background:color-mix(in srgb, var(--accent) 12%, var(--bg-card));' : 'border:1.5px solid var(--border);background:var(--bg-card);') + '">'
       + '<div style="font-size:0.88rem;font-weight:700;color:var(--text)">Copy ' + (i + 1) + (isCur ? ' \u2014 the one you are looking at' : '') + '</div>'
-      + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem;line-height:1.5">' + rrEsc(bits.join(' \u00b7 ')) + '</div>'
+      + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem;line-height:1.5">' + rrEsc(bits.join(' \u00b7 ')) + (bits.length ? ' \u00b7 ' : '') + _pw + '</div>'
       + '<div style="font-size:0.7rem;color:var(--text-dim);font-family:var(--font-mono);margin-top:0.15rem">Inventory ID ' + rrEsc(inv || '(none yet)') + '</div>'
       + '</button>';
   }).join('');
@@ -1939,6 +1944,7 @@ function rrShowCopyPicker(idx) {
     + '<button id="rr-copy-cancel" style="width:100%;padding:0.5rem 1rem;margin-top:0.3rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text-mid);font-family:var(--font-body);font-size:0.85rem;cursor:pointer">Cancel</button>'
     + '</div>';
   document.body.appendChild(overlay);
+  if (typeof rrPhotoWordsFill === 'function') rrPhotoWordsFill(overlay);
   if (window.BackStack && BackStack.wire) BackStack.wire(overlay);
   if (typeof bindOverlayClose === 'function') bindOverlayClose(overlay, function () { overlay.remove(); });
   var _c = overlay.querySelector('#rr-copy-cancel');
