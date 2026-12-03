@@ -781,10 +781,13 @@ var CARD_CATALOG = [
   {
     id: 'photos', label: 'Items with Photos', color: '#f39c12',
     compute: function(state) {
-      // Session 121: respect Preferences "What I Collect" in 'all' mode.
-      var count = Object.values(state.personalData).filter(function(pd) { return pd.owned && pd.photoItem; }).length;
-      var total = Object.values(state.personalData).filter(function(pd) { return pd.owned; }).length;
-      return { value: count.toLocaleString(), sub: count === 0 ? 'add photos in item detail' : 'of ' + total + ' items have photos' };
+      // 2026-12-02 (photocard, [stated] Brad 14:20 CT "yes"): an item counts only when its
+      // folder really holds a picture — a folder LINK alone is not a photo (customer Tony's
+      // empty folders). Folders not known yet are asked in the background, at most once a
+      // day each (rrPhotoDayKnown, drive.js); the card says "checking…" meanwhile and fills in.
+      var f = _dashPhotoFigures(state);
+      if (f.ask.length) { _dashPhotoCheck(f.ask); f = _dashPhotoFigures(state); }
+      return { html: _dashPhotoCardHtml(f) };
     }
   },
   {
@@ -1969,7 +1972,7 @@ if (typeof window !== 'undefined') window.rrThumbForgetFid = rrThumbForgetFid;
 function rrThumbBust(pdOrKey) {
   // emptycam: a photo change on a COPY also forgets that copy's shared folder read. Only when given the
   // copy — _thumbFor's own "the folder answered empty" bust passes a key and must not throw reads away.
-  try { if (pdOrKey && typeof pdOrKey === 'object' && typeof rrFolderReadForget === 'function' && typeof rrPhotoLinkOf === 'function') { var _fl = rrPhotoLinkOf(pdOrKey); if (_fl) rrFolderReadForget(_fl); } } catch (eF) {}
+  try { if (pdOrKey && typeof pdOrKey === 'object' && typeof rrFolderReadForget === 'function' && typeof rrPhotoLinkOf === 'function') { var _fl = rrPhotoLinkOf(pdOrKey); if (_fl) { rrFolderReadForget(_fl); delete _dashPhotoFailed[_fl]; } } } catch (eF) {}   // photocard: a photo change also re-asks a folder whose read had failed
   try {
     var k = (pdOrKey && typeof pdOrKey === 'object') ? String(pdOrKey.inventoryId || pdOrKey.itemNum || '') : String(pdOrKey || '');
     if (!k) return;
@@ -1993,6 +1996,92 @@ function rrThumbKnown(pd) {
   } catch (e) { return false; }
 }
 if (typeof window !== 'undefined') window.rrThumbKnown = rrThumbKnown;
+
+// ── 2026-12-02 (photocard, [stated] Brad 14:20 CT "yes"): the "Items with Photos" card counts
+// items whose folder REALLY holds a picture. What it knows, freshest first: this visit's folder
+// reads (drive.js rrFolderHasPhotosKnown), the day memory (rrPhotoDayKnown — every folder read
+// refreshes it, so a folder is asked at most once a day), the thumbnail's own remembered
+// picture (rrThumbKnown). Folders known by none of those are asked in ONE background check,
+// 4 at a time (rrFolderHasPhotosCheckAll), while the card says "checking N photo folders…" and
+// fills in as they answer. A read that fails is asked again 10 minutes later at the earliest
+// (the next dashboard draw after that); meanwhile the card says how many couldn't be checked,
+// and never counts them as photos. Offline, or with no Google sign-in pass at that moment
+// (renewing, or just back from sleep), nothing is asked: "N not checked yet" (review r1).
+var RR_PHOTO_CARD = { paintMs: 800, rounds: 2, retryMs: 10 * 60 * 1000 };
+var _dashPhotoRun = null;      // the one background check (a promise), or null
+var _dashPhotoFailed = {};     // folder -> when its read failed (asked again after retryMs)
+function _dashPhotoFailedNow(l) { var t = _dashPhotoFailed[l]; if (!t) return false; if (Date.now() - t < RR_PHOTO_CARD.retryMs) return true; delete _dashPhotoFailed[l]; return false; }
+function _dashPhotoLink(pd) { return (typeof rrPhotoLinkOf === 'function') ? rrPhotoLinkOf(pd) : String((pd && pd.photoItem) || ''); }
+// true / false = known; undefined = not known yet
+function _dashPhotoHas(pd) {
+  var l = _dashPhotoLink(pd);
+  if (!l) return false;
+  if (typeof rrFolderHasPhotosCheckAll !== 'function') return true;   // no folder checker loaded: the old link rule
+  if (typeof rrFolderHasPhotosKnown === 'function') { var s = rrFolderHasPhotosKnown(l); if (s === true || s === false) return s; }
+  if (typeof rrPhotoDayKnown === 'function') { var d = rrPhotoDayKnown(l); if (d === true || d === false) return d; }
+  if (rrThumbKnown(pd)) return true;
+  return undefined;
+}
+// The card's numbers. Never starts a check (ask = the folders a check would ask).
+function _dashPhotoFigures(st) {
+  var f = { count: 0, total: 0, checking: 0, failed: 0, offline: false, noPass: false, ask: [] }, seen = {};
+  f.offline = !!((typeof window !== 'undefined' && window._offlineMode) || (typeof navigator !== 'undefined' && navigator.onLine === false));
+  f.noPass = !f.offline && (typeof accessToken !== 'undefined') && !accessToken;
+  Object.values((st && st.personalData) || {}).forEach(function (pd) {
+    if (!pd || !pd.owned) return;
+    f.total++;
+    var h = _dashPhotoHas(pd);
+    if (h === true) { f.count++; return; }
+    if (h === false) return;
+    var l = _dashPhotoLink(pd);
+    if (_dashPhotoFailedNow(l) || f.offline || f.noPass) { f.failed++; return; }
+    f.checking++;
+    if (!_dashPhotoRun && !seen[l]) { seen[l] = 1; f.ask.push(l); }
+  });
+  return f;
+}
+function _dashPhotoCardHtml(f) {
+  var of = 'of ' + f.total.toLocaleString() + ' items have photos';
+  var sub = f.checking ? of + ' · checking ' + f.checking.toLocaleString() + ' photo folder' + (f.checking === 1 ? '' : 's') + '…'
+    : f.failed ? of + ' · ' + f.failed.toLocaleString() + (f.offline ? ' not checked (offline)' : f.noPass ? ' not checked yet' : ' couldn’t be checked')
+    : (f.count === 0 ? 'add photos in item detail' : of);
+  return '<div class="stat-value" data-rr-photocard="value">' + f.count.toLocaleString() + '</div>'
+    + '<div class="stat-sub" data-rr-photocard="sub">' + sub + '</div>';
+}
+// Repaint the card where it stands (no dashboard rebuild, no new check).
+function _dashPhotoPaint() {
+  try {
+    var vs = document.querySelectorAll('[data-rr-photocard="value"]'), ss = document.querySelectorAll('[data-rr-photocard="sub"]');
+    if (!vs.length && !ss.length) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = _dashPhotoCardHtml(_dashPhotoFigures(state));
+    var v = tmp.querySelector('[data-rr-photocard="value"]').textContent, s = tmp.querySelector('[data-rr-photocard="sub"]').textContent;
+    Array.prototype.forEach.call(vs, function (el) { el.textContent = v; });
+    Array.prototype.forEach.call(ss, function (el) { el.textContent = s; });
+  } catch (e) {}
+}
+// ONE background check at a time. A folder whose answer was thrown away mid-check (Drive
+// changed) is asked once more; after that it counts as couldn't-be-checked (no loop).
+function _dashPhotoCheck(links, round) {
+  round = round || 1;
+  if (_dashPhotoRun || !links || !links.length || typeof rrFolderHasPhotosCheckAll !== 'function') return;
+  var last = 0;
+  var paint = function () { var t = Date.now(); if (t - last < RR_PHOTO_CARD.paintMs) return; last = t; _dashPhotoPaint(); };
+  _dashPhotoRun = Promise.resolve().then(function () { return rrFolderHasPhotosCheckAll(links, paint); }).catch(function () { return 0; }).then(function () {
+    var again = [];
+    links.forEach(function (l) {
+      var s = (typeof rrFolderHasPhotosKnown === 'function') ? rrFolderHasPhotosKnown(l) : null;
+      if (s === true || s === false) return;
+      if (typeof rrPhotoDayKnown === 'function' && rrPhotoDayKnown(l) !== undefined) return;
+      if (s === undefined && round < RR_PHOTO_CARD.rounds) { again.push(l); return; }
+      _dashPhotoFailed[l] = Date.now();
+    });
+    _dashPhotoRun = null;
+    if (again.length) _dashPhotoCheck(again, round + 1);
+    _dashPhotoPaint();
+  });
+}
+if (typeof window !== 'undefined') { window._dashPhotoFigures = _dashPhotoFigures; window._dashPhotoCheck = _dashPhotoCheck; }
 async function _thumbFor(pd) {
   var c = _thumbFids(), k = String(pd.inventoryId || pd.itemNum);
   if (c[k] && _thumbFresh(k)) return c[k];

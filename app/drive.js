@@ -1326,11 +1326,15 @@ async function driveGetFolderPhotos(folderLink) {
   if (!match) return null;
   const folderId = match[1];
   if (!accessToken) return null;
+  const _dayGen = (typeof _rrPhotoGen === 'number') ? _rrPhotoGen : undefined;   // 2026-12-02 (photocard)
   try {
     const q = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed=false`);
     const res = await driveRequest('GET', `/files?q=${q}&fields=files(id,name,thumbnailLink)&orderBy=name`);
     // v0.9.1261: the `if (res.error)` check is gone — driveRequest raises, and
     // the catch below already returns null, which is what this did anyway.
+    // 2026-12-02 (photocard): every successful read refreshes the day memory (the item page's
+    // own reads too — a deleted last picture is seen there), unless Drive changed meanwhile
+    if (typeof rrPhotoDayKeep === 'function') rrPhotoDayKeep(folderLink, res.files || [], _dayGen);
     return (res.files || []).map(function(f) {
       return {
         id: f.id,
@@ -1372,7 +1376,7 @@ function rrFolderPhotosOnce(link) {
   return entry.p;
 }
 function rrFolderReadForget(link) {
-  if (link) { delete _rrFolderReadMemo[String(link)]; delete _rrPhotoAnswers[String(link)]; }
+  if (link) { delete _rrFolderReadMemo[String(link)]; delete _rrPhotoAnswers[String(link)]; if (typeof rrPhotoDayForget === 'function') rrPhotoDayForget(link); }
   else { _rrFolderReadMemo = {}; _rrPhotoAnswers = {}; }
 }
 
@@ -1397,6 +1401,7 @@ function rrPhotoDriveChanged() { _rrPhotoGen++; }
 function _rrPhotoAnswerKeep(link, r, gen) {
   if (gen !== undefined && gen !== _rrPhotoGen) return;   // Drive changed while this read was out
   _rrPhotoAnswers[String(link)] = { at: Date.now(), gen: _rrPhotoGen, has: (r == null) ? null : (r.length > 0) };
+  if (typeof rrPhotoDayKeep === 'function') rrPhotoDayKeep(link, r);   // 2026-12-02 (photocard): the day memory too
 }
 // true / false = the folder's answer; null = the read failed; undefined = not asked lately
 function rrFolderHasPhotosKnown(link) {
@@ -1490,6 +1495,87 @@ if (typeof window !== 'undefined') {
   window.rrPhotoWordAttrs = rrPhotoWordAttrs;
   window.rrPhotoWordStart = rrPhotoWordStart;
   window.rrPhotoWordsFill = rrPhotoWordsFill;
+}
+
+// ── 2026-12-02 (photocard, [stated] Brad 14:20 CT "yes"): THE DAY MEMORY — each photo folder's
+// last answer ("holds a picture" yes / no), kept ON THIS DEVICE for a day, per collection sheet
+// (like the thumbnail list, dashboard.js). The Dashboard card "Items with Photos" counts by it,
+// so a folder is asked at most once a day. Every successful folder read refreshes it (the list,
+// the item page, reports — _rrPhotoAnswerKeep and driveGetFolderPhotos), a photo change on a
+// copy forgets that copy's folder (rrThumbBust / rrFolderReadForget), and a read that was still
+// on its way when Drive changed is not kept. Keyed by the folder's id, so a re-linked item asks
+// afresh. Saved a moment after the last change (one write for a whole pass, not one per folder).
+// Review r1 (Drive cost on a big collection): a "no picture" answer is kept ONE day (an added
+// picture shows by the next day at the latest); a "has a picture" answer is kept about a WEEK —
+// pictures rarely disappear, and a delete on this device re-reads the folder anyway — spread
+// over the last quarter of the week per folder, so a whole collection checked in one visit is
+// not all re-read on the same day.
+var RR_PHOTO_DAY = { noMs: 24 * 60 * 60 * 1000, yesMs: 7 * 24 * 60 * 60 * 1000, dropMs: 8 * 24 * 60 * 60 * 1000, saveMs: 1500 };
+var _rrPhotoDayCache = null, _rrPhotoDayCacheKey = null, _rrPhotoDayTimer = null;
+function _rrPhotoDayKey() {
+  var sid = '';
+  try { sid = String((typeof state !== 'undefined' && state && state.personalSheetId) || '').trim(); } catch (e) {}
+  return 'lv_photo_day' + (sid ? ':' + sid : '');
+}
+function _rrPhotoDayId(link) {
+  var m = String(link || '').match(/folders\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : String(link || '');
+}
+function _rrPhotoDay() {
+  var key = _rrPhotoDayKey();
+  if (!_rrPhotoDayCache || _rrPhotoDayCacheKey !== key) {
+    var c = {};
+    try { c = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { c = {}; }
+    // answers older than any keep time are dropped once, when the memory is opened (deleted items)
+    var cut = Date.now() - RR_PHOTO_DAY.dropMs;
+    Object.keys(c).forEach(function (k) { if (!Array.isArray(c[k]) || Number(c[k][0]) * 1000 < cut) delete c[k]; });
+    _rrPhotoDayCache = c; _rrPhotoDayCacheKey = key;
+  }
+  return _rrPhotoDayCache;
+}
+function _rrPhotoDaySaveSoon() {
+  if (_rrPhotoDayTimer) return;
+  var key = _rrPhotoDayCacheKey;
+  _rrPhotoDayTimer = setTimeout(function () {
+    _rrPhotoDayTimer = null;
+    if (_rrPhotoDayCache && key === _rrPhotoDayCacheKey) { try { localStorage.setItem(key, JSON.stringify(_rrPhotoDayCache)); } catch (e) {} }
+  }, RR_PHOTO_DAY.saveMs);
+}
+// r = a folder read's answer (an array; null = the read failed and changes nothing)
+function rrPhotoDayKeep(link, r, gen) {
+  try {
+    if (!link || r == null || !Array.isArray(r)) return;
+    if (gen !== undefined && gen !== _rrPhotoGen) return;   // Drive changed while this read was out
+    _rrPhotoDay()[_rrPhotoDayId(link)] = [Math.floor(Date.now() / 1000), r.length > 0 ? 1 : 0];
+    _rrPhotoDaySaveSoon();
+  } catch (e) {}
+}
+// true / false = the folder's answer from the last day; undefined = not known
+function rrPhotoDayKnown(link) {
+  try {
+    if (!link) return undefined;
+    var id = _rrPhotoDayId(link), e = _rrPhotoDay()[id];
+    if (!e) return undefined;
+    var keep = RR_PHOTO_DAY.noMs;
+    if (e[1] === 1) {
+      var h = 0; for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 1000;
+      keep = RR_PHOTO_DAY.yesMs * (0.75 + 0.25 * h / 1000);
+    }
+    if (Date.now() - Number(e[0]) * 1000 > keep) return undefined;
+    return e[1] === 1;
+  } catch (x) { return undefined; }
+}
+function rrPhotoDayForget(link) {
+  try {
+    if (!link) return;
+    var c = _rrPhotoDay(), id = _rrPhotoDayId(link);
+    if (c[id] !== undefined) { delete c[id]; _rrPhotoDaySaveSoon(); }
+  } catch (e) {}
+}
+if (typeof window !== 'undefined') {
+  window.rrPhotoDayKeep = rrPhotoDayKeep;
+  window.rrPhotoDayKnown = rrPhotoDayKnown;
+  window.rrPhotoDayForget = rrPhotoDayForget;
 }
 
 // Fetch a Drive file as an authenticated blob URL for use in <img loading="lazy" src>
