@@ -1,0 +1,33 @@
+{
+ "title": "Office verdicts + maker cells — O-Line Reproductions OLR201 / OLR202 (Bob's Amtrak cars), CB-OLINE2-20261203 -> Other O Brands",
+ "said": "[stated] Brad 2026-12-03 16:57 CT \"yes\" to \"add Bob's OLR201 and OLR202 now\".",
+ "rule": "verdicts: status approved + decided date; maker: after the Commit, the one Other O Brands row holding each item_num gets W only if W is blank",
+ "rows": [
+  {
+   "delta_id": "CB-OLINE2-20261203-00001",
+   "item_num": "OLR201",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-OLINE2-20261203-00002",
+   "item_num": "OLR202",
+   "verdict": "approved"
+  }
+ ],
+ "maker_cells": [
+  {
+   "tab": "Other O Brands",
+   "item_num": "OLR201",
+   "col": "W",
+   "before": "",
+   "after": "O-Line Reproductions"
+  },
+  {
+   "tab": "Other O Brands",
+   "item_num": "OLR202",
+   "col": "W",
+   "before": "",
+   "after": "O-Line Reproductions"
+  }
+ ]
+}
