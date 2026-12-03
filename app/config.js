@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2201';
+const APP_VERSION = 'v0.9.2202';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7915,6 +7915,13 @@ const RR_MULTI_SORT = {
   clear: 'Clear',
   flipTip: 'Flip this one — A to Z, or Z to A',
   dropTip: 'Stop sorting by this one',
+  // 2026-12-03 (cardsort — PLAN_2026-12-03_PAUL_ITEM_PAGE_AND_PHONE_SORT.md; [stated] Brad 11:41 CT
+  // "yes" to: add the line only when the sort uses something the card doesn't already show). The
+  // columns a phone card already shows (maker badge, item number + variation, road name, type). A
+  // sort on these alone adds nothing to the cards; any other sorted column puts ONE line at the top
+  // of each card with every sorted column's value, in sort order ("GTW 620549"). browse.js
+  // _collSortCardLine is the one reader.
+  onCard: ['mfr', 'num', 'var', 'type', 'roadName'],
 };
 if (typeof window !== 'undefined') window.RR_MULTI_SORT = RR_MULTI_SORT;
 

@@ -888,6 +888,43 @@ function _collSortLineHtml(phone) {
     (L.length ? '<button type="button" class="rr-sort-clear" onclick="_collSortClear()" style="' + btn + '">' + esc(W.clear || 'Clear') + '</button>' : '') +
     '</div>';
 }
+// ── 2026-12-03 (cardsort — PLAN_2026-12-03_PAUL_ITEM_PAGE_AND_PHONE_SORT.md; customer Paul
+// Harris: sorted by Reporting Mark, then Road Number, the phone list is "meaningless unless I
+// could see these fields together … GTW 620549"; [stated] Brad 11:41 CT "yes" / 11:42 "build it").
+// On a phone card: ONE line of the sorted columns' values, in sort order — but ONLY when the sort
+// uses a column the card does not already show (RR_MULTI_SORT.onCard). A sort on Road Name and
+// Item # alone adds nothing (Brad: "redundant for lionel"). Each value is what that column's table
+// cell shows for the row, from the same readers the cells use.
+function _collSortCardValue(col, item, pd) {
+  try {
+    if (col === 'mfr') return pd && typeof rrMakerOf === 'function' ? rrMakerOf({ copy: pd }) : '';
+    if (col === 'num') return (typeof _displayItemNum === 'function') ? _displayItemNum(item) : (item.itemNum || '');
+    if (col === 'var') return (pd && pd.variation) || item.variation || '';
+    if (col === 'type') return (typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '';
+    if (col === 'desc') return (typeof rrCollDescText === 'function') ? rrCollDescText(item) : (item.description || '');
+    if (col === 'worth') {
+      var n = pd && pd.userEstWorth ? parseFloat(pd.userEstWorth) : NaN;
+      return isFinite(n) ? ((typeof _currencySymbol === 'function' ? _currencySymbol() : '$') + n.toLocaleString()) : '';
+    }
+    if (col === 'added') {
+      var d = (typeof rrBestDate === 'function') ? rrBestDate(pd) : ((pd && (pd.dateAdded || pd.datePurchased)) || '');
+      return d ? ((typeof _formatDate === 'function') ? _formatDate(d) : d) : '';
+    }
+    var xc = (typeof _COLL_EXTRA_COLS !== 'undefined' ? _COLL_EXTRA_COLS : []).filter(function (c) { return c.col === col; })[0];
+    if (xc) return (typeof rrRowExtraValue === 'function') ? rrRowExtraValue(xc, pd || {}) : String((pd && pd[xc.pdKey]) || '');
+  } catch (e) {}
+  return '';
+}
+function _collSortCardLine(item, pd) {
+  if (!item || !(state.filters && state.filters.owned) || (state._browseTab || 'items') !== 'items') return '';
+  var L = _collSortLevels();
+  if (!L.length) return '';
+  var on = (typeof RR_MULTI_SORT !== 'undefined' && Array.isArray(RR_MULTI_SORT.onCard)) ? RR_MULTI_SORT.onCard : ['mfr', 'num', 'var', 'type', 'roadName'];
+  if (L.every(function (l) { return on.indexOf(l.col) >= 0; })) return '';   // the card already says it
+  return L.map(function (l) { return String(_collSortCardValue(l.col, item, pd) || '').trim(); })
+          .filter(Boolean).join(' ');
+}
+if (typeof window !== 'undefined') { window._collSortCardLine = _collSortCardLine; }
 // Drawn with the list (renderBrowse) — My Collection's Items view only.
 function _collSortLineRender(phone) {
   try {
@@ -6750,6 +6787,7 @@ function _rrBrowseCore(_co) {
         <div style="display:flex;align-items:center;gap:0.5rem;width:100%;min-width:0">
           ${_inShareMode ? '<input type="checkbox" id="share-cb-' + _shareKey + '" ' + (_isShareSelected ? 'checked' : '') + ' onclick="event.stopPropagation();toggleShareItem(\'' + _shareKey + '\')" style="width:1.1rem;height:1.1rem;accent-color:#2ecc71;flex-shrink:0">' : ''}
           <div style="flex:1;min-width:0">
+            ${(function(){ var _sl = _collSortCardLine(item, pd); /* 2026-12-03 (cardsort) */ return _sl ? `<div class="browse-card-sortline" style="font-family:var(--font-head);font-weight:600;font-size:1.02rem;color:var(--t-link);letter-spacing:0.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px">${rrEsc(_sl)}</div>` : ''; })()}
             <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:nowrap">
               <span class="browse-card-num" style="white-space:nowrap">${rrEsc(_displayItemNum(item))}${_cv.variation ? ' <span style="font-size:0.72rem;color:var(--text-dim)">' + rrEsc(_cv.variation) + '</span>' : ''}</span>${rrSampleTag(item)}${_noNumTag(item.itemNum)}${(typeof eraBadgeHTML === 'function' && window.ERA_BADGES && window.ERA_BADGES.showInBrowse) ? eraBadgeHTML(item._tab) : ''}${(typeof lineBadgeHTML === 'function') ? lineBadgeHTML(item) : ''}
               <span style="display:flex;gap:0.2rem;align-items:center">${_statusIcons}</span>

@@ -1070,6 +1070,26 @@ function _rrOpenJs(idx, inv) {
 }
 if (typeof window !== 'undefined') window._rrOpenJs = _rrOpenJs;
 
+// 2026-12-03 (detailmaker): the item page's maker line — the item's own catalog row's maker, else
+// the maker saved on the copy (rrMakerOf, app.js: never the bare number, never the era on screen).
+// '' when nobody knows.
+function rrDetailMakerLine(row, pd) {
+  var m = '';
+  try { m = (typeof rrMakerOf === 'function') ? String(rrMakerOf({ row: row || null, copy: pd || null }) || '').trim() : ''; } catch (e) { m = ''; }
+  if (!m) return '';
+  return '<div class="rr-detail-maker" style="font-family:var(--font-head);font-size:1.6rem;color:var(--t-accent);letter-spacing:0.03em;line-height:1.1">' + rrEsc(m) + '</div>';
+}
+// …and the road line: "Grand Trunk Western - 630320" — the copy's own Road Number after the Road
+// Name; a number with no name stands alone; no number → the name as before.
+function rrDetailRoadLine(roadName, roadNumber) {
+  var nm = String(roadName == null ? '' : roadName).trim();
+  var no = String(roadNumber == null ? '' : roadNumber).trim().replace(/^#\s*/, '');
+  if (!no) return rrEsc(nm);
+  var numHtml = '<span class="rr-detail-roadnum" style="font-weight:700">' + rrEsc(no) + '</span>';
+  return nm ? rrEsc(nm) + ' - ' + numHtml : numHtml;
+}
+if (typeof window !== 'undefined') { window.rrDetailMakerLine = rrDetailMakerLine; window.rrDetailRoadLine = rrDetailRoadLine; }
+
 function showItemDetailPage(idx, copyInvId, opts) {
   // TRR Pro — Capture: a copy NOT IDENTIFIED YET has no catalog page — its own card opens instead.
   if (copyInvId && typeof rrCaptureCardOpen === 'function' && typeof rrToIdentify === 'function' && state && state.personalData) {
@@ -1248,6 +1268,15 @@ function showItemDetailPage(idx, copyInvId, opts) {
     });
   }
 
+  // ── 2026-12-03 (detailmaker — PLAN_2026-12-03_PAUL_ITEM_PAGE_AND_PHONE_SORT.md; customer Paul
+  // Harris: "having the Item # WITHOUT the Manufacturer is mostly meaningless"; [stated] Brad 11:42
+  // CT "build it"). Above the number: WHO MADE IT, from the one maker rule (rrMakerOf — the item's
+  // own catalog row, else the maker saved on the copy); nobody knows → no line, never a guess. Shown
+  // for every maker, Lionel included, so every item page reads the same. And the copy's own Road
+  // Number after the Road Name ("Grand Trunk Western - 630320"). Built by rrDetailMakerLine /
+  // rrDetailRoadLine (above showItemDetailPage) — tests/detail_maker_tests.js.
+  var _hdrMakerHtml = rrDetailMakerLine(item, (!_wantMode && pd) ? pd : null);
+  var _hdrRoadHtml = rrDetailRoadLine(it.roadName, (!_wantMode && pd) ? pd.roadNumber : '');
   // ── HEADER ──
   const _detRet = window._detailReturn;
   let _backLabel = 'Back to Collection';
@@ -1337,6 +1366,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
     </div>
     <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
       <div style="flex:1;min-width:0">
+        ${_hdrMakerHtml}
         <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.25rem">
           <span style="font-family:var(--font-head);font-size:1.6rem;color:var(--t-accent);letter-spacing:0.03em">${rrEsc(_wantMode ? ('Wanted: ' + (_wantHeading || (it.itemNum + (_wantPartner ? ' with a ' + _wantPartner : '')))) : (!String(it.itemNum||'').trim() ? String((pd && (pd.yourDescription || pd.description)) || it.description || 'No item number').split(' ').slice(0, 8).join(' ') : (!((typeof rrNoNumberName === 'function') ? rrNoNumberName(it.itemNum, pd) : String(it.itemNum||'').indexOf(' ')!==-1) ? 'No. ' + it.itemNum + (it.poweredDummy === 'P' ? '-P' : it.poweredDummy === 'D' ? '-D' : '') : it.itemNum)))}</span>${typeof window._noNumTag==='function' ? window._noNumTag(it.itemNum, pd) : ''}
           ${isForSale ? `<span style="font-size:1rem;color:var(--gold);font-family:var(--font-head);letter-spacing:0.02em">— on the sale list for <span id="fs-price-span">${_fsPrice}</span></span> <a href="javascript:_fsEditPrice()" style="font-size:0.78rem;color:var(--accent2);text-decoration:none;font-weight:700">edit</a>` : ''}
@@ -1346,7 +1376,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
           ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(it) : ''}
           ${(typeof alsoSoldAsChipHTML === 'function') ? alsoSoldAsChipHTML(it, { size: 'lg' }) : ''}
         </div>
-        <div style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">${rrEsc(it.roadName || '')}</div>
+        <div class="rr-detail-road" style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">${_hdrRoadHtml}</div>
         ${_isPhoneDetail ? '' : _descBlock + _maintSlot + _cmdSlot}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.4rem;flex-shrink:0">
