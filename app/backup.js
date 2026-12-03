@@ -451,7 +451,10 @@ async function uiTrashList() {
         // what it was: the item number, then the first few cells that say something
         const what = t.cells.slice(1, 5).filter(function (c) { return c && c.trim(); }).join(' \u00b7 ');
         const when = (typeof _bkpRelativeTime === 'function' && t.when) ? _bkpRelativeTime(t.when) : (t.when || '').slice(0, 10);
-        const label = (t.itemNum || '(no number)') + (what ? ' \u2014 ' + what : '');
+        // 2026-12-02 (addlink): a removed OWN Want item (added from a store link) is
+        // named by its Name — its item number is a code the app made, never shown
+        const _wn = (t.tab === 'Want-Upgrade List' && typeof rrWuCol === 'function') ? String(t.cells[rrWuCol('Name')] || '').trim() : '';
+        const label = _wn ? _wn : ((t.itemNum || '(no number)') + (what ? ' \u2014 ' + what : ''));
         return '<div style="display:flex;align-items:center;gap:0.75rem;padding:0.65rem 0.75rem;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"' + (t.restored ? ' data-restored="1"' : '') + '>' +
             '<div style="flex:1;min-width:0">' +
               '<div style="font-weight:600;font-size:0.9rem;word-break:break-word">' + rrEsc(label.slice(0, 120)) + '</div>' +
@@ -462,7 +465,7 @@ async function uiTrashList() {
             '</div>' +
             (t.restored
               ? '<span style="font-size:0.78rem;color:var(--text-dim);padding:0.4rem 0.7rem">Put back</span>'
-              : '<button onclick="uiTrashRestore(' + t.archiveRow + ',\'' + rrJsArg(t.itemNum) + '\')" style="font-size:0.78rem;color:var(--on-accent);background:var(--accent);border:none;padding:0.4rem 0.7rem;border-radius:6px;cursor:pointer;font-weight:600;white-space:nowrap">Put it back</button>') +
+              : '<button onclick="uiTrashRestore(' + t.archiveRow + ',\'' + rrJsArg(_wn ? '' : t.itemNum) + '\',\'' + rrJsArg(_wn) + '\')" style="font-size:0.78rem;color:var(--on-accent);background:var(--accent);border:none;padding:0.4rem 0.7rem;border-radius:6px;cursor:pointer;font-weight:600;white-space:nowrap">Put it back</button>') +
           '</div>';
       }).join('') + '</div>';
   } catch (e) {
@@ -471,8 +474,8 @@ async function uiTrashList() {
   }
 }
 
-async function uiTrashRestore(archiveRow, itemNum) {
-  const name = itemNum ? ('No. ' + itemNum) : 'this row';
+async function uiTrashRestore(archiveRow, itemNum, shownName) {
+  const name = shownName ? ('\u201c' + shownName + '\u201d') : (itemNum ? ('No. ' + itemNum) : 'this row');   // addlink: an own Want item by its name
   const okGo = await appConfirm('Put ' + name + ' back?\n\nIt returns to the list it came from, with its condition, box, photos and Inventory ID exactly as they were \u2014 at the bottom of that list rather than its old position.', { ok: 'Put it back' })
   if (!okGo) return;
   if (typeof showToast === 'function') showToast('Putting it back\u2026', 2000);

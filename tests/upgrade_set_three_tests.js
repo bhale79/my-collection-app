@@ -19,6 +19,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const WU = require('./lib/wu-helpers');   // 2026-12-02 (addlink): the REAL Want-Upgrade List shape helpers from app.js
 const APP = f => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
 let pass = 0, fail = 0;
 function ok(name, cond, detail) {
@@ -126,7 +127,7 @@ async function removeChecks(pagesSrc) {
     INV3: { itemNum: '2343T-D', row: 23, inventoryId: 'INV3' }, INV9: { itemNum: '6520', row: 24, inventoryId: 'INV9' } } };
   const log = { asked: '', rows: [] };
   const fn = new Function('state', 'appConfirm', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'buildDashboard', 'showToast', 'document', 'wishlistFoldedCount',
-    grab(pagesSrc, 'removeUpgradeItemAsk', 'async function ') + '\n' + grab(pagesSrc, 'removeUpgradeItem', 'async function ') + '\nreturn removeUpgradeItemAsk;')(
+    WU.src + '\n' + grab(pagesSrc, 'removeUpgradeItemAsk', 'async function ') + '\n' + grab(pagesSrc, 'removeUpgradeItem', 'async function ') + '\nreturn removeUpgradeItemAsk;')(
     state, async q => { log.asked = q; return true; }, async (sh, tab, row) => { log.rows.push(row); return true; },
     () => {}, () => {}, () => {}, { getElementById() { return null; } }, () => 0);
   // the page hands the folded row's other pieces (from the fold above)
@@ -169,7 +170,7 @@ function saveChecks(saveSrc) {
     const state = { personalSheetId: 'S', upgradeData: {
       INV1: { itemNum: '2343-P', row: 21, inventoryId: 'INV1' }, INV2: { itemNum: '2343C', row: 22, inventoryId: 'INV2' }, INV3: { itemNum: '2343T-D', row: 23, inventoryId: 'INV3' } } };
     const removed = [];
-    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'showToast', 'console', 'removeUpgradeItem', block)(
+    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'showToast', 'console', 'removeUpgradeItem', WU.src + '\n' + block)(
       d, 'collection', state, () => Promise.resolve(true), () => {}, () => {}, { warn() {} },
       (k) => { removed.push(k); delete state.upgradeData[k]; return Promise.resolve(); });
     return { state, removed };

@@ -200,6 +200,7 @@ async function headerRepair(oldHeaders, newHeaders) {
     console: { log() {}, warn() {} }, localStorage: { setItem() {}, getItem() { return null; } }, accessToken: 'tok',
     PERSONAL_TAB: 'My Collection', PERSONAL_HEADERS: newHeaders,
     SOLD_HEADERS: ['a'], FOR_SALE_HEADERS: ['a'], WISHLIST_HEADERS: ['a'], soldEndCol: () => 'A',
+    rrWuHeaderRange: () => 'Want-Upgrade List!A2:A2',   // 2026-12-02 (addlink): the Want tab's header range comes from WISHLIST_HEADERS (app.js)
     _pdColLetter: L,
     fetch: async () => ({ json: async () => ({ sheets: ['My Collection', 'Sold', 'For Sale', 'Want-Upgrade List'].map(t => ({ properties: { title: t } })) }) }),
     sheetsBatchGet: async (id, ranges) => ({ valueRanges: ranges.map(rg => {

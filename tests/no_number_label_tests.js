@@ -198,7 +198,7 @@ function oldRuleOffenders(read, files) {
   // ── P — planted offenders ──
   const plant = (n, from, to) => { const s = src(n); const c = s.split(from).length - 1; if (c !== 1) throw new Error('plant anchor found ' + c + ' times in ' + n + ': ' + from.slice(0, 60)); return { [n]: s.split(from).join(to) }; };
   const plants = [
-    ['P1 the share PDF back to \'No. \' + itemNum', () => plant('share.js', "doc.text((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum", "doc.text('No. ' + itemNum + (varNum"), ['C1']],
+    ['P1 the share PDF back to \'No. \' + itemNum', () => plant('share.js', "doc.text(itemNum ? ((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum", "doc.text(itemNum ? ('No. ' + itemNum + (varNum"), ['C1']],
     ['P2 the rule ignores the copy\'s Custom Name (the tag asks the bare slot, so it is P5\'s)', () => plant('config.js', "    return !!cn && cn === v;\n", "    return false;\n"), ['A1', 'C1', 'D1']],
     ['P3 the "NO #" tag back to the space-only rule', () => plant('browse.js', "  if (!((typeof rrNoNumberName === 'function') ? rrNoNumberName(v, pd) : v.indexOf(' ') !== -1)) return '';", "  if (v.indexOf(' ') === -1) return '';"), ['B1']],
     ['P4 the Remove prompt back to \'Remove No. \'', () => plant('app-collection.js', "    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?", "    if (!(await appConfirm('Remove No. ' + itemNum + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?"), ['D1']],

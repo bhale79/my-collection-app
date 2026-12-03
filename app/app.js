@@ -746,10 +746,43 @@ const UPGRADE_HEADERS = [
 // 'Upgrade List' with a List Type column (Want or Upgrade). The loader splits
 // rows by List Type into state.wantData and state.upgradeData so existing
 // read paths keep working with no changes.
+// 2026-12-02 (addlink, PLAN_2026-12-02_ADD_FROM_A_LINK.md; [stated] Brad 11:44 CT
+// "yes", 14:20 CT "yes" to putting this tab's columns in ONE place first): Name and
+// Link added at the END (stability rule 7 — nothing that was there moves). Name is
+// filled ONLY for a collector's own item (a store link with no catalog match);
+// Link is the store page an item was added from.
 const WISHLIST_HEADERS = [
   'Item Number','Variation','List Type','Priority','Target Price',
-  'Target Condition','Upgrading Inventory ID','Notes','Manufacturer'
+  'Target Condition','Upgrading Inventory ID','Notes','Manufacturer',
+  'Name','Link'
 ];
+// ══ THE Want-Upgrade List's shape — ONE place (2026-12-02 addlink) ══════════
+// The tab's width used to be typed as "A:I" in about thirty places across nine
+// files, and a blanked row was nine typed ''. A column added at the end would
+// have been left behind on every removed row by any of them that was missed.
+// Every range and every blank row of this tab now comes from WISHLIST_HEADERS
+// through these helpers — add a column to the array and they all follow.
+// tests/addlink_tests.js fails the build if a typed range or a typed blank row
+// for this tab comes back anywhere in app/.
+const RR_WU_TAB = 'Want-Upgrade List';
+function rrWuLast() { return colLetter(WISHLIST_HEADERS.length - 1); }
+function rrWuCol(header) { return WISHLIST_HEADERS.indexOf(header); }
+function rrWuRowRange(row) { return RR_WU_TAB + '!A' + row + ':' + rrWuLast() + row; }
+function rrWuAppendRange() { return RR_WU_TAB + '!A:' + rrWuLast(); }
+function rrWuDataRange() { return RR_WU_TAB + '!A3:' + rrWuLast(); }
+function rrWuHeaderRange() { return RR_WU_TAB + '!A2:' + rrWuLast() + '2'; }
+function rrWuBlankRow() { return WISHLIST_HEADERS.map(function () { return ''; }); }
+// A Want entry that is the collector's OWN item (added from a store link the
+// catalog has no row for): it carries a Name. Its item number is a code the app
+// made (RR_ADD_LINK.ownCode, never shown) — so it is never looked up in the
+// catalog, and every screen shows its Name instead of a number.
+function rrWantIsOwn(e) { return !!(e && String(e.name == null ? '' : e.name).trim()); }
+if (typeof window !== 'undefined') {
+  window.RR_WU_TAB = RR_WU_TAB; window.rrWuLast = rrWuLast; window.rrWuCol = rrWuCol;
+  window.rrWuRowRange = rrWuRowRange; window.rrWuAppendRange = rrWuAppendRange; window.rrWuDataRange = rrWuDataRange;
+  window.rrWuHeaderRange = rrWuHeaderRange; window.rrWuBlankRow = rrWuBlankRow;
+  window.rrWantIsOwn = rrWantIsOwn;
+}
 
 // ── Manufacturer helper ──
 // Returns the manufacturer name for the current era (e.g. "Lionel", "Atlas").
@@ -1288,9 +1321,12 @@ function foldWantEntries(rows) {
   // set never pairs this way: its set already says what belongs with it, and a
   // piece of ANOTHER owned copy is not part of it (2026-11-27 upgradesets3).
   var byNum = {};
-  rows.forEach(function (w, i) { if (leadOf[i] < 0 && !owned[i]) { var k = nk(w.itemNum); if (!(k in byNum)) byNum[k] = i; } });
+  // 2026-12-02 (addlink): an own item (a store link the catalog has no row for)
+  // never pairs by number — its number is a code the app made.
+  var ownRow = rows.map(function (w) { return typeof rrWantIsOwn === 'function' && rrWantIsOwn(w); });
+  rows.forEach(function (w, i) { if (leadOf[i] < 0 && !owned[i] && !ownRow[i]) { var k = nk(w.itemNum); if (!(k in byNum)) byNum[k] = i; } });
   rows.forEach(function (w, i) {
-    if (leadOf[i] >= 0 || owned[i]) return;
+    if (leadOf[i] >= 0 || owned[i] || ownRow[i]) return;
     var n = String(w.itemNum);
     var mates = [];
     try {

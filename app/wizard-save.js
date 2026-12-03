@@ -1937,6 +1937,13 @@ async function _saveManualEntry() {
     }
   } catch (ePhM) {}
 
+  // 2026-12-02 (addlink, PLAN_2026-12-02_ADD_FROM_A_LINK.md): Got It on an own
+  // Want item (a store link the catalog has no row for) is saved HERE, as a hand
+  // entry — it comes off the Want list exactly as a catalog Got It does.
+  if (d._fromWantList && d._fromWantKey) {
+    _wsTakeOffWant(d._fromWantKey);
+    try { if (typeof buildUpgradePage === 'function') buildUpgradePage(); } catch (eWU) {}
+  }
   _cachePersonalData();
   d._saveComplete = true;   // v0.9.689: was throwing "cancel and discard?" AFTER a successful manual save
   closeWizard();
@@ -3033,7 +3040,7 @@ async function saveWizardItem() {
         // Audit H10: guard 99999 placeholder rows.
         if (ugEntry && ugEntry.row && ugEntry.row !== 99999 && ugEntry.row < 100000) {
           try {
-            await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, `Want-Upgrade List!A${ugEntry.row}:I${ugEntry.row}`, [['','','','','','','','','']], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list');
+            await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, rrWuRowRange(ugEntry.row), [rrWuBlankRow()], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list');
           } catch (e) {
             console.warn('[H10] Upgrade clear failed at row ' + ugEntry.row + ':', e && e.message);
           }
@@ -3114,10 +3121,10 @@ async function saveWizardItem() {
         var _notesWithGrp = _wGroupId ? ('[grp:' + _wGroupId + '] ' + _wNotes).trim() : _wNotes;
         if (existing && existing.row) {
           const wuRow = [row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]];
-          await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', existing.row, `Want-Upgrade List!A${existing.row}:I${existing.row}`, [wuRow], { num: existing.itemNum || '', invId: existing.inventoryId || '' }, 'Want list');
+          await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', existing.row, rrWuRowRange(existing.row), [wuRow], { num: existing.itemNum || '', invId: existing.inventoryId || '' }, 'Want list');
         } else {
           const wuAppendRow = [row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]];
-          var _wuApRow = await sheetsAppend(state.personalSheetId, 'Want-Upgrade List!A:I', [wuAppendRow]);   // v0.9.1196
+          var _wuApRow = await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [wuAppendRow]);   // v0.9.1196
           _wuLastApRow = _wuApRow || 0;
           // Optimistic state mirror — store CLEAN notes (without [grp:xxx])
           // and the parsed groupId as a separate field, matching how the
@@ -3478,11 +3485,7 @@ async function saveWizardItem() {
 
     // ── If this came from the Want List, clean up the want entry ──
     if (d._fromWantList && d._fromWantKey && tab === 'collection') {
-      const wantEntry = state.wantData[d._fromWantKey];
-      if (wantEntry && wantEntry.row) {
-        rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', wantEntry.row, `Want-Upgrade List!A${wantEntry.row}:I${wantEntry.row}`, [['','','','','','','','','']], { num: wantEntry.itemNum || '', invId: wantEntry.inventoryId || '' }, 'Want list').catch(e => console.warn('Want cleanup error:', e));
-      }
-      delete state.wantData[d._fromWantKey];
+      _wsTakeOffWant(d._fromWantKey);   // 2026-12-02 (addlink): the ONE take-off (the hand-entry save uses it too)
       // 2026-11-25 (wantsets, [stated] Brad "it should just be one row like the
       // my collection"): Got It on a want SET adds every piece — so every piece's
       // want row comes off too, not just the lead's. Only a partner this save
@@ -3492,7 +3495,7 @@ async function saveWizardItem() {
         if (!mk || !_wmSaved.some(function (x) { return _wsPieceKey(x) === _wsPieceKey(mk.num); })) return;   // 2026-11-27 (upgradesets3): 2343T = 2343T-D
         var _we = state.wantData[mk.key];
         if (!_we) return;
-        if (_we.row) rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', _we.row, `Want-Upgrade List!A${_we.row}:I${_we.row}`, [['','','','','','','','','']], { num: _we.itemNum || '', invId: _we.inventoryId || '' }, 'Want list').catch(e => console.warn('Want cleanup error:', e));
+        if (_we.row) rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', _we.row, rrWuRowRange(_we.row), [rrWuBlankRow()], { num: _we.itemNum || '', invId: _we.inventoryId || '' }, 'Want list').catch(e => console.warn('Want cleanup error:', e));
         delete state.wantData[mk.key];
       });
       buildWantPage();
@@ -3502,7 +3505,7 @@ async function saveWizardItem() {
     if (d._fromUpgradeList && d._fromUpgradeKey && tab === 'collection') {
       const ugEntry = state.upgradeData[d._fromUpgradeKey];
       if (ugEntry && ugEntry.row) {
-        rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, `Want-Upgrade List!A${ugEntry.row}:I${ugEntry.row}`, [['','','','','','','','','']], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list').catch(e => console.warn('Upgrade cleanup error:', e));
+        rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, rrWuRowRange(ugEntry.row), [rrWuBlankRow()], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list').catch(e => console.warn('Upgrade cleanup error:', e));
       }
       delete state.upgradeData[d._fromUpgradeKey];
       // 2026-11-25 (upgradesets): Got It on an Upgrade SET — every piece this
@@ -3541,8 +3544,8 @@ async function saveWizardItem() {
         // sibling cleanups above already write through the guarded writer;
         // this one joins them, checked against the entry's own identity.
         rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', _row,
-          `Want-Upgrade List!A${_row}:I${_row}`,
-          [['','','','','','','','','']],
+          rrWuRowRange(_row),
+          [rrWuBlankRow()],
           { num: (_live && _live.itemNum) || m.itemNum || '', invId: (_live && _live.inventoryId) || '' },
           'Want list'
         ).catch(e => console.warn('Wishlist cleanup error:', e));
@@ -3715,6 +3718,17 @@ async function saveWizardItem() {
 // 2026-11-27 (upgradesets3): "is this the same piece?" for the Got It clean-ups
 // above — app.js _wantPieceKey is the ONE rule (a dummy's "-D" = the catalog's
 // "2343T"); the same words if it is ever not loaded.
+// 2026-12-02 (addlink): THE take-off of one Want row after a Got It — the
+// catalog save (saveWizardItem) and the hand-entry save (_saveManualEntry) both
+// ask here. The row is blanked across the tab's whole width (rrWuBlankRow, app.js).
+function _wsTakeOffWant(key) {
+  var we = (state.wantData || {})[key];
+  if (we && we.row) {
+    rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', we.row, rrWuRowRange(we.row), [rrWuBlankRow()],
+      { num: we.itemNum || '', invId: we.inventoryId || '' }, 'Want list').catch(function (e) { console.warn('Want cleanup error:', e); });
+  }
+  if (state.wantData) delete state.wantData[key];
+}
 function _wsPieceKey(x) {
   if (typeof _wantPieceKey === 'function') return _wantPieceKey(x);
   return String(x == null ? '' : x).toUpperCase().replace(/\s+/g, '').replace(/([A-Z])-D$/, '$1').replace(/-/g, '');

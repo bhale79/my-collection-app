@@ -791,12 +791,16 @@ async function _buildPDF(items, fields, message) {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(13);
         doc.setTextColor(skin.num[0], skin.num[1], skin.num[2]);
-        doc.text((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum ? '  ·  Var. ' + varNum : ''), textX, cy);
+        // 2026-12-02 (addlink): an own Want item has no number (its item number is a code
+        // the app made and is never sent) — the line carries its name instead
+        doc.text(itemNum ? ((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum ? '  ·  Var. ' + varNum : '')) : String(roadName || ''), textX, cy);
       } else if (row.kind === 'road') {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);
         doc.setTextColor(skin.road[0], skin.road[1], skin.road[2]);
-        doc.text(roadName + (itemType ? '  ·  ' + itemType : ''), textX, cy);
+        // addlink: an own item (no number) already carries its name on the number line
+        if (itemNum || !fields.itemnum) doc.text(roadName + (itemType ? '  ·  ' + itemType : ''), textX, cy);
+        else if (itemType) doc.text(itemType, textX, cy);
       } else if (row.kind === 'price') {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(9);

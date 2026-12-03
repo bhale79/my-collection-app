@@ -127,6 +127,7 @@
 
   // ── what the store says (Stage 2) ────────────────────────────────────
   function _W(k) { return ((_G().words || {})[k]) || ''; }
+  function _AL(k) { try { return ((((typeof RR_ADD_LINK !== 'undefined' && RR_ADD_LINK) || window.RR_ADD_LINK || {}).words || {})[k]) || ''; } catch (e) { return ''; } }
   // Ask the ONE store reader about a link; keep the answer for this visit.
   function _read(url, force) {
     if (!url || typeof window.rrStoreProduct !== 'function') return Promise.resolve(null);
@@ -352,7 +353,10 @@
     var kind = cfg === 'Engine + Tender' ? 'engine and tender' : (cfg && cfg !== 'Set' ? cfg + ' set' : 'set');
     return ' + ' + e._wantMates.join(' + ') + ' (' + kind + ')';
   }
-  function _master(e) { try { return (typeof findMaster === 'function') ? (findMaster(e.itemNum, e.variation || '', e) || {}) : {}; } catch (x) { return {}; } }
+  // 2026-12-02 (addlink): an own item (a store link the catalog has no row for)
+  // is never looked up — its number is a code the app made (rrWantIsOwn, app.js).
+  function _own(e) { return (typeof rrWantIsOwn === 'function') ? rrWantIsOwn(e) : !!(e && String(e.name || '').trim()); }
+  function _master(e) { if (_own(e)) return {}; try { return (typeof findMaster === 'function') ? (findMaster(e.itemNum, e.variation || '', e) || {}) : {}; } catch (x) { return {}; } }
   // forFamily: what SHE sees (preview, email, text, print, the family page)
   // carries no variation number — [stated] Brad 2026-11-07 "she might thing a
   // variation 2 means to buy 2 of them". His own edit screen keeps it.
@@ -368,6 +372,12 @@
     return [road, what].filter(Boolean).join(' ');
   }
   function _name(e, forFamily) {
+    // 2026-12-02 (addlink): an own item reads as its maker and its name — its
+    // made-up number is never shown, to him or to family.
+    if (_own(e)) {
+      var nm = String(e.name).replace(/\s+/g, ' ').trim(), mk = String(e.manufacturer || '').trim();
+      return ((mk && nm.toLowerCase().indexOf(mk.toLowerCase()) !== 0) ? mk + ' ' : '') + nm;
+    }
     var m = _master(e);
     var words = _words(m);
     return ((e.manufacturer ? e.manufacturer + ' ' : '') + e.itemNum + (e.variation && !forFamily ? ' (' + e.variation + ')' : '') + _setWords(e) + (words ? ' — ' + words : '')).trim();
@@ -385,6 +395,11 @@
   function _searchUrl(e, store) {
     var m = _master(e);
     var own = (_G().storeSearch || {})[String(store.site || '').toLowerCase()];
+    // 2026-12-02 (addlink): an own item is searched by its name (it has no catalog number)
+    if (_own(e)) {
+      var q = _name(e, true).slice(0, 140);
+      return own ? own.replace('{q}', encodeURIComponent(q)) : 'https://www.google.com/search?q=' + encodeURIComponent(q + ' site:' + store.site);
+    }
     if (own) {
       var num = String(e.itemNum || '').trim().replace(/-([A-Za-z]{1,2})$/, '$1');
       // A set is searched by its plain number ("Lionel 2343"), which is how the
@@ -591,6 +606,8 @@
     return _storesHtml()
       + (anyLinks ? '<div style="margin-bottom:0.7rem"><button class="rr-btn" data-gift-check-all="1" onclick="rrGiftCheckAll()"' + (_checkingAll ? ' disabled' : '') + '>'
           + _esc(_checkingAll ? _W('checkingAll') : _W('checkAll')) + '</button></div>' : '')
+      // 2026-12-02 (addlink): a store link straight onto the Want list AND this list (app-pages.js rrAddLinkOpen)
+      + (typeof window.rrAddLinkOpen === 'function' ? '<div style="margin-bottom:0.7rem"><button class="rr-btn" data-gift-add-link="1" onclick="rrAddLinkOpen(\'gift\')">' + _esc(_AL('button')) + '</button></div>' : '')
       + '<div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:0.35rem">Tick what goes on the gift list</div>'
       + body
       + '<div style="position:sticky;bottom:0;background:var(--surface);padding:0.6rem 0 calc(0.6rem + var(--rr-safe-b, 0px));border-top:1px solid var(--border);display:flex;gap:0.5rem;align-items:center">'
@@ -640,6 +657,32 @@
     _paint();
   };
   window.rrGiftClose = _close;
+  // ── 2026-12-02 (addlink) — "Add from a link" puts an item on this list ──
+  // PLAN_2026-12-02_ADD_FROM_A_LINK.md: the collector pasted the store page he
+  // was looking at and pressed Add with "Also put it on my gift list" ticked —
+  // the item is ticked here, his price is its "about" price, and the link is its
+  // store link, kept as checked today (he copied it from that page, and the Add
+  // screen showed him the store's name, photo and price before he pressed Add).
+  // A link already on the item is not added twice; a full item keeps its links.
+  window.rrGiftIsOn = function () { return _on(); };
+  window.rrGiftAddFromLink = async function (e, o) {
+    if (!_on() || !e || !e.itemNum) return false;
+    o = o || {};
+    if (!_loaded) { try { await _load(); } catch (x) {} }
+    var k = _key(e.itemNum, e.variation), g = _rowFor(e);
+    g.on = true;
+    var p = (typeof _money === 'function') ? _money(o.price) : parseFloat(o.price);
+    if (isFinite(p) && p > 0) g.price = String(p);
+    var url = _clean(o.url || '');
+    var L = g.links || [];
+    if (_hostOf(url) && !L.some(function (x) { return _clean(x.url) === url; }) && L.length < (_G().maxLinks || 2)) {
+      var s = _storeForUrl(url);
+      g.links = L.concat([{ store: s ? s.name : _hostOf(url).replace(/^www\./, ''), url: url, confirmed: _today() }]);
+    }
+    var ok = await _save(k);
+    if (document.getElementById('gift-ov') && _view === 'edit') _paint();
+    return ok;
+  };
   // Preview reads every link fresh FIRST (Stage 2), so a page the store took
   // down is left off and a sold-out one is marked before anything can be sent.
   // A Back pressed while it reads wins (the turn number).

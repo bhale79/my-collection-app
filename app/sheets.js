@@ -257,6 +257,16 @@ async function _rrGridHeal(spreadsheetId, range, json) {
       if (grew) console.warn('[Sheets] Sold was narrower than its columns \u2014 widened, retrying the write');
       return grew;
     }
+    // 2026-12-02 (addlink, review finding 3): the Want-Upgrade List too. Name and
+    // Link (WISHLIST_HEADERS, app.js) made it 11 columns wide; an older tab
+    // narrower than that refused the header repair, the blanking (Remove, Got It)
+    // and the append. Same heal, same one retry.
+    if (tab === 'Want-Upgrade List' && typeof WISHLIST_HEADERS !== 'undefined' && typeof rrEnsureGridColumns === 'function') {
+      var okW = await rrEnsureGridColumns(spreadsheetId, 'Want-Upgrade List', WISHLIST_HEADERS.length);
+      var grewW = !!(okW && okW.widened > 0);
+      if (grewW) console.warn('[Sheets] Want-Upgrade List was narrower than its columns \u2014 widened, retrying the write');
+      return grewW;
+    }
     if (typeof PERSONAL_TAB === 'undefined' || tab !== PERSONAL_TAB) return false;
     if (typeof rrEnsurePersonalGrid !== 'function') return false;
     var ok = await rrEnsurePersonalGrid(spreadsheetId, true);

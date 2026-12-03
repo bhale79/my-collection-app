@@ -1199,7 +1199,7 @@ async function _toolAddToWantListNow(itemNum, setIdx) {
   try {
     // Want-Upgrade combined: append 9-col row with List Type='Want'.
     var _wuRow = [wantRow[0], wantRow[1], 'Want', wantRow[2], wantRow[3], '', '', wantRow[4], wantRow[5]];
-    await sheetsAppend(state.personalSheetId, 'Want-Upgrade List!A:I', [_wuRow]);
+    await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuRow]);
     // Update in-memory want data
     var wantKey = itemNum + '|' + variation;
     state.wantData[wantKey] = { itemNum: itemNum, variation: variation, notes: wantRow[4] };

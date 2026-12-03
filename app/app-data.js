@@ -1353,7 +1353,7 @@ function _rrRnTabs() {
   return {
     P: { tab: PERSONAL_TAB, last: personalColLetter(PERSONAL_SCHEMA[PERSONAL_SCHEMA.length - 1].field), id: X.inventoryId, v: X.variation },
     F: { tab: 'For Sale', last: 'J', id: 8, v: 1, m: 9 },
-    U: { tab: 'Want-Upgrade List', last: 'I', id: 6, v: 1, m: 8 },
+    U: { tab: 'Want-Upgrade List', last: rrWuLast(), id: 6, v: 1, m: 8 },   // addlink: the width from WISHLIST_HEADERS
     S: { tab: 'Sold', last: (typeof soldEndCol === 'function' ? soldEndCol() : 'V'), id: 8, v: 1, m: 9 }
   };
 }
@@ -3779,7 +3779,7 @@ async function loadPersonalData() {
         var _p3bSheet = state.personalSheetId;   // v0.9.2058: the answer belongs to THIS sheet
         Promise.all([
           sheetsGet(_p3bSheet, 'For Sale!A3:J').catch(() => null),
-          sheetsGet(_p3bSheet, 'Want-Upgrade List!A3:I').catch(() => null),
+          sheetsGet(_p3bSheet, rrWuDataRange()).catch(() => null),
         ]).then(function(results) {
           if (typeof rrLoadIsStale === 'function' && rrLoadIsStale(_p3bSheet)) return;   // another collection is open now
           var fsRes = results[0];
@@ -3846,6 +3846,9 @@ async function loadPersonalData() {
                   notes: _us(r[7]),
                   manufacturer: _us(r[8]),   // 2026-11-03: a blank maker stays blank (was 'Lionel')
                   listType: 'Want',
+                  // 2026-12-02 (addlink): the same two as the main load reads (an own item's name, its store page)
+                  name: _us(r[rrWuCol('Name')]),
+                  link: _us(r[rrWuCol('Link')]),
                 };
               }
             });
@@ -4319,7 +4322,7 @@ async function _loadPersonalFromSheets(sheetId, forceOverwrite) {
     PERSONAL_TAB + '!A3:' + personalColLetter(PERSONAL_SCHEMA[PERSONAL_SCHEMA.length - 1].field),
     'Sold!A3:' + soldEndCol(),
     'For Sale!A3:J',
-    'Want-Upgrade List!A3:I',
+    rrWuDataRange(),   // addlink: the width from WISHLIST_HEADERS
   ], ['My Collection', 'Sold', 'For Sale', 'Want-Upgrade']);
   // v0.9.2058 (collections, rule 3): the collection changed while this read
   // was out — its answer is another collection's lists. Drop it.
@@ -4538,6 +4541,9 @@ async function _loadPersonalFromSheets(sheetId, forceOverwrite) {
         notes: _wu(r[7]),
         manufacturer: _wu(r[8]),   // 2026-11-03: a blank maker stays blank (was 'Lionel')
         listType: 'Want',
+        // 2026-12-02 (addlink): an own item's name, and the store page it came from
+        name: _wu(r[rrWuCol('Name')]),
+        link: _wu(r[rrWuCol('Link')]),
       };
     }
   });
@@ -4556,7 +4562,7 @@ async function _loadPersonalFromSheets(sheetId, forceOverwrite) {
     if (Object.keys(state.upgradeData).length > 0) return;
     if (_ugReadLanded && _ugRowsRead === 0) return;   // the sheet holds no Upgrade rows — nothing to heal
     console.log('[Upgrade self-heal] state empty after load — retrying fetch...');
-    sheetsGet(sheetId, 'Want-Upgrade List!A3:I').then(function(retryRes) {
+    sheetsGet(sheetId, rrWuDataRange()).then(function(retryRes) {
       console.log('[Upgrade self-heal] retry returned', (retryRes.values || []).length, 'rows');
       var added = 0;
       (retryRes.values || []).forEach(function(r, idx) {

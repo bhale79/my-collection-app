@@ -17,6 +17,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const WU = require('./lib/wu-helpers');   // 2026-12-02 (addlink): the REAL Want-Upgrade List shape helpers from app.js
 const APP = f => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
 let pass = 0, fail = 0;
 function ok(name, cond, detail) {
@@ -109,7 +110,7 @@ async function removeChecks(pagesSrc) {
       INV76: { itemNum: '2343-P', row: 21, inventoryId: 'INV76' }, INV77: { itemNum: '2343T', row: 22, inventoryId: 'INV77' }, INV80: { itemNum: '6520', row: 23, inventoryId: 'INV80' } } };
     const log = { asked: '', rows: [], toasts: 0 };
     const fns = new Function('state', 'appConfirm', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'buildDashboard', 'showToast', 'document', 'wishlistFoldedCount',
-      grab(pagesSrc, 'removeUpgradeItemAsk', 'async function ') + '\n' + grab(pagesSrc, 'removeUpgradeItem', 'async function ') + '\nreturn removeUpgradeItemAsk;')(
+      WU.src + '\n' + grab(pagesSrc, 'removeUpgradeItemAsk', 'async function ') + '\n' + grab(pagesSrc, 'removeUpgradeItem', 'async function ') + '\nreturn removeUpgradeItemAsk;')(
       state, async q => { log.asked = q; return true; }, async (sh, tab, row) => { log.rows.push(row); return !(refuse && refuse.indexOf(row) >= 0); },
       () => {}, () => {}, () => { log.toasts++; }, { getElementById() { return null; } }, () => 0);
     await fns(key, mates);
@@ -164,7 +165,7 @@ function saveChecks(saveSrc, wizSrc) {
     const state = { personalSheetId: 'S', upgradeData: {
       INV76: { itemNum: '2343-P', row: 21, inventoryId: 'INV76' }, INV77: { itemNum: '2343T', row: 22, inventoryId: 'INV77' }, INV80: { itemNum: '6520', row: 23, inventoryId: 'INV80' } } };
     const rows = [], removed = [];
-    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'showToast', 'console', 'removeUpgradeItem', block)(
+    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildUpgradePage', 'showToast', 'console', 'removeUpgradeItem', WU.src + '\n' + block)(
       d, 'collection', state, (sh, t, row) => { rows.push(row); return Promise.resolve(true); }, () => {}, () => {}, { warn() {} },
       (k, o) => { removed.push(k + (o && o.quiet ? ':quiet' : '')); delete state.upgradeData[k]; return Promise.resolve(); });
     return { state, rows, removed };

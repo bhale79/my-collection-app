@@ -21,6 +21,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
 const fs = require('fs'), path = require('path');
+const WU = require('./lib/wu-helpers');
 Object.assign(global, require('./lib/rr-sheet-cells.js'));   // v0.9.2044: the lifted sheetsUpdate runs every cell through the app's one rule
 const APP = path.join(__dirname, '..', 'app');
 const src = f => fs.readFileSync(path.join(APP, f), 'utf8');
@@ -89,6 +90,7 @@ function setupWorld(S, setupSrc, sheetsSrc) {
   const batchGet = 'async function sheetsBatchGet(id, ranges) { const r = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + id + "/values:batchGet?" + ranges.map(x => "ranges=" + encodeURIComponent(x)).join("&")); return r.json(); }';
   const body = 'var _rrGridChecked = {}; var accessToken = "tok"; var window = { _rrDataRev: 0 }; var localStorage = { m: {}, getItem(k) { return k in this.m ? this.m[k] : null; }, setItem(k, v) { this.m[k] = String(v); } };\n'
     + 'const PERSONAL_TAB = "My Collection"; const PERSONAL_HEADERS = HEADERS; const SOLD_HEADERS = ["Sold A"]; const FOR_SALE_HEADERS = ["FS A"]; const WISHLIST_HEADERS = ["WU A"];\n'
+    + WU.helpersSrc + '\n'   // 2026-12-02 (addlink): the header repair asks rrWuHeaderRange — the REAL helpers from app.js, over this world's WISHLIST_HEADERS
     + 'function soldEndCol() { return String.fromCharCode(64 + SOLD_HEADERS.length); }\n'   // v0.9.1944: the Sold range comes from SOLD_HEADERS (app.js)
     + 'function _rrWriteFailed(k, a, e) { return e; } async function _withTokenRetry(f) { return f(); } function _encodeRange(r) { return encodeURIComponent(r); } const console = { log() {}, warn(m) { warns.push(String(m)); }, error() {} };\n'
     + grab(setupSrc, 'function _pdColLetter(n)') + '\n' + grab(setupSrc, 'async function rrEnsureGridColumns(spreadsheetId, tabTitle, wantCols)') + '\n' + grab(setupSrc, 'async function rrEnsurePersonalGrid(sheetId, force)') + '\n' + grab(setupSrc, 'async function ensurePersonalHeaders(sheetId)') + '\n'   // v0.9.1889: the widening moved into rrEnsureGridColumns — lifted too

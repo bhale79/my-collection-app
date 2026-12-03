@@ -329,7 +329,8 @@ function buildReport() {
     if (showWant) {
       const w=(typeof foldWantEntries==='function') ? foldWantEntries(Object.values(state.wantData||{})) : Object.values(state.wantData||{});   // v0.9.722: pairs = one row, one price
       html+=sect('Want List', w.length);
-      html+= w.length ? w.map(e=>{ const m=findMaster(e.itemNum,e.variation, e)||{}; const d=rrEsc((m.roadName||m.description||'—'))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const _pv=e._pairPrice||e.expectedPrice; const pr=_pv?_currencySymbol()+parseFloat(_pv).toLocaleString():'—'; return `<tr><td><span class="item-num">${esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(e.variation)||'—'}</td><td>${esc(e.priority)||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your want list</td></tr>';
+      // 2026-12-02 (addlink): an own item shows its name and no number (its number is a code the app made)
+      html+= w.length ? w.map(e=>{ const _ow=(typeof rrWantIsOwn==='function')&&rrWantIsOwn(e); const m=_ow?{}:(findMaster(e.itemNum,e.variation, e)||{}); const d=(_ow?rrEsc(e.name):rrEsc((m.roadName||m.description||'—')))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const _pv=e._pairPrice||e.expectedPrice; const pr=_pv?_currencySymbol()+parseFloat(_pv).toLocaleString():'—'; return `<tr><td><span class="item-num">${_ow?'—':esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(e.variation)||'—'}</td><td>${esc(e.priority)||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your want list</td></tr>';
     }
     if (showUpg) {
       const u=(typeof foldWantEntries==='function') ? foldWantEntries(Object.values(state.upgradeData||{})) : Object.values(state.upgradeData||{});   // v0.9.722

@@ -3321,7 +3321,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
     (function () {
       const blk = ap.slice(ap.indexOf('_shareDataMap[_wuShareKey]'), ap.indexOf('var _wuTrAttrs'));
       ok('5.3 the Want/Upgrade page registers the NESTED shape share.js reads',
-         /want:\s*Object\.assign/.test(blk) && /master:\s*master/.test(blk) && /pd:\s*pd/.test(blk));
+         /want:\s*Object\.assign/.test(blk) && /master:\s*(?:_wOwn \? \{ roadName: String\(u\.name\) \} : \()?master/.test(blk) && /pd:\s*pd/.test(blk));   // 2026-12-02 (addlink): an own item sends its Name as the master's roadName
       ok('5.3 …and no longer registers the flat keys nothing consumed',
          !/listType:\s*u\.listType/.test(blk) && !/priority:\s*u\.priority/.test(blk));
       ok('5.3 group markers stay out of notes a recipient sees',
@@ -3497,7 +3497,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
          /share-cb-\$\{_wuMKey\}/.test(mobile) && /share-card-\$\{_wuMKey\}/.test(mobile));
       ok('…and use the SAME nested payload as the desktop branch',
          /want: Object\.assign\(\{\}, u, \{ notes: _wlStripGrp/.test(mobile) &&
-         /master: master \|\| \{\}/.test(mobile));
+         /master: (?:_wOwn \? \{ roadName: String\(u\.name\) \} : \()?master \|\| \{\}/.test(mobile));   // 2026-12-02 (addlink): same own-item branch as the desktop
       ok('…keyed identically, so phone and desktop selections are interchangeable',
          /'wu-' \+ \(u\.inventoryId \|\| \(\(u\.itemNum\|\|''\) \+ '-' \+ \(u\.variation\|\|''\)\)\) \+ '-' \+ \(u\.listType\|\|''\)/.test(mobile));
     })();
@@ -15792,7 +15792,10 @@ META_WRITES.length = 0; TOASTS.length = 0;
            // 76 → 77 — Got It on a want SET takes the set's other pieces off the Want
            // list too (wizard-save.js, the _fromWantMateKeys loop), through the same
            // guarded writer as the lead's row beside it (+1).
-           wrapped === 77, String(wrapped));
+           // 2026-12-02 (addlink): 77 → 78 — the Want list's Edit on an item added
+           // from a store link (app-pages.js _alEditSaveNow) writes its whole row
+           // through the guarded writer, checked by its number (+1).
+           wrapped === 78, String(wrapped));
       }
     })();
 

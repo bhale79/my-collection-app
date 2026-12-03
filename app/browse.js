@@ -4561,7 +4561,7 @@ function _ncShowUpgradeModal(type, key) {
       ];
       // Want-Upgrade combined: append 9-col row with List Type='Upgrade'.
       const _wuRow = [row[0], row[1], 'Upgrade', row[2], row[4], row[3], row[6], row[5], row[7]];
-      await sheetsAppend(state.personalSheetId, 'Want-Upgrade List!A:I', [_wuRow]);
+      await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuRow]);
       // Local state mirror — Phase 3: state.upgradeData is inventoryId-keyed.
       if (!state.upgradeData) state.upgradeData = {};
       // v0.9.1204: one comparison rule (rrSameNum / rrSameVar)

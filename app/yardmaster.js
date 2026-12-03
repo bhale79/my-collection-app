@@ -344,7 +344,11 @@
           // (trainz.com, marklin.com, community submission …). It was never read, so every
           // Commit wrote "Wayback sweep" in the master's Source column (21,429 rows by
           // 2026-11-29). _ymMasterCell writes it; batchSource (below) is the fallback.
-          source: g(r, 'source'), batchSource: ''
+          source: g(r, 'source'), batchSource: '',
+          // officemaker (2026-12-02, [stated] Brad "Yes, build it"; PLAN_2026-12-01_OFFICE_COMMIT_BY_MAKER):
+          // the row's maker, from ONE place — the 'manufacturer' column at the END of crawl_deltas
+          // (W). The Commit keys on number + maker on a tab with a Manufacturer column and writes it there.
+          manufacturer: g(r, 'manufacturer')
         };
       });
     }
@@ -1339,7 +1343,7 @@
           rows.push(mk({ batch_id: SUBS_BATCH, delta_id: SUBS_BATCH + '-' + String(++seq[SUBS_BATCH]).padStart(4, '0'), action: 'add', proposed_tab: tab,
             item_num: s.num, item_type: _ymTypeFor(s.num, s.desc), road_name: s.road, description: s.desc, gauge: '', variation: s.variation, years: '', ref_link: '', msrp: '',   // v0.9.1715: the type, read from the description
             source: 'community submission' + (s.updated ? ' ' + String(s.updated).slice(0, 10) : ''), flag: flag, status: 'pending', decided: '',
-            image_url: '', var_desc: '', sub_type: '', notes: 'submissions row ' + s.row + (s.mfr ? '; maker ' + s.mfr : '') + (s.condition ? '; condition ' + s.condition : '') + (s.source ? '; via ' + s.source : ''), category: '' }));
+            image_url: '', var_desc: '', sub_type: '', notes: 'submissions row ' + s.row + (s.mfr ? '; maker ' + s.mfr : '') + (s.condition ? '; condition ' + s.condition : '') + (s.source ? '; via ' + s.source : ''), category: '', manufacturer: s.mfr || '' }));   // officemaker: the maker in its own column too
           stampSubs.push(s.row);
         });
         var subTotal = seq[SUBS_BATCH];
@@ -1362,7 +1366,9 @@
       }
       // deltas first, then the source stamps — a stamp without a row would lose the item
       for (var i = 0; i < rows.length; i += 200) {
-        var ap2 = await fetch(SS + '/values/' + encodeURIComponent(YM.DELTAS_TAB + '!A1:V') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', headers: H, body: JSON.stringify({ values: rows.slice(i, i + 200) }) });
+        // officemaker: sized by the live header, like the crawl-file loader — a fixed A:V refused
+        // every row once the review tab gained its 'manufacturer' column (W).
+        var ap2 = await fetch(SS + '/values/' + encodeURIComponent(YM.DELTAS_TAB + '!A1:' + _ymColLetter(dh.length - 1)) + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST', headers: H, body: JSON.stringify({ values: rows.slice(i, i + 200) }) });
         if (!ap2.ok) throw new Error('queue append failed after ' + i + ' rows (HTTP ' + ap2.status + ') \u2014 source rows were NOT marked; run Queue again');
       }
       var data = [];
@@ -1566,6 +1572,7 @@
       case 'subType': return dd.subType || '';
       case 'notes': return dd.notes || '';
       case 'category': return dd.category || '';
+      case 'manufacturer': return dd.manufacturer || '';   // officemaker: no more filling it by hand after the Commit
       case 'source': return trail;
       default: return '';
     }
@@ -1590,6 +1597,64 @@
   // v0.9.2004: THE one key a catalog number is compared on at Commit — for
   // the master's existing rows and for rows inside the batch alike.
   function _ymCommitKey(v) { return String(v == null ? '' : v).trim(); }
+  // officemaker (2026-12-02, [stated] Brad "Yes, build it"; PLAN_2026-12-01_OFFICE_COMMIT_BY_MAKER):
+  // a tab like Other HO Brands holds many makers, and makers reuse numbers (5,177 of the 21,131
+  // Trainz HO rows of 2026-12-01 share a number with another maker's row — the number-only key
+  // held every one). On a tab whose header HAS a Manufacturer column (by MEANING, MASTER_COL_SPEC —
+  // no list of tabs to keep) the Commit's key is number + maker. Two makers are the SAME when their
+  // names match through the app's alias list (rrMakerNorm: "ulrich" = "Ulrich", "K-Line by Lionel" =
+  // "K-Line"; punctuation and spaces ignored: "Life-Like" = "Life Like") or both are makers the app knows with one key (rrMakerKey: "M.T.H." = "MTH"), both in
+  // config.js. NOT rrMakerSame's loose first-word rule: on the 21,131 real Trainz rows it called 420
+  // genuinely different makers the same ("Model Power" = "Campbell Scale Models", "Bar Mills" =
+  // "Barclay") and held every one ([stated] Brad 2026-12-02 "Yes, exact names + review list"; a maker
+  // spelled two ways is settled in the data before the Commit). Makers that match in a chain count
+  // as one. Returns keyOf(numberKey, maker), used for the tab's rows AND the batch's rows.
+  //   - no Manufacturer column (mfrIdx < 0): keyOf returns the number key unchanged — byte for
+  //     byte today's keys and holds;
+  //   - a number whose rows (on the tab OR in the batch) include a BLANK maker: number only for
+  //     every row of that number — never a duplicate of a row whose maker we can't see;
+  //   - a number with one maker only: the number alone (same maker + same number still held).
+  function _ymMakerSame(a, b) {   // a and b are never blank here (blanks are handled by the keyer)
+    var na = _ymMakerNorm(a), nb = _ymMakerNorm(b);
+    if (na === nb) return true;
+    // the same letters and digits = the same name ("Life-Like" = "Life Like" = "LifeLike", "Électrotren" =
+    // "Electrotren"); still an exact name. A name with no a-z / 0-9 at all (天賞堂) is never matched this way.
+    var sq = function (x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); };
+    var sa = sq(na), sb = sq(nb);
+    if (sa && sa === sb) return true;
+    var ka = (typeof rrMakerKey === 'function') ? rrMakerKey(a) : '', kb = (typeof rrMakerKey === 'function') ? rrMakerKey(b) : '';
+    return !!(ka && kb && ka === kb);
+  }
+  function _ymCommitKeyer(vals, numIdx, mfrIdx, rows, numField) {
+    if (mfrIdx < 0) return function (n) { return n; };
+    var byNum = {};
+    var note = function (n, m) {
+      if (!n) return;
+      var e = byNum[n] || (byNum[n] = { blank: false, makers: [] });
+      m = String(m == null ? '' : m).trim();
+      if (!m) e.blank = true; else if (e.makers.indexOf(m) < 0) e.makers.push(m);
+    };
+    (vals || []).slice(1).forEach(function (r) { note(_ymCommitKey(r && r[numIdx]), r && r[mfrIdx]); });
+    (rows || []).forEach(function (dd) { note(_ymCommitKey(dd && dd[numField]), dd && dd.manufacturer); });
+    var group = {};   // number → { maker → its group's first maker index }
+    Object.keys(byNum).forEach(function (n) {
+      var e = byNum[n];
+      if (e.blank || e.makers.length < 2) return;
+      var up = e.makers.map(function (x, i) { return i; });
+      var root = function (i) { while (up[i] !== i) i = up[i]; return i; };
+      for (var i = 0; i < e.makers.length; i++) for (var j = i + 1; j < e.makers.length; j++) {
+        if (_ymMakerSame(e.makers[i], e.makers[j])) { var a = root(i), b = root(j); if (a !== b) up[Math.max(a, b)] = Math.min(a, b); }
+      }
+      var g = {};
+      e.makers.forEach(function (m, i) { g[m] = root(i); });
+      group[n] = g;
+    });
+    return function (n, m) {
+      var g = group[n]; if (!g) return n;
+      var gi = g[String(m == null ? '' : m).trim()];
+      return gi == null ? n : n + '\u0001' + gi;
+    };
+  }
   // v0.9.2035 ([stated] Brad "yes" 2026-10-27): Commit adds a NEW VARIATION of a
   // number already on the tab. The COTT crawl of Oct 17 queued 163 Pre-War /
   // Science variations of numbers the master already had (the 22 No. 184
@@ -1688,11 +1753,13 @@
         var existing = {};
         // v0.9.2035: the tab's Variation / Variation Details columns (by MEANING,
         // like every other header) — a Sets/Catalogs shape has neither.
-        var varIdx = -1, vdIdx = -1;
-        if (!shape2) heads.forEach(function (h, hi) { var f = _ymHeaderField(h); if (f === 'variation' && varIdx < 0) varIdx = hi; else if (f === 'varDesc' && vdIdx < 0) vdIdx = hi; });
+        var varIdx = -1, vdIdx = -1, mfrIdx = -1;   // officemaker: + the Manufacturer column, by meaning
+        if (!shape2) heads.forEach(function (h, hi) { var f = _ymHeaderField(h); if (f === 'variation' && varIdx < 0) varIdx = hi; else if (f === 'varDesc' && vdIdx < 0) vdIdx = hi; else if (f === 'manufacturer' && mfrIdx < 0) mfrIdx = hi; });
+        var keyOf = _ymCommitKeyer(vals, numIdx, mfrIdx, byTab[t2], numCol.field);   // officemaker: number + maker on a Manufacturer tab, else the number
         var exVars = {};   // number → { used: {variation: 1}, keys: {varKey: 1} }
         vals.slice(1).forEach(function (r) {
           var n = _ymCommitKey(r[numIdx]); if (!n) return;
+          n = keyOf(n, mfrIdx >= 0 ? r[mfrIdx] : '');   // officemaker
           existing[n] = 1;
           var e = exVars[n] || (exVars[n] = { used: {}, keys: {} });
           if (varIdx >= 0) { var vv = String(r[varIdx] == null ? '' : r[varIdx]).trim(); if (vv) e.used[vv] = 1; }
@@ -1710,6 +1777,7 @@
         var groups = {}, order = [];
         byTab[t2].forEach(function (dd) {
           var k = _ymCommitKey(dd[numCol.field]);   // v0.9.1754: compared on the field that fills that column
+          k = keyOf(k, dd.manufacturer);   // officemaker: the SAME keyer as the tab side
           if (!groups[k]) { groups[k] = []; order.push(k); }
           groups[k].push(dd);
         });

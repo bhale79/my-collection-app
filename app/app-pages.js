@@ -404,6 +404,12 @@ function _wantViewDetail(itemNum, variation) {
       if (e && e.itemNum === itemNum && (e.variation || '') === _v) { entry = e; break; }
     }
   }
+  // 2026-12-02 (addlink): an own item has no catalog page — a tap opens the
+  // store page it was added from (its number is a code the app made).
+  if (entry && typeof rrWantIsOwn === 'function' && rrWantIsOwn(entry)) {
+    if (entry.link && /^https?:\/\//i.test(entry.link)) { try { window.open(entry.link, '_blank', 'noopener'); } catch (eO) {} }
+    return;
+  }
   var idx = _itemMasterIdx(itemNum, variation, entry && entry.manufacturer);
   if (idx >= 0 && typeof showItemDetailPage === 'function') {
     var partner = (typeof _wantPartner === 'function') ? _wantPartner(itemNum, variation, entry) : '';
@@ -1221,7 +1227,7 @@ async function removeWantItem(itemNum, variation, row, mates) {
   for (const _p of _all) {
     const _k = `${_p.itemNum}|${_p.variation || ''}`;
     if (_p.row) {
-      if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', _p.row, `Want-Upgrade List!A${_p.row}:I${_p.row}`, [['','','','','','','','','']], { num: _p.itemNum || '' }, 'Want list'))) {
+      if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', _p.row, rrWuRowRange(_p.row), [rrWuBlankRow()], { num: _p.itemNum || '' }, 'Want list'))) {
         if (_p === _all[0]) return;   // the lead could not be cleared: nothing changes
         continue;                     // a piece the sheet refused stays listed (its own row)
       }
@@ -1236,6 +1242,10 @@ async function removeWantItem(itemNum, variation, row, mates) {
 }
 
 function moveWantToCollection(itemNum, variation) {
+  // 2026-12-02 (addlink): Got It on an own item (added from a store link the
+  // catalog has no row for) opens Add as a hand-entered item, filled in.
+  var _ownW = (state.wantData || {})[itemNum + '|' + (variation || '')];
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(_ownW)) { _rrGotItOwn(_ownW); return; }
   // Bugfix 2026-04-14: was opening the full wizard at the era/category picker.
   // The want-list entry already tells us everything the lookup steps would ask, so
   // pre-fill all of that (era, item#, variation, grouping, entry mode, category)
@@ -1340,6 +1350,13 @@ function wantFindOnEbay(itemNum, roadName, variation) {   // v0.9.1838: the vari
   _overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem';
   rrDismissGuard(_overlay);   // v0.9.1785
 
+  // 2026-12-02 (addlink, review finding 1): an own item shows its name only (its
+  // number is a code the app made); every word is escaped — a store page's title
+  // (40" O gauge, <…>) is text, never markup — and every onclick argument goes
+  // through rrJsArg.
+  const _ebOwn = !!_wantRowFor(itemNum, variation).own;
+  const _ebHead = _ebOwn ? rrEsc(roadName || '')
+    : (rrEsc(typeof rrNumLabel === 'function' ? rrNumLabel(itemNum) : 'No. ' + (itemNum)) + (roadName ? ' · ' + rrEsc(roadName) : ''));
   _overlay.innerHTML = `
     <div class="rr-card">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
@@ -1351,7 +1368,7 @@ function wantFindOnEbay(itemNum, roadName, variation) {   // v0.9.1838: the vari
       </div>
 
       <div style="background:var(--surface2);border-radius:8px;padding:0.6rem 0.8rem;margin-bottom:1rem;font-family:var(--font-mono);font-size:0.85rem;color:var(--gold)">
-        ${(typeof rrNumLabel === 'function' ? rrNumLabel(itemNum) : 'No. ' + (itemNum))}${roadName ? ' · ' + roadName : ''}
+        ${_ebHead}
       </div>
 
       <div style="margin-bottom:0.85rem">
@@ -1382,7 +1399,7 @@ function wantFindOnEbay(itemNum, roadName, variation) {   // v0.9.1838: the vari
         </div>
       </div>
 
-      <button onclick="_ebayDoSearch('${itemNum}','${(roadName||'').replace(/'/g,"\\'")}','${(variation||'').replace(/'/g,"\\'")}')" style="width:100%;padding:0.65rem;border-radius:9px;background:#e67e22;border:none;color:#fff;font-family:var(--font-head);font-size:1rem;letter-spacing:0.05em;cursor:pointer;font-weight:600">
+      <button onclick="_ebayDoSearch('${rrJsArg(itemNum)}','${rrJsArg(roadName || '')}','${rrJsArg(variation || '')}')" style="width:100%;padding:0.65rem;border-radius:9px;background:#e67e22;border:none;color:#fff;font-family:var(--font-head);font-size:1rem;letter-spacing:0.05em;cursor:pointer;font-weight:600">
         SEARCH EBAY ↗
       </button>
       <div style="text-align:center;margin-top:0.5rem;font-size:0.68rem;color:var(--text-dim)">Opens in a new tab</div>
@@ -1417,6 +1434,8 @@ function _ebaySetType(type) {
 function _wantRowFor(itemNum, variation) {
   var want = null, m = null;
   try { want = (typeof state !== 'undefined' && state.wantData) ? (state.wantData[String(itemNum || '') + '|' + String(variation || '')] || null) : null; } catch (e) {}
+  // 2026-12-02 (addlink): an own item is never looked up (its number is a code the app made)
+  if (want && typeof rrWantIsOwn === 'function' && rrWantIsOwn(want)) return { want: want, master: null, own: true };
   try { m = (typeof findMaster === 'function' && itemNum) ? findMaster(itemNum, variation || '', want || null) : null; } catch (e) {}
   return { want: want, master: m };
 }
@@ -1426,6 +1445,7 @@ function _wantRowFor(itemNum, variation) {
 // that names none (the pre-1838 wording, and only for that case).
 function _wantSearchBrand(r) {
   try { if (r.master && typeof rrSearchBrand === 'function') { var b = rrSearchBrand(r.master); if (b) return b; } } catch (e) {}
+  if (r.own) return String((r.want && r.want.manufacturer) || '').trim();   // addlink: an own item — its maker or nothing, never a guess
   return String((r.want && r.want.manufacturer) || '').trim() || 'lionel';
 }
 if (typeof window !== 'undefined') { window._wantRowFor = _wantRowFor; window._wantSearchBrand = _wantSearchBrand; }
@@ -1438,8 +1458,10 @@ function _ebayDoSearch(itemNum, roadName, variation) {
   // v0.9.1839 ([stated] Brad: yes): the number the way sellers type it —
   // rrEbayNumber (app.js), the v741 rule the research card's eBay buttons
   // already followed: "2245-P" searches as "2245". Dashed variations stay.
-  const _ebNum    = (typeof rrEbayNumber === 'function') ? rrEbayNumber(itemNum) : String(itemNum || '').trim();
-  const query     = [_wantSearchBrand(_wantRowFor(itemNum, variation)), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();
+  const _ebRow    = _wantRowFor(itemNum, variation);
+  // 2026-12-02 (addlink): an own item is searched by its maker and name — never its made-up number
+  const _ebNum    = _ebRow.own ? '' : ((typeof rrEbayNumber === 'function') ? rrEbayNumber(itemNum) : String(itemNum || '').trim());
+  const query     = [_wantSearchBrand(_ebRow), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();
   const type      = window._ebayListingType || 'active';
   const condition = document.getElementById('ebay-condition')?.value || '';
   const priceMin  = document.getElementById('ebay-price-min')?.value || '';
@@ -1477,7 +1499,7 @@ function wantSearchOtherSites(itemNum, roadName, variation) {
   let query = '';
   const _r = _wantRowFor(itemNum, variation);
   try { if (_r.master && typeof rrSearchTerms === 'function') query = rrSearchTerms(_r.master); } catch (e) {}
-  if (!query) query = [_wantSearchBrand(_r), itemNum, roadName || ''].filter(Boolean).join(' ').trim();
+  if (!query) query = [_wantSearchBrand(_r), _r.own ? '' : itemNum, roadName || ''].filter(Boolean).join(' ').trim();   // addlink: an own item — its name, never its code
   query = (query + ' for sale').trim();
   const url = 'https://www.google.com/search?q=' + encodeURIComponent(query);
   window.open(url, '_blank');
@@ -2564,7 +2586,7 @@ async function _convertUpgradeToWantOnSell(soldInventoryId) {
   // model. rrVerifiedRowUpdate refuses and warns if the row moved.
   try {
     if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List',
-          ugEntry.row, 'Want-Upgrade List!A' + ugEntry.row + ':I' + ugEntry.row,
+          ugEntry.row, rrWuRowRange(ugEntry.row),
           [wuRow], { num: ugEntry.itemNum, invId: soldInventoryId },
           'upgrade list'))) {
       // Refused: the row is somebody else's now, nothing was written, and the
@@ -3431,7 +3453,7 @@ async function _removeUpgradeFromCollection(inventoryId) {
   }
   if (!ug) { showToast('Item not found on Upgrade list'); return; }
   if (ug.row) {
-    if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ug.row, `Want-Upgrade List!A${ug.row}:I${ug.row}`, [['','','','','','','','','']], { num: ug.itemNum || '', invId: ug.inventoryId || '' }, 'Want list'))) return;
+    if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ug.row, rrWuRowRange(ug.row), [rrWuBlankRow()], { num: ug.itemNum || '', invId: ug.inventoryId || '' }, 'Want list'))) return;
   }
   delete state.upgradeData[key];
   _cachePersonalData();
@@ -4025,8 +4047,8 @@ var _WU_COLS = [
   { col: 'notes',    label: 'Notes', noSort: true }
 ];
 function _wuSortVal(u, col) {
-  if (col === 'num') return parseInt(String(u.itemNum || '').replace(/[^0-9]/g, '')) || 0;
-  if (col === 'road') { var m = (typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}; return (m.roadName || '').toLowerCase(); }
+  if (col === 'num') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return Number.MAX_SAFE_INTEGER; return parseInt(String(u.itemNum || '').replace(/[^0-9]/g, '')) || 0; }   // addlink: an own item (no number) sorts last
+  if (col === 'road') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String(u.name).toLowerCase(); var m = (typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}; return (m.roadName || '').toLowerCase(); }   // addlink: an own item sorts by its name
   // v0.9.1348: Var. is sortable and sorts NUMERICALLY where it can — variation
   // numbers are 1, 2, 10, and a string sort would put 10 between 1 and 2.
   if (col === 'variation') return parseFloat(String(u.variation || '').replace(/[^0-9.]/g, '')) || 0;
@@ -4040,6 +4062,8 @@ function _wuSortVal(u, col) {
 // number, then "🔗 AA SET · 2 pieces" (browse.js, the collection row's tag,
 // same size and colour), the pieces named in its tooltip.
 function _wuItemNumHTML(u) {
+  // 2026-12-02 (addlink): an own item's number is a code the app made — never shown
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return '<span class="wu-own-tag" style="font-size:0.72rem;color:var(--text-dim);font-family:var(--font-body)">' + rrEsc(_alW('ownTag')) + '</span>';
   var num = String(u.itemNum || '');
   if (u._wantMates && u._wantMates.length) {
     var _lbl = (typeof wantSetLabel === 'function') ? wantSetLabel(u) : 'SET';
@@ -4092,6 +4116,10 @@ function _wuMain(u, isWant) {
 function _wuMenu(u, isWant, name) {
   return [
     !isWant ? { label: RR_LIST_LAYOUT.viewMine, run: function () { _upgradeViewMine(_ugEntryKey(u)); } } : null,
+    // 2026-12-02 (addlink): the store page an item was added from
+    (u && u.link && /^https?:\/\//i.test(u.link)) ? { label: _alW('storePage'), run: function () { try { window.open(u.link, '_blank', 'noopener'); } catch (e) {} } } : null,
+    // (review finding 7) an own item opens its store page on a tap, so its edit lives here
+    (isWant && typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) ? { label: _alW('edit'), run: function () { rrAddLinkEdit(u.itemNum + '|' + (u.variation || '')); } } : null,
     { label: RR_LIST_LAYOUT.ebay, run: function () { wantFindOnEbay(u.itemNum, name || '', u.variation || ''); } },
     { label: RR_LIST_LAYOUT.search, run: function () { wantSearchOtherSites(u.itemNum, name || '', u.variation || ''); } },
     { label: RR_LIST_LAYOUT.remove, danger: true, run: isWant
@@ -4113,6 +4141,7 @@ if (typeof window !== 'undefined') { window._wuSortBy = _wuSortBy; window._rende
 // duplicate-2321 bugs happened. The phone branch and the desktop branch of
 // buildUpgradePage now share these four, so they cannot drift apart.
 function _wuVarMaster(u) {
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return null;   // 2026-12-02 (addlink): an own item has no catalog row
   // Variation-AWARE, unlike the Road Name lookup. A bare number lookup here
   // would return the first row that happens to share the number — the exact
   // class behind "research opened Atlas instead of Lionel". Pass the
@@ -4183,6 +4212,8 @@ function buildUpgradePage() {
   if (_wfDrop && _wfDrop.value !== _wf) _wfDrop.value = _wf;
   // The Gift list button (gift-list.js) — owner-only beta; draws nothing for anyone else.
   if (typeof rrGiftPaintButton === 'function') rrGiftPaintButton();
+  // 2026-12-02 (addlink): the "Add from a link" button's words come from RR_ADD_LINK (index.html holds a fallback)
+  try { var _alBtn = document.getElementById('add-link-btn'); if (_alBtn && _alW('button')) _alBtn.textContent = _alW('button'); } catch (eAL) {}
 
   const wantTotal = Object.keys(state.wantData || {}).length;
   const upgradeTotal = Object.keys(state.upgradeData || {}).length;
@@ -4214,7 +4245,8 @@ function buildUpgradePage() {
     // not loaded (offline) this filter rejected EVERYTHING and the want list
     // showed empty despite the data sitting right there in the snapshot.
     // No catalog = no era filtering; show the list.
-    if (typeof _isInCurrentEra === 'function' && state.masterData && state.masterData.length > 0 && !_isInCurrentEra(u.itemNum)) return false;
+    // 2026-12-02 (addlink): an own item has no catalog era — like the period rule below, unknown stays visible
+    if (!(typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) && typeof _isInCurrentEra === 'function' && state.masterData && state.masterData.length > 0 && !_isInCurrentEra(u.itemNum)) return false;
     // Priority filter
     if (_up && (u.priority || 'Medium') !== _up) return false;
     // v0.9.1348 — period filter, moved here from the Want List page WITH the
@@ -4225,7 +4257,8 @@ function buildUpgradePage() {
     // period, and for a want the user typed in themselves that is the worst
     // case: they put it on the list and then cannot find it. Unknown stays
     // visible, on purpose. Do not "tidy" this into an equality check.
-    if (_ue && typeof _itemEraPeriod === 'function') {
+    const _uOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(u);   // addlink: an own item is never looked up
+    if (_ue && !_uOwn && typeof _itemEraPeriod === 'function') {
       const _uMaster = (typeof findMaster === 'function') ? findMaster(u.itemNum, '', u) : null;
       const _uPeriod = _uMaster ? _itemEraPeriod(_uMaster) : null;
       if (_uPeriod && _uPeriod !== _ue) return false;
@@ -4236,15 +4269,17 @@ function buildUpgradePage() {
       const _setMatch = _ut === 'Set' && state.setData && state.setData.find(s => s.setNum === u.itemNum);
       if (_ut === 'Set' && !_setMatch) return false;
       if (_ut !== 'Set') {
+        if (_uOwn) return false;   // addlink: an own item has no catalog type
         const _uTypeMaster = findMaster(u.itemNum, '', u);
         if (!_uTypeMaster || (_uTypeMaster.itemType || '') !== _ut) return false;
       }
     }
     if (_uq) {
-      const master = findMaster(u.itemNum, '', u) || {};
-      if (!(u.itemNum||'').toLowerCase().includes(_uq)
+      const master = _uOwn ? {} : (findMaster(u.itemNum, '', u) || {});
+      if (!(!_uOwn && (u.itemNum||'').toLowerCase().includes(_uq))
         && !(master.roadName||'').toLowerCase().includes(_uq)
-        && !_wlStripGrp(u.notes||'').toLowerCase().includes(_uq)) return false;
+        && !_wlStripGrp(u.notes||'').toLowerCase().includes(_uq)
+        && !String(u.name || '').toLowerCase().includes(_uq)) return false;   // addlink: an own item's name
     }
     return true;
   });
@@ -4358,8 +4393,9 @@ function buildUpgradePage() {
     if (cardsEl) cardsEl.style.display = 'flex';
     cardsEl.innerHTML = entries.map(u => {
       const pd = _wuOwnedCopy(u);   // v0.9.2076: the copy this entry points at (its inventoryId), not the first of the number
-      const master = u._master || findMaster(u.itemNum, '', u);   // v0.9.1871: a tour sample carries its catalog row
-      const name = master ? (master.roadName || '') : '';  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
+      const _wOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(u);   // 2026-12-02 (addlink): an own item — its name, never a lookup
+      const master = _wOwn ? null : (u._master || findMaster(u.itemNum, '', u));   // v0.9.1871: a tour sample carries its catalog row
+      const name = _wOwn ? String(u.name) : (master ? (master.roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
       // v0.9.1348 — the variation description on phones too. Same four
       // resolvers as the table branch, so the two cannot drift apart; the
       // phone branch missing what the table branch had is exactly how the
@@ -4392,10 +4428,10 @@ function buildUpgradePage() {
       if (_wuInShare) {
         window._shareDataMap = window._shareDataMap || {};
         window._shareDataMap[_wuMKey] = {
-          itemNum: u.itemNum,
+          itemNum: _wOwn ? '' : u.itemNum,   // addlink: an own item's made-up number never goes out
           variation: u.variation || '',
           want: Object.assign({}, u, { notes: _wlStripGrp(u.notes || '') }),
-          master: master || {},
+          master: _wOwn ? { roadName: String(u.name) } : (master || {}),
           pd: pd || {},
         };
       }
@@ -4409,7 +4445,7 @@ function buildUpgradePage() {
               ${!_isWant ? `<span style="font-size:0.6rem;font-weight:700;color:${_ltColor};background:${_ltBg};border-radius:4px;padding:0.1rem 0.4rem;text-transform:uppercase;letter-spacing:0.05em">${u.listType||'Want'}</span>` : ''}
               <span style="font-size:0.65rem;font-weight:600;color:${pColor};border:1px solid ${pColor};border-radius:4px;padding:0.1rem 0.4rem">${u.priority||'Medium'}</span>
             </div>
-            ${name ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${name}</div>` : ''}
+            ${name ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${_wOwn ? rrEsc(name) : name}</div>` : ''}
             ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMasterM || master, { block: true }) : ''}
             ${_varDescM ? `<div onclick="event.stopPropagation();showWantDesc('${_wuDescKeyM.replace(/'/g, "\\'")}')" style="font-size:0.74rem;color:var(--text-mid);margin-top:0.15rem;border-bottom:1px dashed var(--border);display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_varDescM.length > 46 ? _varDescM.substring(0, 46) + '…' : _varDescM}</div>` : ''}
             <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;flex-wrap:wrap">
@@ -4422,7 +4458,7 @@ function buildUpgradePage() {
         </div>
         ${rrListActions({
           key: _wuSheetKey(u),
-          title: (u.itemNum || '') + (name ? ' \u00b7 ' + name : ''),
+          title: _wOwn ? name : ((u.itemNum || '') + (name ? ' \u00b7 ' + name : '')),   // addlink: an own item's code is never shown
           main: _wuMain(u, _isWant),
           menu: _wuMenu(u, _isWant, name)
         })}
@@ -4435,8 +4471,9 @@ function buildUpgradePage() {
     tbody.innerHTML = entries.map((u, idx) => {
       const _isWant = u.listType === 'Want';
       const pd = _isWant ? null : _wuOwnedCopy(u);   // v0.9.2076: the copy this entry points at
-      const master = u._master || findMaster(u.itemNum, '', u);   // v0.9.1871: a tour sample carries its catalog row
-      const name = master ? (master.roadName || '') : '';  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
+      const _wOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(u);   // 2026-12-02 (addlink): an own item — its name, never a lookup
+      const master = _wOwn ? null : (u._master || findMaster(u.itemNum, '', u));   // v0.9.1871: a tour sample carries its catalog row
+      const name = _wOwn ? String(u.name) : (master ? (master.roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
       // v0.9.1348 — Variation + Variation Description, carried over from the
       // retired Want List page. NOTE the second lookup: `master` above is
       // deliberately variation-blind (it feeds the Road Name column), but a
@@ -4477,10 +4514,10 @@ function buildUpgradePage() {
         // Notes keep their group marker stripped — that marker is bookkeeping,
         // not something a recipient should ever see.
         window._shareDataMap[_wuShareKey] = {
-          itemNum: u.itemNum,
+          itemNum: _wOwn ? '' : u.itemNum,   // addlink: an own item's made-up number never goes out
           variation: u.variation || '',
           want: Object.assign({}, u, { notes: _wlStripGrp(u.notes || '') }),
-          master: master || {},
+          master: _wOwn ? { roadName: String(u.name) } : (master || {}),
           pd: pd || {},
         };
       }
@@ -4499,17 +4536,17 @@ function buildUpgradePage() {
           ${_wuCheckbox}<span class="item-num">${_wuItemNumHTML(u)}</span>${rrSampleTag(u)}
           ${!_isWant ? `<span style="display:inline-block;margin-left:0.4rem;font-size:0.6rem;font-weight:700;color:${_ltColor};background:${_ltBg};border-radius:4px;padding:0.1rem 0.4rem;text-transform:uppercase;letter-spacing:0.05em;vertical-align:middle">${u.listType||'Want'}</span>` : ''}
         </td>
-        <td data-col="road" style="color:var(--text-mid)"><span class="rr-clip">${name || '<span class="text-dim">—</span>'}</span>${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMaster || master, { block: true }) : ''}</td>
+        <td data-col="road" style="color:var(--text-mid)"><span class="rr-clip">${(_wOwn ? rrEsc(name) : name) || '<span class="text-dim">—</span>'}</span>${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMaster || master, { block: true }) : ''}</td>
         <td data-col="variation" style="white-space:nowrap">${u.variation || '<span class="text-dim">—</span>'}</td>
         <td data-col="vardesc" title="${(_varDesc||'').replace(/"/g,'&quot;')}"><span class="rr-clip">${_wuVarCell}</span></td>
-        <td data-col="mfr" style="font-size:0.82rem;color:var(--text-mid)">${u.manufacturer || '<span class="text-dim">—</span>'}</td>
+        <td data-col="mfr" style="font-size:0.82rem;color:var(--text-mid)">${u.manufacturer ? rrEsc(u.manufacturer) : '<span class="text-dim">—</span>'}</td>
         <td data-col="cond" style="color:var(--t-purple);font-weight:600">${u.targetCondition || '<span class="text-dim">—</span>'}</td>
         <td data-col="priority"><span style="color:${pColor};font-weight:500">${u.priority||'Medium'}</span></td>
         <td data-col="price" class="market-val">${_priceVal ? _currencySymbol() + parseFloat(_priceVal).toLocaleString() : '<span class="text-dim">—</span>'}</td>
         <td data-col="notes" style="font-size:0.8rem;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${rrEsc(_wlStripGrp(u.notes||''))}"><span class="rr-clip">${_wlStripGrp(u.notes) ? rrEsc(_wlStripGrp(u.notes)) : '<span class="text-dim">—</span>'}</span></td>
         <td data-col="actions">${rrListActions({
           key: _wuSheetKey(u), row: true,
-          title: (u.itemNum || '') + (name ? ' \u00b7 ' + name : ''),
+          title: _wOwn ? name : ((u.itemNum || '') + (name ? ' \u00b7 ' + name : '')),   // addlink: an own item's code is never shown
           main: _wuMain(u, _isWant),
           menu: _wuMenu(u, _isWant, name)
         })}</td>
@@ -4521,6 +4558,524 @@ function buildUpgradePage() {
     if (tableEl) tableEl.classList.toggle('rr-wu-nonotes', !entries.some(function (e) { return !!_wlStripGrp(e.notes || ''); }));
     if (!rrListTableFits('upgrade', tableEl)) { buildUpgradePage(); return; }
   }
+}
+
+// ══ 2026-12-02 (addlink) — "ADD FROM A LINK" ═══════════════════════════════
+// PLAN_2026-12-02_ADD_FROM_A_LINK.md — [stated] Brad 11:28 CT "if i go to a
+// hobbystore and find something, i should just copy the link and put it on my
+// wish and want list. if its a catalog number, we should be able to add it to
+// both … think how to add non catalog stuff to the want list too", 11:29 CT "we
+// need to keep this simple", 11:37 CT "just links from hobby stores", 11:44 CT
+// "yes" to the plan.
+//
+// ONE button on the Want / Upgrade page and on the gift list. He pastes a store's
+// product page; THE store reader (rrStoreProduct, store-links.js) gives its name,
+// price, photo, maker ("vendor") and part number ("sku").
+//   • The catalog item is found WITH THE MAKER, never by a number alone (the
+//     number-only first-find that keeps biting): no maker the app knows → no
+//     catalog guess at all; a row of another maker → refused. He answers "Is this
+//     it?" (or "Which one is it?") — nothing is picked for him.
+//   • Yes → a normal catalog Want row (number, maker, his price) with the link.
+//   • None of these, or no catalog match → his OWN item: a code for its number
+//     (RR_ADD_LINK.ownCode, never shown), the page's name (he can change it), the
+//     maker, his price and the link (WISHLIST_HEADERS Name + Link, app.js).
+//   • A page the store can't be read from: he types the name and price; the link
+//     is kept. A page the store took down: nothing can be added from it.
+//   • "Also put it on my gift list" (only where the gift list is on): the item
+//     is ticked there with this link (rrGiftAddFromLink, gift-list.js).
+// Words: RR_ADD_LINK (config.js). tests/addlink_tests.js runs this real code.
+function _alCfg() { return (typeof RR_ADD_LINK !== 'undefined' && RR_ADD_LINK) || (typeof window !== 'undefined' && window.RR_ADD_LINK) || { words: {} }; }
+function _alW(k) { return ((_alCfg().words || {})[k]) || ''; }
+function _alEsc(v) { return (typeof rrEsc === 'function') ? rrEsc(v) : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function _alLooksLikePage(u) { return /^https?:\/\/[^\s\/?#]+\.[^\s\/?#]+/i.test(String(u || '')); }
+function _alClean(u) { var s = String(u == null ? '' : u).trim(); return (typeof rrStripTrackers === 'function') ? rrStripTrackers(s) : s; }
+// Two addresses of one page: the same once tracking codes, the www., the case
+// of the letters and a closing "/" are set aside.
+function _alSameLink(a, b) {
+  var n = function (u) { return _alClean(u).replace(/#.*$/, '').replace(/\/+(\?|$)/, '$1').replace(/^https?:\/\/(www\.)?/i, '').toLowerCase(); };
+  return !!a && !!b && n(a) === n(b);
+}
+// Words that came from a store's page (its title, its "vendor"): kept as plain
+// words — no < > and no control characters, the spaces tidied, the length cut.
+// (Every screen escapes them too; this keeps them clean in his sheet as well.)
+function _alText(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200);
+}
+function _alHost(u) { try { return new URL(String(u)).hostname.replace(/^www\./i, ''); } catch (e) { return ''; } }
+
+// The numbers a store page names — its part number first, then the words of
+// its name that hold two or more digits. Only CANDIDATES: each one is looked up
+// with the maker and kept only when that maker's catalog has it.
+function rrAddLinkNumbers(r) {
+  var out = [], seen = {};
+  var add = function (t) {
+    t = String(t == null ? '' : t).trim().replace(/^[#(\[]+/, '').replace(/[)\],.;:!?]+$/, '');
+    if (!t || t.length > 16 || (t.match(/\d/g) || []).length < 2) return;
+    var k = t.toUpperCase();
+    if (seen[k]) return;
+    seen[k] = 1; out.push(t);
+  };
+  var sku = String((r && r.sku) || '').trim();
+  if (sku) {
+    add(sku);
+    var m = /^[A-Za-z]{2,5}[-_ ]?(\d[\w\-]*)$/.exec(sku);   // a store's own prefix on the maker's number (LNL-2343)
+    if (m) add(m[1]);
+  }
+  String((r && r.name) || '').split(/[\s\/,|]+/).forEach(add);
+  return out.slice(0, _alCfg().maxNumbers || 8);
+}
+function _alRowMakerKey(row) {
+  var mk = (typeof rrMakerOf === 'function') ? rrMakerOf({ row: row }) : '';
+  return (mk && typeof rrMakerKey === 'function') ? rrMakerKey(mk) : '';
+}
+// The rows filed under exactly this number in the loaded catalogs AND the whole
+// catalog, from THIS maker only, one per catalog (a Lionel Postwar 2343 and a
+// modern Lionel 2343 are two different items). `first` (a row already found)
+// leads the list. Another maker's row of the number is never in it.
+function _alRowsOf(num, key, first) {
+  var out = [], eras = {};
+  if (first) { out.push(first); eras[String(first._era || '')] = 1; }
+  var k = String(num == null ? '' : num).trim();
+  [state && state.masterByItem, state && state.masterByItemAll].forEach(function (idx) {
+    var list = (idx && typeof idx.get === 'function') ? (idx.get(k) || []) : [];
+    list.forEach(function (m) {
+      var e = String((m && m._era) || '');
+      if (!m || eras[e] || _alRowMakerKey(m) !== key) return;
+      if (typeof _rrLookupDemoted === 'function' && _rrLookupDemoted(m)) return;   // its box or paper is not the item
+      eras[e] = 1; out.push(m);
+    });
+  });
+  return out;
+}
+// r (what the store said) → { maker, makerKey, choices: [{ row, num }] }.
+function rrAddLinkMatch(r) {
+  var res = { maker: '', makerKey: '', choices: [] };
+  if (!r || r.state !== 'ok') return res;
+  var vendor = String(r.vendor || '').trim(), title = String(r.name || '');
+  var key = (typeof rrMakerKey === 'function') ? (rrMakerKey(vendor) || rrMakerKey(title)) : '';
+  res.makerKey = key;
+  res.maker = (key && typeof rrMakerName === 'function') ? (rrMakerName(vendor) || rrMakerName(title)) : vendor;
+  if (!key || typeof findMaster !== 'function') return res;   // no maker the app knows: never a number-only guess
+  var seen = {}, max = _alCfg().maxChoices || 6;
+  rrAddLinkNumbers(r).forEach(function (num) {
+    if (res.choices.length >= max) return;
+    // 1. the number exactly as written, this maker's rows only
+    var rows = _alRowsOf(num, key, null);
+    // 2. otherwise THE lookup, told the maker — it knows the number's other
+    //    spellings (6-82987 / 82987, 2343P / 2343-P); its answer counts only
+    //    when it is this maker's row (another maker's is never offered)
+    if (!rows.length) {
+      var row = null;
+      try { row = findMaster(num, '', { manufacturer: res.maker }); } catch (e) { row = null; }
+      if (row && _alRowMakerKey(row) === key) rows = _alRowsOf(row.itemNum, key, row);
+    }
+    rows.forEach(function (sib) {
+      if (res.choices.length >= max) return;
+      var sig = String(sib._era || '') + '|' + String(sib.itemNum || '').trim().toUpperCase();
+      if (seen[sig]) return;
+      seen[sig] = 1;
+      res.choices.push({ row: sib, num: (typeof rrNumSaveAs === 'function') ? rrNumSaveAs(sib, num) : String(sib.itemNum) });
+    });
+  });
+  return res;
+}
+function _alChoiceLabel(c) {
+  var m = (c && c.row) || {}, who = '';
+  try { who = (typeof ERAS !== 'undefined' && ERAS[m._era] && ERAS[m._era].label) || ''; } catch (e) {}
+  if (!who && typeof rrMakerOf === 'function') who = rrMakerOf({ row: m }) || '';
+  var what = [m.roadName, m.description || m.itemType].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  if (what.length > 90) what = what.slice(0, 87).replace(/\s+\S*$/, '') + '…';
+  return (who ? who + ' ' : '') + c.num + (what ? ' — ' + what : '');
+}
+// A catalog item with set partners (an F3's dummy A, its B unit): what the page
+// sells — the one piece or the set. THE partner finder (_wcPartnersOf, the one
+// Got It uses). The page's own words pick the starting answer (an "AA set" page
+// starts on the AA set) — shown, and he can change it; never chosen unseen.
+function _alSetOptions(c) {
+  if (!c || typeof _wcPartnersOf !== 'function') return [];
+  var p = {};
+  try { p = _wcPartnersOf(c.num) || {}; } catch (e) { p = {}; }
+  // (review finding 5) a partner counts only when it is a row of THIS maker in
+  // THIS catalog (the picked row's era) — never another catalog's "T" or "C"
+  var key = _alRowMakerKey(c.row), era = String((c.row && c.row._era) || '');
+  var mine = function (n) { return !!n && !!key && _alRowsOf(n, key, null).some(function (m) { return String(m._era || '') === era; }); };
+  if (!mine(p.dummy)) p.dummy = '';
+  if (!mine(p.bunit)) p.bunit = '';
+  var out = [{ kind: 'one', nums: [c.num] }];
+  if (p.dummy) out.push({ kind: 'AA', nums: [c.num, String(p.dummy)] });
+  if (p.bunit) out.push({ kind: 'AB', nums: [c.num, String(p.bunit)] });
+  if (p.bunit && p.dummy) out.push({ kind: 'ABA', nums: [c.num, String(p.bunit), String(p.dummy)] });
+  return out.length > 1 ? out : [];
+}
+function _alSetFromWords(opts, words) {
+  var t = String(words || ''), want = /\bA-?B-?A\b/.test(t) ? 'ABA' : /\bA-?A\b/.test(t) ? 'AA' : /\bA-?B\b/.test(t) ? 'AB' : 'one';
+  for (var i = 0; i < opts.length; i++) if (opts[i].kind === want) return i;
+  return 0;
+}
+function _alSetLabel(o) {
+  if (o.kind === 'one') return _alW('setOne').replace('{num}', o.nums[0]);
+  return _alW('setMany').replace('{kind}', o.kind).replace('{nums}', o.nums.join(' + '));
+}
+// A code for an own item's number: never shown, unique on every device.
+function _alNewCode() {
+  var pre = _alCfg().ownCode || 'LINK-';
+  for (var i = 0; i < 50; i++) {
+    var c = pre + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase();
+    if (!(state.wantData || {})[c + '|']) return c;
+  }
+  return pre + Date.now().toString(36).toUpperCase() + String(Math.random()).slice(2, 8);
+}
+
+// ── the screen ──────────────────────────────────────────────────────────
+var _al = null, _alTimer = null;
+function _alClose() {
+  clearTimeout(_alTimer);
+  var ov = document.getElementById('addlink-ov');
+  if (ov) ov.remove();
+  _al = null;
+}
+function rrAddLinkOpen(from) {
+  _alClose();
+  var giftOn = typeof window.rrGiftIsOn === 'function' && window.rrGiftIsOn();
+  _al = { from: from === 'gift' ? 'gift' : 'want', url: '', r: null, reading: false, match: null, pick: null,
+          name: '', maker: '', price: '', gift: from === 'gift' && giftOn, turn: 0, sets: [], set: 0 };
+  var ov = document.createElement('div');
+  ov.id = 'addlink-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10040;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:0.75rem';
+  ov.innerHTML = '<div role="dialog" aria-label="' + _alEsc(_alW('title')) + '" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;width:100%;max-width:560px;max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;font-family:var(--font-body)">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;padding:0.8rem 1rem;border-bottom:1px solid var(--border)">'
+    +   '<div style="font-family:var(--font-head);font-size:1.15rem">' + _alEsc(_alW('title')) + '</div>'
+    +   '<button class="rr-btn rr-btn--quiet" onclick="rrAddLinkClose()" aria-label="Close" title="Close">✕</button>'
+    + '</div>'
+    + '<div style="padding:0.9rem 1rem;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch">'
+    +   '<div style="font-size:0.85rem;color:var(--text-dim);margin-bottom:0.45rem">' + _alEsc(_alW('help')) + '</div>'
+    +   '<input id="addlink-url" data-addlink-url="1" type="url" inputmode="url" autocomplete="off" placeholder="' + _alEsc(_alW('placeholder')) + '" oninput="rrAddLinkUrl(this.value)" style="width:100%;box-sizing:border-box;padding:0.55rem 0.65rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:1rem">'
+    +   '<div id="addlink-result" style="margin-top:0.7rem"></div>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, _alClose);
+  _alPaint();
+  setTimeout(function () { var i = document.getElementById('addlink-url'); if (i) { try { i.focus(); } catch (e) {} } }, 50);
+}
+function rrAddLinkUrl(v) {
+  if (!_al) return;
+  var raw = String(v == null ? '' : v).trim(), clean = _alClean(raw);
+  var inp = document.getElementById('addlink-url');
+  if (inp && clean !== raw) inp.value = clean;   // the box shows the address without tracking codes
+  if (clean === _al.url) return;
+  _al.url = clean; _al.r = null; _al.match = null; _al.pick = null; _al.name = ''; _al.maker = ''; _al.price = ''; _al.sets = []; _al.set = 0;
+  clearTimeout(_alTimer);
+  var turn = ++_al.turn;
+  if (!_alLooksLikePage(clean)) { _al.reading = false; _alPaint(); return; }
+  _al.reading = true; _alPaint();
+  var asked = clean;
+  _alTimer = setTimeout(function () {
+    var ask = (typeof rrStoreProduct === 'function') ? Promise.resolve().then(function () { return rrStoreProduct(asked); }) : Promise.resolve(null);
+    ask.then(function (r) { return r; }, function () { return null; }).then(function (r) {
+      if (!_al || _al.turn !== turn || _al.url !== asked) return;   // he pasted another address meanwhile
+      _alTake(r || { state: 'unreadable' });
+    });
+  }, 500);
+}
+// What the store said → the screen's starting answers. Nothing is picked for him.
+function _alTake(r) {
+  _al.reading = false;
+  _al.r = r;
+  if (r.state === 'ok') {
+    _al.match = rrAddLinkMatch(r);
+    _al.name = _alText(r.name, 200);
+    _al.maker = _alText(_al.match.maker || r.vendor, 80);
+    _al.price = (typeof r.price === 'number' && r.price > 0) ? String(r.price) : '';
+    _al.pick = _al.match.choices.length ? null : -1;
+  } else {
+    _al.match = { maker: '', makerKey: '', choices: [] };
+    _al.pick = -1;
+  }
+  _alPaint();
+}
+function rrAddLinkPick(i) {
+  if (!_al || !_al.match) return;
+  i = Number(i);
+  _al.pick = (i >= 0 && i < _al.match.choices.length) ? i : -1;
+  var c = _al.pick >= 0 ? _al.match.choices[_al.pick] : null;
+  _al.sets = c ? _alSetOptions(c) : [];
+  _al.set = _al.sets.length ? _alSetFromWords(_al.sets, _al.r && _al.r.name) : 0;
+  _alPaint();
+}
+function rrAddLinkSet(i) {
+  if (!_al || !_al.sets || !_al.sets.length) return;
+  i = Number(i);
+  if (i >= 0 && i < _al.sets.length) _al.set = i;
+  _alPaint();
+}
+function rrAddLinkField(k, v) {
+  if (!_al || ['name', 'maker', 'price'].indexOf(k) < 0) return;
+  _al[k] = String(v == null ? '' : v);
+}
+function rrAddLinkGift(on) { if (_al) _al.gift = !!on; }
+function _alPaint() {
+  var box = document.getElementById('addlink-result');
+  if (!box || !_al) return;
+  var a = _al, h = '', W = _alW;
+  if (!a.url) { box.innerHTML = ''; return; }
+  if (!_alLooksLikePage(a.url)) { box.innerHTML = '<div data-addlink-state="notlink" style="font-size:0.85rem;color:var(--t-red)">' + _alEsc(W('notLink')) + '</div>'; return; }
+  if (a.reading || !a.r) { box.innerHTML = '<div data-addlink-state="reading" style="font-size:0.85rem;color:var(--text-dim)">' + _alEsc(W('reading')) + '</div>'; return; }
+  var r = a.r;
+  if (r.state === 'gone') { box.innerHTML = '<div data-addlink-state="gone" style="font-size:0.88rem;color:var(--t-red);font-weight:600">' + _alEsc(W('gone')) + '</div>'; return; }
+  var choices = (a.match && a.match.choices) || [];
+  if (r.state === 'ok') {
+    var img = /^https:\/\//i.test(String(r.image || '')) ? '<img src="' + _alEsc(r.image) + '" alt="" loading="lazy" style="width:64px;height:64px;object-fit:contain;border-radius:6px;background:white;flex:none">' : '';
+    var pr = (typeof r.price === 'number' && r.price > 0) ? W('storePrice').replace('{price}', (typeof _formatPrice === 'function') ? _formatPrice(r.price) : ('$' + r.price)) : '';
+    h += '<div data-addlink-state="ok" style="display:flex;gap:0.6rem;align-items:center;margin-bottom:0.7rem">' + img
+      + '<div style="min-width:0"><div style="font-weight:600;color:var(--text)">' + _alEsc(r.name || '') + '</div>'
+      + '<div style="font-size:0.82rem;color:var(--text-dim)">' + _alEsc([_alHost(a.url), pr].filter(Boolean).join(' · ')) + '</div></div></div>';
+  } else {
+    h += '<div data-addlink-state="unreadable" style="font-size:0.85rem;color:var(--text-dim);margin-bottom:0.6rem">' + _alEsc(W('unreadable')) + '</div>';
+  }
+  // the catalog's answer — he picks; nothing is picked for him
+  if (choices.length) {
+    h += '<div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:0.35rem">' + _alEsc(choices.length === 1 ? W('isThis') : W('several')) + '</div>';
+    var opt = function (i, label) {
+      var on = a.pick === i;
+      return '<button type="button" data-addlink-pick="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="rrAddLinkPick(' + i + ')" style="display:block;width:100%;text-align:left;margin:0 0 0.35rem;padding:0.55rem 0.7rem;border-radius:9px;cursor:pointer;font-size:0.92rem;font-family:var(--font-body);border:1.5px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--surface2)' : 'var(--bg-card)') + ';color:var(--text)">' + (on ? '◉ ' : '○ ') + _alEsc(label) + '</button>';
+    };
+    choices.forEach(function (c, i) { h += opt(i, _alChoiceLabel(c)); });
+    h += opt(-1, W('none'));
+  }
+  var c = (a.pick != null && a.pick >= 0) ? choices[a.pick] : null;
+  if (c) {
+    var have = (typeof rrFindOwnedCopy === 'function') ? rrFindOwnedCopy(c.num, c.row) : null;
+    if (have && have.agrees) h += '<div data-addlink-owned="1" style="font-size:0.84rem;color:var(--t-green);margin:0.3rem 0 0.5rem">' + _alEsc(W('ownedNote').replace('{label}', have.label || c.num)) + '</div>';
+    if (a.sets && a.sets.length) {
+      h += '<div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin:0.55rem 0 0.35rem">' + _alEsc(W('setAsk')) + '</div>';
+      a.sets.forEach(function (o, i) {
+        var on = a.set === i;
+        h += '<button type="button" data-addlink-set="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '" onclick="rrAddLinkSet(' + i + ')" style="display:block;width:100%;text-align:left;margin:0 0 0.35rem;padding:0.5rem 0.7rem;border-radius:9px;cursor:pointer;font-size:0.9rem;font-family:var(--font-body);border:1.5px solid ' + (on ? 'var(--accent)' : 'var(--border)') + ';background:' + (on ? 'var(--surface2)' : 'var(--bg-card)') + ';color:var(--text)">' + (on ? '◉ ' : '○ ') + _alEsc(_alSetLabel(o)) + '</button>';
+      });
+    }
+  }
+  var inBox = 'width:100%;box-sizing:border-box;padding:0.5rem 0.6rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:1rem';
+  var lbl = function (t) { return '<div style="font-size:0.78rem;color:var(--text-dim);margin:0.45rem 0 0.2rem">' + _alEsc(t) + '</div>'; };
+  if (a.pick === -1) {
+    if (r.state === 'ok') h += '<div data-addlink-own="1" style="font-size:0.84rem;color:var(--text-dim);margin:0.2rem 0 0.2rem">' + _alEsc(W('ownNote')) + '</div>';
+    h += lbl(W('nameLabel')) + '<input data-addlink-name="1" value="' + _alEsc(a.name) + '" oninput="rrAddLinkField(\'name\',this.value)" style="' + inBox + '">';
+    h += lbl(W('makerLabel')) + '<input data-addlink-maker="1" value="' + _alEsc(a.maker) + '" oninput="rrAddLinkField(\'maker\',this.value)" style="' + inBox + '">';
+  }
+  if (a.pick !== null) {
+    h += lbl(W('priceLabel')) + '<input data-addlink-price="1" inputmode="decimal" value="' + _alEsc(a.price) + '" placeholder="0.00" oninput="rrAddLinkField(\'price\',this.value)" style="' + inBox + ';max-width:10rem">';
+    if (typeof window.rrGiftIsOn === 'function' && window.rrGiftIsOn()) {
+      h += '<label style="display:flex;align-items:center;gap:0.5rem;margin-top:0.7rem;cursor:pointer;font-size:0.95rem"><input type="checkbox" data-addlink-gift="1"' + (a.gift ? ' checked' : '') + ' onchange="rrAddLinkGift(this.checked)" style="width:20px;height:20px">' + _alEsc(W('alsoGift')) + '</label>';
+    }
+  }
+  h += '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem">'
+    +   '<button class="rr-btn fill rr-btn--green" data-addlink-add="1" onclick="rrAddLinkSave(this)"' + (a.pick === null ? ' disabled' : '') + '>' + _alEsc(W('add')) + '</button>'
+    +   '<button class="rr-btn rr-btn--quiet" onclick="rrAddLinkClose()">' + _alEsc(W('cancel')) + '</button>'
+    + '</div>';
+  box.innerHTML = h;
+}
+// A quick second tap does nothing (rrOnce) — one tap, one Want row.
+function rrAddLinkSave(btn) {
+  if (typeof rrOnce === 'function') return rrOnce('addlink-save', _alSaveNow, btn);
+  return _alSaveNow();
+}
+function _alRefresh() {
+  try { if (typeof _cachePersonalData === 'function') _cachePersonalData(); } catch (e) {}
+  try { if (typeof buildUpgradePage === 'function') buildUpgradePage(); } catch (e) {}
+  try { if (typeof buildDashboard === 'function') buildDashboard(); } catch (e) {}
+}
+// Already on the Want list: with the gift box ticked it goes on the gift list
+// (that is what he asked for); otherwise he is told and the screen stays open.
+async function _alAlready(have, gift, url, price, why) {
+  if (gift && typeof window.rrGiftAddFromLink === 'function') {
+    var ok = await window.rrGiftAddFromLink(have, { url: url, price: price });
+    if (ok) { _alClose(); showToast(_alW('giftOnly'), 4000); return true; }
+    return false;
+  }
+  showToast(_alW(why), 4500, true);
+  return false;
+}
+async function _alSaveNow() {
+  var a = _al;
+  if (!a) return false;
+  var url = a.url;
+  if (!_alLooksLikePage(url)) { showToast(_alW('needLink'), 3500, true); return false; }
+  if (a.reading || !a.r) return false;                                   // still reading the page
+  if (a.r.state === 'gone') { showToast(_alW('gone'), 5000, true); return false; }
+  var choices = (a.match && a.match.choices) || [];
+  if (a.pick === null) { showToast(_alW('needPick'), 3500, true); return false; }
+  var c = (a.pick >= 0) ? choices[a.pick] : null;
+  var name = _alText(a.name, 200);   // a name that starts like a formula is kept as words by the writer (rrSheetCell, sheets.js)
+  if (!c && !name) { showToast(_alW('needName'), 3500, true); return false; }
+  var sid = (typeof state !== 'undefined' && state) ? state.personalSheetId : null;
+  if (!sid) { showToast(_alW('needSignIn'), 3500, true); return false; }
+  var p = (typeof _money === 'function') ? _money(a.price) : parseFloat(a.price);
+  var price = (isFinite(p) && p > 0) ? String(p) : '';
+  var gift = !!(a.gift && typeof window.rrGiftIsOn === 'function' && window.rrGiftIsOn());
+  state.wantData = state.wantData || {};
+  var entry, key;
+  // the same store page already on the Want list (as an own item or a catalog one)
+  var dup = Object.keys(state.wantData).map(function (k) { return state.wantData[k]; }).filter(function (w) { return w && w.link && _alSameLink(w.link, url); })[0];
+  if (dup) return _alAlready(dup, gift, url, price, 'alreadyLink');
+  if (c) {
+    key = c.num + '|';
+    var mk = (typeof rrMakerOf === 'function' ? rrMakerOf({ row: c.row }) : '') || _alText(a.maker, 80);
+    var have = state.wantData[key];
+    if (have) {
+      // (review) the Want list holds ONE entry per number: another maker's item
+      // under that number is said so — never taken for this one, never put on
+      // the gift list in its place
+      if (typeof rrMakerSame === 'function' && !rrMakerSame(have.manufacturer, mk)) {
+        showToast(_alW('alreadyNum').replace('{maker}', have.manufacturer || '').replace('{num}', c.num).replace(/\s+/g, ' '), 6000, true);
+        return false;
+      }
+      return _alAlready(have, gift, url, price, 'alreadyWant');
+    }
+    entry = { itemNum: c.num, variation: '', manufacturer: mk, name: '' };
+  } else {
+    var code = _alNewCode();
+    key = code + '|';
+    entry = { itemNum: code, variation: '', manufacturer: _alText(a.maker, 80), name: name };
+  }
+  Object.assign(entry, { priority: 'Medium', expectedPrice: price, targetCondition: '', notes: '', listType: 'Want', link: url });
+  // A SET (he picked "The AA set" …): every piece gets its own Want row with ONE
+  // group, the way the Want add saves a set (wizard-save.js: "[grp:<id>]" at the
+  // front of each row's notes, the set's ONE price on each — the fold shows one
+  // row, one price). The link rides on the lead. A piece already on the Want
+  // list is left as it is.
+  var setOpt = (c && a.sets && a.sets.length) ? a.sets[a.set || 0] : null;
+  var nums = (setOpt && setOpt.nums.length > 1) ? setOpt.nums : [entry.itemNum];
+  var grp = '';
+  if (nums.length > 1) grp = (typeof genGroupId === 'function') ? genGroupId() : ('grp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7));
+  var pieces = nums.map(function (n, ix) {
+    return ix === 0 ? entry : { itemNum: n, variation: '', manufacturer: entry.manufacturer, name: '', priority: 'Medium', expectedPrice: price, targetCondition: '', notes: '', listType: 'Want', link: '' };
+  }).filter(function (p, ix) { return ix === 0 || !state.wantData[p.itemNum + '|']; });
+  var missed = 0;
+  for (var pi = 0; pi < pieces.length; pi++) {
+    var pc = pieces[pi];
+    if (grp) pc.groupId = grp;
+    // THE row, built from WISHLIST_HEADERS (app.js) — never typed positions
+    var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = v; };
+    put('Item Number', pc.itemNum); put('Variation', ''); put('List Type', 'Want'); put('Priority', 'Medium');
+    put('Target Price', price); put('Notes', grp ? '[grp:' + grp + ']' : ''); put('Manufacturer', pc.manufacturer);
+    put('Name', pc.name); put('Link', pc.link);
+    try {
+      var ap = await sheetsAppend(sid, rrWuAppendRange(), [row]);
+      pc.row = ap || 0;
+    } catch (e) {
+      showToast((typeof rrSaveError === 'function') ? rrSaveError(e, 'your Want list') : 'Your Want list could not be saved — try again.', 5000, true);
+      if (pi === 0) return false;   // nothing saved — the screen stays
+      missed = pieces.length - pi;  // the lead is saved; the pieces after it are not — said below, never covered up
+      break;
+    }
+    state.wantData[pc.itemNum + '|'] = pc;
+  }
+  _alRefresh();
+  var gok = false;
+  if (gift && typeof window.rrGiftAddFromLink === 'function') { try { gok = await window.rrGiftAddFromLink(entry, { url: url, price: price }); } catch (e) { gok = false; } }
+  _alClose();
+  if (missed) showToast(_alW('partly').replace('{n}', String(missed)), 7000, true);
+  else showToast(gok ? _alW('addedGift') : _alW('added'), 3500);
+  return true;
+}
+// ── Edit an own item (its name, maker, price, priority) ─────────────────
+// A tap on an own item opens its store page, so its edit is in the ⋯ sheet.
+// The WHOLE row is written back (built from WISHLIST_HEADERS, never typed
+// positions) through the guarded row writer, found by its own number.
+var _alEditKey = '';
+function rrAddLinkEdit(key) {
+  var e = (state.wantData || {})[key];
+  if (!e || !(typeof rrWantIsOwn === 'function' && rrWantIsOwn(e))) return;
+  _alEditKey = key;
+  var old = document.getElementById('addlink-edit-ov'); if (old) old.remove();
+  var inBox = 'width:100%;box-sizing:border-box;padding:0.5rem 0.6rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:1rem';
+  var lbl = function (t) { return '<div style="font-size:0.78rem;color:var(--text-dim);margin:0.45rem 0 0.2rem">' + _alEsc(t) + '</div>'; };
+  var pr = ['High', 'Medium', 'Low'].map(function (p) { return '<option value="' + p + '"' + ((e.priority || 'Medium') === p ? ' selected' : '') + '>' + p + '</option>'; }).join('');
+  var ov = document.createElement('div');
+  ov.id = 'addlink-edit-ov';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:10041;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:0.75rem';
+  ov.innerHTML = '<div role="dialog" aria-label="' + _alEsc(_alW('editTitle')) + '" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;width:100%;max-width:480px;padding:0.9rem 1rem;font-family:var(--font-body)">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.3rem"><div style="font-family:var(--font-head);font-size:1.1rem">' + _alEsc(_alW('editTitle')) + '</div>'
+    +   '<button class="rr-btn rr-btn--quiet" onclick="rrAddLinkEditClose()" aria-label="Close" title="Close">\u2715</button></div>'
+    + lbl(_alW('nameLabel')) + '<input data-addlink-edit="name" value="' + _alEsc(e.name) + '" style="' + inBox + '">'
+    + lbl(_alW('makerLabel')) + '<input data-addlink-edit="maker" value="' + _alEsc(e.manufacturer || '') + '" style="' + inBox + '">'
+    + lbl(_alW('priceLabel')) + '<input data-addlink-edit="price" inputmode="decimal" value="' + _alEsc(e.expectedPrice || '') + '" placeholder="0.00" style="' + inBox + ';max-width:10rem">'
+    + lbl(_alW('priorityLabel')) + '<select data-addlink-edit="priority" style="' + inBox + ';max-width:10rem">' + pr + '</select>'
+    + '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem">'
+    +   '<button class="rr-btn fill rr-btn--green" data-addlink-edit-save="1" onclick="rrAddLinkEditSave(this)">' + _alEsc(_alW('save')) + '</button>'
+    +   '<button class="rr-btn rr-btn--quiet" onclick="rrAddLinkEditClose()">' + _alEsc(_alW('cancel')) + '</button>'
+    + '</div></div>';
+  document.body.appendChild(ov);
+  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, rrAddLinkEditClose);
+}
+function rrAddLinkEditClose() { var ov = document.getElementById('addlink-edit-ov'); if (ov) ov.remove(); _alEditKey = ''; }
+function rrAddLinkEditSave(btn) {
+  if (typeof rrOnce === 'function') return rrOnce('addlink-edit', _alEditSaveNow, btn);
+  return _alEditSaveNow();
+}
+async function _alEditSaveNow() {
+  var key = _alEditKey, e = (state.wantData || {})[key];
+  var ov = document.getElementById('addlink-edit-ov');
+  if (!e || !ov) return false;
+  var val = function (k) { var el = ov.querySelector('[data-addlink-edit="' + k + '"]'); return el ? el.value : ''; };
+  var name = _alText(val('name'), 200);
+  if (!name) { showToast(_alW('needName'), 3500, true); return false; }
+  if (!e.row) { showToast(_alW('editNotYet'), 4500, true); return false; }
+  var sid = state.personalSheetId;
+  if (!sid) { showToast(_alW('needSignIn'), 3500, true); return false; }
+  var p = (typeof _money === 'function') ? _money(val('price')) : parseFloat(val('price'));
+  var price = (isFinite(p) && p > 0) ? String(p) : '';
+  var pri = ['High', 'Medium', 'Low'].indexOf(val('priority')) >= 0 ? val('priority') : 'Medium';
+  var maker = _alText(val('maker'), 80);
+  var notes = String(e.notes || '');
+  if (e.groupId) notes = ('[grp:' + e.groupId + '] ' + notes).trim();
+  var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = v; };
+  put('Item Number', e.itemNum); put('Variation', e.variation || ''); put('List Type', 'Want'); put('Priority', pri);
+  put('Target Price', price); put('Target Condition', e.targetCondition || ''); put('Notes', notes);
+  put('Manufacturer', maker); put('Name', name); put('Link', e.link || '');
+  var ok = false;
+  try {
+    ok = await rrVerifiedRowUpdate(sid, 'Want-Upgrade List', e.row, rrWuRowRange(e.row), [row], { num: e.itemNum || '' }, 'Want list');
+  } catch (err) {
+    showToast((typeof rrSaveError === 'function') ? rrSaveError(err, 'your Want list') : 'Your Want list could not be saved — try again.', 5000, true);
+    return false;
+  }
+  if (!ok) return false;   // the row writer already said why
+  Object.assign(e, { name: name, manufacturer: maker, expectedPrice: price, priority: pri });
+  _alRefresh();
+  rrAddLinkEditClose();
+  showToast(_alW('saved'), 2500);
+  return true;
+}
+// Got It on an own item: Add opens as a hand-entered item, its maker and name
+// filled in. The save takes it off the Want
+// list like any Got It (wizard-save.js, _fromWantList).
+function _rrGotItOwn(e) {
+  openWizard('collection');
+  setTimeout(function () {
+    if (typeof wizard === 'undefined' || !wizard) return;
+    wizard.data._fromWantList = true;
+    wizard.data._fromWantKey = e.itemNum + '|' + (e.variation || '');
+    wizard.data._manualEntry = true;
+    wizard.data.itemCategory = 'manual';
+    delete wizard.data.itemNum;
+    delete wizard.data._itemGrouping;
+    wizard.matchedItem = null;
+    if (e.manufacturer) wizard.data.manualManufacturer = e.manufacturer;
+    // (review) no number is guessed from the name — a year, a scale or a length
+    // in a store's title is not an item number; he types it if he knows it
+    wizard.data.manualDesc = String(e.name || '');
+    wizard.steps = getSteps('collection');
+    wizard.step = 0;
+    renderWizardStep();
+    if (typeof showToast === 'function') showToast(_alW('gotItOwn').replace('{name}', String(e.name || '')), 3500);
+  }, 150);
+}
+if (typeof window !== 'undefined') {
+  window.rrAddLinkOpen = rrAddLinkOpen; window.rrAddLinkClose = _alClose; window.rrAddLinkUrl = rrAddLinkUrl;
+  window.rrAddLinkPick = rrAddLinkPick; window.rrAddLinkField = rrAddLinkField; window.rrAddLinkGift = rrAddLinkGift;
+  window.rrAddLinkSave = rrAddLinkSave; window.rrAddLinkMatch = rrAddLinkMatch; window.rrAddLinkNumbers = rrAddLinkNumbers;
+  window.rrAddLinkSet = rrAddLinkSet;
+  window.rrAddLinkEdit = rrAddLinkEdit; window.rrAddLinkEditClose = rrAddLinkEditClose; window.rrAddLinkEditSave = rrAddLinkEditSave;
 }
 
 // ── v0.9.2076 — THE 📷 SHOWS YOUR COPY'S PHOTO ─────────────────────────────
@@ -4824,12 +5379,12 @@ async function _saveUpgradeGroupNow() {
       const _wuRow = [pc.itemNum, pc.variation || '', 'Upgrade', priority, maxPrice, targetCond, pc.invId || '', notes, mfr];
       const existing = pc.invId ? state.upgradeData[pc.invId] : null;
       if (existing && existing.row > 0) {
-        await rrVerifiedRowUpdate(sheetId, 'Want-Upgrade List', existing.row, `Want-Upgrade List!A${existing.row}:I${existing.row}`, [_wuRow], { num: existing.itemNum || '', invId: existing.inventoryId || '' }, 'Want list');
+        await rrVerifiedRowUpdate(sheetId, 'Want-Upgrade List', existing.row, rrWuRowRange(existing.row), [_wuRow], { num: existing.itemNum || '', invId: existing.inventoryId || '' }, 'Want list');
       } else {
-        await sheetsAppend(sheetId, 'Want-Upgrade List!A:I', [_wuRow]);
+        await sheetsAppend(sheetId, rrWuAppendRange(), [_wuRow]);
       }
     }
-    const res = await sheetsGet(sheetId, 'Want-Upgrade List!A3:I');
+    const res = await sheetsGet(sheetId, rrWuDataRange());
     state.upgradeData = {};
     (res.values || []).forEach((r, idx) => {
       if (!r[0] || r[0] === 'Item Number') return;
@@ -4872,14 +5427,14 @@ async function _saveUpgradeItemNow(itemNum, variation, existingRow, invId) {
       // Old 8-col [itemNum,var,priority,targetCond,maxPrice,notes,invId,mfr]
       // -> 9-col [itemNum,var,'Upgrade',priority,targetPrice,targetCond,invId,notes,mfr]
       const _wuRow = [row[0], row[1], 'Upgrade', row[2], row[4], row[3], row[6], row[5], row[7]];
-      await rrVerifiedRowUpdate(sheetId, 'Want-Upgrade List', existingRow, `Want-Upgrade List!A${existingRow}:I${existingRow}`, [_wuRow], { num: itemNum || '', invId: invId || '' }, 'Want list');
+      await rrVerifiedRowUpdate(sheetId, 'Want-Upgrade List', existingRow, rrWuRowRange(existingRow), [_wuRow], { num: itemNum || '', invId: invId || '' }, 'Want list');
     } else {
       // Want-Upgrade combined: append 9-col row with List Type='Upgrade'.
       const _wuAppendRow = [row[0], row[1], 'Upgrade', row[2], row[4], row[3], row[6], row[5], row[7]];
-      await sheetsAppend(sheetId, 'Want-Upgrade List!A:I', [_wuAppendRow]);
+      await sheetsAppend(sheetId, rrWuAppendRange(), [_wuAppendRow]);
     }
     // Reload data — key by inventoryId
-    const res = await sheetsGet(sheetId, 'Want-Upgrade List!A3:I');
+    const res = await sheetsGet(sheetId, rrWuDataRange());
     state.upgradeData = {};
     (res.values || []).forEach((r, idx) => {
       if (!r[0] || r[0] === 'Item Number') return;
@@ -4944,7 +5499,7 @@ async function removeUpgradeItem(ugKey, opts) {   // opts.quiet (2026-11-25 upgr
   const ug = state.upgradeData[ugKey];
   if (!ug || !ug.row) { showToast('Upgrade entry not found'); return; }
   try {
-    if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ug.row, `Want-Upgrade List!A${ug.row}:I${ug.row}`, [['','','','','','','','','']], { num: ug.itemNum || '', invId: ug.inventoryId || '' }, 'Want list'))) return;
+    if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', ug.row, rrWuRowRange(ug.row), [rrWuBlankRow()], { num: ug.itemNum || '', invId: ug.inventoryId || '' }, 'Want list'))) return;
     delete state.upgradeData[ugKey];
     if (!(opts && opts.quiet)) showToast('Removed from Upgrade List');
     buildUpgradePage();

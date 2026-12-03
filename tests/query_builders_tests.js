@@ -150,7 +150,7 @@ ok('the want-list call sites pass the VARIATION to both searches (the one card/r
    /wantFindOnEbay\('\$\{rrJsArg\(it\.itemNum\)\}','\$\{rrJsArg\(it\.roadName\|\|''\)\}','\$\{rrJsArg\(it\.variation\|\|''\)\}'\)/.test(coll) &&
    /wantSearchOtherSites\('\$\{rrJsArg\(it\.itemNum\)\}','\$\{rrJsArg\(it\.roadName\|\|''\)\}','\$\{rrJsArg\(it\.variation\|\|''\)\}'\)/.test(coll));
 ok('the eBay modal hands the variation on to _ebayDoSearch',
-   /function wantFindOnEbay\(itemNum, roadName, variation\)/.test(pages) && /_ebayDoSearch\('\$\{itemNum\}','\$\{\(roadName\|\|''\)[\s\S]{0,60}?\}','\$\{\(variation\|\|''\)/.test(pages));
+   /function wantFindOnEbay\(itemNum, roadName, variation\)/.test(pages) && /_ebayDoSearch\('\$\{rrJsArg\(itemNum\)\}','\$\{rrJsArg\(roadName \|\| ''\)\}','\$\{rrJsArg\(variation \|\| ''\)\}'\)/.test(pages));   // 2026-12-02 (addlink) re-pin: each through rrJsArg (the review's apostrophe fix)
 const noComments = src => src.replace(/^\s*\/\/.*$/gm, '');
 ok('neither want-list search names a brand of its own any more (the fallback lives in ONE named helper)',
    !/'lionel'/.test(noComments(grab(pages, '_ebayDoSearch'))) && !/'lionel'/.test(noComments(grab(pages, 'wantSearchOtherSites'))) && /'lionel'/.test(grab(pages, '_wantSearchBrand')));
@@ -351,7 +351,8 @@ ok('no query anywhere carries the era word "modern era" any more',
 section('H · planted offenders — each old habit put back must fail its check');
 {
   // 1. the want-list eBay search with 'lionel' hardcoded again
-  const o = pages.replace("const query     = [_wantSearchBrand(_wantRowFor(itemNum, variation)), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();",
+  // 2026-12-02 (addlink): anchors re-pinned to the _ebRow line (offenders 1 and 9)
+  const o = pages.replace("const query     = [_wantSearchBrand(_ebRow), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();",
                           "const query     = ['lionel', _ebNum, roadName || ''].filter(Boolean).join(' ').trim();");
   ok('offender 1 changed the source', o !== pages);
   const h = wantHarness(o, { wantData: { '9504|': { itemNum: '9504', variation: '' } } }); h.api.ebay('9504', 'Erie', '');
@@ -411,7 +412,7 @@ section('H · planted offenders — each old habit put back must fail its check'
 
 {
   // 9. the want list's eBay search sending the number as written again
-  const o = pages.replace("const query     = [_wantSearchBrand(_wantRowFor(itemNum, variation)), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();",
+  const o = pages.replace("const query     = [_wantSearchBrand(_ebRow), _ebNum, roadName || ''].filter(Boolean).join(' ').trim();",
                           "const query     = [_wantSearchBrand(_wantRowFor(itemNum, variation)), itemNum, roadName || ''].filter(Boolean).join(' ').trim();");
   ok('offender 9 changed the source', o !== pages);
   const h = wantHarness(o, { wantData: { '2245-P|1': { itemNum: '2245-P', variation: '1' } } }); h.api.ebay('2245-P', 'Texas Special', '1');

@@ -488,7 +488,7 @@ section('The screen exists and is reachable');
   const pf = fs.readFileSync(path.join(__dirname, '..', 'app', 'prefs.js'), 'utf8');
   ok('backup.js draws Recently Removed, beside the backups', /async function uiTrashList\(\)/.test(bk) && /Recently Removed/.test(bk));
   ok('…with a Put it back button per row', /uiTrashRestore\(' \+ t\.archiveRow \+ ',/.test(bk) && /Put it back/.test(bk));
-  ok('…and the id in that handler goes through rrJsArg (v1760\'s rule)', /rrJsArg\(t\.itemNum\)/.test(bk));
+  ok('…and the id in that handler goes through rrJsArg (v1760\'s rule)', /rrJsArg\((?:_wn \? '' : )?t\.itemNum\)/.test(bk));   // 2026-12-02 (addlink): an own Want row passes '' for its made-up code and its Name through rrJsArg too
   ok('it confirms before putting anything back, and says where it will land',
      /appConfirm\('Put ' \+ name \+ ' back\?/.test(bk) && /bottom of that list/.test(bk));
   ok('both are published for the Settings button', /window\.uiTrashList = uiTrashList/.test(bk) && /window\.uiTrashRestore = uiTrashRestore/.test(bk));

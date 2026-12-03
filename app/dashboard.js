@@ -1709,15 +1709,16 @@ var PANEL_CATALOG = [
         .sort(function(a, b) { return ((priOrder[a.priority] || 1) - (priOrder[b.priority] || 1)); })
         .slice(0, DASH_LIST_MAX)
         .map(function(w) {
-          var master = findMaster(w.itemNum, '', w);
-          var name = master ? (master.roadName || master.itemType || w.itemNum) : w.itemNum;
+          var _wOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(w);   // 2026-12-02 (addlink): an own item — its name, no number
+          var master = _wOwn ? null : findMaster(w.itemNum, '', w);
+          var name = _wOwn ? String(w.name) : (master ? (master.roadName || master.itemType || w.itemNum) : w.itemNum);
           if (w._wantMates) name = (name || '') + ' 🔗 ' + w._wantMates.join(' + ') + (w._groupCfg ? ' · ' + w._groupCfg : '');
           var _wPrice = w._pairPrice || w.expectedPrice;
           var price = _wPrice ? _currencySymbol() + parseFloat(_wPrice).toLocaleString() : '';
           var pc = priColor[w.priority] || 'var(--text-dim)';
           var badge = '<span style="font-size:0.72rem;font-weight:600;color:' + pc + ';border:1px solid ' + pc + ';border-radius:3px;padding:0.1rem 0.3rem;flex-shrink:0">' + (w.priority || 'Med') + '</span>';
           var idx = master ? _masterIdxOf(master) : -1;
-          return _panelRow('⭐', w.itemNum + (w.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + w.variation + '</span>' : ''), name, price,
+          return _panelRow('⭐', _wOwn ? '' : (w.itemNum + (w.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + w.variation + '</span>' : '')), _wOwn ? rrEsc(name) : name, price,
             // v0.9.715 (Brad): open the WANT detail (★ On Want List, Back to
             // Want List) — the plain page dressed wants up as owned items.
             "_wantViewDetail('" + String(w.itemNum).replace(/'/g, "\\'") + "','" + String(w.variation || '').replace(/'/g, "\\'") + "')", null, badge

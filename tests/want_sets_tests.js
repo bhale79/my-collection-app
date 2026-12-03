@@ -22,6 +22,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const WU = require('./lib/wu-helpers');   // 2026-12-02 (addlink): the REAL Want-Upgrade List shape helpers from app.js
 const APP = f => fs.readFileSync(path.join(__dirname, '..', 'app', f), 'utf8');
 let pass = 0, fail = 0;
 function ok(name, cond, detail) {
@@ -157,7 +158,7 @@ async function removeChecks(pagesSrc) {
     const state = { personalSheetId: 'S', wantData: { '2343-P|': { itemNum: '2343-P', row: 11 }, '2343T|': { itemNum: '2343T', row: 12 }, '6520|': { itemNum: '6520', row: 14 } } };
     const log = { asked: '', rows: [] };
     const fn = new Function('state', 'appConfirm', 'rrVerifiedRowUpdate', '_cachePersonalData', 'buildWantPage', 'buildUpgradePage', 'buildDashboard', 'showToast',
-      grab(pagesSrc, 'removeWantItem', 'async function ') + '\nreturn removeWantItem;')(
+      WU.src + '\n' + grab(pagesSrc, 'removeWantItem', 'async function ') + '\nreturn removeWantItem;')(
       state, async q => { log.asked = q; return true; }, async (sh, tab, row) => { log.rows.push(row); return !(refuse && refuse.indexOf(row) >= 0); },
       () => {}, () => {}, () => {}, () => {}, () => {});
     await fn.apply(null, args);
@@ -182,7 +183,7 @@ function gotItChecks(saveSrc, pagesSrc, wizSrc) {
   function run(d) {
     const state = { personalSheetId: 'S', wantData: { '2343-P|': { itemNum: '2343-P', row: 11 }, '2343T|': { itemNum: '2343T', row: 12 }, '6520|': { itemNum: '6520', row: 14 } } };
     const rows = [];
-    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildWantPage', 'showToast', 'console', block)(
+    new Function('d', 'tab', 'state', 'rrVerifiedRowUpdate', 'buildWantPage', 'showToast', 'console', WU.src + '\n' + block + '\n' + grab(saveSrc, '_wsTakeOffWant'))(
       d, 'collection', state, (sh, t, row) => { rows.push(row); return Promise.resolve(true); }, () => {}, () => {}, { warn() {} });
     return { state, rows };
   }
@@ -206,7 +207,7 @@ function giftChecks(giftSrc, appSrc) {
   const W = foldWorld(appSrc);
   const state = { wantData: {} };
   JUST_SAVED().forEach(e => { state.wantData[e.itemNum + '|' + e.variation] = e; });
-  const names = ['_key', '_wants', '_master', '_words', '_setWords', '_name', '_rowFor', '_searchUrl'];
+  const names = ['_key', '_wants', '_own', '_master', '_words', '_setWords', '_name', '_rowFor', '_searchUrl'];
   const G = new Function('state', 'foldWantEntries', 'findMaster', 'baseItemNum', '_G', 'window',
     'var _rows = {};\n' + names.map(n => grab(giftSrc, n)).join('\n') + '\nreturn { ' + names.join(', ') + ', _rows: _rows };')(
     state, W.foldWantEntries, n => (/^2343/.test(n) ? { roadName: 'Santa Fe', description: 'F3 Diesel' } : { roadName: 'Western Pacific', description: 'Boxcar' }),

@@ -4097,7 +4097,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
           // The collection removal itself is already done and stands; only this
           // secondary cleanup can still fail, so keep the entry when it does and
           // count it for the message below.
-          var _ugGoneS = await rrRemoveRowConfirmed(state.personalSheetId, 'Want-Upgrade List', sibUg.row, 'Want-Upgrade List!A' + sibUg.row + ':I' + sibUg.row, [['','','','','','','','','']], { num: sibUg.itemNum || '', invId: sibUg.inventoryId || '' }, 'Want list');
+          var _ugGoneS = await rrRemoveRowConfirmed(state.personalSheetId, 'Want-Upgrade List', sibUg.row, rrWuRowRange(sibUg.row), [rrWuBlankRow()], { num: sibUg.itemNum || '', invId: sibUg.inventoryId || '' }, 'Want list');
           if (_ugGoneS) delete state.upgradeData[sibUgKey];
           else _ugStuck++;
         }
@@ -4197,7 +4197,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
     // v0.9.1288 (R3-3): same as the group path above — wait for the answer and
     // keep the entry when the write is refused, so the screen keeps matching
     // the sheet instead of quietly disagreeing with it until the next reload.
-    var _ugGone = await rrRemoveRowConfirmed(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, 'Want-Upgrade List!A' + ugEntry.row + ':I' + ugEntry.row, [['','','','','','','','','']], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list');
+    var _ugGone = await rrRemoveRowConfirmed(state.personalSheetId, 'Want-Upgrade List', ugEntry.row, rrWuRowRange(ugEntry.row), [rrWuBlankRow()], { num: ugEntry.itemNum || '', invId: ugEntry.inventoryId || '' }, 'Want list');
     if (_ugGone) delete state.upgradeData[ugKey];
     else _ugStuck1 = true;
   }
@@ -4593,7 +4593,7 @@ async function rrApplyNumberMove(plan, copy, base) {
       const uRow = [q(to), copy.variation || '', u.listType || 'Upgrade', u.priority || '',
         u.maxPrice || u.expectedPrice || '', u.targetCondition || '', u.inventoryId || '', u.notes || '',
         String(copy.manufacturer || u.manufacturer || '')];
-      if (u.row && await rrVerifiedRowUpdate(sid, 'Want-Upgrade List', u.row, 'Want-Upgrade List!A' + u.row + ':I' + u.row, [uRow],
+      if (u.row && await rrVerifiedRowUpdate(sid, 'Want-Upgrade List', u.row, rrWuRowRange(u.row), [uRow],
             { num: u.itemNum || '', invId: u.inventoryId || '' }, 'Want list')) {
         u.itemNum = to; u.variation = copy.variation || ''; if (copy.manufacturer) u.manufacturer = copy.manufacturer;
       } else left.push(W.upgradeWord || 'its Upgrade list entry');
@@ -7147,7 +7147,7 @@ function _checkWantPartners(itemNum, variation, priority, maxPrice, notes, mfr) 
         const row = [c.itemNum, '', priority || 'Medium', maxPrice || '', notes || '', rrMakerOf({ row: _pRow, chosen: mfr })];
         // Want-Upgrade combined: append partner 9-col row with List Type='Want'.
         const _wuPartnerRow = [row[0], row[1], 'Want', row[2], row[3], '', '', row[4], row[5]];
-        const _wuPartnerApRow = (await sheetsAppend(state.personalSheetId, 'Want-Upgrade List!A:I', [_wuPartnerRow])) || 0;   // v0.9.1196
+        const _wuPartnerApRow = (await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuPartnerRow])) || 0;   // v0.9.1196
         // Bugfix 2026-04-14: optimistically add partner to state.wantData so the
         // Want List table shows the new partners immediately instead of waiting
         // for the 1.2s refresh. Session 102 observed partners not appearing.
@@ -7245,7 +7245,7 @@ window._wantEditOpen = function () {
       v.pri || 'Medium', v.price || '', v.cond || '',
       u.inventoryId || u.upgradingInventoryId || '', u.notes || '', String(u.manufacturer || '')];   // blank stays blank (2026-11-03)
     var okW = await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', u.row,
-      'Want-Upgrade List!A' + u.row + ':I' + u.row, [row],
+      rrWuRowRange(u.row), [row],
       { num: u.itemNum || '', invId: u.inventoryId || '' }, 'Want list');
     if (!okW) return false;
     u.priority = v.pri; u.targetCondition = v.cond;

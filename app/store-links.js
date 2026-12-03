@@ -167,7 +167,8 @@ function rrStoreLinksInstall(win) {
 //     (vault.js vaultPost, relay v5.0+). A relay that does not know the action
 //     yet answers 400, which reads as 'unreadable' — the Stage 1 behaviour.
 // What comes back, ALWAYS (this never throws and never waits past the timeout):
-//   { state: 'ok', name, image, price (dollars, a number or null), inStock, via }
+//   { state: 'ok', name, image, price (dollars, a number or null), inStock, via,
+//     vendor, sku }   (2026-12-02 addlink: the store's maker and part number, '' when not given)
 //   { state: 'gone', via }        the store says the page is not there (404)
 //   { state: 'unreadable', via }  not a store product page, or it could not be asked
 // Read only — nothing here writes anywhere. Answers are kept for the visit
@@ -213,7 +214,15 @@ function _rrStoreShape(p, variantId, via) {
   if (!/^https:\/\//i.test(img)) img = '';
   var inStock = v ? !!v.available : !!p.available;
   var name = String(p.title) + (v && v.title && v.title !== 'Default Title' ? ' — ' + v.title : '');
-  return { state: 'ok', name: name, image: img, price: price, inStock: inStock, via: via };
+  // 2026-12-02 (addlink): the store's maker ("vendor") and its part number
+  // ("sku" — the chosen variant's, else the first variant's). "Add from a link"
+  // (app-pages.js rrAddLinkMatch) names the catalog item WITH the maker, never by
+  // a number alone. Blank when the store does not say (relay v5.11 and older
+  // drop both; v5.12 passes them through).
+  var vendor = String(p.vendor == null ? '' : p.vendor).trim().slice(0, 80);
+  var sv = v || vs[0] || null;
+  var sku = String((sv && sv.sku) == null ? '' : sv.sku).trim().slice(0, 60);
+  return { state: 'ok', name: name, image: img, price: price, inStock: inStock, via: via, vendor: vendor, sku: sku };
 }
 var _rrStoreKept = {};
 function rrStoreProduct(url, opts) {

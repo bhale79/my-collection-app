@@ -214,6 +214,7 @@ function sandbox(o) {
   c.sheetsGet = async () => { log.push('get'); return { values: [] }; };
   vm.createContext(c);
   require('./lib/maker-of.js').installMakerOf(c);   // 2026-11-03: saves name the maker through the app's one rule (rrMakerOf)
+  vm.runInContext(require('./lib/wu-helpers').src, c);   // 2026-12-02 (addlink): the REAL Want-Upgrade List shape helpers (app.js) — the saves ask rrWuAppendRange
   return c;
 }
 function load(c, code) { vm.runInContext(code, c); return c; }

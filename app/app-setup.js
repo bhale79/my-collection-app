@@ -866,7 +866,7 @@ async function initPersonalSheet(sheetId) {
   await sheetsSetupUpdate(sheetId, 'For Sale!A2:J2',   [FOR_SALE_HEADERS]);
   // Want-Upgrade combined (Session 161+): 9-col schema with List Type column.
   await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A1:A1', [['Want-Upgrade List']]);
-  await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A2:I2', [WISHLIST_HEADERS]);
+  await sheetsSetupUpdate(sheetId, rrWuHeaderRange(), [WISHLIST_HEADERS]);
 
   // Ephemera tabs
   await ensureEphemeraSheets(sheetId);
@@ -905,7 +905,7 @@ async function ensurePersonalHeaders(sheetId) {
       }
       if (!existingTabs.includes('Want-Upgrade List')) {
         await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A1:A1', [['Want-Upgrade List']]);
-        await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A2:I2', [WISHLIST_HEADERS]);
+        await sheetsSetupUpdate(sheetId, rrWuHeaderRange(), [WISHLIST_HEADERS]);
       }
       console.log('[Setup] Created missing tabs:', toCreate.map(t => t.addSheet.properties.title).join(', '));
     }
@@ -932,7 +932,7 @@ async function ensurePersonalHeaders(sheetId) {
     // of the wait.
     const _R_PD = PERSONAL_TAB + '!A2:' + _pdEndHdr + '2';
     const _R_TITLE = PERSONAL_TAB + '!A1';
-    const _R_WU = 'Want-Upgrade List!A2:I2';
+    const _R_WU = rrWuHeaderRange();   // addlink: the width from WISHLIST_HEADERS
     const _R_SOLD = 'Sold!A2:' + soldEndCol() + '2';
     const _R_FS = 'For Sale!A2:J2';
     var _hdrVals = {};
@@ -982,7 +982,7 @@ async function ensurePersonalHeaders(sheetId) {
       const wuNeedsUpdate = WISHLIST_HEADERS.some((h, i) => wuCurrent[i] !== h);
       if (wuNeedsUpdate) {
         await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A1:A1', [['Want-Upgrade List']]);
-        await sheetsSetupUpdate(sheetId, 'Want-Upgrade List!A2:I2', [WISHLIST_HEADERS]);
+        await sheetsSetupUpdate(sheetId, rrWuHeaderRange(), [WISHLIST_HEADERS]);
         console.log('[Headers] Want-Upgrade List headers repaired');
       }
     } catch(e) {

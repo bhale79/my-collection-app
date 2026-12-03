@@ -153,18 +153,19 @@
     var found = (s.log || []).filter(function (l) { return l.t === 'found'; }).map(function (l) { return l.num; });
     host.innerHTML = '<div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-dim,#777);margin:0.4rem 0">The Hunt — ' + rows.length + ' item' + (rows.length > 1 ? 's' : '') + '</div>'
       + rows.map(function (w) {
-          var m = (typeof findMaster === 'function') ? findMaster(w.itemNum, '', w) : null;
-          var name = (m && (m.roadName || m.itemType)) || '';
+          var own = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(w);   // 2026-12-02 (addlink): an own item — its name, no number, nothing to research
+          var m = (!own && typeof findMaster === 'function') ? findMaster(w.itemNum, '', w) : null;
+          var name = own ? String(w.name) : ((m && (m.roadName || m.itemType)) || '');
           if (w._wantMates) name += ' 🔗 ' + w._wantMates.join(' + ');
           var price = w._pairPrice || w.expectedPrice || w.maxPrice || '';
           var isFound = found.indexOf(w.itemNum) >= 0;
           return '<div style="display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0.7rem;border:1px solid var(--border,#333);border-radius:9px;margin-bottom:0.35rem;background:var(--surface,#1c1c22)' + (isFound ? ';opacity:0.55' : '') + '">'
             + '<div style="flex:1;min-width:0">'
-            + '<span style="font-family:var(--font-mono,monospace);font-weight:700;color:var(--accent2,#d4a843)">' + _esc(w.itemNum) + '</span>'
+            + (own ? '' : '<span style="font-family:var(--font-mono,monospace);font-weight:700;color:var(--accent2,#d4a843)">' + _esc(w.itemNum) + '</span>')
             + (name ? ' <span style="font-size:0.78rem;color:var(--text-mid,#aaa)">' + _esc(name) + '</span>' : '')
             + (price ? '<span style="display:block;font-size:0.75rem;color:var(--t-green)">max $' + Number(price).toLocaleString() + (w.priority ? ' · ' + _esc(w.priority) : '') + '</span>' : '')
             + '</div>'
-            + '<button aria-label="Research this item" data-sm-research="' + _esc(w.itemNum) + '" style="padding:0.4rem 0.55rem;border-radius:7px;border:1px solid #3498db;background:var(--bg-card);background:color-mix(in srgb, rgb(52,152,219) 10%, var(--bg-card));color:var(--t-info);cursor:pointer;font-size:0.78rem">🔍</button>'
+            + (own ? '' : '<button aria-label="Research this item" data-sm-research="' + _esc(w.itemNum) + '" style="padding:0.4rem 0.55rem;border-radius:7px;border:1px solid #3498db;background:var(--bg-card);background:color-mix(in srgb, rgb(52,152,219) 10%, var(--bg-card));color:var(--t-info);cursor:pointer;font-size:0.78rem">🔍</button>')
             + (isFound
               ? '<span style="font-size:0.78rem;color:var(--t-green);font-weight:700">✓ found</span>'
               : '<button data-sm-found="' + _esc(w.itemNum) + '" style="padding:0.4rem 0.6rem;border-radius:7px;border:1px solid #2ecc71;background:var(--bg-card);background:color-mix(in srgb, rgb(46,204,113) 10%, var(--bg-card));color:var(--t-green);cursor:pointer;font-size:0.78rem;font-weight:700">Found it</button>')
@@ -203,6 +204,15 @@
         var num = fb.getAttribute('data-sm-found');
         var ses = _session();
         if (ses) { ses.log.push({ t: 'found', num: num, ts: Date.now() }); _saveSession(ses); }
+        // 2026-12-02 (addlink, review finding 4): an own item (a store link the
+        // catalog has no row for) is added as a hand entry, filled in — the same
+        // road as Got It (moveWantToCollection → _rrGotItOwn); its made-up number
+        // never goes into the number box.
+        var _ow = (state && state.wantData) ? state.wantData[num + '|'] : null;
+        if (_ow && typeof rrWantIsOwn === 'function' && rrWantIsOwn(_ow) && typeof moveWantToCollection === 'function') {
+          _handoff(function () { moveWantToCollection(num, ''); });
+          return;
+        }
         _handoff(function () {
           if (typeof openWizard === 'function') Promise.resolve(openWizard('collection')).then(function () {
             try { wizard.data.itemNum = num; if (typeof renderWizardStep === 'function') renderWizardStep(); } catch (e2) {}

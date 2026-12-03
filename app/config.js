@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2199';
+const APP_VERSION = 'v0.9.2200';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -8200,6 +8200,75 @@ const RR_GIFT = {
   },
 };
 if (typeof window !== 'undefined') window.RR_GIFT = RR_GIFT;
+
+// ══ "ADD FROM A LINK" (2026-12-02 addlink) ═══════════════════════════════════
+// PLAN_2026-12-02_ADD_FROM_A_LINK.md — [stated] Brad 11:28 CT "copy the link and
+// put it on my wish and want list. if its a catalog number, we should be able to
+// add it to both", 11:37 CT "just links from hobby stores", 11:44 CT "yes".
+// One button on the Want list and on the gift list: paste a store's product
+// page, the store reader (rrStoreProduct, store-links.js) fills in its name,
+// price and maker; a catalog item is asked "Is this it?" (found WITH the maker,
+// never by a number alone); anything else goes on as the collector's own item.
+// The code lives in app-pages.js (rrAddLinkOpen); every word it shows is here.
+const RR_ADD_LINK = {
+  // An own item's item number: this prefix and a code made when it is added
+  // (LINK-MI4K2X7Q) — unique on every device, and NEVER shown on any screen.
+  ownCode: 'LINK-',
+  // How many catalog items "Which one is it?" offers at most.
+  maxChoices: 6,
+  // How many numbers from the page's part number and name are tried.
+  maxNumbers: 8,
+  words: {
+    button: '＋ Add from a link',
+    title: 'Add from a link',
+    help: 'Copy the address of the item’s page on a hobby store’s website, then paste it here.',
+    placeholder: 'paste the item’s page address',
+    reading: 'Reading the store’s page…',
+    notLink: 'That is not a web page address. Copy the address from the store’s page and paste it.',
+    gone: 'This link no longer works — the store took the page down. Find the item on the store’s website again and copy the new address.',
+    unreadable: 'This store’s page can’t be read — type the name and price yourself. The link is kept.',
+    isThis: 'Is this it?',
+    several: 'Which one is it?',
+    none: 'None of these — add it as my own item',
+    ownNote: 'Not in the catalog — it goes on your Want list as your own item.',
+    nameLabel: 'Name',
+    makerLabel: 'Maker',
+    priceLabel: 'What do you expect to pay?',
+    storePrice: 'Store price {price}',
+    alsoGift: 'Also put it on my gift list',
+    add: 'Add to my Want list',
+    cancel: 'Cancel',
+    needLink: 'Paste the item’s page address first.',
+    needName: 'Type a name for it first.',
+    needPick: 'Pick the item, or “None of these”.',
+    alreadyWant: 'That item is already on your Want list.',
+    alreadyLink: 'That link is already on your Want list.',
+    ownedNote: 'You already have one in your collection: {label}.',
+    // a catalog item that comes as a set (an F3's dummy A, its B unit) — {kind} is AA / AB / ABA
+    setAsk: 'What does this page sell?',
+    setOne: 'Just {num}',
+    setMany: 'The {kind} set — {nums}',
+    added: '✓ Added to your Want list',
+    addedGift: '✓ Added to your Want list and your gift list',
+    giftOnly: '✓ Already on your Want list — now on your gift list too',
+    needSignIn: 'Sign in to add to your Want list.',
+    // the Want list holds one entry per item number
+    alreadyNum: 'Your Want list already has a {maker} {num}. It holds one item per number, so this one can’t be added.',
+    // a set whose lead was saved and a later piece was not
+    partly: 'Added — but {n} piece(s) of the set could not be saved. Add the missing piece(s) with the Want list’s normal Add.',
+    // editing an own item (⋯ on its row)
+    edit: '✎ Edit',
+    editTitle: 'Edit your item',
+    priorityLabel: 'Priority',
+    save: 'Save',
+    saved: '✓ Saved',
+    editNotYet: 'This item is still being saved — try again in a moment.',
+    ownTag: 'Your own item',
+    storePage: '🔗 Store page',
+    gotItOwn: 'Adding {name} — check each step and press Next.'
+  }
+};
+if (typeof window !== 'undefined') window.RR_ADD_LINK = RR_ADD_LINK;
 
 // ══ THE CONTACTS TAB's read range — ONE place (2026-11-07, giftfixes) ═══════
 // Both loaders read it: contacts.js _load and the background load in
