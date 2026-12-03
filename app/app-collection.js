@@ -1189,6 +1189,10 @@ function showItemDetailPage(idx, copyInvId, opts) {
     marketVal: _baseItem ? _baseItem.marketVal : '',
     varDesc: _baseItem ? ((typeof rrCopyRowView === 'function') ? rrCopyRowView(_baseItem, pd).varDesc : _baseItem.varDesc) : '',   // 2026-11-08 (notsure): only the copy's own variation's words
     refLink: _baseItem ? _baseItem.refLink : '',
+    // 2026-12-03 (linkmaker): a copy with no catalog row carries its OWN maker, so the
+    // "View on …" link (browse.js _itemExternalLinkURL) never borrows another maker's page
+    // for the same number (Paul's Kadee 40814 opened Atlas N 40814) and its search says who made it.
+    manufacturer: _baseItem ? '' : String((pd && pd.manufacturer) || '').trim(),
     // v0.9.1873: what rrCatalogStatus reads — the catalog row's status rides along
     deliveryStatus: _baseItem ? (_baseItem.deliveryStatus || '') : '',
     alsoSoldAs: _baseItem ? (_baseItem.alsoSoldAs || '') : '',   // v0.9.1935: the "as Lionel" chip

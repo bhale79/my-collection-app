@@ -2655,6 +2655,34 @@ if (typeof window !== 'undefined') window._externalSiteLabel = _externalSiteLabe
 // the Atlas/MTH/Lionel/Google branching so app-collection.js can reuse it.
 function _itemExternalLinkURL(item) {
   if (!item) return '';
+  // linkmaker (2026-12-03): whose item is this, for the link borrow below. A maker saved on
+  // the item first (a hand-typed copy's own "Who made this item?"), else its catalog row's
+  // maker (rrMakerOf, the one rule) — asked only of a row that names its catalog (_tab /
+  // _era), never guessed from a bare number. '' = nobody knows. Inner functions, so every
+  // harness that lifts _itemExternalLinkURL alone gets them too.
+  function _rrLinkMakerOf(item) {
+    if (!item) return '';
+    var m = String(item.manufacturer || '').trim();
+    if (m) return m;
+    if ((item._tab || item._era) && typeof rrMakerOf === 'function') {
+      try { return String(rrMakerOf({ row: item }) || '').trim(); } catch (e) { return ''; }   // the one maker rule (app.js)
+    }
+    return '';
+  }
+  // May this catalog row lend its page to the item? Its maker must agree with the item's
+  // (rrMakerSame, config.js — the app's one maker rule); with no era on the item, both makers
+  // must be KNOWN to agree; and when both name a scale, the scales must agree too.
+  function _rrLinkLenderFits(item, myMaker, lender) {
+    var lm = _rrLinkMakerOf(lender);
+    if (!item._era && (!myMaker || !lm)) return false;
+    if (myMaker && lm) {
+      var same = (typeof rrMakerSame === 'function') ? rrMakerSame(lm, myMaker) : lm.toLowerCase() === myMaker.toLowerCase();
+      if (!same) return false;
+    }
+    var g1 = String(item.gauge || '').trim().toLowerCase(), g2 = String(lender.gauge || '').trim().toLowerCase();
+    if (g1 && g2 && g1.indexOf(g2) < 0 && g2.indexOf(g1) < 0) return false;
+    return true;
+  }
   // ── v0.9.1186 — the oddballs, by name ─────────────────────────────────────
   // Brad: "https://cornucopiaoftoytrains.com/club-cars/#CCTCA should be the
   // link for the x6464-1970 its an odd ball." Club and convention cars don't
@@ -2691,11 +2719,25 @@ function _itemExternalLinkURL(item) {
       ? window._mbAllGet(String(item.itemNum || '').trim())
       : ((typeof state !== 'undefined' && state.masterByItem && state.masterByItem.get)
           ? state.masterByItem.get(String(item.itemNum || '').trim()) : null);
+    // 2026-12-03 (linkmaker; customer Paul Harris; [stated] Brad 09:02 CT "yes then emergency
+    // ship it"): the borrow went by NUMBER alone. Its one guard — same era — does nothing for a
+    // hand-typed copy (no era), so Paul's Kadee 40814 boxcar opened "View on Atlas" = Atlas N
+    // 40814, a Milwaukee Road hopper. A lender must now be the SAME MAKER (and, when both say,
+    // the same scale); a copy with no era and no maker borrows nothing — it falls to the
+    // search below (maker + number + its own words). Test: tests/link_maker_tests.js.
+    // The item's maker is asked only once a lender is actually in view (a list row with no
+    // same-number row to borrow from asks nothing — maker_search_tests X1 counts the asks).
+    var _myMaker = null;
     if (_bucket && _bucket.length) {
       for (var _b = 0; _b < _bucket.length; _b++) {
         var _r = _bucket[_b];
         if (!_r || !_r.refLink || _r === item) continue;
         if (item._era && _r._era && _r._era !== item._era) continue;   // same era only
+        if (_myMaker === null) {
+          _myMaker = _rrLinkMakerOf(item);
+          if (!item._era && !_myMaker) break;                          // nobody knows who made it: borrow nothing
+        }
+        if (!_rrLinkLenderFits(item, _myMaker, _r)) continue;          // same maker (and scale)
         _sib = _r; break;
       }
     }
