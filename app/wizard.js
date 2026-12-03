@@ -3152,6 +3152,7 @@ window._selectTender = function(tNum) {
 // uses. ONE renderer now serves both steps — same config, same labels,
 // same location-scoped suggestions, skippable, never blocking a save.
 function _wizUserFieldsHtml(d) {
+  var _niCol = _wizNiPrepare(d);   // 2026-12-02 (nextinv): the numbered column, filled once
   // v0.9.2027: a field marked asked:false is answered elsewhere on the Add steps
   // (the master carton column = the "Master Carton / Outside Shipper?" question)
   return ((typeof rrEnabledUserFields === 'function' ? rrEnabledUserFields() : []).filter(function (f) { return f.asked !== false; }).map(function (f) {
@@ -3177,16 +3178,71 @@ function _wizUserFieldsHtml(d) {
       }
     }
     var _remember = (f.choices === 'subtypes') ? ' onchange="_wizChoiceTyped(\'' + f.key + '\', this.value)"' : '';
+    // nextinv: the numbered column says it was filled in, and points out a number used elsewhere as he types
+    var _niNote = '', _niInput = '';
+    if (_niCol && f.key === _niCol.key && typeof RR_NEXT_INV !== 'undefined') {
+      var _niSay = (d._nextInvAuto && String(d[f.key] || '') === d._nextInvAuto) ? (d._nextInvKind === 'group' ? RR_NEXT_INV.filledGroup : RR_NEXT_INV.filled) : '';
+      _niNote = '<div id="wiz-ni-note" style="font-size:0.75rem;color:var(--text-dim);margin-top:0.25rem">' + _wizNiEsc(_niSay) + '</div>';
+      _niInput = ';_wizNiTyped(this.value)';
+    }
     return '<div style="margin-bottom:0.75rem">' +
       '<label style="font-size:0.82rem;color:var(--text-mid);display:block;margin-bottom:0.25rem">' + _lbl + '</label>' +
       _chips +
       '<input type="text" id="wiz-uf-' + f.key + '" value="' + String(d[f.key] || '').replace(/"/g, '&quot;') + '"' +
-        ' oninput="wizard.data[\'' + f.key + '\']=this.value;_wizChoiceSync(\'' + f.key + '\', this.value)"' + _remember + ' placeholder="' + (f.hint || '') + '"' + _dl2.attr +
+        ' oninput="wizard.data[\'' + f.key + '\']=this.value;_wizChoiceSync(\'' + f.key + '\', this.value)' + _niInput + '"' + _remember + ' placeholder="' + (f.hint || '') + '"' + _dl2.attr +
         ' style="width:100%;padding:0.55rem 0.7rem;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:0.88rem;box-sizing:border-box">' +
-      _dl2.html +
+      _dl2.html + _niNote +
     '</div>';
   }).join(''));
 }
+// 2026-12-02 (nextinv; config.js rrNextInvFill): the member's "number it for me"
+// column is filled with the next number — once, never over what he typed, and
+// only on the real Add steps (a preview's data is left alone). Returns the column.
+function _wizNiPrepare(d) {
+  var _ni = null, _niCol = (typeof rrNextInvColumn === 'function') ? rrNextInvColumn() : null;
+  if (_niCol && typeof wizard !== 'undefined' && wizard && d === wizard.data && wizard.tab === 'collection') {
+    _ni = rrNextInvFill(d);
+    // the Deleted Rows tab is read once; if it holds a higher number, an untouched box follows
+    if (_ni && _ni.kind === 'next' && typeof rrNextInvLoadTrash === 'function') {
+      rrNextInvLoadTrash(_niCol.key).then(function () {
+        try {
+          // only this same add, still on screen and not being saved (review 2026-12-02)
+          if (typeof wizard === 'undefined' || !wizard || wizard.data !== d || d._wizSaveLock || d._saveComplete) return;
+          if (d[_niCol.key] !== d._nextInvAuto) return;
+          var fr = rrNextInvNext(_niCol.key);
+          if (!fr || fr === d._nextInvAuto) return;
+          d[_niCol.key] = fr; d._nextInvAuto = fr;
+          if (d._setGroupId && window._rrNextInvWalk) window._rrNextInvWalk[d._setGroupId] = fr;
+          var bx = document.getElementById('wiz-uf-' + _niCol.key); if (bx) bx.value = fr;
+        } catch (eT) {}
+      });
+    }
+  }
+  return _niCol;
+}
+function _wizNiEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+// nextinv (2026-12-02): the review screen's "How many?" line says the copies each get
+// their own number in his column (the numbers themselves are settled at save time).
+function _cfNiCopiesLine() {
+  try {
+    var col = (typeof rrNextInvColumn === 'function') ? rrNextInvColumn() : null;
+    var v = col ? String(wizard.data[col.key] == null ? '' : wizard.data[col.key]).replace(/^'+/, '').trim() : '';
+    if (!col || !/^\d+$/.test(v)) return '';
+    return '<div id="cf-ni-copies" style="font-size:0.78rem;color:var(--text-mid);margin-top:0.2rem;line-height:1.4">' + _wizNiEsc(RR_NEXT_INV.copies(col.label, v)) + '</div>';
+  } catch (e) { return ''; }
+}
+// nextinv: as he types in the numbered column — a number already used outside this
+// group is pointed out (config.js rrNextInvClash); otherwise the note goes quiet.
+function _wizNiTyped(val) {
+  var el = document.getElementById('wiz-ni-note');
+  if (!el || typeof RR_NEXT_INV === 'undefined') return;
+  var d = (typeof wizard !== 'undefined' && wizard) ? wizard.data : null;
+  var hit = (typeof rrNextInvClash === 'function') ? rrNextInvClash(val, d) : '';
+  if (hit) { el.textContent = RR_NEXT_INV.clash(String(val).trim(), hit); el.style.color = 'var(--t-accent)'; return; }
+  el.style.color = 'var(--text-dim)';
+  el.textContent = (d && d._nextInvAuto && String(val) === d._nextInvAuto) ? (d._nextInvKind === 'group' ? RR_NEXT_INV.filledGroup : RR_NEXT_INV.filled) : '';
+}
+if (typeof window !== 'undefined') window._wizNiTyped = _wizNiTyped;
 // The chip row for a user field with a saved list. One chip per saved
 // value; the one matching the current answer is lit. Tapping writes the
 // answer into wizard.data AND the box beneath, so the two never disagree.
@@ -7665,7 +7721,8 @@ function renderWizardStep() {
       confirmHtml += '<div id="cf-howmany" style="background:var(--surface2);border:1.5px solid var(--accent2);border-radius:10px;padding:0.75rem 0.85rem;margin-bottom:1rem">'
         + '<div style="font-weight:700;color:var(--text);font-size:0.95rem">' + rrEsc(String(RR_HOW_MANY.confirm).replace(/\{n\}/g, _cfHowMany).replace('{num}', wizard.data.itemNum || '')) + '</div>'
         + (_cfCarsLine ? '<div id="cf-carnums" style="font-size:0.85rem;color:var(--text);margin-top:0.25rem">' + rrEsc(_cfCarsLine) + '</div>' : '')
-        + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.25rem;line-height:1.4">' + rrEsc(RR_HOW_MANY.confirmNote) + '</div></div>';
+        + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.25rem;line-height:1.4">' + rrEsc(RR_HOW_MANY.confirmNote) + '</div>'
+        + _cfNiCopiesLine() + '</div>';
     } else if (!_isEph && _cfCarsLine) {
       confirmHtml += '<div id="cf-carnums" style="background:var(--surface2);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:1rem;font-size:0.85rem;color:var(--text)">' + rrEsc(String(RR_HOW_MANY.carLabel) + ': ' + _cfCars[0]) + '</div>';
     }

@@ -2098,6 +2098,11 @@ async function saveWizardItem() {
   d._wizSaveLock = true;
   try {
   const tab = wizard.tab;
+  // 2026-12-02 (nextinv): a filled-in number is checked again now (another screen or
+  // device may have used it since) and remembered as handed out (config.js).
+  if (tab === 'collection' && typeof rrNextInvRecheck === 'function') {
+    try { await rrNextInvRecheck(d); } catch (eNi) { console.warn('[nextinv] recheck:', eNi); }
+  }
   // Apply powered/dummy suffix to A units (B units ending in C are never powered)
   const _rawItemNum = _normalizeEnteredItemNum(d.itemNum || d.set_num || '');
   const _pdSuffix = (raw, power) => {
@@ -2686,6 +2691,24 @@ async function saveWizardItem() {
           _hmCars = rrCarNumbers(d).map(function (v) { return v || _hmCatRoad; });   // index i = car i+1 (copy i of rrHowManyCopies)
         }
         _hmCopies = (tab === 'collection') ? rrHowManyCopies(row, rrHowManyCount(d), { ownGroup: d.hasBox === 'Yes' && !!groupId, lead: _rawItemNum, roadNumbers: _hmCars || undefined }) : [];
+        // 2026-12-02 (nextinv): with "Number new items for me" on, each copy gets its
+        // OWN number (rrNextInvCopyNumbers, config.js), written the way the first
+        // copy's cell is written. Off, or not plain digits: every copy as before.
+        // (review 2026-12-02: the last top is cleared first, so a failed save then a save
+        // of ONE never remembers a number nothing used; a fault here never stops the
+        // save — the copies then keep the first number, as before.)
+        d._nextInvCopiesTop = '';
+        if (_hmCopies.length && typeof rrNextInvCopyNumbers === 'function') {
+          var _niCol = null, _niNums = [];
+          try { _niCol = rrNextInvColumn(); _niNums = _niCol ? await rrNextInvCopyNumbers(d, _hmCopies.length + 1) : []; }
+          catch (eNiC) { console.warn('[nextinv] copy numbers:', eNiC); _niNums = []; }
+          if (_niCol && _niNums.length === _hmCopies.length) {
+            var _niI = PERSONAL_FIELD_INDEX[_niCol.key];
+            var _niPre = String(row[_niI] == null ? '' : row[_niI]).match(/^'*/)[0];
+            for (var _niC = 0; _niC < _hmCopies.length; _niC++) _hmCopies[_niC][_niI] = _niPre + _niNums[_niC];
+            d._nextInvCopiesTop = _niNums[_niNums.length - 1];
+          }
+        }
         _mainApRow = (await sheetsAppend(state.personalSheetId, PERSONAL_TAB + '!A:A', [row].concat(_hmCopies))) || 0;
       }
 
@@ -3681,6 +3704,11 @@ async function saveWizardItem() {
     // recorded too, so the walk's Cancel can take those rows back. Same rules;
     // a row already recorded is not recorded twice.
     try { if (_rrSetBefore && d._setMode) rrSetWalkRecordAdded(d, _rrSetBefore, { gid: d._existingGroupId || d._setGroupId }); } catch (eAdF) {}
+    // 2026-12-02 (nextinv, review): the number is remembered as handed out only once
+    // the save has really happened — a failed save hands nothing out.
+    if (d._saveComplete && wizard.tab === 'collection' && typeof rrNextInvSaved === 'function') {
+      try { rrNextInvSaved(d); } catch (eNs) {}
+    }
   }
 }
 

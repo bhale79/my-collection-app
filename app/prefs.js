@@ -1207,6 +1207,9 @@ function _openUserFieldsModal() {
       (used ? '<span style="font-size:0.72rem;color:var(--text-dim);white-space:nowrap">' + used.toLocaleString() + ' items</span>' : '') +
     '</div>';
   });
+  // 2026-12-02 (nextinv): "Number new items for me" — one of his OWN columns, or Off
+  // (config.js rrNextInvChoose; the same column list as the Duplicate Checker).
+  html += '<div id="uf-nextinv">' + _ufNextInvHtml() + '</div>';
   html += '<button onclick="document.getElementById(\'uf-modal-overlay\').remove()" style="width:100%;margin-top:0.9rem;padding:0.6rem;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-weight:700;font-size:0.92rem;cursor:pointer">Done</button>';
   box.innerHTML = html;
   ov.appendChild(box);
@@ -1214,6 +1217,24 @@ function _openUserFieldsModal() {
   document.body.appendChild(ov);
   // v0.9.1786: BackStack is wired by rrDismissGuard above — one place, not two.
 }
+function _ufNextInvHtml() {
+  if (typeof RR_NEXT_INV === 'undefined' || typeof rrDupColChoices !== 'function') return '';
+  var cols = rrDupColChoices();
+  if (!cols.length) return '';
+  var cur = rrNextInvColumn();
+  var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  return '<div style="padding:0.75rem 0 0.2rem">' +
+    '<label for="uf-nextinv-pick" style="font-weight:600;font-size:0.88rem;color:var(--text)">' + esc(RR_NEXT_INV.prefTitle) + '</label>' +
+    '<div class="uf-help" style="font-size:0.75rem;color:var(--text-dim);margin:0.15rem 0 0.4rem;line-height:1.4">' + esc(RR_NEXT_INV.prefHelp) + '</div>' +
+    '<select id="uf-nextinv-pick" onchange="_ufNextInvPick(this.value)" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:0.35rem 0.5rem;color:var(--text);font-family:var(--font-body);font-size:0.86rem">' +
+      '<option value="">' + esc(RR_NEXT_INV.off) + '</option>' +
+      cols.map(function (c) { return '<option value="' + esc(c.key) + '"' + (cur && cur.key === c.key ? ' selected' : '') + '>' + esc(c.label) + '</option>'; }).join('') +
+    '</select></div>';
+}
+function _ufNextInvPick(key) {
+  if (typeof rrNextInvChoose === 'function') rrNextInvChoose(key);
+}
+if (typeof window !== 'undefined') { window._ufNextInvPick = _ufNextInvPick; window._ufNextInvHtml = _ufNextInvHtml; }
 // v0.9.1862: THE door for an Extra Columns switch. My Collection's + Add
 // menu comes through it too (browse.js _collSwitchOn) with {quiet:true},
 // because it says its own words about what just happened.

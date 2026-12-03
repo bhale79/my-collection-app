@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2197';
+const APP_VERSION = 'v0.9.2198';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7633,6 +7633,230 @@ window.rrDupColFineAdd = function (colKey, norm) {
   var list = window.rrDupColFineList();
   if (list.indexOf(id) < 0) { list.push(id); window.rrPrefWrite(window.RR_DUPCOL_FINE_PREF, JSON.stringify(list)); }
 };
+// ══ 2026-12-02 — THE NEXT INVENTORY NUMBER, FILLED IN FOR YOU (nextinv) ══════════
+// PLAN_2026-12-01_TONY_IDEAS.md item 3 ([stated] Brad 2026-12-01 brainstorm "ok";
+// 2026-12-02 05:11 CT "Can you start those for tony", 05:54 CT "go"). Customer Tony
+// sorted his list to find his last Inv # before every add.
+//   · Opt-in: Preferences → Extra Columns → "Number new items for me" picks ONE of
+//     the member's own columns (rrDupColChoices — the same choice list as the
+//     Duplicate Checker), saved by the column's KEY (rrNextInvChoose).
+//   · The Add steps fill that box with the HIGHEST NUMBER EVER USED + 1, keeping
+//     its zeros (000355 → 000356). "Ever used" = every row of his collection (sold
+//     ones too), the rows in his Deleted Rows tab (rrTrashList), and the highest
+//     number this fill-in ever handed out (saved on the account) — so a sold or
+//     deleted item's number never comes back. He can change it.
+//   · A piece added to an item or set takes that group's number (rrNextInvSuggest).
+//   · Only plain digits count: a value like "A12" or "2026-0003" is not a number
+//     here, and a column with no plain-digit value at all gets no fill-in.
+//   · At save time it is checked again (rrNextInvRecheck): an untouched filled-in
+//     number already used by then (another screen, another device) is replaced.
+//   · As he types, a number already used outside this group is pointed out
+//     (rrNextInvClash — the Duplicate Checker's rule, rrDupColNorm).
+const RR_NEXT_INV = {
+  prefTitle: 'Number new items for me',
+  prefHelp: 'When you add an item, fill in the next number in one of your columns (like your own inventory number): the highest you have ever used, plus one. You can still change it.',
+  off: 'Off',
+  filled: 'Filled in for you — the next number. Change it if you like.',
+  filledGroup: 'The same number as the rest of this set.',
+  clash: function (num, what) { return '“' + num + '” is already used on ' + what + '.'; },
+  copies: function (label, num) { return 'Each one gets its own ' + label + ', counting on from ' + num + '.'; },
+};
+if (typeof window !== 'undefined') window.RR_NEXT_INV = RR_NEXT_INV;
+window.RR_NEXTINV_KEY_PREF = 'lv_nextinv_key';
+window.rrNextInvHighPref = function (colKey) { return 'lv_nextinv_high_' + colKey; };
+window.rrNextInvColumn = function () {
+  var k = '';
+  try { k = String(window.rrPrefRead(window.RR_NEXTINV_KEY_PREF) || '').trim(); } catch (e) {}
+  if (!k) return null;
+  return window.rrDupColChoices().filter(function (c) { return c.key === k; })[0] || null;
+};
+window.rrNextInvChoose = function (key) {
+  key = String(key || '');
+  if (key && !window.rrIsCustomSlot(key)) return false;
+  window.rrPrefWrite(window.RR_NEXTINV_KEY_PREF, key);   // '' = off
+  return true;
+};
+function _rrNiClean(v) { return String(v == null ? '' : v).replace(/^'+/, '').trim(); }
+// Compare two plain-digit strings by value (any length): 1 / 0 / -1.
+function _rrNiCmp(a, b) {
+  var x = a.replace(/^0+(?=\d)/, ''), y = b.replace(/^0+(?=\d)/, '');
+  if (x.length !== y.length) return x.length > y.length ? 1 : -1;
+  return x === y ? 0 : (x > y ? 1 : -1);
+}
+// +1 on a plain-digit string, keeping its width (000355 → 000356, 999 → 1000).
+function _rrNiPlusOne(s) {
+  var d = s.split(''), i = d.length - 1;
+  while (i >= 0) { if (d[i] === '9') { d[i] = '0'; i--; } else { d[i] = String(+d[i] + 1); break; } }
+  if (i < 0) d.unshift('1');
+  return d.join('');
+}
+window._rrNextInvTrash = {};      // colKey → [values] from the Deleted Rows tab
+window._rrNextInvTrashP = {};     // colKey → the read in flight (one read at a time, shared)
+// The Deleted Rows tab's values for this column (async). A read that brought rows is
+// remembered for the session; an empty answer (no tab yet — or a read that failed,
+// which rrTrashList cannot tell apart) is asked again next time, so a failed read
+// never stands in for "nothing was ever deleted".
+window.rrNextInvLoadTrash = function (colKey) {
+  if (window._rrNextInvTrash[colKey] && window._rrNextInvTrash[colKey].length) return Promise.resolve(window._rrNextInvTrash[colKey]);
+  if (window._rrNextInvTrashP[colKey]) return window._rrNextInvTrashP[colKey];
+  var p = (async function () {
+    var out = [];
+    try {
+      var i = (typeof PERSONAL_FIELD_INDEX !== 'undefined') ? PERSONAL_FIELD_INDEX[colKey] : null;
+      if (i != null && typeof rrTrashList === 'function') {
+        var rows = await rrTrashList(1000000);
+        (rows || []).forEach(function (r) { if (r && r.tab === PERSONAL_TAB && r.cells) out.push(r.cells[i]); });
+      }
+      window._rrNextInvTrash[colKey] = out;
+    } catch (e) { console.warn('[nextinv] the Deleted Rows tab could not be read:', e); }
+    window._rrNextInvTrashP[colKey] = null;
+    return out;
+  })();
+  window._rrNextInvTrashP[colKey] = p;
+  return p;
+};
+// The next number for this column: '' when there is no plain-digit value at all.
+window.rrNextInvNext = function (colKey) {
+  var best = '';
+  function see(v) { var s = _rrNiClean(v); if (/^\d+$/.test(s) && (!best || _rrNiCmp(s, best) > 0)) best = s; }
+  var pdm = (typeof state !== 'undefined' && state && state.personalData) || {};
+  Object.keys(pdm).forEach(function (k) { var p = pdm[k]; if (p) see(p[colKey]); });   // sold copies too
+  (window._rrNextInvTrash[colKey] || []).forEach(see);
+  try { see(window.rrPrefRead(window.rrNextInvHighPref(colKey))); } catch (e) {}
+  return best ? _rrNiPlusOne(best) : '';
+};
+// The number of the group this piece joins, if it has one.
+function _rrNiGroupValue(gid, colKey) {
+  gid = String(gid || '');
+  if (!gid) return '';
+  var pdm = (typeof state !== 'undefined' && state && state.personalData) || {}, v = '';
+  Object.keys(pdm).some(function (k) { var p = pdm[k]; if (p && String(p.groupId || '') === gid && _rrNiClean(p[colKey])) { v = _rrNiClean(p[colKey]); return true; } return false; });
+  return v;
+}
+window._rrNextInvWalk = {};   // a NEW set being walked: its number, so every piece gets the same one
+// What to fill in for the Add steps' data d: { value, kind: 'next' | 'group' } or null.
+window.rrNextInvSuggest = function (d) {
+  var col = window.rrNextInvColumn();
+  if (!col) return null;
+  var pdm = (typeof state !== 'undefined' && state && state.personalData) || {};
+  var target = null;
+  if (d) {
+    if (d._addToGroupKey && pdm[d._addToGroupKey]) target = pdm[d._addToGroupKey];
+    if (!target && d._addToGroupInv) {
+      Object.keys(pdm).some(function (k) { var p = pdm[k]; if (p && String(p.inventoryId || '') === String(d._addToGroupInv)) { target = p; return true; } return false; });
+    }
+  }
+  if (target) {
+    var tv = _rrNiGroupValue(target.groupId, col.key) || _rrNiClean(target[col.key]);
+    if (tv) return { value: tv, kind: 'group' };
+  }
+  var gid = d && d._setGroupId;
+  if (gid) {
+    var gv = _rrNiGroupValue(gid, col.key) || window._rrNextInvWalk[gid];
+    if (gv) return { value: gv, kind: 'group' };
+    var nw = window.rrNextInvNext(col.key);
+    if (!nw) return null;
+    window._rrNextInvWalk[gid] = nw;
+    return { value: nw, kind: 'next' };
+  }
+  var nx = window.rrNextInvNext(col.key);
+  return nx ? { value: nx, kind: 'next' } : null;
+};
+// Fill the Add steps' data once (never over something he typed): returns the suggestion or null.
+window.rrNextInvFill = function (d) {
+  if (!d || d._nextInvDone) return null;
+  var col = window.rrNextInvColumn();
+  if (!col) return null;
+  d._nextInvDone = true;
+  // An add that FINISHES a copy already in his collection (a Quick Entry, a captured
+  // row, a photo-only update) keeps that copy's own number — never a new one
+  // (review 2026-12-02: the fill-item save would have written over 000123).
+  if (d._fillItemMode || d._completingQuickEntry || d._existingInventoryId || d._fillTargetKey || d._updatePdKey || d._photoOnly) return null;
+  // A box added on its own for an item he has: which copy it belongs to is decided
+  // at save time, so no number is guessed now (a new one would be wrong).
+  if (d.boxOnly) return null;
+  if (_rrNiClean(d[col.key])) return null;
+  var s = window.rrNextInvSuggest(d);
+  if (!s) return null;
+  d[col.key] = s.value;
+  d._nextInvAuto = s.value; d._nextInvKind = s.kind;
+  return s;
+};
+// The copies (outside this group) already holding this number, in words — '' when none.
+window.rrNextInvClash = function (val, d) {
+  var col = window.rrNextInvColumn();
+  var n = window.rrDupColNorm(val);
+  if (!col || !n) return '';
+  var pdm = (typeof state !== 'undefined' && state && state.personalData) || {};
+  var own = '';
+  if (d) {
+    if (d._setGroupId) own = String(d._setGroupId);
+    else if (d._addToGroupKey && pdm[d._addToGroupKey]) own = String(pdm[d._addToGroupKey].groupId || '') || ('inv:' + pdm[d._addToGroupKey].inventoryId);
+    else if (d._addToGroupInv) Object.keys(pdm).some(function (k) { var p = pdm[k]; if (p && String(p.inventoryId || '') === String(d._addToGroupInv)) { own = String(p.groupId || '') || ('inv:' + p.inventoryId); return true; } return false; });
+  }
+  var hits = [];
+  Object.keys(pdm).forEach(function (k) {
+    var p = pdm[k];
+    if (!p || !p.owned || window.rrDupColNorm(p[col.key]) !== n) return;
+    if (own && (String(p.groupId || '') === own || ('inv:' + p.inventoryId) === own)) return;
+    hits.push(String(p.itemNum || '?'));
+  });
+  return hits.length ? hits.slice(0, 3).join(', ') + (hits.length > 3 ? ' …' : '') : '';
+};
+// At save time: an untouched filled-in number already used by now is replaced with
+// the next one. Never touches a number he typed himself, or a set's own number.
+window.rrNextInvRecheck = async function (d) {
+  var col = window.rrNextInvColumn();
+  if (!col || !d) return;
+  var v = _rrNiClean(d[col.key]);
+  if (d._nextInvAuto && d._nextInvKind === 'next' && v === d._nextInvAuto) {
+    await window.rrNextInvLoadTrash(col.key);
+    var fresh = window.rrNextInvNext(col.key);
+    if (fresh && _rrNiCmp(fresh, v) > 0) {
+      v = fresh; d[col.key] = fresh; d._nextInvAuto = fresh;
+      if (d._setGroupId) window._rrNextInvWalk[d._setGroupId] = fresh;
+    }
+  }
+};
+// "How many?" copies each get their OWN number ([stated] Brad 2026-12-02 08:26 CT
+// "every piece, every item, gets an individual inventory number"; set pieces still
+// share the set's number — 11:00 CT "Set pieces share the set's number, per the plan").
+// The first copy keeps the number the save already has; copy 2 onward count on from
+// the LARGER of that number and the highest ever used, so no copy repeats a number
+// already used (sold and deleted ones too), and each keeps the first one's zeros.
+// n = how many copies in all. Returns the numbers for copies 2..n, or [] when there
+// is nothing to number (feature off, one copy, or the box does not hold plain digits —
+// then every copy keeps what the first has, as before).
+function _rrNiPad(s, w) { while (s.length < w) s = '0' + s; return s; }
+window.rrNextInvCopyNumbers = async function (d, n) {
+  var col = window.rrNextInvColumn();
+  n = parseInt(n, 10) || 1;
+  if (!col || !d || n <= 1) return [];
+  var v = _rrNiClean(d[col.key]);
+  if (!/^\d+$/.test(v)) return [];
+  await window.rrNextInvLoadTrash(col.key);
+  var next = _rrNiPlusOne(v);
+  var hi = window.rrNextInvNext(col.key);            // highest ever used + 1
+  if (hi && _rrNiCmp(hi, next) > 0) next = _rrNiPad(hi.replace(/^0+(?=\d)/, ''), v.length);
+  var out = [];
+  for (var i = 1; i < n; i++) { out.push(next); next = _rrNiPlusOne(next); }
+  return out;
+};
+// After a save that really happened (saveWizardItem's finally): the number saved is
+// remembered as handed out, so it is never offered again even once deleted.
+window.rrNextInvSaved = function (d) {
+  var col = window.rrNextInvColumn();
+  if (!col || !d) return;
+  var v = _rrNiClean(d[col.key]);
+  // the last "How many?" copy's number is the highest handed out by this save
+  if (/^\d+$/.test(String(d._nextInvCopiesTop || '')) && (!/^\d+$/.test(v) || _rrNiCmp(d._nextInvCopiesTop, v) > 0)) v = d._nextInvCopiesTop;
+  if (/^\d+$/.test(v)) {
+    var hk = window.rrNextInvHighPref(col.key), hi = '';
+    try { hi = _rrNiClean(window.rrPrefRead(hk)); } catch (e) {}
+    if (!/^\d+$/.test(hi) || _rrNiCmp(v, hi) > 0) window.rrPrefWrite(hk, v);
+  }
+};
+
 // "Show them again": forget every "These are fine" for this one column.
 window.rrDupColFineClear = function (colKey) {
   var pre = String(colKey) + '|';
