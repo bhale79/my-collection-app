@@ -134,6 +134,9 @@ function loadStartsGate(src) {                 // loadAllData starts the gate, n
   await pg.evaluate(() => {
     window._dbItems = [{ id: 'T1', type: 'News', title: 'Test news', message: 'Hello', date: null, expires: null }];
     try { localStorage.removeItem('lv_dispatch_seen'); } catch (e) {}
+    // 2026-12-03 (dispatchnew): the board needs its start day decided before it
+    // pops anything; '0' = no cut-off, so only the cover can hold this popup back.
+    try { localStorage.setItem('lv_dispatch_start', '0'); } catch (e) {}
     window._dbPopupShown = false;
     _dbMaybePopup();
   });
@@ -240,6 +243,7 @@ function loadStartsGate(src) {                 // loadAllData starts the gate, n
     _subScreenClose();
     document.querySelectorAll('#db-popup').forEach(e => e.remove());
     localStorage.removeItem('lv_onboarded');
+    localStorage.setItem('lv_dispatch_start', '0');   // 2026-12-03 (dispatchnew): start decided (no cut-off) — only first-run setup may hold it
     window._dbPopupShown = false; _dbMaybePopup();
     const held = !document.getElementById('db-popup');
     rrMarkOnboardingSeen();

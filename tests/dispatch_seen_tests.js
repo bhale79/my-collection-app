@@ -106,7 +106,8 @@ const o1 = DB.replace("  _dbListAt(DISPATCH_CFG.seenSyncKey).forEach(function (i
 ok('offender 1 changed the source', o1 !== DB);
 const R1 = run(o1);
 ok('OFFENDER 1: reading only the local list -> B1 and C1 red', !has(R1.b_seen, 'A001') && !has(R1.c_seen, 'A001'));
-const o2 = DB.replace("    if (typeof _prefSet === 'function') _prefSet(DISPATCH_CFG.seenSyncKey, json);\n", '');
+// 2026-12-03 (dispatchnew): the account write now skips an unchanged list — the plant removes the whole line.
+const o2 = DB.replace("    if (typeof _prefSet === 'function' && localStorage.getItem(DISPATCH_CFG.seenSyncKey) !== json) _prefSet(DISPATCH_CFG.seenSyncKey, json);\n", '');
 ok('offender 2 changed the source', o2 !== DB);
 ok('OFFENDER 2: no account write -> A2/A3 red', !run(o2).a_viaPrefSet);
 const o3 = DB.replace("    var seen = _dbSeen();\n    ids.forEach", "    var seen = [];\n    ids.forEach");

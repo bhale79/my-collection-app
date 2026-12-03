@@ -32,6 +32,8 @@ var DISPATCH_CFG = {
   seenKey: 'lv_dispatch_seen',          // JSON array of seen IDs — THIS device's own copy
   seenSyncKey: 'lv_dispatch_seen_acct', // v0.9.1815: the same list on the ACCOUNT (via _prefSet)
   syncWaitTries: 15,                    // v0.9.1815: popup waits for the first settings pull, ≤ 15 × pollMs
+  startKey: 'lv_dispatch_start',        // 2026-12-03: the day this ACCOUNT started reading the board ('YYYY-MM-DD'), or '0' = no cut-off
+  startGraceDays: 1,                    // 2026-12-03: a post dated up to this many days before the start day still counts as new
   dismissKey: 'lv_dispatch_dismissed',  // JSON array of dismissed (read) IDs
   cacheKey: 'lv_dispatch_cache',        // JSON {ts, rows} offline copy
   iconLg: 'img/dispatch-board-192.png', // popup
@@ -90,9 +92,11 @@ function _dbMarkSeen(ids) {
   try {
     var seen = _dbSeen();
     ids.forEach(function (id) { if (seen.indexOf(id) < 0) seen.push(id); });
-    var json = JSON.stringify(seen);
+    var json = JSON.stringify(seen.slice().sort());   // 2026-12-03: canonical (sorted), same text as _dbSeenUnion — no write churn
     localStorage.setItem(DISPATCH_CFG.seenKey, json);
-    if (typeof _prefSet === 'function') _prefSet(DISPATCH_CFG.seenSyncKey, json);
+    // 2026-12-03: the account list is written only when it would change — a
+    // board visit with nothing new no longer stamps it and queues a sync.
+    if (typeof _prefSet === 'function' && localStorage.getItem(DISPATCH_CFG.seenSyncKey) !== json) _prefSet(DISPATCH_CFG.seenSyncKey, json);
   } catch (e) {}
 }
 
@@ -131,11 +135,96 @@ function _dbIsExpired(item) {
   return !!(item.expires && item.expires.getTime() < Date.now() - 86400000);
 }
 
+// 2026-12-03 (Brad: "does a new customer see every dispatch board we have
+// sent?" → "yes" to the plan, PLAN_2026-12-03_DISPATCH_NEW_ONLY.md). A new
+// customer is only shown announcements posted on or after the day they
+// started — older ones stay listed on the board, but never pop up or count.
+// THE start day lives in ONE account setting (DISPATCH_CFG.startKey):
+//   'YYYY-MM-DD' — this account's first day (its own calendar day);
+//   '0'          — no cut-off (an account that had already read announcements
+//                  when this arrived: every existing customer — nothing changes);
+//   missing      — not decided yet: no pop-up and no count until it is.
+// It is decided ONCE, by _dbDecideStart below, and only on sure ground.
+function _dbStartText() {
+  try { var v = localStorage.getItem(DISPATCH_CFG.startKey); return v == null ? '' : String(v); }
+  catch (e) { return ''; }
+}
+function _dbStartKnown() {
+  var v = _dbStartText();
+  return v === '0' || /^\d{4}-\d{2}-\d{2}$/.test(v);
+}
+// THE one rule: is this announcement older than the account's start day?
+// No start yet / '0' / no date on the announcement → not older (a blank
+// date can never hide a post).
+// One day of slack (DISPATCH_CFG.startGraceDays): Brad dates a post by his
+// own Central day, so a customer east of him who joins during his evening —
+// or a post typed as a text date — is not cut by a day's difference.
+function _dbBeforeStart(item) {
+  var v = _dbStartText();
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if (!m || !item || !item.date) return false;
+  var cut = Date.UTC(+m[1], +m[2] - 1, +m[3]) - (Number(DISPATCH_CFG.startGraceDays) || 0) * 86400000;
+  return item.date.getTime() < cut;
+}
+// Decide the start day, once per account:
+//   • known already (this device or the account's settings) → nothing to do;
+//   • anything already read (device or account list) → '0', an existing
+//     customer — safe even when the settings pull failed, because a read is
+//     proof this account used the board before;
+//   • nothing read AND the account's settings really arrived (a SUCCESSFUL
+//     pull, drive.js _rrPrefsSyncOk — not the 30-second give-up, not a failed
+//     read) → today: a new customer;
+//   • otherwise → left undecided this session (no pop-up, no count) — a
+//     second device whose settings did not load is never taken for a new one.
+function _dbTodayText() {
+  var d = new Date();
+  var p = function (n) { return (n < 10 ? '0' : '') + n; };
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+function _dbDecideStart() {
+  try {
+    if (_dbStartKnown()) return;
+    if (typeof _prefSet !== 'function') return;
+    if (_dbSeen().length) { _prefSet(DISPATCH_CFG.startKey, '0'); return; }
+    if (window._rrPrefsSyncOk === true) _prefSet(DISPATCH_CFG.startKey, _dbTodayText());
+  } catch (e) {}
+}
+// Two devices meeting (drive.js rrPrefsMerge, RR_PREF_ALWAYS_UNION): '0' wins
+// (an existing customer stays uncut on every device), otherwise the EARLIER
+// day wins. Canonical, so two devices that agree stop writing.
+function _dbStartUnion(accountText, deviceText) {
+  var ok = function (v) { v = String(v == null ? '' : v); return (v === '0' || /^\d{4}-\d{2}-\d{2}$/.test(v)) ? v : ''; };
+  var A = ok(accountText), D = ok(deviceText);
+  if (A === '0' || D === '0') return '0';
+  if (!A) return D || String(accountText == null ? '' : accountText);
+  if (!D) return A;
+  return A < D ? A : D;
+}
+// The account's READ list is combined on every meeting too (it used to be
+// newest-wins): a list can only grow, so a device that wrote an empty or short
+// list early — the board opened before the first settings pull — can never
+// wipe the account's reads (and make an existing customer look new).
+// Canonical: sorted, the same text _dbMarkSeen writes.
+function _dbSeenUnion(accountText, deviceText) {
+  var rd = function (t) { try { var v = JSON.parse(t || '[]'); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
+  var A = rd(accountText), D = rd(deviceText);
+  if (!A && !D) return String(accountText == null ? '' : accountText);
+  var out = [];
+  (A || []).concat(D || []).forEach(function (id) { id = String(id); if (out.indexOf(id) < 0) out.push(id); });
+  return JSON.stringify(out.sort());
+}
+try {
+  window.RR_PREF_ALWAYS_UNION = window.RR_PREF_ALWAYS_UNION || {};
+  window.RR_PREF_ALWAYS_UNION[DISPATCH_CFG.startKey] = _dbStartUnion;
+  window.RR_PREF_ALWAYS_UNION[DISPATCH_CFG.seenSyncKey] = _dbSeenUnion;
+} catch (e) {}
+
 function _dbUnseen() {
   if (!_dbItems) return [];
+  if (!_dbStartKnown()) return [];                // not decided yet: no pop-up, no count
   var seen = _dbSeen();
   return _dbItems.filter(function (it) {
-    return seen.indexOf(it.id) < 0 && !_dbIsExpired(it);
+    return seen.indexOf(it.id) < 0 && !_dbIsExpired(it) && !_dbBeforeStart(it);
   });
 }
 
@@ -431,7 +520,27 @@ function _dbInjectUI() {
       // and the other devices would show those again until it saw a new one.
       // _dbMarkSeen([]) writes the union of local + account to both.
       try { if (_dbListAt(DISPATCH_CFG.seenKey).some(function (id) { return _dbListAt(DISPATCH_CFG.seenSyncKey).indexOf(id) < 0; })) _dbMarkSeen([]); } catch (e) {}
+      _dbDecideStart();   // 2026-12-03: new customer → only announcements from today on
       dbFetchAnnouncements();
+      // Not decided yet (the settings had not arrived when the wait ran out —
+      // e.g. a long sign-up): keep watching, and decide the moment a
+      // successful settings pull lands, then count and pop up as usual.
+      if (!_dbStartKnown()) {
+        var waits = 0;
+        var w = setInterval(function () {
+          waits++;
+          if (waits > DISPATCH_CFG.pollMax) { clearInterval(w); return; }
+          // Either way out — the start arrived WITH the account's settings
+          // (an existing customer's '0'), or a successful pull lets this device
+          // decide — the count and the pop-up are brought up to date.
+          if (_dbStartKnown() || window._rrPrefsSyncOk === true) {
+            clearInterval(w);
+            _dbDecideStart();      // nothing to do when already known
+            _dbUpdateBadge();
+            _dbMaybePopup();
+          }
+        }, DISPATCH_CFG.pollMs);
+      }
     }
   }, DISPATCH_CFG.pollMs);
 })();

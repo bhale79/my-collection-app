@@ -2616,6 +2616,7 @@ window.rrPrefsSync = async function () {
     let tokenBefore = null;
     try { tokenBefore = localStorage.getItem('lv_vault_token'); } catch (e) {}
     const touched = _prefsApply(m.apply);
+    window._rrPrefsSyncOk = true;                    // 2026-12-03: the account's settings REALLY arrived and are applied (Dispatch Board start day)
     try {
       const tokenAfter = localStorage.getItem('lv_vault_token');
       if (tokenBefore && tokenAfter && tokenAfter !== tokenBefore && typeof window.rrVaultTokenChanged === 'function') {
