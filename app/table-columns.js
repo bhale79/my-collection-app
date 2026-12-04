@@ -56,7 +56,11 @@ var RR_ROW_EXTRA_COLS = [
   { col: 'yourGrade',     label: 'Your Grade',    pdKey: 'yourGrade' },
   { col: 'yourDesc',      label: 'Your Description', pdKey: 'yourDescription' },
   { col: 'paid',          label: 'Price Paid',    pdKey: 'priceItem', money: true },
-  { col: 'roadName',      label: 'Road Name',     pdKey: 'roadName' },
+  // 2026-12-03 (roadnamesort; [stated] Brad 16:15 CT "yes"): the Road Name column shows — and sorts by
+  // (browse.js _collColumnSort reads xc.value) — the road name typed on the copy, else the copy's OWN
+  // catalog row's road name (rrRoadNameShown, below). Catalog items with nothing typed sorted to the end
+  // although their card said "Santa Fe".
+  { col: 'roadName',      label: 'Road Name',     pdKey: 'roadName', value: function (pd) { return rrRoadNameShown(pd); } },
   { col: 'roadNumber',    label: 'Road Number',   pdKey: 'roadNumber' },
   { col: 'yearMade',      label: 'Year Made',     pdKey: 'yearMade' },
   { col: 'hasBox',        label: 'Has Box',       pdKey: 'hasBox' },
@@ -82,6 +86,30 @@ var RR_ROW_EXTRA_COLS = [
   if (!f || f.ownCard !== 'cmdid') return;
   RR_ROW_EXTRA_COLS.push({ col: f.key, get label() { return (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label; }, pdKey: f.key });
 });
+
+// 2026-12-03 (roadnamesort): the road name a copy SHOWS — what the collector typed on it first,
+// else the road name of the copy's own catalog row (rrCopyCatalogRow, app.js: found by the copy's
+// Row ID / key / era and maker — never the bare number; a hand-typed copy has none → ''). The
+// catalog answer is remembered per copy (WeakMap keyed on the copy, checked against its number,
+// variation, era, Row ID and the catalog's size) so a sort over a big collection looks each copy up once.
+var _rrRoadNameCache = (typeof WeakMap === 'function') ? new WeakMap() : null;
+function rrRoadNameShown(pd) {
+  if (!pd || typeof pd !== 'object') return '';
+  var own = pd.roadName != null ? String(pd.roadName).trim() : '';
+  if (own) return own;
+  // …and the catalog's size, so a catalog that finishes loading (or reloads) after the first draw is read again
+  var _mN = (typeof state !== 'undefined' && state && state.masterData) ? state.masterData.length : 0;
+  var sig = [pd.itemNum, pd.variation, pd.era, pd.masterRowId, pd.masterKey, pd.manufacturer, _mN].join('|');
+  if (_rrRoadNameCache) { var c = _rrRoadNameCache.get(pd); if (c && c.sig === sig) return c.v; }
+  var v = '';
+  try {
+    var row = (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow(pd) : null;
+    v = row && row.roadName != null ? String(row.roadName).trim() : '';
+  } catch (e) { v = ''; }
+  if (_rrRoadNameCache) _rrRoadNameCache.set(pd, { sig: sig, v: v });
+  return v;
+}
+if (typeof window !== 'undefined') window.rrRoadNameShown = rrRoadNameShown;
 
 // The value an extra column shows for a personal row, formatted (money gets
 // the currency symbol). One formatter, both tables.
