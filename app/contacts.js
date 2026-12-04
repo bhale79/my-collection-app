@@ -38,8 +38,10 @@
   // the END, like every column before it, so existing rows keep their columns.
   var HEADERS = ['Contact ID', 'Name', 'Business', 'Phone', 'Email', 'Specialties', 'Notes', 'Card Photo Link', 'Met At', 'Date Added', 'Mailing Address', 'Website', 'Home Phone', 'Cell Phone', 'Title', 'Person Photo Link', 'Preferred Vendor'];
   // v0.9.778 (Brad): Era gets its own chip row; Lionel joins the brands.
-  var ERA_CHIPS = ['Prewar', 'Postwar', 'Modern', 'All Eras'];
-  var SPECIALTY_CHIPS = ['Lionel', 'MTH', 'Atlas', 'Menards', 'Parts', 'Repairs', 'Paper', 'Sets'];
+  // 2026-12-04 (contactsort): the lists live in config.js RR_CONTACTS — the edit form and the page's
+  // filter chips read the same ones (American Flyer joined).
+  var ERA_CHIPS = RR_CONTACTS.eraChips;
+  var SPECIALTY_CHIPS = RR_CONTACTS.specialtyChips;
 
   function _esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -740,6 +742,7 @@
       + '<button onclick="_ctOpenEdit(null)" style="padding:0.6rem 1.1rem;border-radius:9px;border:1.5px solid var(--accent);background:var(--bg-card);background:color-mix(in srgb, rgb(232,64,28) 10%, var(--bg-card));color:var(--t-accent);font-weight:700;cursor:pointer;font-family:var(--font-body)">+ Add Contact</button>'
       + '<button onclick="_ctShareOpen()" style="padding:0.6rem 1.1rem;border-radius:9px;border:1.5px solid #3498db;background:var(--bg-card);background:color-mix(in srgb, rgb(52,152,219) 8%, var(--bg-card));color:var(--t-info);font-weight:700;cursor:pointer;font-family:var(--font-body)">↗ Share</button>'
       + '</div>'
+      + '<div id="ct-tools"></div>'
       + '<div id="ct-list"><div class="loading"><div class="spinner"></div></div></div>';
     await _load();
     window._ctRenderList();
@@ -784,17 +787,137 @@
   window._ctVendorDomain = _ctVendorDomain;
   window._ctPreferredVendors = _ctPreferredVendors;
 
+  // ══ 2026-12-04 — SORT AND FILTER (contactsort) ══════════════════════════
+  // PLAN_2026-12-04_CONTACTS_SORT_FILTER.md; customer Paul Harris ("sorting and filtering on
+  // Contacts"); [stated] Brad 12:45 CT "build it and then ship it". What is on screen only — nothing
+  // is written to the Contacts tab. The view lasts while the app is open (My Collection's sort works
+  // the same way). The Bought-from box, the Share list and the Contacts report keep last name.
+  //   sort    RR_CONTACTS.sorts key; dir 'asc' | 'desc'
+  //   spec    specialty chips picked (lower case) — a contact with ANY of them shows
+  //   pref    preferred vendors only;  bought  only people the collector has bought from
+  var _ctView = { sort: '', dir: '', spec: [], pref: false, bought: false };
+  function _ctSortDef(key) {
+    var L = RR_CONTACTS.sorts;
+    for (var i = 0; i < L.length; i++) if (L[i].key === key) return L[i];
+    return L[0];
+  }
+  function _ctSpecs(c) {
+    return String((c && c.specialties) || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  // How many owned items name each contact as the seller — counted ONCE per draw, by Contact ID.
+  function _ctBoughtCounts() {
+    var n = {};
+    Object.values(state.personalData || {}).forEach(function (pd) {
+      if (pd && pd.owned && pd.purchasedFrom) n[pd.purchasedFrom] = (n[pd.purchasedFrom] || 0) + 1;
+    });
+    return n;
+  }
+  // A Date Added as an ISO day ('2026-12-04'), whatever way an older row wrote it; '' when unknown.
+  function _ctIsoDay(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s) return '';
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) { m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) m = [m[0], (m[3].length === 2 ? '20' + m[3] : m[3]), m[1], m[2]]; }
+    if (!m) return '';
+    var p = function (x) { x = String(parseInt(x, 10)); return x.length < 2 ? '0' + x : x; };
+    return m[1] + '-' + p(m[2]) + '-' + p(m[3]);
+  }
+  // The value a contact sorts by. A blank sorts LAST in both directions (rrSortList).
+  function _ctSortValue(c, key, counts) {
+    if (key === 'last') return _ctSortKey(c);
+    if (key === 'business') return String(c.business || '').trim();
+    if (key === 'added') return _ctIsoDay(c.dateAdded);
+    if (key === 'met') return String(c.metAt || '').trim();
+    if (key === 'bought') { var k = (counts || {})[c.id] || 0; return k ? k : ''; }
+    return '';
+  }
+  // The specialty chips the page offers: the built-in ones in their own order, then any the
+  // collector typed (A to Z) — only those at least one contact has.
+  function _ctFilterChips(rows) {
+    var have = {}, typed = [];
+    (rows || []).forEach(function (c) { _ctSpecs(c).forEach(function (s) { var k = s.toLowerCase(); if (!have[k]) { have[k] = s; } }); });
+    var built = RR_CONTACTS.eraChips.concat(RR_CONTACTS.specialtyChips);
+    var builtLc = built.map(function (s) { return s.toLowerCase(); });
+    Object.keys(have).forEach(function (k) { if (builtLc.indexOf(k) < 0) typed.push(have[k]); });
+    typed.sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
+    return built.filter(function (s) { return have[s.toLowerCase()]; }).concat(typed);
+  }
+  // THE one road from the contact list to what the page shows: search, then the chips, then the sort.
+  function _ctFilterSort(all, view, q, counts) {
+    view = view || {};
+    q = String(q || '').toLowerCase();
+    var spec = (view.spec || []).map(function (s) { return String(s).toLowerCase(); });
+    var rows = (all || []).filter(function (c) {
+      if (!c) return false;
+      if (q && (c.name + ' ' + c.business + ' ' + (c.title || '') + ' ' + c.specialties + ' ' + c.notes + ' ' + c.metAt).toLowerCase().indexOf(q) < 0) return false;
+      if (spec.length) {
+        var mine = _ctSpecs(c).map(function (s) { return s.toLowerCase(); });
+        if (!spec.some(function (s) { return mine.indexOf(s) >= 0; })) return false;
+      }
+      if (view.pref && !c.preferredVendor) return false;
+      if (view.bought && !((counts || {})[c.id] > 0)) return false;
+      return true;
+    });
+    var def = _ctSortDef(view.sort);
+    var dir = view.dir || def.dir;
+    var kind = def.kind === 'count' ? 'count' : 'text';
+    // last name stays alphabetical by the same key the rest of the app uses; ties keep that order
+    rows.sort(function (a, b) { return _ctSortKey(a).localeCompare(_ctSortKey(b)); });
+    if (def.key === 'last') return dir === 'desc' ? rows.reverse() : rows;
+    return rrSortList(rows, function (c) { var v = _ctSortValue(c, def.key, counts); return (v === '' || v == null) ? null : rrSortKey(kind, v); }, kind, dir);
+  }
+  window._ctFilterSort = _ctFilterSort;
+  window._ctFilterChips = _ctFilterChips;
+
+  // The sort line, the chips and the count — drawn above the list on every draw.
+  function _ctToolsHtml(chips, shown, total, filtered) {
+    var W = RR_CONTACTS.words, def = _ctSortDef(_ctView.sort), dir = _ctView.dir || def.dir;
+    var btn = 'border:1px solid var(--border);background:var(--surface2);color:var(--text);border-radius:6px;font-size:0.78rem;line-height:1.2;cursor:pointer;padding:0.12rem 0.4rem;font-family:var(--font-body)';
+    var chip = function (on) { return 'padding:0.18rem 0.55rem;border-radius:999px;font-size:0.74rem;cursor:pointer;font-family:var(--font-body);border:1.5px solid ' + (on ? 'var(--accent2);background:var(--bg-card);background:color-mix(in srgb, var(--accent2) 18%, var(--bg-card));color:var(--text);font-weight:700' : 'var(--border);background:none;color:var(--text-mid)'); };
+    var specOn = _ctView.spec.map(function (s) { return s.toLowerCase(); });
+    return '<div id="ct-sort-line" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem 0.6rem;font-size:0.82rem;color:var(--text);margin:0 0 0.45rem">'
+      + '<strong style="font-weight:700">' + _esc(W.sortBy) + '</strong>'
+      + '<select id="ct-sort-pick" onchange="_ctSetSort(this.value)" style="font-family:var(--font-body);font-size:0.8rem;padding:0.15rem 0.3rem;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text)">'
+      +   RR_CONTACTS.sorts.map(function (o) { return '<option value="' + _esc(o.key) + '"' + (o.key === def.key ? ' selected' : '') + '>' + _esc(o.label) + '</option>'; }).join('')
+      + '</select>'
+      + '<button type="button" id="ct-sort-flip" title="' + _esc(W.flipTip) + '" onclick="_ctFlipSort()" style="' + btn + '">' + (dir === 'desc' ? '\u25BC' : '\u25B2') + '</button>'
+      + '</div>'
+      + '<div id="ct-filter-chips" style="display:flex;flex-wrap:wrap;align-items:center;gap:0.3rem;margin:0 0 0.55rem">'
+      + '<span style="font-size:0.74rem;color:var(--text-dim);margin-right:0.15rem">' + _esc(W.filter) + '</span>'
+      + chips.map(function (s) { return '<button type="button" class="ct-fchip" data-ct-filter="' + _esc(s) + '" onclick="_ctToggleSpec(\'' + rrJsArg(s) + '\')" style="' + chip(specOn.indexOf(s.toLowerCase()) >= 0) + '">' + _esc(s) + '</button>'; }).join('')
+      + '<button type="button" class="ct-fchip" id="ct-f-pref" onclick="_ctToggleFlag(\'pref\')" style="' + chip(_ctView.pref) + '">' + _esc(W.preferred) + '</button>'
+      + '<button type="button" class="ct-fchip" id="ct-f-bought" onclick="_ctToggleFlag(\'bought\')" style="' + chip(_ctView.bought) + '">' + _esc(W.bought) + '</button>'
+      + (filtered ? '<button type="button" id="ct-f-clear" onclick="_ctClearFilters()" style="' + btn + ';margin-left:0.2rem">' + _esc(W.clear) + '</button>' : '')
+      + '</div>'
+      + (filtered ? '<div id="ct-count" style="font-size:0.76rem;color:var(--text-mid);margin:-0.25rem 0 0.45rem">' + _esc(W.showing.replace('{n}', shown).replace('{t}', total)) + '</div>' : '');
+  }
+  window._ctSetSort = function (key) { var d = _ctSortDef(key); _ctView.sort = d.key; _ctView.dir = d.dir; window._ctRenderList(); };
+  window._ctFlipSort = function () { var d = _ctSortDef(_ctView.sort); _ctView.dir = ((_ctView.dir || d.dir) === 'desc') ? 'asc' : 'desc'; window._ctRenderList(); };
+  window._ctToggleSpec = function (s) {
+    var k = String(s).toLowerCase(), i = _ctView.spec.map(function (x) { return x.toLowerCase(); }).indexOf(k);
+    if (i >= 0) _ctView.spec.splice(i, 1); else _ctView.spec.push(String(s));
+    window._ctRenderList();
+  };
+  window._ctToggleFlag = function (f) { if (f === 'pref' || f === 'bought') { _ctView[f] = !_ctView[f]; window._ctRenderList(); } };
+  // Clear: the chips and the search box (the sort keeps its own choice).
+  window._ctClearFilters = function () {
+    _ctView.spec = []; _ctView.pref = false; _ctView.bought = false;
+    var sb = document.getElementById('ct-search'); if (sb) sb.value = '';
+    window._ctRenderList();
+  };
+
   window._ctRenderList = function () {
     var el = document.getElementById('ct-list');
     if (!el) return;
     var q = ((document.getElementById('ct-search') || {}).value || '').toLowerCase();
-    var rows = (state.contactsData || []).filter(function (c) {
-      if (!q) return true;
-      return (c.name + ' ' + c.business + ' ' + (c.title || '') + ' ' + c.specialties + ' ' + c.notes + ' ' + c.metAt).toLowerCase().indexOf(q) >= 0;
-    });
-    rows.sort(function (a, b) { return _ctSortKey(a).localeCompare(_ctSortKey(b)); });
+    var all = state.contactsData || [];
+    var _boughtN = _ctBoughtCounts();
+    var rows = _ctFilterSort(all, _ctView, q, _boughtN);
+    var filtered = !!(q || _ctView.spec.length || _ctView.pref || _ctView.bought);
+    var tools = document.getElementById('ct-tools');
+    if (tools) tools.innerHTML = all.length ? _ctToolsHtml(_ctFilterChips(all), rows.length, all.length, filtered) : '';
     if (!rows.length) {
-      el.innerHTML = '<div class="empty-state"><p>' + (q ? 'No contacts match.' : 'No contacts yet — add your first dealer, repair shop, or collector friend.') + '</p></div>';
+      el.innerHTML = '<div class="empty-state"><p>' + (filtered ? _esc(RR_CONTACTS.words.none) : 'No contacts yet — add your first dealer, repair shop, or collector friend.') + '</p></div>';
       return;
     }
     // v0.9.788 (Brad): COMPACT cards — card thumb left (tap = full size),
@@ -808,7 +931,7 @@
         .map(function (s) { return '<span style="font-size:0.62rem;border:1px solid var(--accent2);color:var(--accent2);border-radius:4px;padding:0.02rem 0.3rem;margin-right:0.2rem">' + _esc(s) + '</span>'; }).join('');
       var cardM = (c.cardLink || '').match(/\/d\/([\w-]+)/);
       var persM = (c.personPhoto || '').match(/\/d\/([\w-]+)/);
-      var boughtN = Object.values(state.personalData || {}).filter(function (pd) { return pd && pd.owned && pd.purchasedFrom === c.id; }).length;
+      var boughtN = _boughtN[c.id] || 0;   // 2026-12-04 (contactsort): counted once per draw
       return '<div style="border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:0.45rem 0.7rem;margin-bottom:0.4rem">'
         + '<div style="display:flex;align-items:flex-start;gap:0.6rem;flex-wrap:wrap">'
         + '<div style="flex:1;min-width:170px">'

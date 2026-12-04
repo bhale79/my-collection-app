@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2206';
+const APP_VERSION = 'v0.9.2207';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -8307,6 +8307,33 @@ if (typeof window !== 'undefined') window.RR_ADD_LINK = RR_ADD_LINK;
 // tests/giftfixes_tests.js holds it equal to contacts.js's HEADERS.
 const RR_CONTACTS = {
   readRange: 'A2:Q',
+  // 2026-12-04 (contactsort — PLAN_2026-12-04_CONTACTS_SORT_FILTER.md; customer Paul Harris; [stated]
+  // Brad 12:45 CT "build it and then ship it"). The built-in chips, ONE list: the edit form's chip
+  // rows AND the Contacts page's filter chips read these (contacts.js). American Flyer added
+  // ([stated] Brad 11:03 CT "yes").
+  eraChips: ['Prewar', 'Postwar', 'Modern', 'All Eras'],
+  specialtyChips: ['Lionel', 'American Flyer', 'MTH', 'Atlas', 'Menards', 'Parts', 'Repairs', 'Paper', 'Sets'],
+  // The Contacts page's "Sort by" choices ([stated] Brad 11:02 CT "yes" to these five). kind is the
+  // shared sort key (browse.js rrSortKey: text / count; 'date' is an ISO day); dir is the first
+  // direction. The first one is the page's default (last name, as before). A blank sorts last.
+  sorts: [
+    { key: 'last',     label: 'Last name',               kind: 'text',  dir: 'asc' },
+    { key: 'business', label: 'Business name',           kind: 'text',  dir: 'asc' },
+    { key: 'added',    label: 'Newest added',            kind: 'date',  dir: 'desc' },
+    { key: 'met',      label: 'Where met',               kind: 'text',  dir: 'asc' },
+    { key: 'bought',   label: 'Most items bought from',  kind: 'count', dir: 'desc' },
+  ],
+  // Several specialty chips show contacts with ANY of them ([stated] Brad 11:34 CT "either").
+  words: {
+    sortBy: 'Sort by',
+    flipTip: 'Flip the order',
+    filter: 'Show only',
+    preferred: '\u2605 Preferred vendors',
+    bought: 'Bought from',
+    clear: 'Clear',
+    showing: 'Showing {n} of {t} contacts',
+    none: 'No contacts match.',
+  },
 };
 if (typeof window !== 'undefined') window.RR_CONTACTS = RR_CONTACTS;
 
