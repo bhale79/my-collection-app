@@ -1,0 +1,47 @@
+{
+ "title": "Master fix: K-Line O — 5 rows wrongly typed Steam Locomotive (K-90014 and four more)",
+ "said": "[stated] Brad 2026-12-04 17:24 CT \"give me an email reply first and then yes\" (to fixing K-90014 and the other four).",
+ "rule": "the one K-Line O row holding item_num; Item Type cell only, written only if it still equals before",
+ "cells": [
+  {
+   "tab": "K-Line O",
+   "item_num": "K-90014",
+   "header": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Tank Car",
+   "why": "Burlington Northern Unibody Single Dome Tank #875046 (Bob's car, photo confirms)"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "K4633-41261",
+   "header": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Passenger Car",
+   "why": "Great Northern \"Sun River\" 21\" Aluminum Sleeper Car"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "K4633-41260",
+   "header": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Passenger Car",
+   "why": "Great Northern \"Skykomish River\" 21\" Sleeper Car"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "k2629-06",
+   "header": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Motorized Unit",
+   "why": "BNSF Motorized Railroad Van (same series as K2629-02 Motorized Unit)"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "K6628",
+   "header": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Flatcar",
+   "why": "Western & Atlantic Railroad Cannon Car (the tab types its cannon cars Flatcar)"
+  }
+ ]
+}
