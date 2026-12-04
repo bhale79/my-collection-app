@@ -1086,7 +1086,9 @@ function rrDetailRoadLine(roadName, roadNumber) {
   var no = String(roadNumber == null ? '' : roadNumber).trim().replace(/^#\s*/, '');
   if (!no) return rrEsc(nm);
   var numHtml = '<span class="rr-detail-roadnum" style="font-weight:700">' + rrEsc(no) + '</span>';
-  return nm ? rrEsc(nm) + ' - ' + numHtml : numHtml;
+  // 2026-12-04 (roadwrap): the dash and the number stay together — a long name may wrap, but the
+  // number never sits alone on the next line ("Grand Trunk Western -" / "630320").
+  return nm ? rrEsc(nm) + ' <span class="rr-detail-roadtail" style="white-space:nowrap">- ' + numHtml + '</span>' : numHtml;
 }
 if (typeof window !== 'undefined') { window.rrDetailMakerLine = rrDetailMakerLine; window.rrDetailRoadLine = rrDetailRoadLine; }
 
@@ -1277,6 +1279,10 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // rrDetailRoadLine (above showItemDetailPage) — tests/detail_maker_tests.js.
   var _hdrMakerHtml = rrDetailMakerLine(item, (!_wantMode && pd) ? pd : null);
   var _hdrRoadHtml = rrDetailRoadLine(it.roadName, (!_wantMode && pd) ? pd.roadNumber : '');
+  // 2026-12-04 (roadwrap; [stated] Brad 08:23 CT "yes", from Paul Harris's Dec 3 note): on a narrow
+  // screen the road line sits under the header at full width — beside the In Collection badge it
+  // had half the phone and wrapped. On a wide screen it stays where it was.
+  var _hdrRoadDiv = '<div class="rr-detail-road" style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">' + _hdrRoadHtml + '</div>';
   // ── HEADER ──
   const _detRet = window._detailReturn;
   let _backLabel = 'Back to Collection';
@@ -1376,7 +1382,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
           ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(it) : ''}
           ${(typeof alsoSoldAsChipHTML === 'function') ? alsoSoldAsChipHTML(it, { size: 'lg' }) : ''}
         </div>
-        <div class="rr-detail-road" style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">${_hdrRoadHtml}</div>
+        ${_isPhoneDetail ? '' : _hdrRoadDiv}
         ${_isPhoneDetail ? '' : _descBlock + _maintSlot + _cmdSlot}
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.4rem;flex-shrink:0">
@@ -1387,6 +1393,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
         ${_copyChip}`}
       </div>
     </div>
+    ${_isPhoneDetail ? _hdrRoadDiv : ''}
   </div>`;
   let html = '';
 
