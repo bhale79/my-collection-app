@@ -1,0 +1,33 @@
+{
+ "title": "Office verdicts CB-KLINEBOB5-20261204 (K-Line O) + OLR201/OLR202 description car numbers (Other O Brands)",
+ "said": "[stated] Brad 2026-12-04 10:56 CT \"yes, and add these to our master\" (to adding dome #931134, and the two K-Line cars).",
+ "rule": "verdicts: approved + decided date; fixes: after the CB-OLINE2 Commit, the one Other O Brands row holding item_num, Description cell only, written only if it still equals before",
+ "rows": [
+  {
+   "delta_id": "CB-KLINEBOB5-20261204-00001",
+   "item_num": "K632-8015",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-KLINEBOB5-20261204-00002",
+   "item_num": "K652-8011",
+   "verdict": "approved"
+  }
+ ],
+ "cell_fixes": [
+  {
+   "tab": "Other O Brands",
+   "item_num": "OLR201",
+   "header": "Description",
+   "before": "OLR201 Amtrak Streamliner Passenger Car #931132",
+   "after": "OLR201 Amtrak Streamliner Baggage and Coach Cars, baggage #931131, coach #931132"
+  },
+  {
+   "tab": "Other O Brands",
+   "item_num": "OLR202",
+   "header": "Description",
+   "before": "OLR202 Amtrak Streamliner Dome and Observation Cars, observation #931133",
+   "after": "OLR202 Amtrak Streamliner Dome and Observation Cars, dome #931134, observation #931133"
+  }
+ ]
+}
