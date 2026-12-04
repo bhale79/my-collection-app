@@ -3849,6 +3849,9 @@ async function loadPersonalData() {
                   // 2026-12-02 (addlink): the same two as the main load reads (an own item's name, its store page)
                   name: _us(r[rrWuCol('Name')]),
                   link: _us(r[rrWuCol('Link')]),
+                  // 2026-12-03 (linknumtype): an own item's store number and type
+                  storeNum: _us(r[rrWuCol('Store Item #')]),
+                  itemType: _us(r[rrWuCol('Item Type')]),
                 };
               }
             });
@@ -4544,6 +4547,9 @@ async function _loadPersonalFromSheets(sheetId, forceOverwrite) {
         // 2026-12-02 (addlink): an own item's name, and the store page it came from
         name: _wu(r[rrWuCol('Name')]),
         link: _wu(r[rrWuCol('Link')]),
+        // 2026-12-03 (linknumtype): an own item's store number and type
+        storeNum: _wu(r[rrWuCol('Store Item #')]),
+        itemType: _wu(r[rrWuCol('Item Type')]),
       };
     }
   });

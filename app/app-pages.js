@@ -4046,8 +4046,15 @@ var _WU_COLS = [
   { col: 'price',    label: 'Max Price' },
   { col: 'notes',    label: 'Notes', noSort: true }
 ];
+// 2026-12-03 (linknumtype): THE number a Want/Upgrade row shows and sorts by — a
+// catalog item's number; an own item's store number (blank when it has none: its
+// code is never shown).
+function _wuNumText(u) {
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String((u && u.storeNum) || '').trim();
+  return String((u && u.itemNum) || '');
+}
 function _wuSortVal(u, col) {
-  if (col === 'num') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return Number.MAX_SAFE_INTEGER; return parseInt(String(u.itemNum || '').replace(/[^0-9]/g, '')) || 0; }   // addlink: an own item (no number) sorts last
+  if (col === 'num') { var _n = _wuNumText(u); if (!_n) return Number.MAX_SAFE_INTEGER; return parseInt(String(_n).replace(/[^0-9]/g, '')) || 0; }   // addlink: an own item with no number sorts last; linknumtype: with its store number, among the rest
   if (col === 'road') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String(u.name).toLowerCase(); var m = (typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}; return (m.roadName || '').toLowerCase(); }   // addlink: an own item sorts by its name
   // v0.9.1348: Var. is sortable and sorts NUMERICALLY where it can — variation
   // numbers are 1, 2, 10, and a string sort would put 10 between 1 and 2.
@@ -4063,7 +4070,11 @@ function _wuSortVal(u, col) {
 // same size and colour), the pieces named in its tooltip.
 function _wuItemNumHTML(u) {
   // 2026-12-02 (addlink): an own item's number is a code the app made — never shown
-  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return '<span class="wu-own-tag" style="font-size:0.72rem;color:var(--text-dim);font-family:var(--font-body)">' + rrEsc(_alW('ownTag')) + '</span>';
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) {
+    var _ownTag = '<span class="wu-own-tag" style="font-size:0.72rem;color:var(--text-dim);font-family:var(--font-body)">' + rrEsc(_alW('ownTag')) + '</span>';
+    // 2026-12-03 (linknumtype): its store number when it has one, the tag under it
+    return _wuNumText(u) ? rrEsc(_wuNumText(u)) + '<br>' + _ownTag : _ownTag;
+  }
   var num = String(u.itemNum || '');
   if (u._wantMates && u._wantMates.length) {
     var _lbl = (typeof wantSetLabel === 'function') ? wantSetLabel(u) : 'SET';
@@ -4133,7 +4144,7 @@ function _wuSortBy(col) {
   else { state._wuSort = { col: col, dir: 'asc' }; }
   buildUpgradePage();
 }
-if (typeof window !== 'undefined') { window._wuSortBy = _wuSortBy; window._renderWuHeader = _renderWuHeader; }
+if (typeof window !== 'undefined') { window._wuSortBy = _wuSortBy; window._renderWuHeader = _renderWuHeader; window._wuNumText = _wuNumText; }
 
 // ── v0.9.1348 — ONE resolver per fact, for the Want/Upgrade variation cell ──
 // The Want List page and the Want/Upgrade page each used to derive "which
@@ -4267,9 +4278,9 @@ function buildUpgradePage() {
     // table, not an itemType, exactly as the Want List page did it.
     if (_ut) {
       const _setMatch = _ut === 'Set' && state.setData && state.setData.find(s => s.setNum === u.itemNum);
-      if (_ut === 'Set' && !_setMatch) return false;
-      if (_ut !== 'Set') {
-        if (_uOwn) return false;   // addlink: an own item has no catalog type
+      if (_uOwn) { if ((u.itemType || '') !== _ut) return false; }   // linknumtype: an own item's own Type (Set included)
+      else if (_ut === 'Set' && !_setMatch) return false;
+      else if (_ut !== 'Set') {
         const _uTypeMaster = findMaster(u.itemNum, '', u);
         if (!_uTypeMaster || (_uTypeMaster.itemType || '') !== _ut) return false;
       }
@@ -4279,7 +4290,8 @@ function buildUpgradePage() {
       if (!(!_uOwn && (u.itemNum||'').toLowerCase().includes(_uq))
         && !(master.roadName||'').toLowerCase().includes(_uq)
         && !_wlStripGrp(u.notes||'').toLowerCase().includes(_uq)
-        && !String(u.name || '').toLowerCase().includes(_uq)) return false;   // addlink: an own item's name
+        && !String(u.name || '').toLowerCase().includes(_uq)
+        && !(_uOwn && String(u.storeNum || '').toLowerCase().includes(_uq))) return false;   // addlink: an own item's name; linknumtype: its store number
     }
     return true;
   });
@@ -4305,8 +4317,13 @@ function buildUpgradePage() {
       const getC = u => { const pd = Object.values(state.personalData).find(p => p.owned && rrSameNum(p.itemNum, u.itemNum) && rrSameVar(p.variation, u.variation)); return pd && pd.condition ? parseInt(pd.condition) : 99; };
       return getC(a) - getC(b);
     });
+  } else if (_sort === 'mfr') {
+    // 2026-12-03 (linknumtype): Sort: Mfr. — the maker the Mfr. column shows, then the number
+    entries.sort((a, b) => String(a.manufacturer || '').toLowerCase().localeCompare(String(b.manufacturer || '').toLowerCase())
+      || _wuNumText(a).localeCompare(_wuNumText(b), undefined, { numeric: true }));
   } else {
-    entries.sort((a, b) => (a.itemNum||'').localeCompare(b.itemNum||'', undefined, {numeric:true}));
+    // linknumtype: THE number each row shows (an own item's store number); a row with none goes last
+    entries.sort((a, b) => { const na = _wuNumText(a), nb = _wuNumText(b); if (!na || !nb) return (!na) - (!nb); return na.localeCompare(nb, undefined, { numeric: true }); });
   }
 
   // Group engine + its tender into ONE row using the catalog partner map.
@@ -4624,6 +4641,43 @@ function rrAddLinkNumbers(r) {
   String((r && r.name) || '').split(/[\s\/,|]+/).forEach(add);
   return out.slice(0, _alCfg().maxNumbers || 8);
 }
+// 2026-12-03 (linknumtype, [stated] Brad 16:27 CT "yes"): an own item's starting
+// Item # and Type, read from the store page. ONLY a starting answer — both are
+// shown in the window, and he can change or clear them before Add.
+//   Item #: the first word of the page's name with two or more digits ("3rd Rail
+//   4024 Brass …" → 4024; "… Loco #3902/Box" → 3902), never a wheel arrangement
+//   (4-6-6-2) or a scale (1:48); the page's part number only when the name has none.
+//   Type: the first RR_ADD_LINK.typeWords rule whose words are in the name.
+function rrAddLinkGuessNum(r) {
+  // a scale (1:48, 1/48) is taken out of the name first; a wheel arrangement is
+  // single digits (4-6-6-2) — an MTH number (20-3301-1) is kept
+  var nm = String((r && r.name) || '').replace(/\b1\s*[:\/]\s*\d+\b/g, ' ');
+  var fromName = rrAddLinkNumbers({ name: nm }).filter(function (t) {
+    return !/^\d(-\d){2,}$/.test(t) && !/^\d+:\d+$/.test(t);
+  });
+  // a number that starts with a digit and is not a year comes first; a model
+  // name (SD70ACe, GP9) or a year (2024) only when there is nothing else
+  var good = fromName.filter(function (t) { return /^\d/.test(t) && !/^(19|20)\d\d$/.test(t); });
+  if (good.length) return good[0];
+  if (fromName.length) return fromName[0];
+  var fromSku = rrAddLinkNumbers({ sku: (r && r.sku) || '' });
+  return fromSku.length ? fromSku[fromSku.length - 1] : '';
+}
+function rrAddLinkGuessType(name) {
+  var t = String(name == null ? '' : name), rules = _alCfg().typeWords || [];
+  for (var i = 0; i < rules.length; i++) {
+    try { if (rules[i] && new RegExp(rules[i].re, 'i').test(t)) return String(rules[i].type || ''); } catch (e) {}
+  }
+  return '';
+}
+// A Type the window may save: one of THE choices (RR_ADD_LINK.types), or blank.
+function _alTypeOk(v) { var t = String(v == null ? '' : v); return (_alCfg().types || []).indexOf(t) >= 0 ? t : ''; }
+function _alTypeSelect(cur, attr, onch, style) {
+  var opts = ['<option value="">' + _alEsc(_alW('typeNone')) + '</option>'].concat((_alCfg().types || []).map(function (t) {
+    return '<option value="' + _alEsc(t) + '"' + (t === cur ? ' selected' : '') + '>' + _alEsc(t) + '</option>';
+  }));
+  return '<select ' + attr + (onch ? ' onchange="' + onch + '"' : '') + ' style="' + style + '">' + opts.join('') + '</select>';
+}
 function _alRowMakerKey(row) {
   var mk = (typeof rrMakerOf === 'function') ? rrMakerOf({ row: row }) : '';
   return (mk && typeof rrMakerKey === 'function') ? rrMakerKey(mk) : '';
@@ -4738,7 +4792,7 @@ function rrAddLinkOpen(from) {
   _alClose();
   var giftOn = typeof window.rrGiftIsOn === 'function' && window.rrGiftIsOn();
   _al = { from: from === 'gift' ? 'gift' : 'want', url: '', r: null, reading: false, match: null, pick: null,
-          name: '', maker: '', price: '', gift: from === 'gift' && giftOn, turn: 0, sets: [], set: 0 };
+          name: '', maker: '', price: '', storeNum: '', itemType: '', gift: from === 'gift' && giftOn, turn: 0, sets: [], set: 0 };
   var ov = document.createElement('div');
   ov.id = 'addlink-ov';
   ov.style.cssText = 'position:fixed;inset:0;z-index:10040;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:0.75rem';
@@ -4763,7 +4817,7 @@ function rrAddLinkUrl(v) {
   var inp = document.getElementById('addlink-url');
   if (inp && clean !== raw) inp.value = clean;   // the box shows the address without tracking codes
   if (clean === _al.url) return;
-  _al.url = clean; _al.r = null; _al.match = null; _al.pick = null; _al.name = ''; _al.maker = ''; _al.price = ''; _al.sets = []; _al.set = 0;
+  _al.url = clean; _al.r = null; _al.match = null; _al.pick = null; _al.name = ''; _al.maker = ''; _al.price = ''; _al.storeNum = ''; _al.itemType = ''; _al.sets = []; _al.set = 0;
   clearTimeout(_alTimer);
   var turn = ++_al.turn;
   if (!_alLooksLikePage(clean)) { _al.reading = false; _alPaint(); return; }
@@ -4786,6 +4840,8 @@ function _alTake(r) {
     _al.name = _alText(r.name, 200);
     _al.maker = _alText(_al.match.maker || r.vendor, 80);
     _al.price = (typeof r.price === 'number' && r.price > 0) ? String(r.price) : '';
+    _al.storeNum = _alText(rrAddLinkGuessNum(r), 30);   // linknumtype: starting answers, his to change
+    _al.itemType = _alTypeOk(rrAddLinkGuessType(r.name));
     _al.pick = _al.match.choices.length ? null : -1;
   } else {
     _al.match = { maker: '', makerKey: '', choices: [] };
@@ -4809,7 +4865,7 @@ function rrAddLinkSet(i) {
   _alPaint();
 }
 function rrAddLinkField(k, v) {
-  if (!_al || ['name', 'maker', 'price'].indexOf(k) < 0) return;
+  if (!_al || ['name', 'maker', 'price', 'storeNum', 'itemType'].indexOf(k) < 0) return;
   _al[k] = String(v == null ? '' : v);
 }
 function rrAddLinkGift(on) { if (_al) _al.gift = !!on; }
@@ -4860,6 +4916,11 @@ function _alPaint() {
     if (r.state === 'ok') h += '<div data-addlink-own="1" style="font-size:0.84rem;color:var(--text-dim);margin:0.2rem 0 0.2rem">' + _alEsc(W('ownNote')) + '</div>';
     h += lbl(W('nameLabel')) + '<input data-addlink-name="1" value="' + _alEsc(a.name) + '" oninput="rrAddLinkField(\'name\',this.value)" style="' + inBox + '">';
     h += lbl(W('makerLabel')) + '<input data-addlink-maker="1" value="' + _alEsc(a.maker) + '" oninput="rrAddLinkField(\'maker\',this.value)" style="' + inBox + '">';
+    // 2026-12-03 (linknumtype): its Item # and Type — read from the page, his to change
+    h += '<div style="display:flex;gap:0.6rem;flex-wrap:wrap">'
+      +   '<div style="flex:1 1 8rem;min-width:0">' + lbl(W('numLabel')) + '<input data-addlink-num="1" value="' + _alEsc(a.storeNum) + '" oninput="rrAddLinkField(\'storeNum\',this.value)" style="' + inBox + '"></div>'
+      +   '<div style="flex:2 1 12rem;min-width:0">' + lbl(W('typeLabel')) + _alTypeSelect(a.itemType, 'data-addlink-type="1"', "rrAddLinkField('itemType',this.value)", inBox) + '</div>'
+      + '</div>';
   }
   if (a.pick !== null) {
     h += lbl(W('priceLabel')) + '<input data-addlink-price="1" inputmode="decimal" value="' + _alEsc(a.price) + '" placeholder="0.00" oninput="rrAddLinkField(\'price\',this.value)" style="' + inBox + ';max-width:10rem">';
@@ -4930,11 +4991,12 @@ async function _alSaveNow() {
       }
       return _alAlready(have, gift, url, price, 'alreadyWant');
     }
-    entry = { itemNum: c.num, variation: '', manufacturer: mk, name: '' };
+    entry = { itemNum: c.num, variation: '', manufacturer: mk, name: '', storeNum: '', itemType: '' };
   } else {
     var code = _alNewCode();
     key = code + '|';
-    entry = { itemNum: code, variation: '', manufacturer: _alText(a.maker, 80), name: name };
+    entry = { itemNum: code, variation: '', manufacturer: _alText(a.maker, 80), name: name,
+              storeNum: _alText(a.storeNum, 30), itemType: _alTypeOk(a.itemType) };   // linknumtype
   }
   Object.assign(entry, { priority: 'Medium', expectedPrice: price, targetCondition: '', notes: '', listType: 'Want', link: url });
   // A SET (he picked "The AA set" …): every piece gets its own Want row with ONE
@@ -4947,7 +5009,7 @@ async function _alSaveNow() {
   var grp = '';
   if (nums.length > 1) grp = (typeof genGroupId === 'function') ? genGroupId() : ('grp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7));
   var pieces = nums.map(function (n, ix) {
-    return ix === 0 ? entry : { itemNum: n, variation: '', manufacturer: entry.manufacturer, name: '', priority: 'Medium', expectedPrice: price, targetCondition: '', notes: '', listType: 'Want', link: '' };
+    return ix === 0 ? entry : { itemNum: n, variation: '', manufacturer: entry.manufacturer, name: '', storeNum: '', itemType: '', priority: 'Medium', expectedPrice: price, targetCondition: '', notes: '', listType: 'Want', link: '' };
   }).filter(function (p, ix) { return ix === 0 || !state.wantData[p.itemNum + '|']; });
   var missed = 0;
   for (var pi = 0; pi < pieces.length; pi++) {
@@ -4958,6 +5020,7 @@ async function _alSaveNow() {
     put('Item Number', pc.itemNum); put('Variation', ''); put('List Type', 'Want'); put('Priority', 'Medium');
     put('Target Price', price); put('Notes', grp ? '[grp:' + grp + ']' : ''); put('Manufacturer', pc.manufacturer);
     put('Name', pc.name); put('Link', pc.link);
+    put('Store Item #', pc.storeNum || ''); put('Item Type', pc.itemType || '');   // linknumtype
     try {
       var ap = await sheetsAppend(sid, rrWuAppendRange(), [row]);
       pc.row = ap || 0;
@@ -4998,6 +5061,9 @@ function rrAddLinkEdit(key) {
     +   '<button class="rr-btn rr-btn--quiet" onclick="rrAddLinkEditClose()" aria-label="Close" title="Close">\u2715</button></div>'
     + lbl(_alW('nameLabel')) + '<input data-addlink-edit="name" value="' + _alEsc(e.name) + '" style="' + inBox + '">'
     + lbl(_alW('makerLabel')) + '<input data-addlink-edit="maker" value="' + _alEsc(e.manufacturer || '') + '" style="' + inBox + '">'
+    // 2026-12-03 (linknumtype): its Item # and Type
+    + lbl(_alW('numLabel')) + '<input data-addlink-edit="num" value="' + _alEsc(e.storeNum || '') + '" style="' + inBox + ';max-width:12rem">'
+    + lbl(_alW('typeLabel')) + _alTypeSelect(_alTypeOk(e.itemType), 'data-addlink-edit="type"', '', inBox + ';max-width:16rem')
     + lbl(_alW('priceLabel')) + '<input data-addlink-edit="price" inputmode="decimal" value="' + _alEsc(e.expectedPrice || '') + '" placeholder="0.00" style="' + inBox + ';max-width:10rem">'
     + lbl(_alW('priorityLabel')) + '<select data-addlink-edit="priority" style="' + inBox + ';max-width:10rem">' + pr + '</select>'
     + '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.9rem">'
@@ -5026,12 +5092,14 @@ async function _alEditSaveNow() {
   var price = (isFinite(p) && p > 0) ? String(p) : '';
   var pri = ['High', 'Medium', 'Low'].indexOf(val('priority')) >= 0 ? val('priority') : 'Medium';
   var maker = _alText(val('maker'), 80);
+  var storeNum = _alText(val('num'), 30), itemType = _alTypeOk(val('type'));   // linknumtype
   var notes = String(e.notes || '');
   if (e.groupId) notes = ('[grp:' + e.groupId + '] ' + notes).trim();
   var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = v; };
   put('Item Number', e.itemNum); put('Variation', e.variation || ''); put('List Type', 'Want'); put('Priority', pri);
   put('Target Price', price); put('Target Condition', e.targetCondition || ''); put('Notes', notes);
   put('Manufacturer', maker); put('Name', name); put('Link', e.link || '');
+  put('Store Item #', storeNum); put('Item Type', itemType);   // linknumtype
   var ok = false;
   try {
     ok = await rrVerifiedRowUpdate(sid, 'Want-Upgrade List', e.row, rrWuRowRange(e.row), [row], { num: e.itemNum || '' }, 'Want list');
@@ -5040,7 +5108,7 @@ async function _alEditSaveNow() {
     return false;
   }
   if (!ok) return false;   // the row writer already said why
-  Object.assign(e, { name: name, manufacturer: maker, expectedPrice: price, priority: pri });
+  Object.assign(e, { name: name, manufacturer: maker, expectedPrice: price, priority: pri, storeNum: storeNum, itemType: itemType });
   _alRefresh();
   rrAddLinkEditClose();
   showToast(_alW('saved'), 2500);
@@ -5074,6 +5142,7 @@ if (typeof window !== 'undefined') {
   window.rrAddLinkOpen = rrAddLinkOpen; window.rrAddLinkClose = _alClose; window.rrAddLinkUrl = rrAddLinkUrl;
   window.rrAddLinkPick = rrAddLinkPick; window.rrAddLinkField = rrAddLinkField; window.rrAddLinkGift = rrAddLinkGift;
   window.rrAddLinkSave = rrAddLinkSave; window.rrAddLinkMatch = rrAddLinkMatch; window.rrAddLinkNumbers = rrAddLinkNumbers;
+  window.rrAddLinkGuessNum = rrAddLinkGuessNum; window.rrAddLinkGuessType = rrAddLinkGuessType;   // linknumtype
   window.rrAddLinkSet = rrAddLinkSet;
   window.rrAddLinkEdit = rrAddLinkEdit; window.rrAddLinkEditClose = rrAddLinkEditClose; window.rrAddLinkEditSave = rrAddLinkEditSave;
 }

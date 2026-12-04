@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2204';
+const APP_VERSION = 'v0.9.2205';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -8225,6 +8225,23 @@ const RR_ADD_LINK = {
   maxChoices: 6,
   // How many numbers from the page's part number and name are tried.
   maxNumbers: 8,
+  // 2026-12-03 (linknumtype): an own item's Type — THE same choices as the Want
+  // page's Type filter (index.html #upgrade-type-filter; tests/linknumtype_tests.js
+  // fails if the two differ). The first rule whose words are in the store page's
+  // name gives the starting answer; he can change it, or leave it blank.
+  types: ['Steam Engine', 'Diesel Engine', 'Freight Car', 'Passenger Car', 'Caboose', 'Tender', 'Accessory', 'Transformer', 'Motorized Unit', 'Set'],
+  typeWords: [
+    { type: 'Set', re: '\\b(train set|starter set|ready[- ]to[- ]run set|freight set|passenger set)\\b' },
+    { type: 'Steam Engine', re: '\\bsteam\\b' },
+    { type: 'Diesel Engine', re: '\\b(diesel|gp-?\\d+|sd-?\\d+|f-?3|f-?7|e-?8|rs-?3|fa-?2|switcher)\\b' },
+    { type: 'Caboose', re: '\\bcaboose\\b' },
+    { type: 'Tender', re: '\\btender\\b' },
+    { type: 'Passenger Car', re: '\\b(passenger|coach|pullman|observation|diner|dining|sleeper|baggage|combine|vista ?dome)\\b' },
+    { type: 'Freight Car', re: '\\b(box ?car|hopper|tank car|gondola|flat ?car|reefer|stock car|auto carrier|auto rack|well car|freight car)\\b' },
+    { type: 'Transformer', re: '\\btransformer\\b' },
+    { type: 'Motorized Unit', re: '\\b(motorized|handcar|trolley|speeder)\\b' },
+    { type: 'Accessory', re: '\\b(accessory|station|signal|crossing|tower|building|bridge|billboard)\\b' }
+  ],
   words: {
     button: '＋ Add from a link',
     title: 'Add from a link',
@@ -8240,6 +8257,10 @@ const RR_ADD_LINK = {
     ownNote: 'Not in the catalog — it goes on your Want list as your own item.',
     nameLabel: 'Name',
     makerLabel: 'Maker',
+    // 2026-12-03 (linknumtype): an own item's number and type
+    numLabel: 'Item #',
+    typeLabel: 'Type',
+    typeNone: '— no type —',
     priceLabel: 'What do you expect to pay?',
     storePrice: 'Store price {price}',
     alsoGift: 'Also put it on my gift list',

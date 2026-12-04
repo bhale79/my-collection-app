@@ -751,10 +751,14 @@ const UPGRADE_HEADERS = [
 // Link added at the END (stability rule 7 — nothing that was there moves). Name is
 // filled ONLY for a collector's own item (a store link with no catalog match);
 // Link is the store page an item was added from.
+// 2026-12-03 (linknumtype, [stated] Brad 16:27 CT "yes"): Store Item # and Item
+// Type added at the END after them — an own item's number as the store shows it
+// (4024) and its type (Steam Engine), read from the store page and his to change.
+// Blank on catalog items: those come from the catalog row.
 const WISHLIST_HEADERS = [
   'Item Number','Variation','List Type','Priority','Target Price',
   'Target Condition','Upgrading Inventory ID','Notes','Manufacturer',
-  'Name','Link'
+  'Name','Link','Store Item #','Item Type'
 ];
 // ══ THE Want-Upgrade List's shape — ONE place (2026-12-02 addlink) ══════════
 // The tab's width used to be typed as "A:I" in about thirty places across nine
