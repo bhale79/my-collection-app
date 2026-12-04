@@ -1,0 +1,37 @@
+{
+ "title": "Master fix — the No. 200 Wood Gondola pair (MTH Tinplate 10-1197-0 / -3): Item Type Gondola → Motorized Unit",
+ "rule": "cell UPDATE keyed by Row ID + sheet row; before = the value that must be in the cell right before the write; written RAW; only column B (Item Type) changes; nothing else on any tab changes",
+ "said": "[stated] Brad 2026-12-04 10:04 CT \"motorized\" (the \"Your call\" sheet of MTH_TYPES_REVIEW_2026-12-03.xlsx); his standing rule: the No. 200 Electric Express and its trailers are Motorized Unit (11-2012-0 / -3 already are).",
+ "source": "fresh read of MTH Tinplate 2026-12-04 16:0x UTC (Master Version 3.40); MTH pages 10-1197-0 (Rolling Stock) and 10-1197-3 (Diesel/Electric Locomotive) read 2026-12-03/04.",
+ "review": "MTH_TYPES_REVIEW_2026-12-03.xlsx, sheet Your call",
+ "companion": "harvests/master-fixes-2026-12-04-mth-types.json (273 cells)",
+ "counts": {
+  "rows": 2,
+  "cells": 2,
+  "Item Type": 2,
+  "MTH Tinplate": 2,
+  "to Motorized Unit": 2
+ },
+ "changes": [
+  {
+   "tab": "MTH Tinplate",
+   "row": 70,
+   "row_id": "5MPUAXVP7U",
+   "num": "10-1197-0",
+   "col": "Item Type",
+   "cell": "B70",
+   "old": "Gondola",
+   "new": "Motorized Unit"
+  },
+  {
+   "tab": "MTH Tinplate",
+   "row": 1096,
+   "row_id": "DRG8EYSHGK",
+   "num": "10-1197-3",
+   "col": "Item Type",
+   "cell": "B1096",
+   "old": "Gondola",
+   "new": "Motorized Unit"
+  }
+ ]
+}
