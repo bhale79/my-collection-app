@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2211';
+const APP_VERSION = 'v0.9.2212';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -1581,14 +1581,24 @@ const RR_TYPE_WORDS = [
   ['Tender', /\btender\b/i],
   ['Intermodal', /\b(?:container|well car|maxi-?\s?(?:i|iv|stack)|stack car|auto\s?(?:carrier|rack)|piggy-?back|tofc|cofc|front runner|husky stack|double-?stack)\b/i],
   ['Vat Car', /\bvat car\b/i],   // v0.9.1888: its own bucket (Brad) — before Tank Car, which used to swallow it
-  ['Tank Car', /\b(?:tank\s?car|tanker|(?:single|double|triple|two|three|four)[-\s]?dome|oil car)\b/i],
+  ['Tank Car', /\b(?:tank\s?car|tanker(?!\s+trucks?\b)|(?:single|double|triple|two|three|four)[-\s]?dome|oil car)\b/i],   // 2026-12-05 (vehicletype): a "tanker truck" is a Vehicle
   ['Hopper', /\b(?:hopper|ore car|coal car|ballast car|coalporter)\b/i],
   ['Gondola', /\b(?:gondola|gon car)\b/i],
   ['Stock Car', /\b(?:stock car|cattle car|horse car|elephant car|poultry car)\b/i],
   ['Operating Freight', /\b(?:operating|crane car|searchlight|floodlight|dump car|milk car|giraffe|aquarium|missile|rocket launcher|derrick|snow\s?plow|boom car|cop and hobo|culvert|log dump|mine car|barrel car|tool car|bunk car|work caboose|welding car|fire car)\b/i],
-  ['Flatcar', /\b(?:flat\s?car|bulkhead|depressed[-\s]center|log car|pulpwood|coil steel|skeleton car|center\s?beam|ramp car|auto loader|wheel car|flat\b)\b/i],
+  ['Flatcar', /\b(?:flat\s?car|bulkhead|depressed[-\s]center|log car|pulpwood|coil steel|skeleton car|center\s?beam|ramp car|auto loader|wheel car|flat\b(?![-\s]?bed))\b/i],   // 2026-12-05 (vehicletype): "Flat Bed Truck" is a road vehicle, not a flatcar
   ['Reefer', /\b(?:reefers?|refrigerator(?:\s?car)?|refrigerated|express reefer|meat reefer)\b/i],   // (no "ice car": "Icing Station with Ice Car" is an accessory — review 2026-11-28)   // 2026-11-28 pauldisplay ([stated] Brad 19:49 CT "yes"): its own bucket — before Boxcar, which used to swallow it
   ['Boxcar', /\b(?:box\s?car|mint car|hi-?cube|high-?cube|plug door|double door|single door|express car|merchandise car|automobile car|wood\s?sided|beer car|airslide|center partition)\b/i],
+  // 2026-12-05 (vehicletype; [stated] Brad 14:30 CT "Yes and emergency ship it"): a road vehicle is its own type.
+  // CLEAR PHRASES ONLY — a kind of truck ("tow truck", "box truck"), a kind of bus, a die-cast car / bus, semi
+  // tractor, tractor trailer, police car, ambulance, station wagon, a van body, sedan, coupe, convertible. NEVER the
+  // bare word "truck" and never "die-cast trucks" (wheel sets: "Two Truck Pack", "Die-Cast Sprung Trucks"), never a
+  // building, scene, garage, junk pile, figure set or mirror, never a load / terminal / body / tires. AFTER every rail
+  // body (review 2026-12-05: "Depressed Center Flatcar & Dump Truck", "Piggyback Flatcar & Tractor Trailer", "Gondola &
+  // Dump Truck" are cars, and "&" / "and" do not cut the head); the Tank Car rule above steps aside for "tanker truck".
+  // [\s\S] so a cell with a line break is read whole. THE ONE vehicle pattern: the Add-from-a-link reader takes its
+  // source from here; import-core.js carries a copy that tests/vehicle_type_tests.js holds equal to it.
+  ['Vehicle', /^(?![\s\S]*\b(?:mirrors?|building|station(?!\s+wagon)|scene|garage|junk|figures?|passengers?)\b)[\s\S]*?\b(?:(?:tow|box|fire|fuel|panel|pickup|pick-up|stake|stake[- ]bed|flat[- ]?bed|dump|delivery|cement|mixer|garbage|tank|tanker|log|logging|beverage|milk|ice cream|wrecker|moving|grain|utility|bucket|boom|crane|semi)\s+trucks?|(?:school|transit|city|tour)\s+bus(?:es)?|die-?cast\s+(?:car|bus|vehicle)s?(?!\s+trucks?\b)|semi[- ]tractors?|tractor[- ]trailers?|police\s+cars?|ambulances?|station\s+wagons?|step\s+vans?|delivery\s+vans?|panel\s+vans?|sedans?|coupes?|convertibles?)\b(?!\s*(?:load|terminal|stop|depot|dealer\w*|shelter|loading|body|bed\b|tires?|kit\s+for|accessor\w*|drivers?|signs?|billboards?))/i, 'head'],
   ['Transformer/Power', /\b(?:transformer|power\s?supply|powerhouse|controller|power pack|circuit breaker)\b/i, 'head'],
   ['Accessory', /\b(?:figures?|figurine|people pack|building|station\b|billboard|sign\b|water tower|lamp\s?post|gateman|crossing gate|tower\b|bridge|tunnel|platform|tree|trees|greenery|scenery|ballast|bulbs?|shed\b|factory|bakery|supermarket|roundhouse|turntable)\b/i, 'head'],
   ['Paper / Box / Misc', /\b(?:catalog|catalogue|book|books|vol\.?\s?\d|volume|greenbergs?|dvd|video|magazine|service manual|manual\b|brochure|drawing|dwg|poster|blueprint|calendar|print\b|art\b)\b/i, 'head']
@@ -5539,7 +5549,7 @@ window.MANUAL_ITEM_TYPES = {
     'Boxcar', 'Reefer', 'Tank Car', 'Hopper', 'Gondola', 'Flatcar', 'Stock Car', 'Vat Car', 'Intermodal',
     'Operating Car', 'Maintenance of Way',
     'Passenger Car', 'Trolley', 'Caboose', 'Tender',
-    'Accessory', 'Track', 'Transformer', 'Set', 'Paper', 'Other',
+    'Accessory', 'Vehicle', 'Track', 'Transformer', 'Set', 'Paper', 'Other',   // 2026-12-05 (vehicletype): Vehicle, shown under Accessories
   ],
 };
 // The hand-entry types under the Dashboard's groups (RR_COLL_GROUPS — the ONE answer to "which group",
@@ -7303,7 +7313,7 @@ const RR_COLL_GROUPS = [
   ['Freight',     ['Boxcar', 'Reefer', 'Hopper', 'Tank Car', 'Vat Car', 'Flatcar', 'Gondola', 'Stock Car', 'Intermodal', 'Operating Freight', 'Maintenance of Way']],   // 2026-12-04 (bulkedittypes): MOW rolls up with Freight   // v0.9.1888: Vat Car · 2026-11-28 pauldisplay: Reefer
   ['Passenger',   ['Passenger Car', 'Trolley']],   // Session 123: a trolley rides with the passenger cars
   ['Cabooses',    ['Caboose']],
-  ['Accessories', ['Accessory', 'Track', 'Transformer/Power', 'Service Station Tool', 'Parts']],   // 2026-10-31: the Parts shelf rolls up with Accessories on the dashboard
+  ['Accessories', ['Accessory', 'Vehicle', 'Track', 'Transformer/Power', 'Service Station Tool', 'Parts']],   // 2026-12-05 (vehicletype): a Vehicle rolls up with Accessories, so the Accessories total does not change   // 2026-10-31: the Parts shelf rolls up with Accessories on the dashboard
   ['Sets',        ['Set']]
 ];
 const RR_COLL_GROUP_OTHER = 'Other';
@@ -8372,6 +8382,10 @@ const RR_ADD_LINK = {
     { type: 'Transformer/Power', re: '\\b(transformer|power supply|power pack)\\b' },
     { type: 'Trolley', re: '\\btrolley\\b' },
     { type: 'Motorized Unit', re: '\\b(motorized|handcar|speeder)\\b' },
+    // 2026-12-05 (vehicletype): the ONE vehicle pattern (RR_TYPE_WORDS above) — after every rail body ("Flatcar with
+    // Tow Truck" is a flatcar), before Accessory
+    // (guarded: a missing rule must never stop this whole file loading — review 2026-12-05; '(?!)' matches nothing)
+    { type: 'Vehicle', re: (function () { try { var v = RR_TYPE_WORDS.filter(function (r) { return r[0] === 'Vehicle'; })[0]; return v ? v[1].source : '(?!)'; } catch (e) { return '(?!)'; } })() },
     { type: 'Accessory', re: '\\b(accessory|station|signal|crossing|tower|building|bridge|billboard)\\b' }
   ],
   words: {

@@ -2251,7 +2251,7 @@ function _mapSubTypeToManualType(subType) {
   // it (config.js MANUAL_ITEM_TYPES) — a bare "Freight Car" on a hand item is read as Boxcar.
   if (/\breefer|refrigerator/i.test(s)) return 'Reefer';
   if (/vat car/i.test(s)) return 'Vat Car';
-  if (/tank car|tanker/i.test(s)) return 'Tank Car';
+  if (/tank car|tanker(?!\s+trucks?\b)/i.test(s)) return 'Tank Car';   // 2026-12-05 (vehicletype): a "tanker truck" is a Vehicle
   if (/hopper/i.test(s)) return 'Hopper';
   if (/gondola/i.test(s)) return 'Gondola';
   if (/flat ?car/i.test(s)) return 'Flatcar';
@@ -2260,6 +2260,13 @@ function _mapSubTypeToManualType(subType) {
   if (/caboose/i.test(s)) return 'Caboose';
   if (/(?:coach|pullman|vista dome|diner|baggage|passenger)/i.test(s)) return 'Passenger Car';
   if (/(?:poster|catalog|brochure|flyer|pamphlet|instruction|manual|advertis|reprint|paperwork|paper item|paper\b)/i.test(s)) return 'Paper';
+  // 2026-12-05 (vehicletype): a road vehicle — the ONE vehicle pattern (config.js RR_TYPE_WORDS 'Vehicle'; never the
+  // bare word "truck", a wheel set), or the photo reader's own word "vehicle". Before the building words.
+  if (/^\s*(?:road\s+|die-?cast\s+)?vehicles?\s*$/i.test(s)) return 'Vehicle';   // the word alone ("Inspection Vehicle" is a rail unit)
+  if (typeof RR_TYPE_WORDS !== 'undefined') {
+    var _rrVeh = RR_TYPE_WORDS.filter(function (r) { return r[0] === 'Vehicle'; })[0];
+    if (_rrVeh && _rrVeh[1].test(s)) return 'Vehicle';
+  }
   if (/(?:building|structure|factory|station|tower|bridge|platform|billboard|accessor|dealership|store|shop|house|barn|depot)/i.test(s)) return 'Accessory';
   if (/(?:track|switch)/i.test(s)) return 'Track';
   if (/(?:transformer|powerhouse|powermaster)/i.test(s)) return 'Transformer';

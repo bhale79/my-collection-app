@@ -59,8 +59,11 @@ T('A12 passenger: Streamliner, Heavyweight (both spellings), Vista Dome, Combine
   ['Streamliner Car', 'Heavyweight Car', 'Heaveyweight Car', 'Full Vista Dome Car', 'Combination Car', 'Combine Car', 'Dining Car', 'Sleeping Car', 'Mail Car', 'Express Car', 'HO Coach Car'].every(t => L(t) === 'Passenger'));
 T('A13 operating: Aquarium, Missile, Cannon, Helicopter, Generator, Welding, TV, Sound, Exhibit',
   ['Aquarium Car', 'Missile Car', 'Cannon Car', 'Helicopter Car', 'Generator Car', 'Welding Car', 'TV Car', 'Sound Car', 'Exhibit Car', 'HO Aquarium Car'].every(t => L(t) === 'Operating'));
-T('A14 accessories: Bridge, Water Tower, Tower, Platform, Tunnel, Signal, Catenary, Vehicles, Trucks, Diorama',
-  ['Bridge', 'Water Tower', 'Tower', 'Platform', 'Tunnel', 'Signal', 'Catenary', 'Vehicles', 'Trucks', 'Diorama', 'HO Building', 'HO Figures'].every(t => L(t) === 'Accessory'));
+// 2026-12-05 (vehicletype): "Vehicles" (and "Tractor and Trailer") left this line — a road vehicle is its own type
+// (tests/vehicle_type_tests.js); "Trucks" stays an accessory (a wheel set).
+T('A14 accessories: Bridge, Water Tower, Tower, Platform, Tunnel, Signal, Catenary, Trucks, Diorama',
+  ['Bridge', 'Water Tower', 'Tower', 'Platform', 'Tunnel', 'Signal', 'Catenary', 'Trucks', 'Diorama', 'HO Building', 'HO Figures'].every(t => L(t) === 'Accessory'));
+T('A14b vehicles: Vehicles, Tractor and Trailer → Vehicle (2026-12-05)', ['Vehicles', 'Tractor and Trailer', 'Vehicle'].every(t => L(t) === 'Vehicle'));
 T('A15 track: Switch, Crossover, Lock-On, Bumpers, Mega Track, SuperStreets (both spellings)', ['Switch', 'Crossover', 'Lock-On', 'Bumpers', 'Mega Track', 'SuperStreets', 'Superstreets', 'HO Track'].every(t => L(t) === 'Track'));
 T('A16 power: Controller, Control, Command Control', ['Controller', 'Control', 'Command Control'].every(t => L(t) === 'Power'));
 T('A17 paper: Packet, Manual, Record, Sales Material, Ephemera, Instruction Sheet, Certificate, Book', ['Packet', 'Manual', 'Record', 'Sales Material', 'Ephemera', 'Instruction Sheet', 'Certificate', 'Book', 'Note Cards', 'Misc Lionel'].every(t => L(t) === 'Paper'));

@@ -630,7 +630,7 @@ var RR_IMP_TYPE_RULES = [
   [/\bauto ?(carrier|rack)\b|\bcar carrier\b|\bTV car\b|\banimal car\b|\bcircus car\b|\bhorse car\b|\bcoal dump\b/i, 'Freight Car'],
   [/\bgondola\b|\bgon\b/i, 'Gondola'],
   [/\bvat car\b/i, 'Vat Car'],   // v0.9.1888: its own bucket (Brad); was a generic 'Freight Car' in rule 7
-  [/\btank ?car\b|\btanker\b/i, 'Tank Car'],
+  [/\btank ?car\b|\btanker\b(?!\s+trucks?\b)/i, 'Tank Car'],   // 2026-12-05 (vehicletype): a "tanker truck" is a Vehicle (rule 6b)
   [/\bhopper\b|covered hop|\bore car\b|\bquad hop\b|\bcoal car\b|\bballast car\b/i, 'Hopper'],
   // 2026-12-04 (bulkedittypes; [stated] Brad 22:04 CT — customer Tony: his work car came in as a Passenger
   // car): maintenance-of-way words file under that type — BEFORE the passenger words (that is how his work
@@ -641,6 +641,12 @@ var RR_IMP_TYPE_RULES = [
   [/\bpassenger\b|\bcoach\b|\bpullman\b|\bobservation\b|\bcombine\b|vista ?dome|\bbaggage\b|\bdiner\b|\bRPO\b|streamliner|\bmadison\b|\bheavyweight\b|\baluminum car\b|\bcombo car\b|\bfull vista\b/i, 'Passenger Car'],
   // 6. engines — after the cars, so "Mint Car w/ diesel sound" stays a car
   [/\blocomotive\b|\bloco\b|\bengine\b|\bdiesel\b|\bsteam\b|\bGP-?\d|\bF-?[37]\b|\bSD-?\d|\bALCO\b|\bswitcher\b|\bNW-?2\b|\bGG-?1\b|\bberkshire\b|\bhudson\b|\bpacific\b|\bmikado\b|\bnorthern\b|\bRS-?\d|\bU\d\dB?\b|\bC-?4\d\d\b|\bdocksider\b|\btrainmaster\b|\bFA-?\d|\bPA-?\d|\bbig boy\b|\bchallenger\b|\bshay\b|\btrolley\b|\bmotorized unit\b|\b\d-[468]-\d\b|\bpowered\b|\bunpowered\b|\bdummy\b|\bA-?B-?A\b|\bAA set\b|\b[AB] ?unit\b|\bcab unit\b|\brail ?sounds?\b/i, 'Engine'],
+  // 6b. 2026-12-05 (vehicletype; [stated] Brad 14:30 CT "Yes and emergency ship it" — customer Bob's die-cast
+  // trucks): a road vehicle. After every car body and engine word ("Flatcar with Tow Truck" is a flatcar), before
+  // the work cars and accessories ("Dump Truck" is not a dump car). Clear phrases only — never the bare word
+  // "truck" and never "die-cast trucks" (wheel sets); [\s\S] so a cell with a line break is read whole. A COPY
+  // of config.js RR_TYPE_WORDS's 'Vehicle' pattern; tests/vehicle_type_tests.js holds the two equal.
+  [/^(?![\s\S]*\b(?:mirrors?|building|station(?!\s+wagon)|scene|garage|junk|figures?|passengers?)\b)[\s\S]*?\b(?:(?:tow|box|fire|fuel|panel|pickup|pick-up|stake|stake[- ]bed|flat[- ]?bed|dump|delivery|cement|mixer|garbage|tank|tanker|log|logging|beverage|milk|ice cream|wrecker|moving|grain|utility|bucket|boom|crane|semi)\s+trucks?|(?:school|transit|city|tour)\s+bus(?:es)?|die-?cast\s+(?:car|bus|vehicle)s?(?!\s+trucks?\b)|semi[- ]tractors?|tractor[- ]trailers?|police\s+cars?|ambulances?|station\s+wagons?|step\s+vans?|delivery\s+vans?|panel\s+vans?|sedans?|coupes?|convertibles?)\b(?!\s*(?:load|terminal|stop|depot|dealer\w*|shelter|loading|body|bed\b|tires?|kit\s+for|accessor\w*|drivers?|signs?|billboards?))/i, 'Vehicle'],
   // 7. work / operating freight with no body word of its own
   [/\bcrane\b|\bsearchlight\b|\bderrick\b|\bdump car\b|\blog car\b|\bmilk car\b|\bhelper\b|\bsnow plow\b|\bpoultry\b|\bsubmarine car\b|\bmissile\b|\bexploding\b|\baquarium\b|\bgiraffe\b/i, 'Freight Car'],
   // 8. accessories LAST — "log loader", "coal ramp", "water tower"

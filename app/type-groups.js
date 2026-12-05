@@ -1,6 +1,6 @@
 // type-groups.js
 // Centralized type bucket configuration for The Rail Roster.
-// Single source of truth for the tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888; Parts 2026-10-31; Reefer 2026-11-28; Maintenance of Way 2026-12-04.)
+// Single source of truth for the tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888; Parts 2026-10-31; Reefer 2026-11-28; Maintenance of Way 2026-12-04; Vehicle 2026-12-05.)
 // Built and verified in Session 118 (2026-05-04) — 100% coverage of 32,571 master items.
 //
 // USAGE:
@@ -68,7 +68,15 @@
     { id: 'Tender',               label: 'Tender',       onTrack: true },
     { id: 'Track',                label: 'Track'        },
     { id: 'Trolley',              label: 'Trolley',      onTrack: true },
-    { id: 'Vat Car',              label: 'Vat',          onTrack: true }
+    { id: 'Vat Car',              label: 'Vat',          onTrack: true },
+    // 2026-12-05 (vehicletype; PLAN_2026-12-05_VEHICLE_TYPE.md, [stated] Brad 13:37 CT "Yes" → 14:30 CT
+    // "Yes and emergency ship it" — customer Bob, bobbers800: his die-cast trucks could not be told from his
+    // buildings). A road vehicle — car, truck, bus, tractor — is its own type, rolled up with Accessories on
+    // the Dashboard (config.js RR_COLL_GROUPS). The row's own Item Type decides: "Vehicle" / "Vehicles" /
+    // "Tractor and Trailer" (and a member's own "Vehicle"). The bare word "truck" NEVER files here — in train
+    // talk a truck is a wheel set ("Scale Timken Sprung Trucks"). Master Version 3.46 typed 5,533 catalog
+    // vehicles "Vehicle" (MASTER_EDIT_2026-12-05_VEHICLE_SWEEP.md). Not on the track.
+    { id: 'Vehicle',              label: 'Vehicle'      }
   ];
 
   // ── v0.9.1845: the by-number override table is RETIRED ──────────────────
@@ -390,7 +398,8 @@
     'freight set': 'Set', 'passenger set': 'Set', 'multi car pack': 'Set', 'diesel aa set': 'Set',
     // accessories
     'station': 'Accessory', 'gateman': 'Accessory', 'loader': 'Accessory', 'figures': 'Accessory',
-    'vehicle': 'Accessory', 'promotional': 'Accessory', 'building': 'Accessory', 'billboard': 'Accessory',
+    'vehicle': 'Vehicle',   // 2026-12-05 (vehicletype): a vehicle is its own type
+    'promotional': 'Accessory', 'building': 'Accessory', 'billboard': 'Accessory',
     // paper
     'catalog': 'Paper / Box / Misc', 'paper': 'Paper / Box / Misc',
     'transformer': 'Transformer/Power',
@@ -426,8 +435,9 @@
     // accessories — structures, vehicles, signals
     'bridge': 'Accessory', 'water tower': 'Accessory', 'tower': 'Accessory', 'platform': 'Accessory', 'tunnel': 'Accessory',
     'terminal': 'Accessory', 'landscape': 'Accessory', 'diorama': 'Accessory', 'display base': 'Accessory',
-    'display case': 'Accessory', 'vehicles': 'Accessory', 'trucks': 'Accessory', 'truck': 'Accessory',
-    'tractor and trailer': 'Accessory', 'die-cast toy': 'Accessory', 'signal': 'Accessory', 'catenary': 'Accessory',
+    'display case': 'Accessory', 'trucks': 'Accessory', 'truck': 'Accessory',   // "truck(s)" = wheel sets — never Vehicle
+    'vehicles': 'Vehicle', 'tractor and trailer': 'Vehicle', 'die-cast vehicle': 'Vehicle',   // 2026-12-05 (vehicletype)
+    'die-cast toy': 'Accessory', 'signal': 'Accessory', 'catenary': 'Accessory',
     'figures': 'Accessory',
     // track
     'switch': 'Track', 'crossover': 'Track', 'lock-on': 'Track', 'bumpers': 'Track', 'bumper': 'Track',

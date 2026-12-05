@@ -1085,7 +1085,7 @@
     'Motorized Unit': 'motorized', 'Trolley': 'motorized', 'Tender': 'tender',
     'Boxcar': 'car', 'Caboose': 'car', 'Flatcar': 'car', 'Gondola': 'car', 'Hopper': 'car', 'Intermodal': 'car',
     'Operating Freight': 'car', 'Passenger Car': 'car', 'Stock Car': 'car', 'Tank Car': 'car', 'Vat Car': 'car', 'Reefer': 'car', 'Maintenance of Way': 'car',
-    'Transformer/Power': 'transformer', 'Track': 'track', 'Accessory': 'accessory'
+    'Transformer/Power': 'transformer', 'Track': 'track', 'Accessory': 'accessory', 'Vehicle': 'accessory'   // 2026-12-05 (vehicletype): a vehicle's diagram is an accessory's (as it was before the type)
   };
   function _tzItemKind(item) {
     var b = '';
