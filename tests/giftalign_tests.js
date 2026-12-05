@@ -254,6 +254,15 @@ async function run(browser, gift, fam) {
     section('D  one picture rule');
     ok('D1 an http:// picture is drawn nowhere — the Preview shows what the family sees', R.prevHttpNotDrawn && R.famHttp390 && R.famHttp1280, JSON.stringify([R._pm.imgs, R._f390.imgs]));
 
+    section('E  for everyone (2026-12-05, giftall)');
+    const ew = page({ wants: WANTS, masters: MASTERS });
+    ew.rrBetaBadge = function () { return '<span>BETA</span>'; };
+    const eslot = ew.document.getElementById('gift-list-slot'); ew.rrGiftPaintButton();
+    ok('E1 the Gift list button carries no BETA tag', !!ew.document.getElementById('gift-list-btn') && !/BETA/.test(eslot.innerHTML), eslot.innerHTML);
+    const ew2 = page({ wants: WANTS, masters: MASTERS, gift: plant(GIFT, "🎁 Gift list</button>'", "🎁 Gift list ' + rrBetaBadge() + '</button>'", 'P7') });
+    ew2.rrBetaBadge = function () { return '<span>BETA</span>'; }; ew2.rrGiftPaintButton();
+    ok('E1-P a BETA tag put back is caught', /BETA/.test(ew2.document.getElementById('gift-list-slot').innerHTML));
+
     section('P  planted offenders');
     const P = [
       ['P1 the Preview without its space: A2 can fail', async () => (await run(browser, plant(GIFT, ": anyPic ? '<div data-gift-nopic=\"1\" aria-hidden=\"true\" style=\"width:56px;height:56px;flex:none\"></div>' : '')", ": '')", 'P1'), FAMILY)).prevAligned === false],

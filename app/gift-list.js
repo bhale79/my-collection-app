@@ -640,7 +640,9 @@
     var slot = document.getElementById('gift-list-slot');
     if (!slot) return;
     slot.innerHTML = _on()
-      ? '<button class="rr-btn rr-btn--accent" id="gift-list-btn" onclick="rrGiftOpen()" style="margin-left:0.5rem">🎁 Gift list ' + (typeof rrBetaBadge === 'function' ? rrBetaBadge() : '') + '</button>'
+      // 2026-12-05 (giftall, [stated] Brad 11:19 CT "add everyone" → "Yes, switch it on now"): the gift list is for
+      // everyone (Vault features: giftlist ring everyone) — no BETA tag on its button any more
+      ? '<button class="rr-btn rr-btn--accent" id="gift-list-btn" onclick="rrGiftOpen()" style="margin-left:0.5rem">🎁 Gift list</button>'
       : '';
   };
 
