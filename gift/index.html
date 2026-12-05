@@ -29,6 +29,8 @@
   .sub { color:var(--dim); margin:0 0 1.2rem; font-size:1rem; }
   .item { display:flex; gap:0.9rem; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:0.9rem; margin:0 0 0.8rem; }
   .item img { width:84px; height:84px; object-fit:contain; background:white; border-radius:8px; flex:none; }
+  /* 2026-12-05 (giftalign): an item with no picture keeps a picture-sized space when any item has one */
+  .item .nopic { width:84px; height:84px; flex:none; }
   .name { font-weight:bold; }
   .price { color:var(--dim); }
   .max { color:var(--dim); font-size:0.95rem; }
@@ -115,11 +117,14 @@
     page.appendChild(el('h1', '', list.title || 'Gift ideas'));
     page.appendChild(el('p', 'sub', WORDS.tapItem));
     if (marks !== null) page.appendChild(el('p', 'sub', w('revealNote')));
+    // 2026-12-05 (giftalign, [stated] Brad 2026-12-04 09:03 CT): every number and name starts in the same place
+    var anyPic = (list.items || []).some(function (it) { return !!safePic(it.image); });
     (list.items || []).forEach(function (it, i) {
       var box = el('div', 'item');
       box.setAttribute('data-item', it.key);
       var pic = safePic(it.image);
       if (pic) { var im = el('img'); im.src = pic; im.alt = ''; im.loading = 'lazy'; box.appendChild(im); }
+      else if (anyPic) { var sp = el('div', 'nopic'); sp.setAttribute('aria-hidden', 'true'); sp.setAttribute('data-gift-nopic', '1'); box.appendChild(sp); }
       var body = el('div', 'body');
       var nm = el('div', 'name', (i + 1) + '. ' + (it.name || ''));
       body.appendChild(nm);

@@ -566,6 +566,10 @@
     return lines.join('\n');
   }
 
+  // ONE picture rule for the Preview and the printed page (the family page, gift/index.html safePic, is the same test):
+  // only an https picture is drawn. 2026-12-05 (giftalign).
+  function _giftPic(it) { var u = String((it && it.image) || ''); return /^https:\/\/[^\s]+$/i.test(u) ? u : ''; }
+
   function _previewHtml() {
     var o = _outgoing();
     if (!o.items.length) return '<div style="padding:1.5rem 0;color:var(--text-dim)">Nothing is ticked yet. Go back and tick the items for the gift list.</div>'
@@ -574,9 +578,16 @@
       + '<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.6rem">This is exactly what they will see.</div>'
       + '<div data-gift-preview="1" style="border:1px solid var(--border);border-radius:10px;padding:0.8rem;background:var(--bg-card)">'
       + '<div style="font-weight:700;margin-bottom:0.5rem;color:var(--text)">' + _esc(_title()) + '</div>';
+    // 2026-12-05 (giftalign, [stated] Brad 2026-12-04 09:03 CT "the numbers should line up so there needs to be
+    // space for a picture if there is not picture"): when ANY item has a picture, an item without one keeps an
+    // empty picture-sized space, so every number and name starts in the same place. Same picture rule as the
+    // printed page and the family page (_giftPic: https only) — "This is exactly what they will see".
+    var anyPic = o.items.some(function (it) { return !!_giftPic(it); });
     o.items.forEach(function (it, i) {
-      h += '<div style="margin-bottom:0.6rem;display:flex;gap:0.6rem;align-items:flex-start">'
-        + (it.image ? '<img src="' + _esc(it.image) + '" alt="" loading="lazy" style="width:56px;height:56px;object-fit:contain;border-radius:6px;background:white;flex:none">' : '')
+      var pic = _giftPic(it);
+      h += '<div data-gift-item="' + i + '" style="margin-bottom:0.6rem;display:flex;gap:0.6rem;align-items:flex-start">'
+        + (pic ? '<img src="' + _esc(pic) + '" alt="" loading="lazy" style="width:56px;height:56px;object-fit:contain;border-radius:6px;background:white;flex:none">'
+          : anyPic ? '<div data-gift-nopic="1" aria-hidden="true" style="width:56px;height:56px;flex:none"></div>' : '')
         + '<div><div style="color:var(--text)">' + (i + 1) + '. ' + _esc(it.name) + (it.price ? ' <span style="color:var(--text-dim)">— about ' + _esc(it.price) + '</span>' : '') + '</div>'
         + (it.max ? '<div data-gift-maxline="1" style="font-size:0.84rem;color:var(--text-dim);margin-left:1.1rem">' + _esc(_maxLine(it.max)) + '</div>' : '');
       if (!it.links.length) h += '<div style="font-size:0.84rem;color:var(--text-dim);margin-left:1.1rem">Ask me where to find this one.</div>';
@@ -948,12 +959,14 @@
     var qr = function (url) {
       try { var q = qrLib(0, (typeof RR_SHELVE !== 'undefined' && RR_SHELVE.qrLevel) || 'M'); q.addData(url); q.make(); return q.createSvgTag(3, 4); } catch (e) { return ''; }
     };
+    var anyPic = o.items.some(function (it) { return !!_giftPic(it); });
     var rows = o.items.map(function (it, i) {
       var links = it.links.length ? it.links.map(function (L) {
         return '<div class="lk"><div class="qr" data-qr-url="' + _esc(L.url) + '">' + qr(L.url) + '</div><div><b>' + _esc(L.store) + '</b>'
           + (L.soldOut ? ' <span class="so">(' + _esc(_W('soldOut').toLowerCase()) + ' right now)</span>' : '') + '<br><span class="u">' + _esc(L.url) + '</span></div></div>';
       }).join('') : '<div class="ask">Ask me where to find this one.</div>';
-      var pic = /^https:\/\//i.test(String(it.image || '')) ? '<img class="ph" src="' + _esc(it.image) + '" alt="">' : '';
+      // 2026-12-05 (giftalign): no picture → an empty picture-sized space when any item has one, so the names line up
+      var pic = _giftPic(it) ? '<img class="ph" src="' + _esc(_giftPic(it)) + '" alt="">' : (anyPic ? '<div class="ph" data-gift-nopic="1"></div>' : '');
       // 2026-11-07: the photo sits BESIDE its item (it floated to the far right)
       return '<div class="it">' + pic + '<div class="bd"><div class="nm">' + (i + 1) + '. ' + _esc(it.name) + (it.price ? ' <span class="pr">— about ' + _esc(it.price) + '</span>' : '') + '</div>'
         + (it.max ? '<div class="mx">' + _esc(_maxLine(it.max)) + '</div>' : '') + links + '</div></div>';
