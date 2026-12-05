@@ -1294,6 +1294,11 @@ var _ERA_KEY_TO_PERIOD = {
   preiser_ho:       'modern',
   faller_ho:        'modern',
   concor_ho:        'modern',
+  // ntabs (2026-12-04): the three Trainz N tabs. No years on their rows either; N scale
+  // itself dates from the 1960s and what Trainz lists is almost all later — modern.
+  athearn_n:        'modern',
+  bli_n:            'modern',
+  other_n:          'modern',
   trepro:       'modern',   // v0.9.1747: T-Reproductions — website line 2011-2019; the earlier tinplate work is 1980s-90s, modern too
   microtrains_n: 'modern',  // v0.9.1719: Micro-Trains, 1972 onward — the maker's own database starts at 1972 and runs to 2026, so the whole tab is modern
   thirdrail:    'modern',   // 3rd Rail / Sunset Models brass, 1990s onward

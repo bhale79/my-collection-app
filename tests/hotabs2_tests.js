@@ -40,9 +40,11 @@ const NEW = [
 // Walthers (1932), Athearn (1951) and Roundhouse (MDC) reach back into the postwar
 // years: the research page lists them under Postwar as well as Modern (the Bowser pattern).
 const RESEARCH_PW = ['walthers_ho', 'athearn_ho', 'roundhouse_ho'];
-// Photo ID: only Roundhouse made HO alone; the other seven also made N, O or Z, so a
-// one-tab hint would file those as HO (the hotabs B8 rule).
-const PHOTO_HOME = { roundhouse: 'roundhouse_ho' };
+// Photo ID: a one-tab hint would file a maker's other scales as HO (the hotabs B8 rule).
+// hotabs2 gave Roundhouse (then thought HO-only) the home roundhouse_ho; ntabs (2026-12-04)
+// takes it away — the Trainz N review lists 97 Roundhouse N pieces, which go on Other N
+// Brands (tests/ntabs_tests.js B1). Was: { roundhouse: 'roundhouse_ho' }.
+const PHOTO_HOME = {};
 
 function world(files) {
   const ctx = { window: {}, console, localStorage: undefined, navigator: { userAgent: 'test' }, location: { hostname: 'test', search: '', origin: 'https://test' }, document: undefined,
@@ -117,7 +119,7 @@ function checksB(W) {
     ['B7 …but NOT "broadway", "limited" or "roundhouse" (a street, a famous train, a building)', ['broadway', 'limited', 'roundhouse'].every(w => sfStop.indexOf("'" + w + "'") < 0)],
     ['B8 typed in the Add box, the six one-word makers filter to that maker', /\bwalthers:'Walthers'/.test(wsWords) && /\bathearn:'Athearn'/.test(wsWords) && /\brapido:'Rapido'/.test(wsWords)
       && /\bpreiser:'Preiser'/.test(wsWords) && /\bfaller:'Faller'/.test(wsWords) && /'con-cor':'Con-Cor'/.test(wsWords) && !/broadway/.test(wsWords), wsWords.slice(-300)],
-    ['B9 Photo ID: Roundhouse (HO only) has its home tab back; the other seven get none (they also made N, O or Z)',
+    ['B9 Photo ID: none of the eight gets a one-tab home (each also made N, O or Z — Roundhouse\'s N pieces since ntabs 2026-12-04)',
       NEW.every(e => W.EFM(e.mfr.toLowerCase()) === (PHOTO_HOME[e.mfr.toLowerCase()] || '')), J(NEW.map(e => W.EFM(e.mfr.toLowerCase())))],
     ['B10 (review 2026-12-01) "Athearn-Roundhouse" / "Athearn/Roundhouse" are Roundhouse; "VIA Rapido coach" / "CN Rapido car" are NOT the maker, "Rapido Trains VIA Rapido coach" and "Rapido 100123" are',
       hit('Athearn-Roundhouse RND1166') === 'roundhouse' && hit('Athearn/Roundhouse 40ft boxcar') === 'roundhouse' && hit('Athearn 94123') === 'athearn'
@@ -146,7 +148,7 @@ ok('P11 PLANTED (the hand-entry list out of order): A goes red', redA(F('config.
 ok('P12 PLANTED ("Broadway Limited" anywhere = the maker): B4 goes red', redB(F('config.js', "[/^\\s*broadway\\s+limited\\s*$|\\bbroadway\\s+limited\\s+imports\\b|\\bbli\\b|^\\s*broadway\\s+limited\\s+(?:ho\\b|paragon|\\d)/i,", "[/\\bbroadway\\s+limited\\b|\\bbli\\b/i,", 'bli word'), /^B4/));
 ok('P13 PLANTED (Walthers no longer steps aside for "Walthers Proto"): B3 goes red', redB(F('config.js', "[/\\bwalthers\\b(?!\\s+proto)|", "[/\\bwalthers\\b|", 'walthers word'), /^B3/));
 ok('P14 PLANTED ("roundhouse" made a search stop word): B7 goes red', redB(F('item-search-filters-config.js', "'con-cor', 'concor',   // hotabs2", "'con-cor', 'concor', 'roundhouse',   // hotabs2", 'stop word'), /^B7/));
-ok('P15 PLANTED (Walthers given a one-tab photo hint): B9 goes red', redB(F('wizard-photos.js', "roundhouse: 'roundhouse_ho' /*", "roundhouse: 'roundhouse_ho', walthers: 'walthers_ho' /*", 'photo map'), /^B9/));
+ok('P15 PLANTED (Walthers given a one-tab photo hint): B9 goes red', redB(F('wizard-photos.js', " /* roundhouse: no home tab", ", walthers: 'walthers_ho' /* roundhouse: no home tab", 'photo map'), /^B9/));   // ntabs (2026-12-04): re-anchored — the Roundhouse entry it sat beside is gone
 ok('P17 PLANTED ("faller" anywhere = the maker): B4 goes red', redB(F('config.js', "[/^(?![\\s\\S]*\\b(?:tree|timber)\\s+faller)[\\s\\S]*\\bfaller\\b/i,", "[/\\bfaller\\b/i,", 'faller word'), /^B4/));
 ok('P16 PLANTED (the Con-Cor alias "concor" lost): B2/B5 go red', redB(F('config.js', "'concor': 'con-cor', ", "", 'alias'), /^B5/));
 ok('P18 PLANTED ("rapido" anywhere = the maker, VIA\'s train included): B10 goes red', redB(F('config.js', "[/\\brapido\\s+trains\\b|^(?![\\s\\S]*\\b(?:via|cn)\\s+rapido\\b)[\\s\\S]*\\brapido\\b/i,", "[/\\brapido\\b/i,", 'rapido word'), /^B10/));

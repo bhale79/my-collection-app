@@ -94,6 +94,7 @@ const WHAT_I_COLLECT = {
                 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho',
                 'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho',   // hotabs2 (2026-12-01): the eight biggest Trainz HO makers
                 'preiser_ho', 'faller_ho', 'concor_ho',
+                'athearn_n', 'bli_n', 'other_n',   // ntabs (2026-12-04): the three Trainz N tabs
                 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'],   // blmaahm (2026-11-25): BLMA, AHM — after the long tail
 
   // Accent color per era — pulled into card styling.
@@ -272,6 +273,9 @@ const WHAT_I_COLLECT = {
     preiser_ho:       'ho',
     faller_ho:        'ho',
     concor_ho:        'ho',
+    athearn_n:        'n',    // ntabs (2026-12-04)
+    bli_n:            'n',
+    other_n:          'n',
   },
 
   // ── Session 137: Manufacturer preference (Tier 3.15) ──
@@ -313,6 +317,8 @@ const WHAT_I_COLLECT = {
     'bluford shops': { id: 'bluford shops', label: 'Bluford Shops', default: false },   // sixtabs (2026-11-15): key = ERAS.bluford_*.manufacturer lowercased (an allow-list — a mismatch HIDES the tabs)
     // hotabs (2026-11-29): keys = ERAS.<tab>.manufacturer lowercased (an allow-list — a mismatch HIDES the tab).
     // Other HO Brands names no maker of its own (the Other O Brands pattern), so it has no key here.
+    // ntabs (2026-12-04): nor does Other N Brands; Athearn N and Broadway Limited N use the
+    // 'athearn' and 'broadway limited' keys below (one key per maker, every scale).
     bowser:          { id: 'bowser',        label: 'Bowser',        default: false },
     accurail:        { id: 'accurail',      label: 'Accurail',      default: false },
     intermountain:   { id: 'intermountain', label: 'InterMountain', default: false },
@@ -540,6 +546,10 @@ WHAT_I_COLLECT.eraColors.roundhouse_ho = WHAT_I_COLLECT.eraColors.bachmann_ho;
 WHAT_I_COLLECT.eraColors.preiser_ho = WHAT_I_COLLECT.eraColors.mod_ho;
 WHAT_I_COLLECT.eraColors.faller_ho = WHAT_I_COLLECT.eraColors.menards_ho;
 WHAT_I_COLLECT.eraColors.concor_ho = WHAT_I_COLLECT.eraColors.mpc_ho;
+// ntabs (2026-12-04): the three N tabs take existing N colours by reference (no new literal)
+WHAT_I_COLLECT.eraColors.athearn_n = WHAT_I_COLLECT.eraColors.bachmann_n;
+WHAT_I_COLLECT.eraColors.bli_n = WHAT_I_COLLECT.eraColors.kato_n;
+WHAT_I_COLLECT.eraColors.other_n = WHAT_I_COLLECT.eraColors.atlas_n;
 WHAT_I_COLLECT.eraColors.lionel_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1749: by reference; the picker never shows it
 WHAT_I_COLLECT.eraColors.mth_parts = WHAT_I_COLLECT.eraColors.mth_o;   // v0.9.1750: same
 WHAT_I_COLLECT.eraColors.traintender_parts = WHAT_I_COLLECT.eraColors.pw;   // v0.9.1755: same

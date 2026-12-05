@@ -93,6 +93,9 @@ const ERA_BADGES = {
     preiser_ho:       'PREHO',
     faller_ho:        'FALHO',
     concor_ho:        'CCRHO',
+    athearn_n:        'ATHN',   // ntabs (2026-12-04): the three Trainz N tabs
+    bli_n:            'BLIN',
+    other_n:          'OTHN',
     // Session 86: Menards per-scale split ('MENARDS_HO' uppercased is noise).
     menards_ho:     'MNHO',
   },

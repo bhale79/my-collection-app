@@ -1181,23 +1181,50 @@
   // also made other scales. When the words name a different scale ("N scale", "O gauge"),
   // that one tab is not the answer — the row is flagged for a person to file instead. The
   // scale words come from the tab's own scale (ERA_SCALE); a row naming none keeps the tab.
+  // officescale (2026-12-04): the scale the words name, lowercase ('ho', 'n', 'on30' …), or ''.
+  // ONE reader for the clash check below and the several-tabs pick after it. "N-Scale" and
+  // "HO-gauge" count too (a hyphen as well as a space before the word).
+  function _ymScaleSaid(desc) {
+    var m = String(desc || '').match(/(?:^|[\s(\/,;-])(hon3|hon30|on30|on3|sn3|ho|h0|n|o|s|g|z|tt|oo)[\s-]*(?:scale|gauge)\b/i);   // a letter that stands alone ("Kid's scale" is not S scale)
+    if (!m) return '';
+    var said = m[1].toLowerCase(); return said === 'h0' ? 'ho' : said;
+  }
   function _ymScaleClash(tab, desc) {
     try {
       var id = '';
       Object.keys(ERA_TABS).forEach(function (k) { if (!id && ERA_TABS[k] && ERA_TABS[k].items === tab) id = k; });
       var sc = (id && typeof ERA_SCALE !== 'undefined') ? String(ERA_SCALE[id] || '').toLowerCase() : '';
       if (!sc) return false;
-      var m = String(desc || '').match(/(?:^|[\s(\/,;-])(hon3|hon30|on30|on3|sn3|ho|h0|n|o|s|g|z|tt|oo)\s*(?:scale|gauge)\b/i);   // a letter that stands alone ("Kid's scale" is not S scale)
-      if (!m) return false;
-      var said = m[1].toLowerCase(); if (said === 'h0') said = 'ho';
+      var said = _ymScaleSaid(desc);
+      if (!said) return false;
       return said !== sc;
     } catch (e) { return false; }
+  }
+  // officescale (2026-12-04, [stated] Brad 12:49 CT "yes" to "when an Office submission says
+  // 'N scale' and the maker has an N tab, the Office could pick that tab by itself"): a maker
+  // with SEVERAL tabs (Atlas O/HO/N/Z, Kato, Bachmann, BLMA, Bluford, AHM, Menards, Märklin,
+  // MTH; Athearn and Broadway Limited HO + N) whose words name a scale gets the ONE tab of
+  // that maker with that scale (ERA_SCALE). Words that name no scale, a scale the maker has
+  // no tab for, or one that two of its tabs share (nobody guesses between them) keep the
+  // "has several" flag for a person. Lionel keeps its own rules (its postwar numbers wait for Brad).
+  function _ymTabForScale(mfr, desc) {
+    try {
+      var said = _ymScaleSaid(desc), m = _ymMakerNorm(mfr);
+      if (!said || !m || typeof ERAS === 'undefined' || typeof ERA_TABS === 'undefined' || typeof ERA_SCALE === 'undefined') return '';
+      var hits = [];
+      Object.keys(ERAS).forEach(function (id) {
+        var e = ERAS[id], t = ERA_TABS[id] && ERA_TABS[id].items;
+        if (e && t && String(e.manufacturer || '').toLowerCase() === m && String(ERA_SCALE[id] || '').toLowerCase() === said && hits.indexOf(t) < 0) hits.push(t);
+      });
+      return hits.length === 1 ? hits[0] : '';
+    } catch (e) { return ''; }
   }
   function _ymTabFor(mfr, num, desc) {
     var one = _ymTabForMaker(mfr);
     if (one && !_ymScaleClash(one, desc)) return one;
     var m = _ymMakerNorm(mfr), d = ' ' + String(desc || '') + ' ';
     var tabOf = function (id) { return (typeof ERA_TABS !== 'undefined' && ERA_TABS[id] && ERA_TABS[id].items) || ''; };
+    if (!one && m !== 'lionel') { var bys = _ymTabForScale(mfr, desc); if (bys) return bys; }   // officescale
     if (m === 'lionel') {
       if (/^\d{5,7}$/.test(rrNumBare(num || ''))) {
         if (/[^a-z0-9]HO[^a-z0-9]/.test(d)) return tabOf('mod_ho');

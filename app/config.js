@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2207';
+const APP_VERSION = 'v0.9.2208';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -2339,9 +2339,21 @@ const ERAS = {
   preiser_ho:       { id: 'preiser_ho',       label: 'Preiser HO',       years: 'All', prefix: 'Preiser HO',       manufacturer: 'Preiser' },
   faller_ho:        { id: 'faller_ho',        label: 'Faller HO',        years: 'All', prefix: 'Faller HO',        manufacturer: 'Faller' },
   concor_ho:        { id: 'concor_ho',        label: 'Con-Cor HO',       years: 'All', prefix: 'Con-Cor HO',       manufacturer: 'Con-Cor' },
+  // ntabs (2026-12-04, [stated] Brad 2026-12-03 16:58 CT "thats fine" / "fine" to Athearn N and
+  // Broadway Limited N getting their own tabs and every other N maker going on a new Other N
+  // Brands tab; 17:04 CT "yes" to the empty tabs; 2026-12-04 10:04 CT "yes" to this build;
+  // PLAN_2026-12-02_TRAINZ_REST.md, Chat 4): three N tabs whose rows come from Trainz listings
+  // only (each row's Notes say "one source: Trainz"). Tabs made empty 2026-12-04, record
+  // bb85d5ce (MASTER_EDIT_2026-12-03_TRAINZ_N_TABS.md); their rows go in through the Office
+  // after this is live. No maker years — 'All'. "Other N Brands" is the Other HO Brands
+  // pattern: no maker of its own; each row names its maker in its own Manufacturer cell
+  // (Fox Valley Models, Con-Cor, Rapido Trains, Trix …).
+  athearn_n:        { id: 'athearn_n',        label: 'Athearn N',        years: 'All', prefix: 'Athearn N',        manufacturer: 'Athearn' },
+  bli_n:            { id: 'bli_n',            label: 'Broadway Limited N', years: 'All', prefix: 'Broadway Limited N', manufacturer: 'Broadway Limited' },
+  other_n:          { id: 'other_n',          label: 'Other N Brands',   years: 'All', prefix: 'Other N Brands',   manufacturer: '' },
 };
 // Real-era IDs in load priority order (excluding 'all' meta-era).
-const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho', 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho', 'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho', 'preiser_ho', 'faller_ho', 'concor_ho', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
+const REAL_ERA_IDS = ['pw', 'mpc', 'mod_ho', 'mod_s', 'af_gilbert', 'am_s', 'shelper', 'prewar', 'atlas', 'atlas_ho', 'atlas_n', 'atlas_z', 'mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g', 'marklin_h0', 'marklin_z', 'marklin_1', 'kato_n', 'kato_ho', 'kato_parts', 'microtrains_n', 'trepro', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'weaver', 'rmt', 'menards', 'menards_ho', 'thirdrail', 'usatrains', 'lgb', 'kline', 'williams', 'marx', 'other_o', 'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho', 'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho', 'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho', 'preiser_ho', 'faller_ho', 'concor_ho', 'athearn_n', 'bli_n', 'other_n', 'aristocraft', 'accucraft', 'bachmann_ho', 'bachmann_n', 'bachmann_g', 'bachmann_o', 'bachmann_on30', 'bachmann_hon30', 'bachmann_all', 'ross', 'gargraves', 'bluford_n', 'bluford_ho', 'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'];
 // v0.9.1749: eras that exist for LOOKUPS ONLY. They are in REAL_ERA_IDS (so
 // the background full-catalog index fetches and caches them, and the
 // Yardmaster can file rows into their tab) but _isEraEnabled says no for
@@ -2396,6 +2408,7 @@ const ERA_SCALE = {
   stewart_ho: 'HO', tichy_ho: 'HO', redcaboose_ho: 'HO', tyco_ho: 'HO', other_ho: 'HO',
   walthers_ho: 'HO', athearn_ho: 'HO', bli_ho: 'HO', rapido_ho: 'HO', roundhouse_ho: 'HO',   // hotabs2 (2026-12-01)
   preiser_ho: 'HO', faller_ho: 'HO', concor_ho: 'HO',
+  athearn_n: 'N', bli_n: 'N', other_n: 'N',   // ntabs (2026-12-04)
   lionel_parts: '',   // v0.9.1749 — parts span O and S; blank on purpose (same meaning as kato_parts)
   mth_parts: '',      // v0.9.1750 — parts span O, HO, S, G and tinplate; blank on purpose
   traintender_parts: '',   // v0.9.1755 — parts span O, OO and G; blank on purpose (the row's Gauge column says which)
@@ -3079,6 +3092,9 @@ const ERA_TABS = {
   preiser_ho:       { items: 'Preiser HO' },
   faller_ho:        { items: 'Faller HO' },
   concor_ho:        { items: 'Con-Cor HO' },
+  athearn_n:        { items: 'Athearn N' },          // ntabs (2026-12-04) — the tabs' exact names
+  bli_n:            { items: 'Broadway Limited N' },
+  other_n:          { items: 'Other N Brands' },
 };
 
 // ═══════════════════════════════════════════════════════════════════

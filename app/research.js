@@ -335,6 +335,7 @@
     'bowser_ho', 'accurail_ho', 'intermountain_ho', 'ihc_ho', 'branchline_ho',   // hotabs (2026-11-29): the ten HO tabs from Trainz (Bowser, Tyco, Other HO Brands are under Postwar too)
     'stewart_ho', 'tichy_ho', 'redcaboose_ho', 'tyco_ho', 'other_ho',
     'walthers_ho', 'athearn_ho', 'bli_ho', 'rapido_ho', 'roundhouse_ho', 'preiser_ho', 'faller_ho', 'concor_ho',   // hotabs2 (2026-12-01): Walthers, Athearn, Roundhouse under Postwar too
+    'athearn_n', 'bli_n', 'other_n',   // ntabs (2026-12-04): the three Trainz N tabs — Modern only
     'bluford_n', 'bluford_ho',    // sixtabs (2026-11-15): Bluford Shops — current makers (Roundhouse back 2026-12-01, hotabs2, below)
     'blma_n', 'blma_ho', 'blma_z', 'ahm_ho', 'ahm_n'] };   // blmaahm (2026-11-25): BLMA, AHM (AHM HO is under Postwar too — it ran from ~1957, the marx pattern)
   function _filterHits(list, opts) {
