@@ -4039,9 +4039,10 @@ var _WU_COLS = [
   // auto layout — NARROWER than "Var." beside it — so the description wrapped
   // to six lines and rows stood 115px tall. Fixed width on the header plus
   // one-line ellipsis on the cell; the full text is one tap away in the popup.
-  { col: 'vardesc',  label: 'Var. Description', noSort: true },   // R7: widths live in app.css by data-col
+  { col: 'vardesc',  label: 'Var. Desc.', title: 'Variation description', noSort: true },   // R7: widths live in app.css by data-col
   { col: 'mfr',      label: 'Mfr.', title: 'Manufacturer' },   // R7: short enough never to be cut (was "MANUFACTU")
-  { col: 'cond',     label: 'Target', title: 'Condition target' },   // R7: was cut to "CONDITION T/"
+  { col: 'type',     label: 'Type' },   // 2026-12-04 (wanttype): THE row Type (_wuTypeText) — the Type filter matches the same
+  { col: 'cond',    label: 'Target', title: 'Condition target' },   // R7: was cut to "CONDITION T/"
   { col: 'priority', label: 'Priority' },
   { col: 'price',    label: 'Max Price' },
   { col: 'notes',    label: 'Notes', noSort: true }
@@ -4053,7 +4054,58 @@ function _wuNumText(u) {
   if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String((u && u.storeNum) || '').trim();
   return String((u && u.itemNum) || '');
 }
+// 2026-12-04 (wanttype, [stated] Brad 09:42 CT "we dont show type here on the
+// columns" → 10:05 CT "yes" → 10:22 CT "yes" to ONE list of types): THE type
+// group a Want/Upgrade row is in — the Type column shows it, the Type heading
+// sorts by it, and the Type filter matches it, so the three can never disagree.
+// The groups are My Collection's (type-groups.js TYPE_BUCKETS). An own item: the
+// Type he picked (_alTypeOk). A catalog item: its catalog row's group
+// (getTypeBucket — the row found WITH the entry, findMaster, never a number
+// alone); a set number with no catalog row: Set.
+// (review 2026-12-04) worked out ONCE per row per draw: buildUpgradePage starts a
+// fresh memo, so the choices, the filter, the cell and the sort all read one answer.
+var _wuTypeMemo = null;
+function _wuTypeGroup(u) {
+  if (!u) return '';
+  if (_wuTypeMemo && _wuTypeMemo.has(u)) return _wuTypeMemo.get(u);
+  var g = '';
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) g = _alTypeOk(u.itemType);
+  else {
+    var m = u._master || ((typeof findMaster === 'function') ? findMaster(u.itemNum, '', u) : null);
+    try { g = (m && typeof getTypeBucket === 'function') ? String(getTypeBucket(m) || '') : ''; } catch (e) { g = ''; }
+    if (!g && !m && _wuIsSetNum(u)) g = 'Set';
+  }
+  if (_wuTypeMemo) _wuTypeMemo.set(u, g);
+  return g;
+}
+function _wuIsSetNum(u) {
+  return !!(u && typeof state !== 'undefined' && state && Array.isArray(state.setData) && state.setData.some(function (s) { return s && s.setNum === u.itemNum; }));
+}
+function _wuTypeText(u) { var g = _wuTypeGroup(u); return g ? rrTypeGroupLabel(g) : ''; }
+if (typeof window !== 'undefined') { window._wuTypeText = _wuTypeText; window._wuTypeGroup = _wuTypeGroup; }
+// The Type filter's choices: the groups the list has (My Collection's order; a
+// catalog word that is no group, e.g. "MOW Car", after them A–Z — the column shows
+// it, so the filter offers it), plus the one picked even when nothing is left in
+// it — drawn only when they change.
+function _wuPaintTypeChoices(sel, rows, cur) {
+  if (!sel) return;
+  var have = {};
+  (rows || []).forEach(function (u) { var g = _wuTypeGroup(u); if (g) have[g] = 1; });
+  if (cur) have[cur] = 1;
+  var B = _rrTypeGroups(), known = {};
+  B.forEach(function (b) { if (b) known[b.id] = 1; });
+  var extra = Object.keys(have).filter(function (g) { return !known[g]; }).sort(function (a, b) { return a.localeCompare(b); });
+  var opts = [['', 'All Types']].concat(B.filter(function (b) { return b && have[b.id]; }).map(function (b) { return [b.id, rrTypeGroupLabel(b.id)]; }))
+    .concat(extra.map(function (g) { return [g, g]; }));
+  var sig = opts.map(function (o) { return o[0]; }).join('|');
+  if (sel.getAttribute('data-wu-types') !== sig) {
+    sel.innerHTML = opts.map(function (o) { return '<option value="' + rrEsc(o[0]) + '">' + rrEsc(o[1]) + '</option>'; }).join('');
+    sel.setAttribute('data-wu-types', sig);
+  }
+  if (sel.value !== cur) sel.value = cur;
+}
 function _wuSortVal(u, col) {
+  if (col === 'type') { var _t = _wuTypeText(u).toLowerCase(); return _t || '\uffff'; }   // wanttype: a row with no Type sorts last
   if (col === 'num') { var _n = _wuNumText(u); if (!_n) return Number.MAX_SAFE_INTEGER; return parseInt(String(_n).replace(/[^0-9]/g, '')) || 0; }   // addlink: an own item with no number sorts last; linknumtype: with its store number, among the rest
   if (col === 'road') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String(u.name).toLowerCase(); var m = (typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}; return (m.roadName || '').toLowerCase(); }   // addlink: an own item sorts by its name
   // v0.9.1348: Var. is sortable and sorts NUMERICALLY where it can — variation
@@ -4170,6 +4222,16 @@ function _wuVarDesc(u, m) {
   var vm = (m === undefined) ? _wuVarMaster(u) : m;
   return vm ? (vm.varDesc || vm.variationDesc || '') : '';
 }
+// 2026-12-04 (wanttype, [stated] Brad 10:22 CT "please check the other filters
+// too" → 11:04 CT "yes"): the Want list's Search also reads what the row SHOWS
+// beyond its number and road name — the maker (Mfr.), the Type column's words
+// (the group's label and its full name: "steam" and "locomotive" both find a
+// Steam row) and the variation description. Lower case, one string.
+function _wuSearchMore(u) {
+  if (!u) return '';
+  var g = _wuTypeGroup(u);
+  return [u.manufacturer || '', g, g ? rrTypeGroupLabel(g) : '', _wuVarDesc(u)].join(' \u0001 ').toLowerCase();
+}
 function _wuDescKeyFor(u) {
   // Identity, never position. inventoryId when the entry has one (upgrade
   // entries do), composite otherwise (want wishes do not).
@@ -4210,14 +4272,15 @@ function buildUpgradePage() {
   // the filter below — this is NOT a plain equality test, and it must not
   // become one.
   const _ue = state._upgradeEra || '';
-  const _ut = state._upgradeType || '';
+  // 2026-12-04 (wanttype): the Type filter's pick
+  _wuTypeMemo = (typeof WeakMap === 'function') ? new WeakMap() : null;   // review: one Type per row per draw
+  const _ut = String(state._upgradeType || '');   // a choice from the filter below: a group id, or a catalog word that is no group (kept for this session only)
   // Sync dropdowns with state
   const _upEl = document.getElementById('upgrade-priority-filter');
   if (_upEl && _upEl.value !== _up) _upEl.value = _up;
   const _ueEl = document.getElementById('upgrade-era-filter');
   if (_ueEl && _ueEl.value !== _ue) _ueEl.value = _ue;
-  const _utEl = document.getElementById('upgrade-type-filter');
-  if (_utEl && _utEl.value !== _ut) _utEl.value = _ut;
+  const _utEl = document.getElementById('upgrade-type-filter');   // wanttype: its choices are drawn below, from the list
   // Sync filter dropdown with state
   var _wfDrop = document.getElementById('wishlist-filter-dropdown');
   if (_wfDrop && _wfDrop.value !== _wf) _wfDrop.value = _wf;
@@ -4250,6 +4313,8 @@ function buildUpgradePage() {
   if (_wf === 'all' || _wf === 'want') {
     Object.values(state.wantData || {}).forEach(w => _collect.push(Object.assign({}, w, { listType: 'Want' })));
   }
+  // 2026-12-04 (wanttype): the Type filter offers the groups on the whole list (Want and Upgrade)
+  _wuPaintTypeChoices(_utEl, Object.values(state.wantData || {}).concat(Object.values(state.upgradeData || {})), _ut);
 
   let entries = _collect.filter(u => {
     // Era filter — v0.9.839 (TODO-014, Brad's airplane test): with the catalog
@@ -4274,24 +4339,18 @@ function buildUpgradePage() {
       const _uPeriod = _uMaster ? _itemEraPeriod(_uMaster) : null;
       if (_uPeriod && _uPeriod !== _ue) return false;
     }
-    // Type filter — Sets are their own thing and are matched against the sets
-    // table, not an itemType, exactly as the Want List page did it.
-    if (_ut) {
-      const _setMatch = _ut === 'Set' && state.setData && state.setData.find(s => s.setNum === u.itemNum);
-      if (_uOwn) { if ((u.itemType || '') !== _ut) return false; }   // linknumtype: an own item's own Type (Set included)
-      else if (_ut === 'Set' && !_setMatch) return false;
-      else if (_ut !== 'Set') {
-        const _uTypeMaster = findMaster(u.itemNum, '', u);
-        if (!_uTypeMaster || (_uTypeMaster.itemType || '') !== _ut) return false;
-      }
-    }
+    // Type filter — 2026-12-04 (wanttype): THE row's type group (_wuTypeGroup), the
+    // one the Type column shows (a set number with no catalog row is a Set there —
+    // review 2026-12-04: never a set by its number alone when a catalog row says otherwise).
+    if (_ut && _wuTypeGroup(u) !== _ut) return false;
     if (_uq) {
       const master = _uOwn ? {} : (findMaster(u.itemNum, '', u) || {});
       if (!(!_uOwn && (u.itemNum||'').toLowerCase().includes(_uq))
         && !(master.roadName||'').toLowerCase().includes(_uq)
         && !_wlStripGrp(u.notes||'').toLowerCase().includes(_uq)
         && !String(u.name || '').toLowerCase().includes(_uq)
-        && !(_uOwn && String(u.storeNum || '').toLowerCase().includes(_uq))) return false;   // addlink: an own item's name; linknumtype: its store number
+        && !(_uOwn && String(u.storeNum || '').toLowerCase().includes(_uq))   // addlink: an own item's name; linknumtype: its store number
+        && !_wuSearchMore(u).includes(_uq)) return false;   // wanttype: the maker, the Type, the variation description
     }
     return true;
   });
@@ -4557,6 +4616,7 @@ function buildUpgradePage() {
         <td data-col="variation" style="white-space:nowrap">${u.variation || '<span class="text-dim">—</span>'}</td>
         <td data-col="vardesc" title="${(_varDesc||'').replace(/"/g,'&quot;')}"><span class="rr-clip">${_wuVarCell}</span></td>
         <td data-col="mfr" style="font-size:0.82rem;color:var(--text-mid)">${u.manufacturer ? rrEsc(u.manufacturer) : '<span class="text-dim">—</span>'}</td>
+        <td data-col="type" style="font-size:0.82rem;color:var(--text-mid)">${_wuTypeText(u) ? rrEsc(_wuTypeText(u)) : '<span class="text-dim">—</span>'}</td>
         <td data-col="cond" style="color:var(--t-purple);font-weight:600">${u.targetCondition || '<span class="text-dim">—</span>'}</td>
         <td data-col="priority"><span style="color:${pColor};font-weight:500">${u.priority||'Medium'}</span></td>
         <td data-col="price" class="market-val">${_priceVal ? _currencySymbol() + parseFloat(_priceVal).toLocaleString() : '<span class="text-dim">—</span>'}</td>
@@ -4653,7 +4713,7 @@ function rrAddLinkGuessNum(r) {
   // single digits (4-6-6-2) — an MTH number (20-3301-1) is kept
   var nm = String((r && r.name) || '').replace(/\b1\s*[:\/]\s*\d+\b/g, ' ');
   var fromName = rrAddLinkNumbers({ name: nm }).filter(function (t) {
-    return !/^\d(-\d){2,}$/.test(t) && !/^\d+:\d+$/.test(t);
+    return !/^\d(-\d{1,2}){2,4}[a-z]?$/i.test(t) && !/^\d+:\d+$/.test(t);   // wanttype review: 2-10-4 and 4-6-4T are wheel arrangements too
   });
   // a number that starts with a digit and is not a year comes first; a model
   // name (SD70ACe, GP9) or a year (2024) only when there is nothing else
@@ -4670,11 +4730,38 @@ function rrAddLinkGuessType(name) {
   }
   return '';
 }
-// A Type the window may save: one of THE choices (RR_ADD_LINK.types), or blank.
-function _alTypeOk(v) { var t = String(v == null ? '' : v); return (_alCfg().types || []).indexOf(t) >= 0 ? t : ''; }
+// 2026-12-04 (wanttype, [stated] Brad 10:05 CT "yes" → 10:22 CT "yes, please
+// check the other filters too"): THE type list is type-groups.js TYPE_BUCKETS —
+// the groups My Collection uses. An own item saves a group id ("Steam
+// Locomotive"); a word saved by v0.9.2205 ("Steam Engine", "Transformer") is
+// read as the group My Collection would file it under (getTypeBucket).
+function _rrTypeGroups() {
+  var B = (typeof TYPE_BUCKETS !== 'undefined' && TYPE_BUCKETS) || (typeof window !== 'undefined' && window.TYPE_BUCKETS) || [];
+  return Array.isArray(B) ? B : [];
+}
+// A group's words on screen: its short label, as My Collection shows it
+// ("Paper / Box / Misc" in full, as My Collection's Type filter does).
+function rrTypeGroupLabel(id) {
+  var B = _rrTypeGroups();
+  for (var i = 0; i < B.length; i++) if (B[i] && B[i].id === id) return id === 'Paper / Box / Misc' ? id : String(B[i].label || id);
+  return String(id || '');
+}
+// A Type the window may save: a group id, or blank.
+function _alTypeOk(v) {
+  var t = String(v == null ? '' : v).trim(), B = _rrTypeGroups();
+  if (!t) return '';
+  // (review 2026-12-04) "Freight Car" / "Rolling Stock" name no one group — getTypeBucket's
+  // last resort would call any of them a Boxcar, so they are left blank for him to pick
+  if (/^(freight car|rolling stock)$/i.test(t)) return '';
+  for (var i = 0; i < B.length; i++) if (B[i] && B[i].id === t) return t;
+  var g = '';
+  try { g = (typeof getTypeBucket === 'function') ? String(getTypeBucket({ itemType: t, _personalOnly: true }) || '') : ''; } catch (e) { g = ''; }
+  for (var j = 0; j < B.length; j++) if (B[j] && B[j].id === g) return g;
+  return '';
+}
 function _alTypeSelect(cur, attr, onch, style) {
-  var opts = ['<option value="">' + _alEsc(_alW('typeNone')) + '</option>'].concat((_alCfg().types || []).map(function (t) {
-    return '<option value="' + _alEsc(t) + '"' + (t === cur ? ' selected' : '') + '>' + _alEsc(t) + '</option>';
+  var opts = ['<option value="">' + _alEsc(_alW('typeNone')) + '</option>'].concat(_rrTypeGroups().map(function (b) {
+    return '<option value="' + _alEsc(b.id) + '"' + (b.id === cur ? ' selected' : '') + '>' + _alEsc(rrTypeGroupLabel(b.id)) + '</option>';
   }));
   return '<select ' + attr + (onch ? ' onchange="' + onch + '"' : '') + ' style="' + style + '">' + opts.join('') + '</select>';
 }
@@ -5093,6 +5180,8 @@ async function _alEditSaveNow() {
   var pri = ['High', 'Medium', 'Low'].indexOf(val('priority')) >= 0 ? val('priority') : 'Medium';
   var maker = _alText(val('maker'), 80);
   var storeNum = _alText(val('num'), 30), itemType = _alTypeOk(val('type'));   // linknumtype
+  // wanttype review: an older word no group can name ("Freight Car") shows as no type — left blank, it is kept, never wiped
+  if (!itemType && !String(val('type') || '').trim() && e && e.itemType && !_alTypeOk(e.itemType)) itemType = String(e.itemType);
   var notes = String(e.notes || '');
   if (e.groupId) notes = ('[grp:' + e.groupId + '] ' + notes).trim();
   var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = v; };

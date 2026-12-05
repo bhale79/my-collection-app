@@ -1996,7 +1996,14 @@ function _phChipCounts(level, options) {
     if (['manufacturer', 'scale', 'era', 'type', 'subCollection', 'subType'].indexOf(level) < 0) return null;
     var cur = _phState();
     var req = { level: level, clearType: state.filters.type || '', clearOwnMaker: state.filters.ownMaker || '', clearChips: cur, variants: [] };
-    if (level === 'type') { req.clearType = ''; req.clearF = { group: '' }; }   // v0.9.2037: a pick replaces the group, so the numbers are counted without it
+    if (level === 'type') {
+      req.clearType = ''; req.clearF = { group: '' };   // v0.9.2037: a pick replaces the group, so the numbers are counted without it
+      // 2026-12-04 (bulkedittypes): a category line is counted as its pick filters — the group, no type
+      (options || []).forEach(function (o) {
+        if (!o || o.divider || !o.group) return;
+        req.variants.push({ id: o.id, chips: cur, ownMaker: state.filters.ownMaker || '', f: { group: o.group } });
+      });
+    }
     else if (level === 'subCollection' || level === 'subType') {
       // v0.9.1799: the "More" chip's two lists. Same question, same asker.
       var _cf = {}; _cf[level] = ''; req.clearF = _cf;
@@ -2085,6 +2092,20 @@ function _openLevelPicker(level) {
     Object.keys(_vals).sort(function (a, b) { return _vals[b] - _vals[a] || a.localeCompare(b); })
       .forEach(function (v) { options.push({ id: v, label: v }); });   // v0.9.1799: the number comes from _phChipCounts below
   } else if (level === 'type') {
+    // 2026-12-04 (bulkedittypes; customer Tony's Main Type > Sub Type, [stated] Brad 22:04 CT "yes"): in My
+    // Collection the Type list opens with the CATEGORIES — the Dashboard's groups, the same answer the
+    // cards count by (dashboard.js _ownedGroupOf) — each one a pick that shows every type under it. Worn
+    // by the Type pill, as a card tap's group already is (v0.9.2037: "it should just be under types").
+    // Counted like every other line (_phChipCounts → _rrBrowseCore), so one with no rows is not offered.
+    // Sets has its own line ("Sets (n)").
+    if (state.filters.owned) {
+      var _cats = (typeof rrTypeCategoryOptions === 'function') ? rrTypeCategoryOptions() : [];
+      if (_cats.length) {
+        options.push({ id: '__divider', label: 'Categories', divider: true });
+        _cats.forEach(function (c) { options.push(c); });
+        options.push({ id: '__divider', label: 'Types', divider: true });
+      }
+    }
     // Pull options from the live #filter-type <select>. populateFilters()
     // refreshes that select per-era, so we always get the current bucket set.
     var _ftSel = document.getElementById('filter-type');
@@ -2189,7 +2210,9 @@ function _openLevelPicker(level) {
       modal.appendChild(dv);
       return;
     }
-    var isCur = (level === 'type' && opt.id === RR_OWN_SETS.typeId) ? _rrMySetsOnScreen() : (st[level] === opt.id);
+    var isCur = (level === 'type' && opt.id === RR_OWN_SETS.typeId) ? _rrMySetsOnScreen()
+      : (level === 'type' && opt.group) ? (state.filters.group === opt.group)   // 2026-12-04 (bulkedittypes): a category
+      : (st[level] === opt.id);
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.style.cssText = 'display:block;width:100%;text-align:left;'
@@ -2215,6 +2238,25 @@ function _openLevelPicker(level) {
   if (window.BackStack && BackStack.wire) BackStack.wire(overlay); // v0.9.807 TODO-012: device Back closes this pop-up
 }
 
+// 2026-12-04 (bulkedittypes): the Type list's category lines — [{ id, label, group }] for every
+// Dashboard group (config.js rrCollGroupNames, card order) holding at least one item he owns, by THE
+// rule the cards count with (dashboard.js _ownedGroupOf). Sets is left out (the "Sets (n)" line).
+var RR_TYPE_CATEGORY_PREFIX = '__group:';
+function rrTypeCategoryOptions() {
+  if (typeof rrCollGroupNames !== 'function' || typeof _ownedGroupOf !== 'function') return [];
+  var has = {};
+  try {
+    Object.values(state.personalData || {}).forEach(function (pd) {
+      if (!pd || !pd.owned) return;
+      has[_ownedGroupOf(pd)] = 1;
+    });
+  } catch (e) {}
+  return rrCollGroupNames().filter(function (g) { return has[g] && g !== 'Sets'; }).map(function (g) {
+    return { id: RR_TYPE_CATEGORY_PREFIX + g, label: 'All ' + g, group: g };
+  });
+}
+if (typeof window !== 'undefined') { window.rrTypeCategoryOptions = rrTypeCategoryOptions; window.RR_TYPE_CATEGORY_PREFIX = RR_TYPE_CATEGORY_PREFIX; }
+
 function _setHierarchyChoice(level, value) {
   if (level === 'subCollection' || level === 'subType') {   // v0.9.1521
     state.filters[level] = value || '';
@@ -2235,6 +2277,19 @@ function _setHierarchyChoice(level, value) {
   if (level === 'manufacturer') state.filters.ownMaker = '';
   // S149 follow-up: type chip writes to the hidden #filter-type select
   // and reuses the existing applyFilters() flow. Doesn't persist to chip state.
+  if (level === 'type' && typeof value === 'string' && value.indexOf(RR_TYPE_CATEGORY_PREFIX) === 0) {
+    // 2026-12-04 (bulkedittypes): a CATEGORY from the Type list — the dashboard card's group filter
+    // (state.filters.group, the row test _copyPasses already asks), worn by the Type pill.
+    var _grp = value.slice(RR_TYPE_CATEGORY_PREFIX.length);
+    if (typeof rrCollGroupNames === 'function' && rrCollGroupNames().indexOf(_grp) < 0) return;
+    var _leaveSetsG = !!(state.filters.owned && state._browseTab === 'sets');
+    var _ftG = document.getElementById('filter-type'); if (_ftG) _ftG.value = '';
+    state.filters.type = ''; state.filters.group = _grp; state.currentPage = 1;
+    if (_leaveSetsG && typeof renderBrowseTab === 'function') renderBrowseTab('items');
+    else if (typeof renderBrowse === 'function') renderBrowse();
+    if (typeof _renderHierarchyChips === 'function') _renderHierarchyChips();
+    return;
+  }
   if (level === 'type') {
     // 2026-11-22 (mysetsfilter): "Sets (n)" is not a Type a row carries — it
     // opens the My Sets list through its ONE door. Any Type pick in force is
@@ -5929,6 +5984,7 @@ function _rrBrowseCore(_co) {
     if ((ch.manufacturer && ch.manufacturer !== 'any') || (ch.scale && ch.scale !== 'any') || (ch.era && ch.era !== 'any')) return [];
     if (state.filters.ownMaker || state.filters.subCollection || state.filters.subType || state.filters.imported === 'imported'
         || state.filters.needsDetails === 'needs' || boxed || state.filters.wantList) return [];
+    if (state.filters.group) return [];   // 2026-12-04 (bulkedittypes): a sheet has no category either — a category pick (or a card tap) hides them, and its count says so
     return _rrIsRowsShown(tv, search);
   };
   // ── v0.9.1798: THE COUNT REQUEST ──────────────────────────────────────────
@@ -6022,6 +6078,14 @@ function _rrBrowseCore(_co) {
         // Instruction Sheets are their own rows (state.isData): under their
         // option every train-store row is hidden and the sheets are drawn.
         _coOut['Instruction Sheet'] = _isN('Instruction Sheet', 'is');
+        // 2026-12-04 (bulkedittypes): the category lines — each counted exactly as the general loop below
+        // counts a pick: these chips, this maker, the group set, no type
+        // (in the section on screen — picking a category stays in it; _preAll above moved _collSec to 'all')
+        _collSec = _savedSec;
+        (_co.variants || []).forEach(function (v) {
+          _stp3b = v.chips; state.filters.ownMaker = v.ownMaker || ''; _setF(v.f);
+          _coOut[v.id] = _foldSets(_expandCopies(_zKeep(_pre.filter(_rowPasses)))).length + _isN(type, _collSec);
+        });
       } else {
         (_co.variants || []).forEach(function (v) {
           _stp3b = v.chips; state.filters.ownMaker = v.ownMaker || ''; _setF(v.f);

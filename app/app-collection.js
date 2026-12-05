@@ -1485,6 +1485,9 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // carries a STABLE id (rule 4 \u2014 never a label, labels get reworded and
   // custom columns get renamed), so the picker's saved choice survives.
   let details = [
+    // 2026-12-04 (bulkedittypes; customer Tony's Main Type): the item's Category — Freight,
+    // Passenger, Engines … — THE answer the Dashboard counts by (dashboard.js _ownedGroupOf).
+    { id: 'category', label: 'Category', val: (pd && pd.owned && typeof _ownedGroupOf === 'function') ? (function () { try { return rrEsc(String(_ownedGroupOf(pd) || '')) || null; } catch (e) { return null; } })() : null },
     // 2026-11-26 (menardscars): THIS copy's own number on the car (Road Number) —
     // two Menards cars under one item number differ only here. Shown when filled.
     { id: 'roadNumber', label: (typeof rrTermOf === 'function' && rrTermOf('roadNumber')) ? rrTermOf('roadNumber').word : 'Road Number', val: pd && pd.roadNumber ? rrEsc(String(pd.roadNumber)) : null },
@@ -5320,9 +5323,17 @@ function showItemPanel(idx, pdKey, mode) {
     // (v0.9.798 rule), so no Type field for them.
     ...([{ label: 'Type', key: 'itemType', val: pd.itemType || '—', type: 'select', when: _handNow,
       options: function() {   // review 2026-11-27 (7): read when the box opens, so a staged type is on it
+        var cur = String(pd.itemType || '');
+        // 2026-12-04 (bulkedittypes, [stated] Brad 22:09 CT): the specific types under the Dashboard's
+        // groups (config.js rrTypeChoiceGroups); the item's own word (a custom or older one) stays on it
+        if (typeof rrTypeChoiceGroups === 'function') {
+          var go = [], seen = {};
+          rrTypeChoiceGroups(cur).forEach(function (g) { g.types.forEach(function (t) { seen[t] = 1; go.push({ v: t, t: t, g: g.group }); }); });
+          if (!seen['Catalog']) go.push({ v: 'Catalog', t: 'Catalog', g: 'Other' });
+          return go;
+        }
         var o = (((window.MANUAL_ITEM_TYPES || {}).all) || []).slice();
         ['Paper', 'Catalog'].forEach(function(t) { if (o.indexOf(t) < 0) o.push(t); });
-        var cur = String(pd.itemType || '');
         if (cur && o.indexOf(cur) < 0) o.unshift(cur);   // keep a custom typed-in value selectable
         return o;
       } }]),
@@ -5345,6 +5356,7 @@ function showItemPanel(idx, pdKey, mode) {
         : _rrSubTypeIsUserField());
       return [{ label: (_stDef && typeof rrFieldLabel === 'function') ? rrFieldLabel(_stDef) : 'Sub Type',
                 key: 'subType', val: pd.subType || '—', type: 'text',
+                hint: (_stDef && _stDef.hint) || '',   // 2026-12-04 (bulkedittypes): "Class or model — e.g. …" (config.js, one copy)
                 suggest: 'subtypes',   // 2026-12-01 (subtypelist): the box always offers his own sub types — also on a hand-entered item with Track Sub Types off
                 when: function () { return _stUser || _handNow(); } }];
     })(),
@@ -5441,7 +5453,7 @@ function showItemPanel(idx, pdKey, mode) {
                // v0.9.1531b: Location Detail offers what is inside THIS item's
                // location — the same list the wizard shows, from one config.
                // v0.9.1863: a field with a saved list (Sub Type) offers that list.
-               suggest: (f.scopedTo === 'location') ? 'locationDetails' : (f.choices === 'subtypes' ? 'subtypes' : '') };
+               suggest: (f.scopedTo === 'location') ? 'locationDetails' : (f.choices === 'subtypes' ? 'subtypes' : (f.custom ? 'own' : '')) };   // 2026-12-04 (bulkedittypes): his own column offers its own values
     })),
     // v0.9.1425 (Brad): "it doesn't give me a way to say what era its in".
     // Normally the year decides and this stays blank — set it only when the
@@ -5803,6 +5815,7 @@ function showItemPanel(idx, pdKey, mode) {
         if (f.type === 'select') {
           inp = document.createElement('select');
           inp.style.cssText = 'width:100%;background:var(--bg);border:1px solid #2980b9;border-radius:6px;padding:0.4rem 0.6rem;color:var(--text);font-family:var(--font-body);font-size:0.9rem';
+          const _optGroups = {};   // 2026-12-04 (bulkedittypes): an option with a group (g) sits under that heading
           (typeof f.options === 'function' ? f.options() : f.options).forEach(function(o) {   // 2026-11-13: a list read when the box opens (Bought From)
             const opt = document.createElement('option');
             // v0.9.1315: options may be {v, t} pairs — the variation picker
@@ -5810,7 +5823,11 @@ function showItemPanel(idx, pdKey, mode) {
             const _ov = (o && typeof o === 'object') ? o.v : o;
             opt.value = _ov; opt.textContent = (o && typeof o === 'object') ? o.t : o;
             if (String(_ov) === String(pd[f.key] || '')) opt.selected = true;
-            inp.appendChild(opt);
+            const _og = (o && typeof o === 'object' && o.g) ? String(o.g) : '';
+            if (_og) {
+              if (!_optGroups[_og]) { _optGroups[_og] = document.createElement('optgroup'); _optGroups[_og].label = _og; inp.appendChild(_optGroups[_og]); }
+              _optGroups[_og].appendChild(opt);
+            } else inp.appendChild(opt);
           });
         } else if (f.type === 'textarea') {
           // v0.9.696 (Brad): long text needs a BIG box — full width, tall,
@@ -5825,6 +5842,7 @@ function showItemPanel(idx, pdKey, mode) {
           inp.value = pd[f.key] || '';
           if (f.min !== undefined) inp.min = f.min;
           if (f.max !== undefined) inp.max = f.max;
+          if (f.hint) inp.placeholder = f.hint;   // 2026-12-04 (bulkedittypes): a field's hint, as on the Add steps
           inp.style.cssText = 'width:100%;background:var(--bg);border:1px solid #2980b9;border-radius:6px;padding:0.4rem 0.6rem;color:var(--text);font-family:var(--font-body);font-size:0.9rem;box-sizing:border-box';
           // v0.9.1531b (Brad): the edit panel gets the same suggestions the
           // wizard does — his rule that a field behaves the same everywhere.
@@ -5838,6 +5856,8 @@ function showItemPanel(idx, pdKey, mode) {
               _sVals = rrSubTypeChoices([pd.subType]);   // 2026-12-01 (subtypelist): THE list — his saved ones + every sub type in his collection, as spelled (the Add steps' box asks the same)
             } else if (f.suggest === 'makers' && typeof rrKnownMakers === 'function') {
               _sVals = rrKnownMakers([pd.manufacturer]);   // 2026-11-03: the makers the app knows, plus this item's own
+            } else if (f.suggest === 'own' && typeof rrColumnChoices === 'function') {
+              _sVals = rrColumnChoices(f.key, [pd[f.key]]);   // 2026-12-04 (bulkedittypes): the values he has used in THIS column of his (config.js — the Add steps ask the same)
             } else if (f.suggest === 'roads' && typeof rrRoadNameChoices === 'function') {
               _sVals = rrRoadNameChoices(pd.manufacturer || '', [pd.roadName]);   // 2026-11-29 (roadnames): the same list the Add steps' box offers
             }

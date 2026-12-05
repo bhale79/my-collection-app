@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2208';
+const APP_VERSION = 'v0.9.2209';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -3527,7 +3527,9 @@ window.RR_USER_FIELDS = [
   // like Location's, so it follows the ACCOUNT; the saved list is
   // rrSavedSubTypes below. The paper sections keep writing their own
   // built-in sub types untouched.
-  { key: 'subType', label: 'Sub Type', hint: 'e.g. Operating car, Repaint, Factory error',
+  // 2026-12-04 (bulkedittypes; customer Tony's "Class" level, [stated] Brad 22:04 CT "yes"): the hint
+  // says Sub Type is where a class or model goes (the Type above it is the car's kind).
+  { key: 'subType', label: 'Sub Type', hint: 'Class or model — e.g. PFE R-40-23, PS-1, Operating car',
     pref: 'lv_subtype_enabled', choices: 'subtypes', prefToggle: 'subtype' },
 ].concat(window.rrCustomSlotKeys().map(function (k, i) {
   // the user-named custom columns, made from RR_CUSTOM_SLOT_COUNT (customcols)
@@ -3807,8 +3809,9 @@ window.RR_FIELD_HELP = {
   yearMade:        'The year the item was made. (Not the year of the real thing it models.)',
   hasBox:          'Whether you have its original box (Yes/No).',
   notes:           'Anything else you want to remember about this piece.',
-  subType:         'A finer sort under the Type, in your own words: Operating car, Repaint, Factory error. Set your list up under Preferences → Sub Types. (Paper items get theirs filled in automatically.)',
+  subType:         'A finer sort under the Type, in your own words — a class or model (PFE R-40-23, PS-1), or Operating car, Repaint, Factory error. Set your list up under Preferences → Sub Types. (Paper items get theirs filled in automatically.)',
   shipper:         'The outer carton you’d ship it in — NOT the item’s own box. You can have both.',
+  category:        'The family its type belongs to — Engines, Freight, Passenger, Cabooses, Accessories — the same groups the Dashboard counts by. Worked out from the Type; you never type it.',   // 2026-12-04 (bulkedittypes)
   subCollection:   'Your own groups for quick look-ups — “all my Disney cars”, “all my mint cars”, 6464 series. One item, one group.',
   datePurchased:   'When you bought it.',
   purchasedFrom:   'Who you bought it from — a shop, a show, a person.',
@@ -5333,6 +5336,61 @@ window.rrSubTypeNearGroups = function () {
     return { key: k, spellings: sp, total: sp.reduce(function (t, x) { return t + x.n; }, 0) };
   }).sort(function (a, b) { return (b.total - a.total) || a.key.localeCompare(b.key); });
 };
+// ── 2026-12-04 (bulkedittypes; PLAN_2026-12-04_TONY_BULK_EDIT_AND_TYPES.md part 2, [stated] Brad
+// 22:04 CT "yes" — no built-in Prototype Builder column; "every custom column remembers its own
+// values" instead). Customer Tony makes his own "Builder" and "Class" columns; each one offers, as
+// he types, the values he has already used in it, spelled as he used them (most used first) — the
+// Sub Type rule above, for every one of his own columns. Owned copies only. A column whose values
+// are all different (his own inventory number) offers nothing: a list of 300 numbers helps nobody.
+window.rrColumnCounts = function (key) {
+  var out = {};
+  var pdAll = (typeof state !== 'undefined' && state && state.personalData) ? state.personalData : {};
+  Object.keys(pdAll).forEach(function (k) {
+    var pd = pdAll[k];
+    if (!pd || !pd.owned) return;
+    var s = String(pd[key] == null ? '' : pd[key]).trim().replace(/\s+/g, ' ');
+    if (s) out[s] = (out[s] || 0) + 1;
+  });
+  return out;
+};
+window.rrColumnLooksLikeIds = function (counts) {
+  var vals = Object.keys(counts || {});
+  if (vals.length <= RR_COLUMN_CHOICES.idMin) return false;
+  var once = vals.filter(function (v) { return counts[v] === 1; }).length;
+  return once / vals.length >= RR_COLUMN_CHOICES.idShare;   // nearly every value used once (set pieces share theirs)
+};
+window.rrColumnChoices = function (key, extra) {
+  var out = [], seen = {};
+  function add(v) { var s = String(v == null ? '' : v).trim().replace(/\s+/g, ' '); if (!s) return; var k = s.toLowerCase(); if (seen[k]) return; seen[k] = 1; out.push(s); }
+  (extra || []).forEach(add);
+  // his "number it for me" column (nextinv) is filled in for him — never a list of numbers
+  try { if (window.RR_NEXTINV_KEY_PREF && typeof window.rrPrefRead === 'function' && String(window.rrPrefRead(window.RR_NEXTINV_KEY_PREF) || '') === String(key)) return out; } catch (e) {}
+  var c = window.rrColumnCounts(key);
+  if (window.rrColumnLooksLikeIds(c)) return out;
+  Object.keys(c).sort(function (a, b) { return (c[b] - c[a]) || a.localeCompare(b); }).forEach(add);
+  return out;
+};
+// Near spellings in one of his columns — the Sub Type tidy-up's rule (rrSubTypeTidyKey), same shape.
+window.rrColumnNearGroups = function (key) {
+  var c = window.rrColumnCounts(key), by = {};
+  Object.keys(c).forEach(function (s) {
+    var k = window.rrSubTypeTidyKey(s);
+    if (!k) return;
+    (by[k] = by[k] || []).push({ s: s, n: c[s] });
+  });
+  return Object.keys(by).filter(function (k) { return by[k].length > 1; }).map(function (k) {
+    var sp = by[k].sort(function (a, b) { return (b.n - a.n) || a.s.localeCompare(b.s); });
+    return { key: k, spellings: sp, total: sp.reduce(function (t, x) { return t + x.n; }, 0) };
+  }).sort(function (a, b) { return (b.total - a.total) || a.key.localeCompare(b.key); });
+};
+// idMin / idShare: more different values than idMin, and at least idShare of them used only once —
+// the column is treated as an ID column (an inventory number, a serial) and offers no list.
+var RR_COLUMN_CHOICES = {
+  idMin: 20,
+  idShare: 0.8,
+  tidyIntro: function (name) { return 'These are spelled more than one way in your column “' + name + '”. Pick the spelling to keep — every item using another spelling changes to it.'; },
+};
+if (typeof window !== 'undefined') window.RR_COLUMN_CHOICES = RR_COLUMN_CHOICES;
 // Every word the tidy-up shows, in ONE place.
 var RR_SUBTYPE_TIDY = {
   title: 'Tidy up spellings',
@@ -5468,12 +5526,40 @@ window.MANUAL_ITEM_TYPES = {
   // entered by hand as ONE item. Saved with this type it is listed under My
   // Sets (the onesets rule). A set entered WITH its pieces is the Add list's
   // "My Own Set — not in our catalogs", unchanged.
-  common: ['Steam Engine', 'Diesel Engine', 'Freight Car', 'Passenger Car', 'Caboose', 'Accessory', 'Set'],
+  // 2026-12-04 (bulkedittypes; PLAN_2026-12-04_TONY_BULK_EDIT_AND_TYPES.md, [stated] Brad 22:09 CT "yes"):
+  // the SPECIFIC types, not "Freight Car" / "Rolling Stock". A hand-added reefer or tank car saved as
+  // "Freight Car" showed as Boxcar (type-groups.js reads a bare "Freight Car" by its words, and a hand
+  // item usually has none) — customer Tony's "freight defaults to boxcar". Every word here files
+  // straight into its own type; the Add screen and Update Info show them under the Dashboard's groups
+  // (rrTypeChoiceGroups below). A word saved before ("Freight Car") is still read, shown and kept on
+  // the items that have it, and anyone can still type a word of their own.
+  common: ['Steam Engine', 'Diesel Engine', 'Boxcar', 'Passenger Car', 'Caboose', 'Accessory', 'Set'],
   all: [
-    'Steam Engine', 'Diesel Engine', 'Electric Engine', 'Freight Car', 'Passenger Car',
-    'Caboose', 'Accessory', 'Set', 'Track', 'Transformer', 'Rolling Stock', 'Paper', 'Other',
+    'Steam Engine', 'Diesel Engine', 'Electric Engine', 'Motorized Unit',
+    'Boxcar', 'Reefer', 'Tank Car', 'Hopper', 'Gondola', 'Flatcar', 'Stock Car', 'Vat Car', 'Intermodal',
+    'Operating Car', 'Maintenance of Way',
+    'Passenger Car', 'Trolley', 'Caboose', 'Tender',
+    'Accessory', 'Track', 'Transformer', 'Set', 'Paper', 'Other',
   ],
 };
+// The hand-entry types under the Dashboard's groups (RR_COLL_GROUPS — the ONE answer to "which group",
+// so the list, the Category line and the Dashboard never disagree): [{ group, types: [...] }] in card
+// order, Other last. `extra` (a word saved on the item, or typed) joins its own group if it is not on
+// the list. Read at call time — type-groups.js (getTypeBucket) loads after this file.
+function rrTypeChoiceGroups(extra) {
+  var words = ((window.MANUAL_ITEM_TYPES || {}).all || []).slice();
+  var x = String(extra == null ? '' : extra).trim();
+  if (x && words.indexOf(x) < 0) words.push(x);
+  var names = (typeof rrCollGroupNames === 'function') ? rrCollGroupNames() : ['Other'];
+  var by = {};
+  words.forEach(function (w) {
+    var g = 'Other';
+    try { g = rrCollGroupOf((typeof getTypeBucket === 'function') ? getTypeBucket({ itemType: w, _manualRow: true }) : w); } catch (e) {}
+    (by[g] = by[g] || []).push(w);
+  });
+  return names.filter(function (n) { return by[n] && by[n].length; }).map(function (n) { return { group: n, types: by[n] }; });
+}
+if (typeof window !== 'undefined') window.rrTypeChoiceGroups = rrTypeChoiceGroups;
 
 const _RSV_PLACEHOLDER_PNG = 'data:image/png;base64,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';
 
@@ -7214,7 +7300,7 @@ if (typeof window !== 'undefined') window.RR_GROUP_ENGINE_BUCKETS = RR_GROUP_ENG
 const RR_COLL_GROUPS = [
   ['Engines',     Object.keys(RR_GROUP_ENGINE_BUCKETS)],
   ['Tenders',     ['Tender']],
-  ['Freight',     ['Boxcar', 'Reefer', 'Hopper', 'Tank Car', 'Vat Car', 'Flatcar', 'Gondola', 'Stock Car', 'Intermodal', 'Operating Freight']],   // v0.9.1888: Vat Car · 2026-11-28 pauldisplay: Reefer
+  ['Freight',     ['Boxcar', 'Reefer', 'Hopper', 'Tank Car', 'Vat Car', 'Flatcar', 'Gondola', 'Stock Car', 'Intermodal', 'Operating Freight', 'Maintenance of Way']],   // 2026-12-04 (bulkedittypes): MOW rolls up with Freight   // v0.9.1888: Vat Car · 2026-11-28 pauldisplay: Reefer
   ['Passenger',   ['Passenger Car', 'Trolley']],   // Session 123: a trolley rides with the passenger cars
   ['Cabooses',    ['Caboose']],
   ['Accessories', ['Accessory', 'Track', 'Transformer/Power', 'Service Station Tool', 'Parts']],   // 2026-10-31: the Parts shelf rolls up with Accessories on the dashboard
@@ -8241,21 +8327,51 @@ const RR_ADD_LINK = {
   maxChoices: 6,
   // How many numbers from the page's part number and name are tried.
   maxNumbers: 8,
-  // 2026-12-03 (linknumtype): an own item's Type — THE same choices as the Want
-  // page's Type filter (index.html #upgrade-type-filter; tests/linknumtype_tests.js
-  // fails if the two differ). The first rule whose words are in the store page's
-  // name gives the starting answer; he can change it, or leave it blank.
-  types: ['Steam Engine', 'Diesel Engine', 'Freight Car', 'Passenger Car', 'Caboose', 'Tender', 'Accessory', 'Transformer', 'Motorized Unit', 'Set'],
+  // 2026-12-03 (linknumtype): an own item's Type. The first rule whose words are
+  // in the store page's name gives the starting answer; he can change it, or
+  // leave it blank.
+  // 2026-12-04 (wanttype, [stated] Brad 10:05 CT "yes" → 10:22 CT "yes, please
+  // check the other filters too"): ONE list of types. The Type box, the Want
+  // list's Type column and its Type filter all use THE type groups My Collection
+  // uses (type-groups.js TYPE_BUCKETS) — the old ten words that sat here ("Steam
+  // Engine", "Freight Car" …) never matched the catalog's ("Steam Locomotive",
+  // "Boxcar" …), so the filter missed nearly every catalog item. Each rule names
+  // a group id (tests/wanttype_tests.js fails on one that is not a group).
+  // Brad's 3rd Rail 844 page "… FEF-3 4-8-4 w/Tender #844 …" never says "steam",
+  // so the Tender rule used to win: a tender BY ITSELF ("tender only", "tender
+  // for …") is a Tender; a steam wheel arrangement (single digits: 4-8-4,
+  // 2-8-8-4, 4-6-6-2 — never an MTH number like 20-3301-1) or an engine sold WITH
+  // its tender is a steam engine. No look-behind in these patterns: older
+  // iPhones cannot read one, and a pattern that fails to read is skipped.
   typeWords: [
     { type: 'Set', re: '\\b(train set|starter set|ready[- ]to[- ]run set|freight set|passenger set)\\b' },
-    { type: 'Steam Engine', re: '\\bsteam\\b' },
-    { type: 'Diesel Engine', re: '\\b(diesel|gp-?\\d+|sd-?\\d+|f-?3|f-?7|e-?8|rs-?3|fa-?2|switcher)\\b' },
+    // (reviews 2026-12-04) "WITH its tender" = an engine: "w/", "with", "&" or "and", then up to two words
+    // ("Hudson with 2046W Tender"), then "tender". A tender by itself — the name says tender, says no
+    // "with tender", and either names a tender part ("tender only / for / shell / trucks …") or no engine
+    // at all ("Pennsylvania K4 4-6-2 Tender", "Tender - For 4-6-4") — is a Tender. Look-AHEADs only
+    // (older iPhones read those; never a look-behind).
+    { type: 'Tender', re: '^(?!.*(\\bw/\\s*|\\bwith\\s+|&\\s*|\\band\\s+)(\\S+\\s+){0,2}tender\\b)(?=.*\\btender\\b)(.*\\btender\\s+(only|for|shell|trucks?|body|frame|chassis|parts?)\\b|(?!.*\\b(steam|locomotive|loco|engine)\\b).*)' },
+    // a wheel arrangement's middle group may be two digits (2-10-4, 4-12-2, 2-10-10-2); it reads steam
+    // unless the name says diesel or electric ("Atlas 0-4-0 Diesel Switcher"); "steam crane / era /
+    // whistle" is not an engine
+    { type: 'Steam Locomotive', re: '\\bsteam\\b(?!\\s+(crane|era|whistle))|(\\bw/\\s*|\\bwith\\s+|&\\s*|\\band\\s+)(\\S+\\s+){0,2}tender\\b|^(?!.*\\b(diesel|electric)\\b).*(^|[^\\d-])\\d(-\\d{1,2}){2,4}($|[^\\d-])' },
+    { type: 'Diesel Locomotive', re: '\\b(diesel|gp-?\\d+|sd-?\\d+|f-?3|f-?7|e-?8|rs-?3|fa-?2|switcher)\\b' },
+    { type: 'Electric Locomotive', re: '\\b(electric locomotive|gg-?1|ep-?5|e-?33|e-?44)\\b' },
     { type: 'Caboose', re: '\\bcaboose\\b' },
     { type: 'Tender', re: '\\btender\\b' },
     { type: 'Passenger Car', re: '\\b(passenger|coach|pullman|observation|diner|dining|sleeper|baggage|combine|vista ?dome)\\b' },
-    { type: 'Freight Car', re: '\\b(box ?car|hopper|tank car|gondola|flat ?car|reefer|stock car|auto carrier|auto rack|well car|freight car)\\b' },
-    { type: 'Transformer', re: '\\btransformer\\b' },
-    { type: 'Motorized Unit', re: '\\b(motorized|handcar|trolley|speeder)\\b' },
+    { type: 'Vat Car', re: '\\bvat car\\b' },
+    { type: 'Reefer', re: '\\b(reefer|refrigerator car)\\b' },
+    { type: 'Stock Car', re: '\\bstock car\\b' },
+    { type: 'Tank Car', re: '\\btank car\\b' },
+    { type: 'Hopper', re: '\\bhopper\\b' },
+    { type: 'Gondola', re: '\\bgondola\\b' },
+    { type: 'Flatcar', re: '\\bflat ?car\\b' },
+    { type: 'Intermodal', re: '\\b(auto carrier|auto rack|well car|intermodal|container car|piggyback)\\b' },
+    { type: 'Boxcar', re: '\\bbox ?car\\b' },
+    { type: 'Transformer/Power', re: '\\b(transformer|power supply|power pack)\\b' },
+    { type: 'Trolley', re: '\\btrolley\\b' },
+    { type: 'Motorized Unit', re: '\\b(motorized|handcar|speeder)\\b' },
     { type: 'Accessory', re: '\\b(accessory|station|signal|crossing|tower|building|bridge|billboard)\\b' }
   ],
   words: {
@@ -8478,3 +8594,61 @@ const RR_PHOTO_VIEW = {
   z: 9999,
 };
 if (typeof window !== 'undefined') window.RR_PHOTO_VIEW = RR_PHOTO_VIEW;
+
+// ══ BULK EDIT — the fill-in tool (bulk-tag.js) sets facts on many items at once ══
+// 2026-12-04 (bulkedittypes, PLAN_2026-12-04_TONY_BULK_EDIT_AND_TYPES.md part 1; customer
+// Tony's 2026-11-28 asks). [stated] Brad 21:50 CT Condition and Box Condition allowed in
+// bulk; 22:06 CT "if bulk edit is good for everyone, lets go ahead and do it" (everyone).
+// The tool's own columns (Sub-collection, Sub Type, Location, custom columns) are unchanged;
+// these are the FACTS it may now set too. Each one writes exactly what Update Info writes
+// (app-collection.js, the Save All Changes list), so a bulk value and a one-item value are
+// the same cell:
+//   kind  select — one of `options` (a list, or a NAME the tool reads at open: gauges, types,
+//                  sellers); number — a number from min to max; date — the date box's YYYY-MM-DD.
+//   own   true — like Update Info, only for items NOT tied to a catalog entry (a catalog item's
+//                  scale and type are its entry's); ticked catalog items are left as they are,
+//                  and the tool says how many and why.
+//   boxOnly true — only for items whose Has Box is Yes (review r1: a box condition on an item with no
+//                  box); the others are left alone and counted, the same way.
+// NEVER in bulk (not listed, on purpose): Item Number, Variation, Manufacturer, Inventory ID,
+// sets / groups, photo links, prices — they decide WHICH item a row is, or they are money.
+const RR_BULK_EDIT = {
+  facts: [
+    { key: 'condition',     label: 'Condition',      kind: 'number', min: 1, max: 10 },
+    { key: 'hasBox',        label: 'Has Box',        kind: 'select', options: ['Yes', 'No'] },
+    { key: 'boxCond',       label: 'Box Condition',  kind: 'number', min: 1, max: 10, boxOnly: true },
+    { key: 'allOriginal',   label: 'All Original',   kind: 'select', options: ['Yes', 'No', 'Unknown'] },
+    { key: 'gauge',         label: 'Scale/Gauge',    kind: 'select', options: 'gauges', own: true },
+    { key: 'itemType',      label: 'Type',           kind: 'select', options: 'types',  own: true },
+    { key: 'yearMade',      label: 'Year Made',      kind: 'number', min: 1900, max: 2100, whole: true },
+    { key: 'purchasedFrom', label: 'Bought From',    kind: 'select', options: 'sellers' },
+    { key: 'datePurchased', label: 'Date Purchased', kind: 'date' },
+  ],
+  title: 'Edit many items',   // review r1: the same name as the Collection Tools card that opens it
+  intro: 'Pick the column, say what goes in it, then tick the items it applies to.',
+  factsHeading: 'Facts about the item',
+  columnsHeading: 'Your own words',
+  pickOne: 'Choose…',
+  needValue: 'Choose what goes in the column first',
+  badNumber: 'Type a number from {min} to {max}',
+  badWhole: 'Type a whole number from {min} to {max}',
+  ownNote: '{n} of the items you ticked are tied to a catalog entry — their {label} comes from the catalog, so they are left as they are.',
+  ownBar: '{n} catalog item(s) will be left alone',
+  ownOnly: 'Only items you added by hand take a {label} — the catalog decides it for the rest.',
+  ownDone: '{n} catalog item(s) left alone',
+  boxNote: '{n} of the items you ticked have no box (Has Box is not Yes), so they are left as they are.',
+  boxBar: '{n} item(s) with no box will be left alone',
+  boxOnlyNote: 'Only items whose Has Box is Yes take a box condition — set Has Box first.',
+  boxDone: '{n} with no box left alone',
+  // review r1: why an item was left alone at Apply, each said plainly (the sheet is read first)
+  leftNoId: '{n} have no inventory number yet and were left alone',
+  leftTwice: '{n} are on two rows of your sheet and were left alone',
+  leftGone: '{n} are no longer on your sheet',
+  leftChanged: '{n} changed somewhere else first and were left alone',
+  // Collection Tools: the door that opens the tool
+  cardName: 'Edit Many Items',
+  sectionNote: 'Set the same thing on many items at once',
+  cardDesc: 'Set the same thing on many items at once — their condition, scale, whether they have a box, a type, a year, where you bought them, or one of your own columns. Pick what to fill in, tick the items on My Collection (search and filters work as usual), then Apply. Items that already have a value are only changed if you say so, and every Apply can be undone from Preferences.',
+  cardButton: 'Edit many items',
+};
+if (typeof window !== 'undefined') window.RR_BULK_EDIT = RR_BULK_EDIT;

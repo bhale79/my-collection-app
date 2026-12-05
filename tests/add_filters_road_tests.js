@@ -117,8 +117,9 @@ async function scenario(pg, wantLayout) {
     const cdTag = () => { const h = document.querySelector('#wizard-modal .cd-head [data-row-tag]'); return h ? h.textContent : ''; };
     const cdLink = () => { const h = document.querySelector('#wizard-modal .cd-head a'); return h ? h.textContent.trim() : ''; };
     // 2026-11-15 (unknownnum): a number with no catalog row is asked "What is this item?" on the way (the addType step) — tap a type there
+    // 2026-12-05 (bulkedittypes): the Type step offers the specific types (Boxcar, Reefer …) — "Freight Car" is no longer a button
     const toStep2 = async () => { for (let k = 0; k < 7 && stepType() !== 'conditionDetails'; k++) {
-      if (stepType() === 'manualItemType') { const b = Array.from(document.querySelectorAll('#wizard-body button')).find(x => x.textContent.trim() === 'Freight Car'); if (b) { b.click(); await sleep(120); } }
+      if (stepType() === 'manualItemType') { const b = document.querySelector('#wizard-body button[data-rr-type="Boxcar"]'); if (b) { b.click(); await sleep(120); } }
       await wizardNext(); await sleep(150); } };
     const save = async () => {
       appended.length = 0;

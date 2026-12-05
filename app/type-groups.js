@@ -1,6 +1,6 @@
 // type-groups.js
 // Centralized type bucket configuration for The Rail Roster.
-// Single source of truth for the tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888; Parts 2026-10-31; Reefer 2026-11-28.)
+// Single source of truth for the tier-1 type buckets. (Trolley added Session 123; Vat Car v0.9.1888; Parts 2026-10-31; Reefer 2026-11-28; Maintenance of Way 2026-12-04.)
 // Built and verified in Session 118 (2026-05-04) — 100% coverage of 32,571 master items.
 //
 // USAGE:
@@ -44,6 +44,11 @@
     { id: 'Gondola',              label: 'Gondola',      onTrack: true },
     { id: 'Hopper',               label: 'Hopper',       onTrack: true },
     { id: 'Intermodal',           label: 'Intermodal',   onTrack: true },
+    // 2026-12-04 (bulkedittypes; PLAN_2026-12-04_TONY_BULK_EDIT_AND_TYPES.md, [stated] Brad 22:04 CT
+    // "yes" — customer Tony: his work car came in as Passenger, "there was no MOW"): Maintenance of
+    // Way is a type a member can pick for their OWN items. Only the exact words "Maintenance of Way"
+    // and "MOW" file here (this list's own id, and _TYPE_SYNONYMS) — no catalog row is re-typed by its words.
+    { id: 'Maintenance of Way',   label: 'Maint. of Way', onTrack: true },
     { id: 'Motorized Unit',       label: 'Motorized',    onTrack: true },
     { id: 'Operating Freight',    label: 'Operating',    onTrack: true },
     { id: 'Paper / Box / Misc',   label: 'Paper'        },
@@ -346,7 +351,8 @@
     'Transformer', 'Transformer/Power', 'Service Station Tool', 'Service Tool', 'Trolley', 'Interurban', 'Subway Car',
     'Accessory', 'Billboard', 'Electronics', 'Parts/Supplies', 'Part', 'Parts', 'Dealer Layout', 'Box', 'Box Reference', 'Form',
     'Magazine', 'Salesman Brochure', 'Catalog', 'Service Manual', 'Newsletter', 'Stock Certificate', 'Inspection Tag',
-    'Wartime Paper', 'Memorabilia', 'Lionel Other', 'Nabisco Promotion', 'Paper', 'Freight Car', 'Rolling Stock'];
+    'Wartime Paper', 'Memorabilia', 'Lionel Other', 'Nabisco Promotion', 'Paper', 'Freight Car', 'Rolling Stock',
+    'Maintenance of Way', 'MOW'];   // 2026-12-04 (bulkedittypes)
   var _TYPE_CANON = {};
   _TYPE_CANON_WORDS.forEach(function (w) { _TYPE_CANON[w.toLowerCase()] = w; });
   // a maker's own word for an engine → the generic word, so the description decides steam / diesel / electric
@@ -388,6 +394,7 @@
     // paper
     'catalog': 'Paper / Box / Misc', 'paper': 'Paper / Box / Misc',
     'transformer': 'Transformer/Power',
+    'mow': 'Maintenance of Way', 'maintenance-of-way': 'Maintenance of Way',   // 2026-12-04 (bulkedittypes): the words a member types
     // ── v0.9.1844: the master-list audit's words (see _rrTypeWordCanon above) ──
     // sets
     'car set': 'Set', 'train set': 'Set', 'r-t-r/speciality set': 'Set', 'r-t-r/specialty set': 'Set',
@@ -505,6 +512,7 @@
     'Tank':       'freight',
     'Vat':        'freight',
     'Reefer':     'freight',   // 2026-11-28 pauldisplay
+    'Maint. of Way': 'freight',   // 2026-12-04 (bulkedittypes)
     'Trolley':    'freight',
   };
 

@@ -244,7 +244,8 @@ async function open(browser, planted) {
   // with the saved list when it does — and the user-field loop skips it, so it is never
   // drawn twice. Same rule (never twice; not on a catalog item unless it is a user field),
   // the new form; both planted offenders kept. The behaviour itself: tests/paul_display_tests.js U.
-  const _stBoxRe = /key: 'subType', val: pd\.subType \|\| '—', type: 'text',\s*\n\s*suggest: 'subtypes',[^\n]*\n\s*when: function \(\) \{ return _stUser \|\| _handNow\(\); \} \}\]/;
+  // 2026-12-04 (bulkedittypes): the box carries its hint (config.js, "Class or model — e.g. …") on the line after type
+  const _stBoxRe = /key: 'subType', val: pd\.subType \|\| '—', type: 'text',\s*\n(?:\s*hint: [^\n]*\n)?\s*suggest: 'subtypes',[^\n]*\n\s*when: function \(\) \{ return _stUser \|\| _handNow\(\); \} \}\]/;
   const _stSkipRe = /if \(f\.key === 'subType'\) return false;/;
   // 2026-12-01 (subtypelist): the edit panel's list is now rrSubTypeChoices — the saved list FIRST, then his own sub types (subtype_list_tests.js L3)
   T('SRC: the edit panel offers the saved list; Sub Type is one box under Type and the user-field loop skips it', /suggest === 'subtypes' && typeof rrSubTypeChoices === 'function'/.test(rd('app-collection.js')) && _stBoxRe.test(rd('app-collection.js')) && _stSkipRe.test(rd('app-collection.js')), true);

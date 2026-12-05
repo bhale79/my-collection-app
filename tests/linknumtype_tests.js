@@ -19,7 +19,9 @@
 //      among the rest (the column heading and Sort: Item #); Sort: Mfr.; the Type
 //      filter shows it under its own Type; the search finds its number
 //   E  Edit (⋯): the two boxes, saved to the same two columns
-//   S  ONE list of Types: RR_ADD_LINK.types = the Type filter's choices
+//   S  ONE list of Types (2026-12-04 wanttype: My Collection's type groups,
+//      type-groups.js TYPE_BUCKETS — the Type box offers them, the filter's
+//      choices are among them; the full checks live in tests/wanttype_tests.js)
 //   P  planted offenders: each old shape put back turns its check red
 // Run:  node tests/linknumtype_tests.js
 // ════════════════════════════════════════════════════════════════════════════
@@ -66,9 +68,9 @@ async function scenario(browser, plants) {
   out.ddNum = await pg.evaluate(() => { state._wuSort = null; state._upgradeSort = 'itemnum'; buildUpgradePage(); return 1; }).then(() => rows(pg)).then(r => r.map(numOf));
   out.ddMfr = await pg.evaluate(() => { state._upgradeSort = 'mfr'; buildUpgradePage(); return 1; }).then(() => rows(pg)).then(r => r.map(numOf));
   out.mfrOption = await pg.evaluate(() => !![...document.querySelectorAll('#page-upgrade select option')].find(o => o.value === 'mfr'));
-  out.steam = await pg.evaluate(() => { state._upgradeSort = 'priority'; state._upgradeType = 'Steam Engine'; buildUpgradePage(); return 1; }).then(() => rows(pg));
-  out.diesel = await pg.evaluate(() => { state._upgradeType = 'Diesel Engine'; buildUpgradePage(); return 1; }).then(() => rows(pg));
-  out.noType = await pg.evaluate(() => { state.wantData['LINK-CABFWD1|'].itemType = ''; state._upgradeType = 'Steam Engine'; buildUpgradePage(); return 1; }).then(() => rows(pg));
+  out.steam = await pg.evaluate(() => { state._upgradeSort = 'priority'; state._upgradeType = 'Steam Locomotive'; buildUpgradePage(); return 1; }).then(() => rows(pg));
+  out.diesel = await pg.evaluate(() => { state._upgradeType = 'Diesel Locomotive'; buildUpgradePage(); return 1; }).then(() => rows(pg));
+  out.noType = await pg.evaluate(() => { state.wantData['LINK-CABFWD1|'].itemType = ''; state._upgradeType = 'Steam Locomotive'; buildUpgradePage(); return 1; }).then(() => rows(pg));
   out.search = await pg.evaluate(() => { state.wantData['LINK-CABFWD1|'].itemType = 'Steam Engine'; state._upgradeType = ''; state._upgradeSearch = '3902'; buildUpgradePage(); return 1; }).then(() => rows(pg));
   await pg.evaluate(() => { state._upgradeSearch = ''; buildUpgradePage(); });
   // G — the guesses
@@ -119,7 +121,7 @@ async function scenario(browser, plants) {
     res.entry = { storeNum: e.storeNum, itemType: e.itemType };
     return res;
   });
-  out.cfgTypes = await pg.evaluate(() => (RR_ADD_LINK.types || []).slice());
+  out.cfgTypes = await pg.evaluate(() => TYPE_BUCKETS.map(b => b.id));   // 2026-12-04 (wanttype): THE type list
   out.filterTypes = await pg.evaluate(() => [...document.querySelectorAll('#upgrade-type-filter option')].map(o => o.value).filter(Boolean));
   await ctx.close();
   return out;
@@ -132,20 +134,20 @@ async function scenario(browser, plants) {
   try {
     const o = await scenario(browser, {});
     section('G — the starting answers from the store page');
-    ok('G1 his Big Boy page: Item # 4024, Type Steam Engine', o.guess.bigNum === '4024' && o.guess.bigType === 'Steam Engine', o.guess);
-    ok('G2 his cab forward page: 3902 — never the wheel arrangement 4-6-6-2', o.guess.cabNum === '3902' && o.guess.cabType === 'Steam Engine', o.guess);
+    ok('G1 his Big Boy page: Item # 4024, Type Steam', o.guess.bigNum === '4024' && o.guess.bigType === 'Steam Locomotive', o.guess);   // wanttype: the group id
+    ok('G2 his cab forward page: 3902 — never the wheel arrangement 4-6-6-2', o.guess.cabNum === '3902' && o.guess.cabType === 'Steam Locomotive', o.guess);
     ok('G3 a scale (1:48) is never taken for a number; a caboose reads Caboose', o.guess.scale === '' && o.guess.scaleType === 'Caboose', o.guess);
     ok('G4 no number in the name → the part number, the store\'s prefix taken off', o.guess.sku === '6-30218', o.guess);
-    ok('G5 GP9 reads Diesel Engine; no words → no type', o.guess.gp9 === 'Diesel Engine' && o.guess.none === '', o.guess);
+    ok('G5 GP9 reads Diesel; no words → no type', o.guess.gp9 === 'Diesel Locomotive' && o.guess.none === '', o.guess);
     ok('G6 an MTH number (20-3301-1) is kept, not taken for a wheel arrangement', o.guess.mth === '20-3301-1', o.guess);
     ok('G7 a scale written 1/48 is never the number; a year or a model name only when nothing else', o.guess.weaver === '4401' && o.guess.year === '2-34567' && o.guess.model === '8888', o.guess);
 
     section('A — the Add window');
-    ok('A1 the window has an Item # box filled 4024 and a Type box set to Steam Engine', o.add.num === '4024' && o.add.type === 'Steam Engine', o.add);
-    ok('A2 the Type box offers no type plus THE Type list', JSON.stringify(o.add.typeOpts) === JSON.stringify([''].concat(o.cfgTypes)), o.add.typeOpts);
+    ok('A1 the window has an Item # box filled 4024 and a Type box set to Steam', o.add.num === '4024' && o.add.type === 'Steam Locomotive', o.add);
+    ok('A2 the Type box offers no type plus THE Type list (My Collection\'s type groups)', JSON.stringify(o.add.typeOpts) === JSON.stringify([''].concat(o.cfgTypes)), o.add.typeOpts);
     ok('A3 Save writes his corrected number and the type to Store Item # and Item Type (one row, A:M)',
-      o.add.saved.range === 'Want-Upgrade List!A:M' && o.add.saved.num === '4024-UP' && o.add.saved.type === 'Steam Engine' && o.add.saved.name === BIGBOY, o.add.saved);
-    ok('A4 the list has them at once', o.add.entry && o.add.entry.storeNum === '4024-UP' && o.add.entry.itemType === 'Steam Engine', o.add.entry);
+      o.add.saved.range === 'Want-Upgrade List!A:M' && o.add.saved.num === '4024-UP' && o.add.saved.type === 'Steam Locomotive' && o.add.saved.name === BIGBOY, o.add.saved);
+    ok('A4 the list has them at once', o.add.entry && o.add.entry.storeNum === '4024-UP' && o.add.entry.itemType === 'Steam Locomotive', o.add.entry);
 
     section('L — the Want list');
     ok('L1 the Item # column shows 3902 with "Your own item" under it', /^3902\s*Your own item$/.test(o.cell), o.cell);
@@ -153,17 +155,17 @@ async function scenario(browser, plants) {
     ok('L2 the Item # heading sorts it among the numbers (3376 < 3902 < 6464-275)', order(o.headNum), o.headNum);
     ok('L3 Sort: Item # does the same', order(o.ddNum), o.ddNum);
     ok('L4 Sort: Mfr. is a choice, and puts 3rd Rail before Lionel', o.mfrOption && o.ddMfr[0] === '3902', o.ddMfr);
-    ok('L5 Steam Engine shows it; Diesel Engine does not', o.steam.some(t => /3902/.test(t)) && !o.diesel.some(t => /3902/.test(t)), { steam: o.steam, diesel: o.diesel });
-    ok('L6 an own item with no Type is not shown under Steam Engine', !o.noType.some(t => /3902/.test(t)), o.noType);
+    ok('L5 Steam shows it; Diesel does not (wanttype: the filter offers type groups)', o.steam.some(t => /3902/.test(t)) && !o.diesel.some(t => /3902/.test(t)), { steam: o.steam, diesel: o.diesel });
+    ok('L6 an own item with no Type is not shown under Steam', !o.noType.some(t => /3902/.test(t)), o.noType);
     ok('L7 searching 3902 finds it', o.search.length === 1 && /3902/.test(o.search[0]), o.search);
 
     section('E — Edit');
-    ok('E1 the Edit box shows its Item # and Type', o.edit.num === '3902' && o.edit.type === 'Steam Engine', o.edit);
+    ok('E1 the Edit box shows its Item # and Type ("Steam Engine" read as the Steam group)', o.edit.num === '3902' && o.edit.type === 'Steam Locomotive', o.edit);
     ok('E2 Save writes the new number and Type to their columns; the list follows', o.edit.saved.num === '3902B' && o.edit.saved.type === 'Set' && o.edit.saved.range === 'Want-Upgrade List!A9:M9'
       && o.edit.entry.storeNum === '3902B' && o.edit.entry.itemType === 'Set', o.edit);
 
     section('S — one list of Types, both loaders read the columns');
-    ok('S1 RR_ADD_LINK.types is exactly the Type filter\'s choices', JSON.stringify(o.cfgTypes) === JSON.stringify(o.filterTypes), { cfg: o.cfgTypes, filter: o.filterTypes });
+    ok('S1 the Type filter\'s choices are all type groups (the list\'s own)', o.filterTypes.length > 0 && o.filterTypes.every(t => o.cfgTypes.indexOf(t) >= 0), { cfg: o.cfgTypes, filter: o.filterTypes });
     const DATA = read('app-data.js');
     ok('S2 both Want loaders read Store Item # and Item Type', (DATA.match(/storeNum: _(?:us|wu)\(r\[rrWuCol\('Store Item #'\)\]\)/g) || []).length === 2
       && (DATA.match(/itemType: _(?:us|wu)\(r\[rrWuCol\('Item Type'\)\]\)/g) || []).length === 2);
@@ -172,16 +174,16 @@ async function scenario(browser, plants) {
     section('P — planted offenders');
     if (plantsOn()) {
       const PAGES = read('app-pages.js'), CFG = read(CFG_FILE);
-      const p1 = PAGES.replace("if (_uOwn) { if ((u.itemType || '') !== _ut) return false; }", 'if (_uOwn) return false;');
+      const p1 = PAGES.replace('if (_ut && _wuTypeGroup(u) !== _ut) return false;', 'if (_ut && (_uOwn || _wuTypeGroup(u) !== _ut)) return false;');   // wanttype: the filter's line
       const p2 = PAGES.replace("if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String((u && u.storeNum) || '').trim();", "if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return '';");
-      const p3 = CFG.replace("'Motorized Unit', 'Set'],", "'Motorized Unit'],");
-      ok('P0 the three plants each change their file', p1 !== PAGES && p2 !== PAGES && p3 !== CFG);
+      const p3 = PAGES.replace('concat(_rrTypeGroups().map(function (b) {', 'concat(_rrTypeGroups().slice(1).map(function (b) {');   // wanttype: a box that is not THE list
+      ok('P0 the three plants each change their file', p1 !== PAGES && p2 !== PAGES && p3 !== PAGES);
       const r1 = await scenario(browser, { files: { 'app-pages.js': p1 } });
       ok('P1 an own item kept out of every Type (the old filter) → L5 goes red', !r1.steam.some(t => /3902/.test(t)));
       const r2 = await scenario(browser, { files: { 'app-pages.js': p2 } });
       ok('P2 the store number not used as the shown number → L1/L2 go red', !/^3902/.test(r2.cell) && !order(r2.headNum), { cell: r2.cell, num: r2.headNum });
-      const r3 = await scenario(browser, { files: { [CFG_FILE]: p3 } });
-      ok('P3 a Type list that differs from the filter → S1 goes red', JSON.stringify(r3.cfgTypes) !== JSON.stringify(r3.filterTypes));
+      const r3 = await scenario(browser, { files: { 'app-pages.js': p3 } });
+      ok('P3 a Type box that differs from THE type list → A2 goes red', JSON.stringify(r3.add.typeOpts) !== JSON.stringify([''].concat(r3.cfgTypes)));
     } else plantsSkipped(4);
   } catch (e) {
     fail++; console.log('  FAIL  crashed: ' + (e && e.stack || e));

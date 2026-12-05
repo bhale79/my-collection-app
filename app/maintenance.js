@@ -1084,7 +1084,7 @@
     'Steam Locomotive': 'steam', 'Diesel Locomotive': 'diesel', 'Electric Locomotive': 'electric',
     'Motorized Unit': 'motorized', 'Trolley': 'motorized', 'Tender': 'tender',
     'Boxcar': 'car', 'Caboose': 'car', 'Flatcar': 'car', 'Gondola': 'car', 'Hopper': 'car', 'Intermodal': 'car',
-    'Operating Freight': 'car', 'Passenger Car': 'car', 'Stock Car': 'car', 'Tank Car': 'car', 'Vat Car': 'car', 'Reefer': 'car',
+    'Operating Freight': 'car', 'Passenger Car': 'car', 'Stock Car': 'car', 'Tank Car': 'car', 'Vat Car': 'car', 'Reefer': 'car', 'Maintenance of Way': 'car',
     'Transformer/Power': 'transformer', 'Track': 'track', 'Accessory': 'accessory'
   };
   function _tzItemKind(item) {

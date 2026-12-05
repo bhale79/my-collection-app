@@ -52,7 +52,119 @@ function rrTagFields() {
       out.push({ key: f.key, label: (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label });
     });
   } catch (e) {}
+  // 2026-12-04 (bulkedittypes — bulk edit; [stated] Brad 21:50 CT Condition and Box Condition allowed,
+  // 22:06 CT for everyone): the FACTS the tool may set too, from their one list (config.js
+  // RR_BULK_EDIT.facts — kind, choices, the catalog rule). fact: true marks them.
+  try {
+    ((typeof RR_BULK_EDIT !== 'undefined' && RR_BULK_EDIT.facts) || []).forEach(function (f) {
+      out.push(Object.assign({ fact: true }, f));
+    });
+  } catch (e) {}
   return out;
+}
+// ── 2026-12-04 (bulkedittypes): a fact's choices, read when the box opens ──
+// [{ v, t, g }] — v is what is written (exactly what Update Info writes), t what is shown,
+// g the heading it sits under (types: the Dashboard's groups, config.js rrTypeChoiceGroups).
+function _rrTagChoices(def) {
+  var o = def && def.options, out = [];
+  if (Array.isArray(o)) return o.map(function (v) { return { v: v, t: v }; });
+  if (o === 'gauges') return ((typeof RR_MANUAL_GAUGES !== 'undefined') ? RR_MANUAL_GAUGES : []).map(function (g) { return { v: g, t: g }; });
+  if (o === 'types') {
+    if (typeof rrTypeChoiceGroups === 'function') {
+      rrTypeChoiceGroups('').forEach(function (g) { g.types.forEach(function (t) { out.push({ v: t, t: t, g: g.group }); }); });
+      return out;
+    }
+    return (((window.MANUAL_ITEM_TYPES || {}).all) || []).map(function (t) { return { v: t, t: t }; });
+  }
+  if (o === 'sellers' && typeof window.rrBoughtFromChoices === 'function') {
+    // the contact list the Add steps and Update Info offer — never "Add someone new…" here
+    return window.rrBoughtFromChoices('').filter(function (x) {
+      return x && x.v && !(typeof PV_SELLER_NEW !== 'undefined' && x.v === PV_SELLER_NEW);
+    });
+  }
+  return out;
+}
+// A value as the person reads it (a seller is a Contact ID on the sheet).
+function _rrTagWords(def, v) {
+  if (def && def.options === 'sellers' && v && typeof window.rrBoughtFromWords === 'function') return window.rrBoughtFromWords(v);
+  return String(v == null ? '' : v);
+}
+// Does this fact apply to this copy? own: only items not tied to a catalog entry (Update Info's rule);
+// boxOnly: only items whose Has Box is Yes (review r1).
+function _rrTagApplies(def, pd) {
+  if (!def) return true;
+  if (def.boxOnly && String((pd && pd.hasBox) || '') !== 'Yes') return false;
+  if (!def.own) return true;
+  return (typeof rrCopyIsUnlinked === 'function') ? !!rrCopyIsUnlinked(pd) : String((pd && pd.era) || '') === 'Manual';
+}
+// The words for the items a fact does not apply to: { note, bar, only, done } (catalog items, or no box).
+function _rrTagSkipWords(def) {
+  var W = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
+  if (def && def.boxOnly) return { note: W.boxNote || '', bar: W.boxBar || '', only: W.boxOnlyNote || '', done: W.boxDone || '' };
+  return { note: W.ownNote || '', bar: W.ownBar || '', only: W.ownOnly || '', done: W.ownDone || '' };
+}
+// A typed value checked against its kind. Returns { v } or { err }.
+function _rrTagCheck(def, raw) {
+  var W = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
+  var v = String(raw == null ? '' : raw).trim();
+  if (!def || !def.fact) return { v: v };
+  if (!v) return { err: W.needValue || 'Choose what goes in the column first' };
+  if (def.kind === 'number') {
+    var n = Number(v);
+    var bad = !isFinite(n) || n < def.min || n > def.max || (def.whole && Math.floor(n) !== n);
+    if (bad) return { err: String((def.whole ? W.badWhole : W.badNumber) || '').replace('{min}', def.min).replace('{max}', def.max) };
+    return { v: String(n) };
+  }
+  if (def.kind === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(v) ? { v: v } : { err: W.needValue || '' };
+  if (def.kind === 'select') {
+    var ok = _rrTagChoices(def).some(function (x) { return String(x.v) === v; });
+    return ok ? { v: v } : { err: W.needValue || '' };
+  }
+  return { v: v };
+}
+// The value box for a field: a list, a number, a date, or free text (the tool's own columns).
+function _rrTagValueBox(def, preValue) {
+  var st = 'width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;'
+    + 'padding:0.55rem 0.7rem;color:var(--text);font-family:var(--font-body);font-size:0.9rem';
+  var W = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
+  var pv = String(preValue == null ? '' : preValue);
+  if (def && def.fact && def.kind === 'select') {
+    var groups = {}, html = '<option value="">' + _rrTagEsc(W.pickOne || 'Choose\u2026') + '</option>', order = [];
+    _rrTagChoices(def).forEach(function (x) {
+      var opt = '<option value="' + _rrTagEsc(x.v).replace(/"/g, '&quot;') + '"' + (String(x.v) === pv ? ' selected' : '') + '>' + _rrTagEsc(x.t) + '</option>';
+      if (x.g) { if (!groups[x.g]) { groups[x.g] = []; order.push(x.g); } groups[x.g].push(opt); } else html += opt;
+    });
+    order.forEach(function (g) { html += '<optgroup label="' + _rrTagEsc(g).replace(/"/g, '&quot;') + '">' + groups[g].join('') + '</optgroup>'; });
+    return '<select id="rr-tag-value" class="pref-select" data-kind="select" style="' + st + '">' + html + '</select>';
+  }
+  if (def && def.fact && def.kind === 'number') {
+    return '<input id="rr-tag-value" type="number" data-kind="number" min="' + def.min + '" max="' + def.max + '"' + (def.whole ? ' step="1"' : ' step="any"')
+      + ' value="' + _rrTagEsc(pv).replace(/"/g, '&quot;') + '" placeholder="' + def.min + '\u2013' + def.max + '" style="' + st + '">';
+  }
+  if (def && def.fact && def.kind === 'date') {
+    return '<input id="rr-tag-value" type="date" data-kind="date" value="' + _rrTagEsc(pv).replace(/"/g, '&quot;') + '" style="' + st + '">';
+  }
+  return '<input id="rr-tag-value" type="text" data-kind="text" list="rr-tag-dl" placeholder="e.g. Mint Cars" '
+    + 'value="' + _rrTagEsc(pv).replace(/"/g, '&quot;') + '" style="' + st + '">';
+}
+function _rrTagDef(key) {
+  return rrTagFields().filter(function (f) { return f.key === key; })[0] || null;
+}
+// Swap the value box when the column changes kind (and wire it).
+function _rrTagSwapValueBox(def, keepValue) {
+  var holder = document.getElementById('rr-tag-vbox');
+  if (!holder) return;
+  var cur = document.getElementById('rr-tag-value');
+  var want = (def && def.fact) ? def.kind : 'text';
+  if (cur && cur.getAttribute('data-kind') === want && !(def && def.fact && def.kind === 'select' && holder.getAttribute('data-for') !== def.key)) return;
+  holder.innerHTML = _rrTagValueBox(def, keepValue ? (cur ? cur.value : '') : '');
+  holder.setAttribute('data-for', def ? def.key : '');
+  var inp = document.getElementById('rr-tag-value');
+  if (inp) {
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') rrTagNext(); });
+    inp.addEventListener('input', rrTagShowSeen);
+    inp.addEventListener('change', rrTagShowSeen);
+  }
 }
 
 // ── v0.9.1556 (Brad: "need to be able to name a column not just give them
@@ -101,6 +213,7 @@ function rrTagField() { return _rrTag ? _rrTag.field : ''; }
 // ── Step 1 + 2: which column, and what goes in it ───────────────
 function rrTagOpen(preField, preValue, prePair) {
   var fields = rrTagFields();
+  var _BE = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
   var old = document.getElementById('rr-tag-setup'); if (old) old.remove();
   var ov = document.createElement('div');
   ov.id = 'rr-tag-setup';
@@ -109,17 +222,25 @@ function rrTagOpen(preField, preValue, prePair) {
   ov.innerHTML =
     '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:420px;width:100%;padding:1.1rem;font-family:var(--font-body)">'
     + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">'
-    +   '<strong style="font-size:1.02rem;color:var(--text)">Fill in a column</strong>'
+    +   '<strong style="font-size:1.02rem;color:var(--text)">' + _rrTagEsc(_BE.title || 'Fill in a column') + '</strong>'
     +   '<button aria-label="Close" onclick="document.getElementById(\'rr-tag-setup\').remove()" style="background:none;border:none;color:var(--text-dim);font-size:1.4rem;cursor:pointer;line-height:1">&times;</button>'
     + '</div>'
     + '<div style="font-size:0.8rem;color:var(--text-dim);line-height:1.5;margin-bottom:0.7rem">'
-    +   'Pick the column, say what goes in it, then tick the items it applies to.</div>'
+    +   _rrTagEsc(_BE.intro || 'Pick the column, say what goes in it, then tick the items it applies to.') + '</div>'
     + '<label style="display:block;font-size:0.75rem;color:var(--text-dim);margin-bottom:0.2rem">Column</label>'
     + '<select id="rr-tag-field" class="pref-select" style="width:100%;margin-bottom:0.6rem">'
-    +   fields.map(function (f) {
+    // 2026-12-04 (bulkedittypes): the facts under their own heading, the tool's own columns under theirs
+    +   '<optgroup label="' + _rrTagEsc(_BE.columnsHeading || 'Your own words') + '">'
+    +   fields.filter(function (f) { return !f.fact; }).map(function (f) {
           return '<option value="' + f.key + '"' + (preField === f.key ? ' selected' : '') + '>' + f.label + '</option>';
         }).join('')
     +   '<option value="__new"' + (preField === '__new' ? ' selected' : '') + '>\uff0b New column\u2026</option>'
+    +   '</optgroup>'
+    +   '<optgroup label="' + _rrTagEsc(_BE.factsHeading || 'Facts about the item') + '">'
+    +   fields.filter(function (f) { return f.fact; }).map(function (f) {
+          return '<option value="' + f.key + '"' + (preField === f.key ? ' selected' : '') + '>' + _rrTagEsc(f.label) + '</option>';
+        }).join('')
+    +   '</optgroup>'
     + '</select>'
     + '<div id="rr-tag-newwrap" style="display:none;margin-bottom:0.6rem">'
     +   '<label style="display:block;font-size:0.75rem;color:var(--text-dim);margin-bottom:0.2rem">Name the column</label>'
@@ -129,10 +250,8 @@ function rrTagOpen(preField, preValue, prePair) {
     +   '<div id="rr-tag-newnote" style="font-size:0.72rem;color:var(--text-dim);margin-top:0.25rem"></div>'
     + '</div>'
     + '<label id="rr-tag-vlabel" style="display:block;font-size:0.75rem;color:var(--text-dim);margin-bottom:0.2rem">What is it?</label>'
-    + '<input id="rr-tag-value" type="text" list="rr-tag-dl" placeholder="e.g. Mint Cars" '
-    +   'value="' + _rrTagEsc(preValue || '') + '" '
-    +   'style="width:100%;box-sizing:border-box;background:var(--bg);border:1px solid var(--border);border-radius:8px;'
-    +   'padding:0.55rem 0.7rem;color:var(--text);font-family:var(--font-body);font-size:0.9rem">'
+    + '<div id="rr-tag-vbox" data-for="' + _rrTagEsc(preField || '') + '">' + _rrTagValueBox(_rrTagDef(preField || (fields[0] && fields[0].key)), preValue || '') + '</div>'
+    + '<div id="rr-tag-ownnote" style="display:none;font-size:0.72rem;color:var(--text-dim);margin-top:0.25rem"></div>'
     + '<datalist id="rr-tag-dl"></datalist>'
     // The second half of a paired field — the tote inside the room.
     + '<div id="rr-tag-pair-wrap" style="display:none;margin-top:0.55rem">'
@@ -160,6 +279,7 @@ function rrTagOpen(preField, preValue, prePair) {
   if (inp) {
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') rrTagNext(); });
     inp.addEventListener('input', rrTagShowSeen);   // v0.9.1555b: re-scope the detail list
+    inp.addEventListener('change', rrTagShowSeen);   // 2026-12-04: a list or a date box says "change"
     setTimeout(function () {
       // Prefilled from Preferences → Storage Locations: the place is already
       // answered, so start where there is something to do.
@@ -212,6 +332,15 @@ function rrTagShowSeen() {
   } catch (eNew) {}
   try {
     var def = rrTagFields().filter(function (f) { return f.key === key; })[0] || {};
+    // 2026-12-04 (bulkedittypes): a fact gets its own kind of box (a list, a number, a date)
+    _rrTagSwapValueBox(def, !def.fact);
+    var _on = document.getElementById('rr-tag-ownnote');
+    if (_on) {
+      var _BW = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
+      var _sk = (def.own || def.boxOnly);
+      _on.style.display = _sk ? 'block' : 'none';
+      _on.textContent = _sk ? String(_rrTagSkipWords(def).only || '').replace('{label}', String(def.label || '').toLowerCase()) : '';
+    }
     var wrap = document.getElementById('rr-tag-pair-wrap');
     var plab = document.getElementById('rr-tag-plabel');
     var vlab = document.getElementById('rr-tag-vlabel');
@@ -233,14 +362,26 @@ function rrTagShowSeen() {
       dl2.innerHTML = det.map(function (v) { return '<option value="' + _rrTagEsc(v) + '"></option>'; }).join('');
     }
   } catch (ePair) {}
+  var _sdef = null;
+  try { _sdef = rrTagFields().filter(function (f) { return f.key === key; })[0] || null; } catch (eD) {}
   try {
     Object.values(state.personalData || {}).forEach(function (pd) {
+      if (!pd || pd.owned === false) return;   // 2026-12-04: what is in use on the items he OWNS
+      if (_sdef && _sdef.own && !_rrTagApplies(_sdef, pd)) return;   // a catalog item's scale / type is not his to set here
       var v = pd && pd[key] ? String(pd[key]).trim() : '';
       if (v) seen[v] = (seen[v] || 0) + 1;
     });
   } catch (e) {}
   var names = Object.keys(seen).sort(function (a, b) { return seen[b] - seen[a]; });
   if (!names.length) { el.textContent = 'Nothing uses this column yet.'; return; }
+  // 2026-12-04 (bulkedittypes): a date is shown as a count — the sheet keeps dates as serial
+  // numbers, which mean nothing as a pill; a seller pill shows the person, not the Contact ID.
+  if (_sdef && _sdef.fact && _sdef.kind === 'date') {
+    var _nd = names.reduce(function (t, n) { return t + seen[n]; }, 0);
+    el.textContent = _nd.toLocaleString() + (_nd === 1 ? ' item already has a date.' : ' items already have a date.');
+    return;
+  }
+  var _w = function (n) { return _rrTagWords(_sdef, n); };
   // v0.9.1556b (Brad: "i need to be able to see the +25 sub collections cause
   // i may want to add to these. have these in a drop down menu"). The top few
   // stay as one-tap pills; EVERY value is reachable in the dropdown beside
@@ -250,12 +391,12 @@ function rrTagShowSeen() {
     return '<button type="button" onclick="rrTagUseValue(' + JSON.stringify(n).replace(/"/g, '&quot;') + ')" ' +
       'style="border:1px solid var(--border);background:var(--surface2);' +
       'color:var(--text-mid);border-radius:999px;padding:0.05rem 0.5rem;font-size:0.72rem;cursor:pointer;margin:0.1rem 0.15rem 0 0">' +
-      _rrTagEsc(n) + ' <span style="color:var(--text-dim)">' + seen[n] + '</span></button>';
+      _rrTagEsc(_w(n)) + ' <span style="color:var(--text-dim)">' + seen[n] + '</span></button>';
   }).join('');
   var opts = '<option value="">' + (names.length === 1 ? 'The one already in use\u2026' :
               'All ' + names.length + ' already in use\u2026') + '</option>'
     + names.map(function (n) {
-        return '<option value="' + _rrTagEsc(n) + '">' + _rrTagEsc(n) + '  (' + seen[n] + ')</option>';
+        return '<option value="' + _rrTagEsc(n) + '">' + _rrTagEsc(_w(n)) + '  (' + seen[n] + ')</option>';
       }).join('');
   el.innerHTML = '<div style="margin-bottom:0.3rem">Already in use: ' + pills + '</div>'
     + '<select id="rr-tag-pick" onchange="rrTagUseValue(this.value)" class="pref-select" '
@@ -292,18 +433,23 @@ function rrTagNext() {
     }
     key = slot;
   }
-  if (!val) {
-    if (inp) { inp.style.borderColor = 'var(--accent)'; inp.focus(); }
-    if (typeof showToast === 'function') showToast('Type what goes in the column first', 2500);
-    return;
-  }
   var fields = rrTagFields();
   var def = fields.filter(function (f) { return f.key === key; })[0] || {};
   if (newLabel) def = { key: key, label: newLabel };
+  // 2026-12-04 (bulkedittypes): a fact's value is checked against its kind (a number in range,
+  // a date, one of the list) and written exactly as Update Info writes it.
+  var _chk = _rrTagCheck(def, val);
+  if (_chk.err || !_chk.v) {
+    if (inp) { inp.style.borderColor = 'var(--accent)'; inp.focus(); }
+    if (typeof showToast === 'function') showToast(_chk.err || 'Type what goes in the column first', 2800);
+    return;
+  }
+  val = _chk.v;
   var pinp = document.getElementById('rr-tag-pair');
   var pval = (def.pair && pinp) ? String(pinp.value || '').trim() : '';
   _rrTag = { field: key, label: def.label || key, value: val, sel: {}, replace: false,
-             pair: def.pair || '', pairLabel: def.pairLabel || '', pairValue: pval };
+             pair: def.pair || '', pairLabel: def.pairLabel || '', pairValue: pval,
+             fact: !!def.fact, own: !!(def.own || def.boxOnly), words: _rrTagWords(def, val), def: def };
   var ov = document.getElementById('rr-tag-setup'); if (ov) ov.remove();
 
   // Show the column being filled, so the value already on a row is visible
@@ -319,7 +465,11 @@ function rrTagNext() {
     var want = [key];
     if (_rrTag.pair) want.push(_rrTag.pair);      // a place is two columns
     want.forEach(function (k) {
-      if (typeof rrTableAdd === 'function') rrTableAdd('collection', k);
+      // 2026-12-04 (bulkedittypes): the list column that SHOWS this field — Condition is the
+      // 'cond' column, Type the 'type' column — or none (a fact the list has no column for is
+      // never added as a column that shows nothing; the bar counts what is already there).
+      var col = _rrTagListCol(k);
+      if (col && typeof rrTableAdd === 'function') rrTableAdd('collection', col);
     });
   } catch (e) {}
 
@@ -329,6 +479,21 @@ function rrTagNext() {
   if (typeof _renderCollectionHeader === 'function') _renderCollectionHeader();
   if (typeof renderBrowse === 'function') renderBrowse();
   rrTagBar();
+}
+
+// The My Collection column that shows a field: a column whose own id is the field (the tool's own
+// columns — Location, Sub-collection, the custom columns), the extra column that reads it (pdKey),
+// or a fixed column (Type). '' = the list has no column for it.
+function _rrTagListCol(field) {
+  try {
+    var x = (typeof RR_ROW_EXTRA_COLS !== 'undefined' ? RR_ROW_EXTRA_COLS : []);
+    for (var i = 0; i < x.length; i++) if (x[i].col === field) return field;
+    for (var j = 0; j < x.length; j++) if (x[j].pdKey === field) return x[j].col;
+    if (typeof _COLL_COLS !== 'undefined') {
+      for (var k = 0; k < _COLL_COLS.length; k++) if (_COLL_COLS[k].field === field) return _COLL_COLS[k].col;
+    }
+  } catch (e) {}
+  return '';
 }
 
 function rrTagToggle(key) {
@@ -369,11 +534,20 @@ function rrTagConflicts() {
     Object.keys(_rrTag.sel).forEach(function (k) {
       var pd = _rrTagPdFor(k);
       if (!pd) return;
+      if (!_rrTagApplies(_rrTag.def, pd)) return;   // 2026-12-04: a catalog item's scale / type is left alone
       var cur = pd[_rrTag.field] ? String(pd[_rrTag.field]).trim() : '';
       if (cur && cur !== _rrTag.value) out.push({ key: k, pd: pd, cur: cur });
     });
   } catch (e) {}
   return out;
+}
+// 2026-12-04 (bulkedittypes): how many ticked items the fact does NOT apply to (catalog items, for
+// Scale and Type — Update Info's rule). Their own value is never touched.
+function rrTagOwnSkips() {
+  if (!_rrTag || !_rrTag.own) return 0;
+  var n = 0;
+  try { Object.keys(_rrTag.sel).forEach(function (k) { var pd = _rrTagPdFor(k); if (pd && !_rrTagApplies(_rrTag.def, pd)) n++; }); } catch (e) {}
+  return n;
 }
 function _rrTagPdFor(key) {
   try {
@@ -405,13 +579,15 @@ function rrTagBar() {
     + 'align-items:center;font-family:var(--font-body);box-shadow:0 -4px 18px rgba(0,0,0,0.35)';
   var n = Object.keys(_rrTag.sel).length;
   var conf = rrTagConflicts().length;
+  var _own = rrTagOwnSkips();   // 2026-12-04 (bulkedittypes)
   bar.innerHTML =
     '<div style="flex:1;min-width:200px;font-size:0.85rem;color:var(--text)">'
     + 'Filling <strong>' + _rrTagEsc(_rrTag.label) + '</strong> with <strong style="color:var(--accent2,#d4a843)">'
-    + _rrTagEsc(_rrTag.value)
+    + _rrTagEsc(_rrTag.words || _rrTag.value)
     + (_rrTag.pairValue ? ' \u00b7 ' + _rrTagEsc(_rrTag.pairValue) : '') + '</strong>'
     + '<div style="font-size:0.76rem;color:var(--text-dim)">' + n.toLocaleString() + ' selected'
     + (conf ? ' · <span style="color:var(--accent2,#d4a843)">' + conf + ' already have something here</span>' : '')
+    + (_own ? ' · <span id="rr-tag-ownbar">' + _rrTagEsc(String(_rrTagSkipWords(_rrTag.def).bar || '').replace('{n}', _own.toLocaleString())) + '</span>' : '')
     + ' · search and filter as you go; ticks are kept</div></div>'
     + '<button onclick="rrTagSelectAllShown()" style="' + _rrTagBtn() + '">Select all shown</button>'
     + (n ? '<button onclick="rrTagClearSel()" style="' + _rrTagBtn() + '">Clear</button>' : '')
@@ -466,17 +642,25 @@ async function rrTagApply() {
       + rrEsc(conflicts[0].cur) + '").\n\nReplace those too, or leave them alone and fill only the rest?';
     replaceThem = await appConfirm(msg, { title: 'Some already have a value', ok: 'Replace those too', cancel: 'Leave those alone' });
   }
+  // 2026-12-04 (bulkedittypes): the facts follow Update Info's rule — Scale and Type only on
+  // items not tied to a catalog entry; the others are counted and left exactly as they are.
+  var ownSkipped = 0;
   var targets = [];
   keys.forEach(function (k) {
     var pd = _rrTagPdFor(k);
     if (!pd || !pd.row) return;
+    if (!_rrTagApplies(_rrTag.def, pd)) { ownSkipped++; return; }
     var cur = pd[_rrTag.field] ? String(pd[_rrTag.field]).trim() : '';
     if (cur === _rrTag.value) return;                 // already says it
     if (cur && !replaceThem) return;                  // leave it alone
     targets.push({ key: k, pd: pd, prev: cur });
   });
   if (!targets.length) {
-    if (typeof showToast === 'function') showToast('Nothing to change — those already say ' + _rrTag.value, 3000);
+    if (typeof showToast === 'function') {
+      showToast(ownSkipped
+        ? String(_rrTagSkipWords(_rrTag.def).note || '').replace('{n}', ownSkipped.toLocaleString()).replace('{label}', String(_rrTag.label).toLowerCase())
+        : 'Nothing to change — those already say ' + (_rrTag.words || _rrTag.value), 4500);
+    }
     return;
   }
   var col = _rrTagColLetter(_rrTag.field);
@@ -485,14 +669,47 @@ async function rrTagApply() {
   // address. "Storage Room 2" with no tote helps nobody find anything.
   var col2 = (_rrTag.pair && _rrTag.pairValue) ? _rrTagColLetter(_rrTag.pair) : '';
 
+  // 2026-12-04 (bulkedittypes): WHERE each item is NOW, and what its cell says NOW. Another device
+  // may have added or removed rows (every row below moves) or filled the cell since this one
+  // loaded. ONE read of the Inventory ID column and the column(s) being written: each item is
+  // written at the row that holds its Inventory ID today, and "leave the ones that have a value"
+  // looks at the sheet, not at this device's copy. An item whose ID is not found once is left alone.
+  var fresh = null;
+  try { fresh = await _rrTagFreshRows([col, col2].filter(Boolean)); } catch (eF) { fresh = null; }
+  if (!fresh) {
+    if (typeof showToast === 'function') showToast('Could not reach your sheet \u2014 nothing was changed. Please try again.', 6000, true);
+    return;
+  }
+  // review r1: each reason counted on its own and said plainly — never "changed elsewhere" for an item
+  // that simply has no inventory number (the old tool wrote those by row; without an ID there is no safe address).
+  var left = { noId: 0, twice: 0, gone: 0, changed: 0 };
+  targets = targets.filter(function (t) {
+    var id = String(t.pd.inventoryId || '').trim();
+    if (!id) { left.noId++; return false; }
+    var at = fresh.rowOf[id];
+    if (at === 0) { left.twice++; return false; }       // on two rows: never guess which
+    if (!at) { left.gone++; return false; }             // removed (here or on another device)
+    var now = String(fresh.cell[col][at] == null ? '' : fresh.cell[col][at]).trim();
+    if (now && now !== t.prev && !replaceThem) { left.changed++; return false; }   // filled on another device meanwhile
+    t.row = at;
+    t.prev = now;                                     // undo puts back what the SHEET said
+    if (col2) t.prev2 = String(fresh.cell[col2][at] == null ? '' : fresh.cell[col2][at]).trim();
+    return true;
+  });
+  var _BL = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
+  var leftWords = [['noId', _BL.leftNoId], ['twice', _BL.leftTwice], ['gone', _BL.leftGone], ['changed', _BL.leftChanged]]
+    .filter(function (x) { return left[x[0]] && x[1]; })
+    .map(function (x) { return String(x[1]).replace('{n}', left[x[0]].toLocaleString()); });
+  if (!targets.length) {
+    if (typeof showToast === 'function') showToast('Nothing to change' + (leftWords.length ? ' \u2014 ' + leftWords.join(' · ') : '.'), 5000);
+    return;
+  }
+
   if (typeof showToast === 'function') showToast('Writing ' + targets.length.toLocaleString() + ' items…', 2000);
   var data = [];
   targets.forEach(function (t) {
-    data.push({ range: PERSONAL_TAB + '!' + col + t.pd.row, values: [[_rrTag.value]] });
-    if (col2) {
-      t.prev2 = t.pd[_rrTag.pair] ? String(t.pd[_rrTag.pair]).trim() : '';
-      data.push({ range: PERSONAL_TAB + '!' + col2 + t.pd.row, values: [[_rrTag.pairValue]] });
-    }
+    data.push({ range: PERSONAL_TAB + '!' + col + t.row, values: [[_rrTag.value]] });
+    if (col2) data.push({ range: PERSONAL_TAB + '!' + col2 + t.row, values: [[_rrTag.pairValue]] });
   });
   try {
     // One request per 500 rows — the same shape the import uses, because a
@@ -510,12 +727,15 @@ async function rrTagApply() {
   targets.forEach(function (t) {
     t.pd[_rrTag.field] = _rrTag.value;
     if (col2) t.pd[_rrTag.pair] = _rrTag.pairValue;
+    t.pd.row = t.row;   // 2026-12-04: where it really is now
   });
   _rrTagSaveUndo({
     when: new Date().toISOString(), field: _rrTag.field, label: _rrTag.label, value: _rrTag.value,
+    words: _rrTag.words || '',
+    kind: (_rrTag.def && _rrTag.def.fact) ? _rrTag.def.kind : 'text',
     pair: col2 ? _rrTag.pair : '', pairValue: col2 ? _rrTag.pairValue : '',
     rows: targets.map(function (t) {
-      return { row: t.pd.row, prev: t.prev, prev2: (t.prev2 || ''), invId: t.pd.inventoryId || '' };
+      return { row: t.row, prev: t.prev, prev2: (t.prev2 || ''), invId: t.pd.inventoryId || '' };
     }),
   });
   _rrTag.sel = {};
@@ -523,10 +743,50 @@ async function rrTagApply() {
   if (typeof renderBrowse === 'function') renderBrowse();
   rrTagBar();
   if (typeof showToast === 'function') {
-    showToast('✓ ' + targets.length.toLocaleString() + ' items set to ' + _rrTag.value
+    showToast('✓ ' + targets.length.toLocaleString() + ' items set to ' + (_rrTag.words || _rrTag.value)
       + (conflicts.length && !replaceThem ? ' · ' + conflicts.length + ' left as they were' : '')
-      + ' — tap Undo in Preferences to reverse', 5000);
+      + (ownSkipped ? ' · ' + String(_rrTagSkipWords(_rrTag.def).done || '').replace('{n}', ownSkipped.toLocaleString()) : '')
+      + (leftWords.length ? ' · ' + leftWords.join(' · ') : '')
+      + ' — tap Undo in Preferences to reverse', 6000);
   }
+}
+// 2026-12-04 (bulkedittypes): does a cell read back from the sheet hold this value? The sheet
+// gives numbers back as numbers and dates as day serials (USER_ENTERED turned "2026-03-14" into a
+// date), so a date compares as the date and a number as the number.
+function _rrTagSame(kind, cellVal, value) {
+  var c = (cellVal == null) ? '' : cellVal, v = String(value == null ? '' : value).trim();
+  if (kind === 'date') {
+    var n = Number(c);
+    if (c !== '' && isFinite(n) && n > 20000 && n < 80000) {
+      c = new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10);
+    }
+    return String(c).trim().slice(0, 10) === v;
+  }
+  if (kind === 'number') return c !== '' && Number(c) === Number(v);
+  return String(c).trim() === v;
+}
+// 2026-12-04 (bulkedittypes): ONE read — the Inventory ID column and the columns about to be
+// written. rowOf: inventory id → its row today (an id found on two rows maps to 0: never guess);
+// cell[letter][row] → that cell's value today. null when the sheet cannot be read.
+async function _rrTagFreshRows(letters) {
+  var idCol = _rrTagColLetter('inventoryId');
+  if (!idCol || typeof sheetsBatchGet !== 'function') return null;
+  var ranges = [PERSONAL_TAB + '!' + idCol + ':' + idCol].concat((letters || []).map(function (L) { return PERSONAL_TAB + '!' + L + ':' + L; }));
+  var res = await sheetsBatchGet(state.personalSheetId, ranges);
+  var vr = (res && res.valueRanges) || [];
+  if (vr.length !== ranges.length) return null;
+  var rowOf = {}, cell = {};
+  ((vr[0] && vr[0].values) || []).forEach(function (r, i) {
+    var id = String((r && r[0]) == null ? '' : r[0]).trim();
+    if (!id || i === 0) return;                      // row 1 is the header
+    rowOf[id] = (rowOf[id] === undefined) ? (i + 1) : 0;
+  });
+  (letters || []).forEach(function (L, j) {
+    var m = {};
+    ((vr[j + 1] && vr[j + 1].values) || []).forEach(function (r, i) { m[i + 1] = (r && r[0] != null) ? r[0] : ''; });
+    cell[L] = m;
+  });
+  return { rowOf: rowOf, cell: cell };
 }
 async function _rrTagBatch(data) {
   var res = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + state.personalSheetId + '/values:batchUpdate', {
@@ -575,7 +835,7 @@ function rrTagUndoListHtml() {
   if (!all.length) return '';
   return all.slice().reverse().slice(0, 3).map(function (b, i) {
     var when = String(b.when || '').slice(0, 16).replace('T', ' ');
-    var _v = _rrTagEsc(b.value) + (b.pairValue ? ' \u00b7 ' + _rrTagEsc(b.pairValue) : '');
+    var _v = _rrTagEsc(b.words || b.value) + (b.pairValue ? ' \u00b7 ' + _rrTagEsc(b.pairValue) : '');
     return '<div class="pref-row"><div class="pref-row-label"><strong>' + _rrTagEsc(b.label) + ' → ' + _v + '</strong>'
       + '<span>' + (b.rows || []).length.toLocaleString() + ' items · ' + when + '</span></div>'
       + '<button class="pref-btn danger" onclick="rrTagUndo(' + (all.length - 1 - i) + ',this)">Undo</button></div>';
@@ -590,11 +850,24 @@ async function rrTagUndo(idx, btn) {
   var col = _rrTagColLetter(b.field);
   if (!col) { if (btn) { btn.disabled = false; btn.textContent = 'Undo'; } return; }
   var col2 = b.pair ? _rrTagColLetter(b.pair) : '';
-  var data = [];
+  // 2026-12-04 (bulkedittypes): each item is found by its Inventory ID where it is NOW, and its
+  // old value goes back only where the cell still says what this Apply wrote — an item changed
+  // since (here or on another device) keeps that change. An older undo record without IDs is
+  // written by its row, as before.
+  var fresh = null;
+  try { fresh = await _rrTagFreshRows([col, col2].filter(Boolean)); } catch (eF) { fresh = null; }
+  var data = [], back = [], kept = 0;
   (b.rows || []).forEach(function (r) {
-    data.push({ range: PERSONAL_TAB + '!' + col + r.row, values: [[r.prev || '']] });
+    var at = r.row;
+    if (r.invId && fresh) {
+      at = fresh.rowOf[String(r.invId).trim()] || 0;
+      if (!at) { kept++; return; }
+      if (!_rrTagSame(b.kind, fresh.cell[col][at], b.value)) { kept++; return; }
+    }
+    data.push({ range: PERSONAL_TAB + '!' + col + at, values: [[r.prev || '']] });
     // Both halves go back, or undoing a place leaves a tote behind.
-    if (col2) data.push({ range: PERSONAL_TAB + '!' + col2 + r.row, values: [[r.prev2 || '']] });
+    if (col2) data.push({ range: PERSONAL_TAB + '!' + col2 + at, values: [[r.prev2 || '']] });
+    back.push({ r: r, at: at });
   });
   try {
     for (var i = 0; i < data.length; i += 500) await _rrTagBatch(data.slice(i, i + 500));
@@ -604,13 +877,16 @@ async function rrTagUndo(idx, btn) {
     if (btn) { btn.disabled = false; btn.textContent = 'Undo'; }
     return;
   }
-  // Put the old values back in memory too.
+  // Put the old values back in memory too — by Inventory ID (a row number alone could be another item now).
   try {
-    (b.rows || []).forEach(function (r) {
+    back.forEach(function (x) {
       Object.values(state.personalData || {}).forEach(function (pd) {
-        if (!pd || String(pd.row) !== String(r.row)) return;
-        pd[b.field] = r.prev || '';
-        if (b.pair) pd[b.pair] = r.prev2 || '';
+        if (!pd) return;
+        var same = x.r.invId ? String(pd.inventoryId || '') === String(x.r.invId) : String(pd.row) === String(x.r.row);
+        if (!same) return;
+        pd[b.field] = x.r.prev || '';
+        if (b.pair) pd[b.pair] = x.r.prev2 || '';
+        pd.row = x.at;
       });
     });
   } catch (e) {}
@@ -619,7 +895,8 @@ async function rrTagUndo(idx, btn) {
   try { window._rrBrowseSig = null; window._rrCollPageSig = null; } catch (e) {}
   if (typeof renderBrowse === 'function') renderBrowse();
   if (typeof buildPreferences === 'function') buildPreferences();
-  if (typeof showToast === 'function') showToast('✓ Put ' + (b.rows || []).length.toLocaleString() + ' items back', 4000);
+  if (typeof showToast === 'function') showToast('✓ Put ' + back.length.toLocaleString() + ' items back'
+    + (kept ? ' · ' + kept.toLocaleString() + ' changed since and left as they are' : ''), 5000);
 }
 
 if (typeof window !== 'undefined') {

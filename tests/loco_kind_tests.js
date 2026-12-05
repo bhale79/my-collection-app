@@ -121,7 +121,11 @@ ok('"Union Pacific GP9" → Diesel Engine', map('Union Pacific GP9') === 'Diesel
 ok('"Burlington Northern SD70MAC" → Diesel Engine', map('Burlington Northern SD70MAC') === 'Diesel Engine');
 ok('"4-6-2 Pacific" → Steam Engine', map('4-6-2 Pacific') === 'Steam Engine');
 ok('"Hudson" alone → Steam Engine (unchanged)', map('Hudson') === 'Steam Engine');
-ok('"Boxcar" → Freight Car (unchanged)', map('Boxcar') === 'Freight Car');
+// 2026-12-04 (bulkedittypes, [stated] Brad 22:09 CT): the hand-entry list offers the SPECIFIC type now —
+// a bare "Freight Car" on a hand item is read as Boxcar, so the photo reader names the body itself
+ok('"Boxcar" → Boxcar (the specific type, 2026-12-04)', map('Boxcar') === 'Boxcar', map('Boxcar'));
+ok('"PFE Reefer" → Reefer', map('PFE Reefer') === 'Reefer', map('PFE Reefer'));
+ok('"UTLX Tank Car" → Tank Car', map('UTLX Tank Car') === 'Tank Car', map('UTLX Tank Car'));
 ok('the mapper calls the shared reader, not a private copy', /window\.locoKindFromWords\(s\)/.test(fnSrc));
 
 console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');

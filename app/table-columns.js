@@ -66,6 +66,11 @@ var RR_ROW_EXTRA_COLS = [
   { col: 'hasBox',        label: 'Has Box',       pdKey: 'hasBox' },
   { col: 'notes',         label: 'Notes',         pdKey: 'notes' },
   { col: 'subType',       label: 'Sub Type',      pdKey: 'subType' },
+  // 2026-12-04 (bulkedittypes; customer Tony's Main Type, [stated] Brad 22:04 CT "yes"): the item's
+  // CATEGORY — Freight, Passenger, Engines … — the Dashboard's group, worked out from its type by THE
+  // rule the cards count with (dashboard.js _ownedGroupOf). Never typed; never disagrees with the type.
+  { col: 'category',      label: 'Category',      pdKey: 'category',
+    value: function (pd) { try { return (typeof _ownedGroupOf === 'function') ? String(_ownedGroupOf(pd) || '') : ''; } catch (e) { return ''; } } },
   // v0.9.2027: the master carton column — its name and its worked-out value (config.js)
   // (read when drawn, not when this file loads — config.js owns the name)
   { col: 'shipper', get label() { return (typeof RR_MASTER_CARTON !== 'undefined') ? RR_MASTER_CARTON : 'Shipper'; }, pdKey: 'shipper',

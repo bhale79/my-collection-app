@@ -3177,6 +3177,11 @@ function _wizUserFieldsHtml(d) {
         _dl2 = rrDatalistFor('wiz-' + f.key + '-list', rrSubTypeChoices([d[f.key]]));
       }
     }
+    // 2026-12-04 (bulkedittypes): one of HIS columns offers the values he has used in it (config.js
+    // rrColumnChoices — Update Info asks the same). Not his "number it for me" column: that one is filled in.
+    if (f.custom && !(_niCol && f.key === _niCol.key) && typeof rrDatalistFor === 'function' && typeof rrColumnChoices === 'function') {
+      _dl2 = rrDatalistFor('wiz-' + f.key + '-list', rrColumnChoices(f.key, [d[f.key]]));
+    }
     var _remember = (f.choices === 'subtypes') ? ' onchange="_wizChoiceTyped(\'' + f.key + '\', this.value)"' : '';
     // nextinv: the numbered column says it was filled in, and points out a number used elsewhere as he types
     var _niNote = '', _niInput = '';
@@ -3578,18 +3583,23 @@ function renderWizardStep() {
     // v0.9.1434 (Brad): "purge all the little icons" — the type buttons are
     // plain text now. The emoji row went with the rest of the train icons.
     const _esc = function(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+    // 2026-12-04 (bulkedittypes, [stated] Brad 22:09 CT "yes"): every type, under the Dashboard's
+    // groups (config.js rrTypeChoiceGroups — the ONE grouping), instead of seven broad buttons.
+    const _groups = (typeof rrTypeChoiceGroups === 'function') ? rrTypeChoiceGroups(cur) : [{ group: '', types: _common }];
+    const _typeBtn = function(t){
+      var sel = (cur === t);
+      return '<button data-rr-type="' + _esc(t) + '" onclick="wizard.data.manualItemType=' + JSON.stringify(t).replace(/"/g,'&quot;') + ';renderWizardStep()" style="' +
+        'display:flex;align-items:center;gap:0.5rem;padding:0.5rem 0.65rem;border-radius:8px;border:2px solid ' + (sel ? 'var(--accent)' : 'var(--border)') + ';' +
+        'background:' + (sel ? 'var(--accent)22' : 'var(--surface2)') + ';color:var(--text);cursor:pointer;' +
+        'font-family:var(--font-body);font-size:0.84rem;font-weight:600;text-align:left">' +
+        _esc(t) + '</button>';
+    };
     body.innerHTML =
-      '<div style="font-size:0.78rem;color:var(--text-dim);margin-bottom:0.45rem">Tap a common type, or search/type any other below.</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem">' +
-        _common.map(function(t){
-          var sel = (cur === t);
-          return '<button onclick="wizard.data.manualItemType=' + JSON.stringify(t).replace(/"/g,'&quot;') + ';renderWizardStep()" style="' +
-            'display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0.7rem;border-radius:8px;border:2px solid ' + (sel ? 'var(--accent)' : 'var(--border)') + ';' +
-            'background:' + (sel ? 'var(--accent)22' : 'var(--surface2)') + ';color:var(--text);cursor:pointer;' +
-            'font-family:var(--font-body);font-size:0.84rem;font-weight:600;text-align:left">' +
-            _esc(t) + '</button>';
-        }).join('') +
-      '</div>' +
+      '<div style="font-size:0.78rem;color:var(--text-dim);margin-bottom:0.45rem">Tap the type, or search/type any other below.</div>' +
+      _groups.map(function(g){
+        return (g.group ? '<div data-rr-type-group="' + _esc(g.group) + '" style="font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin:0.55rem 0 0.3rem">' + _esc(g.group) + '</div>' : '') +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:0.4rem">' + g.types.map(_typeBtn).join('') + '</div>';
+      }).join('') +
       '<div style="margin-top:0.7rem">' +
         '<label style="font-size:0.82rem;color:var(--text-mid);display:block;margin-bottom:0.3rem">Search all types or type your own</label>' +
         '<input type="text" id="manual-type-input" list="manual-type-list" autocomplete="off" value="' + _esc(cur) + '" placeholder="Start typing — e.g. Hopper, Crane, Stock Car" oninput="wizard.data.manualItemType=this.value.trim()" style="width:100%;padding:0.55rem 0.7rem;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:0.85rem;outline:none;box-sizing:border-box">' +

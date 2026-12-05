@@ -51,6 +51,20 @@ function buildToolsPage() {
 
 
 
+  // 2026-12-04 (bulkedittypes — bulk edit; PLAN_2026-12-04_TONY_BULK_EDIT_AND_TYPES.md part 1,
+  // [stated] Brad 22:06 CT "if bulk edit is good for everyone, lets go ahead and do it"): the door to
+  // the fill-in tool (bulk-tag.js rrTagOpen), which now sets facts too. Words: config.js RR_BULK_EDIT.
+  var _BE = (typeof RR_BULK_EDIT !== 'undefined' && RR_BULK_EDIT) || {};
+  var CARD_BULK_EDIT = (typeof rrTagOpen !== 'function') ? '' :
+    '<div class="tools-card" id="tools-card-bulkedit">' +
+      '<div class="tools-card-title">' +
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e67e22" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>' +
+        rrEsc(_BE.cardName || '') +
+      '</div>' +
+      '<div class="tools-card-desc">' + rrEsc(_BE.cardDesc || '') + '</div>' +
+      '<button id="bulkedit-open" onclick="rrTagOpen(\'\')" style="padding:0.55rem 1.1rem;border-radius:8px;border:1.5px solid #e67e22;background:var(--bg-card);background:color-mix(in srgb, rgb(230,126,34) 10%, var(--bg-card));color:var(--text);font-family:var(--font-body);font-size:0.88rem;font-weight:600;cursor:pointer">' + rrEsc(_BE.cardButton || '') + '</button>' +
+    '</div>';
+
   // 2026-11-03 (PLAN_2026-11-03_NO_QUIET_MAKER, change 6): the items an older
   // version may have labelled Lionel on its own — not tied to a catalog entry,
   // maker Lionel or not set. Each row has its photo and a Manufacturer box;
@@ -358,6 +372,14 @@ function buildToolsPage() {
   // Universal = works across every manufacturer.
   html += SECTION_HEADER('universal', 'Universal Tools', 'Work across all manufacturers');
   html += '<div id="universal-body">' + CARD_DUPLICATE_CHECKER + CARD_STOCK_PHOTOS + CARD_VAULT_CLEANUP + CARD_MASTER_FIXUP + CARD_VERSION_TIDY + CARD_MASTER_173 + CARD_MASTER_174 + CARD_MASTER_175 + CARD_SHARED_PHOTOS + '</div>';
+
+  // 2026-12-04 (bulkedittypes): Edit Many Items — its own section, like Check Makers below and for the same
+  // reason: a card in the Universal grid shares the row's width and squeezes the Duplicate Checker's table
+  // (dupe_checker_fit_2016). Folded like them, so the page stays the height it was; its heading says what it is.
+  if (CARD_BULK_EDIT) {
+    html += SECTION_HEADER('bulkedit', rrEsc(_BE.cardName || ''), rrEsc(_BE.sectionNote || ''), true);
+    html += '<div id="bulkedit-body" style="display:none">' + CARD_BULK_EDIT + '</div>';
+  }
 
   // 2026-11-03: Check Makers — its own section, every collector, every maker.
   // Not a card in the Universal grid: the grid shares the row's width among its

@@ -1210,12 +1210,14 @@ function _openUserFieldsModal() {
   // 2026-12-02 (nextinv): "Number new items for me" — one of his OWN columns, or Off
   // (config.js rrNextInvChoose; the same column list as the Duplicate Checker).
   html += '<div id="uf-nextinv">' + _ufNextInvHtml() + '</div>';
+  html += '<div id="uf-tidy"></div>';   // 2026-12-04 (bulkedittypes): tidy up spellings in his own columns (_ufTidyRender)
   html += '<button onclick="document.getElementById(\'uf-modal-overlay\').remove()" style="width:100%;margin-top:0.9rem;padding:0.6rem;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-weight:700;font-size:0.92rem;cursor:pointer">Done</button>';
   box.innerHTML = html;
   ov.appendChild(box);
   rrDismissGuard(ov);   // v0.9.1785
   document.body.appendChild(ov);
   // v0.9.1786: BackStack is wired by rrDismissGuard above — one place, not two.
+  try { _ufTidyRender(); } catch (eT) {}   // 2026-12-04 (bulkedittypes)
 }
 function _ufNextInvHtml() {
   if (typeof RR_NEXT_INV === 'undefined' || typeof rrDupColChoices !== 'function') return '';
@@ -1716,6 +1718,100 @@ async function _rrSubTypeMerge(key, keep){
   return { changed: changed, left: left };
 }
 if (typeof window !== 'undefined') { window._rrSubTypeMerge = _rrSubTypeMerge; window._rrSubTypeTidyRender = _rrSubTypeTidyRender; }
+
+// ── Tidy up spellings in his OWN columns — 2026-12-04 (bulkedittypes; PLAN_2026-12-04_TONY_BULK_EDIT_AND_
+// TYPES.md part 2, [stated] Brad 22:04 CT "yes"). Every custom column remembers its values (config.js
+// rrColumnChoices), so two spellings of one value ("ACF" / "A.C.F.") would be offered side by side for
+// ever. Preferences → Extra Columns lists, per column of his, the spellings that are the same letters and
+// digits (config.js rrColumnNearGroups — the Sub Type tidy-up's rule) and merges them on his say-so: the
+// change is shown first, then each item is written ONLY in that cell through the one single-cell safe save
+// (rrPersonalWriteOneField), found by its Inventory ID; an item changed meanwhile is left and counted.
+// The words are the Sub Type tidy-up's (RR_SUBTYPE_TIDY); the intro names the column (RR_COLUMN_CHOICES).
+var _rrColTidyBusy = false;
+function _ufTidyColumns() {
+  return (window.RR_USER_FIELDS || []).filter(function (f) { return f && f.custom; }).map(function (f) {
+    return { key: f.key, label: (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label,
+             groups: (typeof rrColumnNearGroups === 'function') ? rrColumnNearGroups(f.key) : [] };
+  }).filter(function (c) { return c.groups.length; });
+}
+function _ufTidyRender() {
+  var el = document.getElementById('uf-tidy'); if (!el) return;
+  var W = window.RR_SUBTYPE_TIDY || {}, C = window.RR_COLUMN_CHOICES || {};
+  var cols = _ufTidyColumns();
+  if (!cols.length) { el.innerHTML = ''; return; }
+  el.innerHTML = cols.map(function (c, ci) {
+    return '<div class="uf-tidy-col" data-col="' + _locEsc(c.key) + '" style="border-top:1px solid var(--border);padding-top:0.85rem;margin-top:0.85rem">'
+      + '<strong style="font-size:0.92rem;color:var(--text)">' + _locEsc((W.title || '') + ' \u2014 ' + c.label) + '</strong>'
+      + '<div style="font-size:0.8rem;color:var(--text-dim);line-height:1.5;margin:0.3rem 0 0.6rem">' + _locEsc(C.tidyIntro ? C.tidyIntro(c.label) : (W.intro || '')) + '</div>'
+      + c.groups.map(function (g, gi) {
+          var nm = 'uf-tidy-' + ci + '-' + gi;
+          return '<div class="uf-tidy-group" style="border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.65rem;margin-bottom:0.5rem;background:var(--surface2)">'
+            + g.spellings.map(function (x, si) {
+                return '<label style="display:flex;align-items:center;gap:0.45rem;font-size:0.86rem;color:var(--text);padding:0.15rem 0;cursor:pointer">'
+                  + '<input type="radio" name="' + nm + '" value="' + _locEsc(x.s) + '"' + (si === 0 ? ' checked' : '') + '>'
+                  + '<span style="flex:1">' + _locEsc(x.s) + '</span>'
+                  + '<span style="color:var(--text-dim);font-size:0.78rem">' + _locEsc(W.copies ? W.copies(x.n) : String(x.n)) + '</span></label>';
+              }).join('')
+            + '<button class="pref-btn uf-tidy-use" data-ci="' + ci + '" data-gi="' + gi + '" style="margin-top:0.4rem;font-size:0.8rem">' + _locEsc(W.use || '') + '</button></div>';
+        }).join('')
+      + '</div>';
+  }).join('');
+  el.querySelectorAll('.uf-tidy-use').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var ci = parseInt(btn.getAttribute('data-ci'), 10), gi = parseInt(btn.getAttribute('data-gi'), 10);
+      var c = cols[ci], g = c && c.groups[gi];
+      var pick = el.querySelector('input[name="uf-tidy-' + ci + '-' + gi + '"]:checked');
+      if (!g || !pick) return;
+      _rrColumnMerge(c.key, g.key, pick.value);
+    });
+  });
+}
+async function _rrColumnMerge(col, key, keep) {
+  var W = window.RR_SUBTYPE_TIDY || {};
+  if (_rrColTidyBusy) { if (typeof showToast === 'function') showToast(W.busy || '', 2500); return { busy: true }; }
+  keep = String(keep == null ? '' : keep).trim().replace(/\s+/g, ' ');
+  if (!keep || typeof rrSubTypeTidyKey !== 'function' || rrSubTypeTidyKey(keep) !== key) return { refused: true };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (typeof showToast === 'function') showToast(W.offline || '', 3500, true); return { offline: true }; }
+  var targets = [], froms = {};
+  Object.keys((typeof state !== 'undefined' && state.personalData) || {}).forEach(function (k) {
+    var pd = state.personalData[k];
+    if (!pd || !pd.owned) return;
+    var cur = String(pd[col] == null ? '' : pd[col]).trim().replace(/\s+/g, ' ');
+    if (!cur || cur === keep || rrSubTypeTidyKey(cur) !== key) return;
+    targets.push({ k: k, pd: pd, from: String(pd[col]) });
+    froms[cur] = (froms[cur] || 0) + 1;
+  });
+  if (!targets.length) { _ufTidyRender(); return { changed: 0, left: 0 }; }
+  // the confirm box shows its text as HTML: his spellings come from the sheet, so they are escaped
+  var fromWords = Object.keys(froms).map(function (s) { return '\u201c' + _locEsc(s) + '\u201d'; }).join(' / ');
+  _rrColTidyBusy = true;
+  var ok = false;
+  try {
+    ok = await appConfirm(W.confirm ? W.confirm(targets.length, fromWords, _locEsc(keep)) : '', { title: W.confirmTitle || '', ok: W.ok || 'OK', cancel: W.cancel || 'Cancel' });
+  } catch (e) { ok = false; }
+  if (!ok) { _rrColTidyBusy = false; return { cancelled: true }; }
+  var changed = 0, left = 0;
+  try {
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      if (typeof showToast === 'function' && (i === 0 || (i + 1) % 10 === 0)) showToast(W.working ? W.working(i + 1, targets.length) : '', 2000);
+      var now = (state.personalData || {})[t.k];
+      if (!now || String(now.inventoryId || '') !== String(t.pd.inventoryId || '')) { left++; continue; }
+      t.pd = now;
+      if (String(t.pd[col]) !== t.from) { left++; continue; }   // changed since the question was asked
+      var wrote = false;
+      try { wrote = await rrPersonalWriteOneField(t.pd, col, keep); } catch (e) { console.warn('[column tidy] write failed:', e); wrote = false; }
+      if (wrote) { t.pd[col] = keep; changed++; } else { left++; }
+    }
+  } finally {
+    _rrColTidyBusy = false;
+  }
+  try { window._rrBrowseSig = null; window._rrCollPageSig = null; } catch (e) {}
+  if (typeof showToast === 'function') showToast((W.done ? W.done(changed, keep) : '') + (left && W.partly ? ' ' + W.partly(left) : ''), 5000);
+  _ufTidyRender();
+  return { changed: changed, left: left };
+}
+if (typeof window !== 'undefined') { window._rrColumnMerge = _rrColumnMerge; window._ufTidyRender = _ufTidyRender; }
 
 // v0.9.932 (Brad): section open/closed state survives the page rebuilds that
 // every checkbox toggle triggers. _prefsSectionState maps section title ->

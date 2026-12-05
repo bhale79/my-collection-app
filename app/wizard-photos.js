@@ -2247,7 +2247,16 @@ function _mapSubTypeToManualType(subType) {
   // Diesel locomotive classes.
   if (/(?:gp[-\s]?\d|sd[-\s]?\d|^f\d|^fa[-\s]?\d|^fb[-\s]?\d|^e[789]|nw[-\s]?\d|rs[-\s]?\d|u\d{2}[bc]|pa[-\s]?\d|geep|switcher|trainmaster)/i.test(s)) return 'Diesel Engine';
   // Body styles for rolling stock.
-  if (/(?:boxcar|reefer|hopper|gondola|flatcar|tank car|vat car|stock car)/i.test(s)) return 'Freight Car';
+  // 2026-12-04 (bulkedittypes, [stated] Brad 22:09 CT): the SPECIFIC type, as the hand-entry list now offers
+  // it (config.js MANUAL_ITEM_TYPES) — a bare "Freight Car" on a hand item is read as Boxcar.
+  if (/\breefer|refrigerator/i.test(s)) return 'Reefer';
+  if (/vat car/i.test(s)) return 'Vat Car';
+  if (/tank car|tanker/i.test(s)) return 'Tank Car';
+  if (/hopper/i.test(s)) return 'Hopper';
+  if (/gondola/i.test(s)) return 'Gondola';
+  if (/flat ?car/i.test(s)) return 'Flatcar';
+  if (/stock car/i.test(s)) return 'Stock Car';
+  if (/box ?car/i.test(s)) return 'Boxcar';
   if (/caboose/i.test(s)) return 'Caboose';
   if (/(?:coach|pullman|vista dome|diner|baggage|passenger)/i.test(s)) return 'Passenger Car';
   if (/(?:poster|catalog|brochure|flyer|pamphlet|instruction|manual|advertis|reprint|paperwork|paper item|paper\b)/i.test(s)) return 'Paper';

@@ -47,7 +47,7 @@ ok('step 1 picks the column', /id="rr-tag-field"/.test(tag));
 ok('step 2 asks what goes in it', /What is it\?/.test(tag));
 ok('...and shows values already in use, with counts', /Already in use/.test(tag));
 ok('step 3 goes to the collection with ticking on',
-   /function rrTagNext[\s\S]{0,3000}showPage\('browse'\)[\s\S]{0,600}rrTagBar\(\)/.test(tag));
+   /function rrTagNext[\s\S]{0,5000}showPage\('browse'\)[\s\S]{0,600}rrTagBar\(\)/.test(tag));   // 2026-12-04 (bulkedittypes): the value check made rrTagNext longer
 ok('ticking reuses the share gutter', /rrTagActive === 'function' && rrTagActive\(\)\) return true;/.test(browse));
 ok('...without share mode’s ten-item cap', !/Maximum 10/.test(tag));
 ok('a row click ticks it while tagging', /_inTagModeD\s*\?\s*"rrTagToggle/.test(browse));
@@ -72,7 +72,8 @@ ok('Location carries its detail', /key: 'location', label: 'Location', pair: 'lo
 ok('Location Detail is not offered alone', !/\{ key: 'locationDetail', label: 'Location Detail' \}/.test(tag),
    'a tote with no room is not an address');
 ok('both boxes appear for a paired field', /id="rr-tag-pair-wrap"/.test(tag));
-ok('both columns are written together', /if \(col2\) \{\s*t\.prev2/.test(tag));
+// 2026-12-04 (bulkedittypes): the second column's old value is read from the SHEET with the first (_rrTagFreshRows)
+ok('both columns are written together', /if \(col2\) t\.prev2 = String\(fresh\.cell\[col2\]/.test(tag) && /if \(col2\) data\.push\(\{ range: PERSONAL_TAB \+ '!' \+ col2 \+ t\.row/.test(tag));
 ok('both columns are shown while ticking', /if \(_rrTag\.pair\) want\.push\(_rrTag\.pair\)/.test(tag));
 ok('undo puts BOTH back', /if \(col2\) data\.push\([\s\S]{0,120}r\.prev2/.test(tag));
 ok('the detail list is scoped to the place typed above', /rrLocationDetails\(v1 \? v1\.value : ''\)/.test(tag));

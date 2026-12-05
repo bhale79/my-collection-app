@@ -63,7 +63,8 @@ function story(tg, cfg) {
   const B = w.TYPE_BUCKETS || [];
   const labels = B.map(b => b.label);
   // 2026-11-28 (pauldisplay): 26 — the Reefer bucket joined (tests/paul_display_tests.js R); the name count25 kept so the plant below still points at it
-  R.count25 = B.length === 26;
+  // 2026-12-04 (bulkedittypes): 27 — Maintenance of Way joined (tests/type_levels_tests.js)
+  R.count25 = B.length === 27;
   R.seated = labels.indexOf('Parts') === labels.indexOf('Paper') + 1 && labels.indexOf('Passenger') === labels.indexOf('Parts') + 1
     && B[labels.indexOf('Parts')].id === 'Parts';
   R.alpha = labels.map(l => l.toLowerCase()).every((x, i, a) => i === 0 || a[i - 1] < x);
@@ -81,7 +82,7 @@ function story(tg, cfg) {
 
 section('A · the bucket list');
 const R = story(TG, CFG);
-T('A1 26 buckets (Reefer joined 2026-11-28)', R.count25);
+T('A1 27 buckets (Reefer joined 2026-11-28, Maintenance of Way 2026-12-04)', R.count25);
 T('A2 "Parts" sits between Paper and Passenger, id "Parts"', R.seated);
 T('A3 labels still in alphabetical order', R.alpha);
 T('A4 the dashboard rolls Parts up with Accessories (the ONE group list, config.js)', R.rollup);

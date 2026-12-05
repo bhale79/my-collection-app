@@ -632,11 +632,17 @@ var RR_IMP_TYPE_RULES = [
   [/\bvat car\b/i, 'Vat Car'],   // v0.9.1888: its own bucket (Brad); was a generic 'Freight Car' in rule 7
   [/\btank ?car\b|\btanker\b/i, 'Tank Car'],
   [/\bhopper\b|covered hop|\bore car\b|\bquad hop\b|\bcoal car\b|\bballast car\b/i, 'Hopper'],
+  // 2026-12-04 (bulkedittypes; [stated] Brad 22:04 CT — customer Tony: his work car came in as a Passenger
+  // car): maintenance-of-way words file under that type — BEFORE the passenger words (that is how his work
+  // car went wrong), after every freight body word ("MOW boxcar" is a boxcar, a work caboose a caboose).
+  // An ENGINE painted for MOW service is still an engine (review r1: "MOW GP-9 diesel"): any engine word
+  // in the text and this rule steps aside for rule 6. "work car" moved here from rule 7.
+  [/^(?!.*(?:\blocomotive\b|\bloco\b|\bengine\b|\bdiesel\b|\bsteam\b|\bGP-?\d|\bSD-?\d|\bF-?[37]\b|\bALCO\b|\bswitcher\b|\bRS-?\d|\bGG-?1\b|\bNW-?2\b|\bU\d\dB?\b|\bF[AB]-?\d|\bP[AB]-?\d|\btrainmaster\b|\b44[- ]?ton|\bplymouth\b|\bmotori[sz]ed\b|\bspeeder\b)).*(?:\bMOW\b|maintenance[- ]of[- ]way|\bwork (?:car|train)\b)/i, 'Maintenance of Way'],
   [/\bpassenger\b|\bcoach\b|\bpullman\b|\bobservation\b|\bcombine\b|vista ?dome|\bbaggage\b|\bdiner\b|\bRPO\b|streamliner|\bmadison\b|\bheavyweight\b|\baluminum car\b|\bcombo car\b|\bfull vista\b/i, 'Passenger Car'],
   // 6. engines — after the cars, so "Mint Car w/ diesel sound" stays a car
   [/\blocomotive\b|\bloco\b|\bengine\b|\bdiesel\b|\bsteam\b|\bGP-?\d|\bF-?[37]\b|\bSD-?\d|\bALCO\b|\bswitcher\b|\bNW-?2\b|\bGG-?1\b|\bberkshire\b|\bhudson\b|\bpacific\b|\bmikado\b|\bnorthern\b|\bRS-?\d|\bU\d\dB?\b|\bC-?4\d\d\b|\bdocksider\b|\btrainmaster\b|\bFA-?\d|\bPA-?\d|\bbig boy\b|\bchallenger\b|\bshay\b|\btrolley\b|\bmotorized unit\b|\b\d-[468]-\d\b|\bpowered\b|\bunpowered\b|\bdummy\b|\bA-?B-?A\b|\bAA set\b|\b[AB] ?unit\b|\bcab unit\b|\brail ?sounds?\b/i, 'Engine'],
   // 7. work / operating freight with no body word of its own
-  [/\bcrane\b|\bwork car\b|\bsearchlight\b|\bderrick\b|\bdump car\b|\blog car\b|\bmilk car\b|\bhelper\b|\bsnow plow\b|\bpoultry\b|\bsubmarine car\b|\bmissile\b|\bexploding\b|\baquarium\b|\bgiraffe\b/i, 'Freight Car'],
+  [/\bcrane\b|\bsearchlight\b|\bderrick\b|\bdump car\b|\blog car\b|\bmilk car\b|\bhelper\b|\bsnow plow\b|\bpoultry\b|\bsubmarine car\b|\bmissile\b|\bexploding\b|\baquarium\b|\bgiraffe\b/i, 'Freight Car'],
   // 8. accessories LAST — "log loader", "coal ramp", "water tower"
   [/\bstation\b|\btower\b|\bbridge\b|\btrestle\b|water tank|water tower|coal (loader|ramp|bin|tipple)|\bbuilding\b|\bhouse\b|\bbarn\b|\bplatform\b|\bcrossing\b|\bbillboard\b|street ?light|\blamp\b|\bfigure|\bpeople\b|\btree|\bscenery\b|accessor|\bsign(al)?\b|\bshed\b|\bdepot\b|\bmill\b|\bfactory\b|\bgateman\b|\bwatchman\b|\bloader\b|\bunloader\b|\bicing\b|\bsawmill\b|\bdiner\b|\bfreight shed\b|\byard light\b|\bfloodlight\b|\bsemaphore\b|\bcorral\b|\btractor\b|\btrailer\b|\bvehicle\b|\bfire car\b|\bshop\b|\bstore\b|\bstand\b|\bhotel\b|\bmotel\b|\brink\b|\bgolf\b|\bswings\b|\bbeacon\b|\bdock\b|\bflag ?pole\b|\bfence\b|\bsilo\b|\belevator\b|\bwindmill\b|\bchurch\b|\bschool\b|\bbank\b|\bcafe\b|\bcafé\b|\brestaurant\b|\bbakery\b|\bmarket\b|\bgarage\b|\bfirehouse\b|\bhospital\b|\boil tank\b|\bgas station\b|\bpump\b|\bcrossing gate\b|\blights?\b|\bpylon\b|\bbillboard\b/i, 'Accessory'],
 ];

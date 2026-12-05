@@ -2165,19 +2165,23 @@ body.compact-mode .qa-tr-actions .qa-tr-btn {
 #page-upgrade .item-table td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the item number (with its paired piece and UPGRADE tag) and the maker wrap rather than being cut ("American Flyer") */
 #page-upgrade .item-table td[data-col="num"], #page-upgrade .item-table td[data-col="mfr"] { white-space: normal; overflow-wrap: anywhere; }
+/* 2026-12-04 (wanttype): a Type wraps between its words ("Paper / Box / Misc"), never cut mid-word */
+#page-upgrade .item-table td[data-col="type"] { white-space: normal; overflow-wrap: normal; }
 /* a heading is never cut: two-word headings may wrap to two lines */
 #page-upgrade .item-table th { white-space: normal; overflow-wrap: normal; letter-spacing: 0.1em; }
-#page-upgrade .item-table [data-col="num"]       { width: 100px; }
+#page-upgrade .item-table [data-col="num"]       { width: 92px; }    /* wanttype: was 100 — the number and its tag wrap */
 #page-upgrade .item-table [data-col="variation"] { width: 40px; }
 #page-upgrade .item-table [data-col="mfr"]       { width: 60px; }
-#page-upgrade .item-table [data-col="cond"]      { width: 62px; }
-#page-upgrade .item-table [data-col="priority"]  { width: 76px; }
+#page-upgrade .item-table [data-col="type"]      { width: 72px; }    /* wanttype: "Intermodal", "Passenger" whole */
+#page-upgrade .item-table [data-col="cond"]      { width: 56px; }    /* wanttype: was 62 */
+#page-upgrade .item-table [data-col="priority"]  { width: 66px; }    /* wanttype: was 76 */
 #page-upgrade .item-table [data-col="price"]     { width: 70px; }
-#page-upgrade .item-table [data-col="notes"]     { width: 96px; }
+#page-upgrade .item-table [data-col="notes"]     { width: 60px; }    /* wanttype: was 96 — a note is one tap away */
 #page-upgrade .item-table.rr-wu-nonotes [data-col="notes"] { width: 56px; }
 #page-upgrade .item-table [data-col="actions"]   { width: 128px; }
-#page-upgrade .item-table [data-col="vardesc"]   { width: 12.5%; }   /* room for its heading at a laptop width */
-/* Road Name takes what is left (≈ 90px at a 1280 laptop, more on a wider screen). */
+#page-upgrade .item-table [data-col="vardesc"]   { width: 7%; }      /* wanttype: heading "Var. Desc." (was 12.5% for "Var. Description") */
+@media (min-width: 1600px) { #page-upgrade .item-table [data-col="vardesc"] { width: 12.5%; } }   /* a wide screen has room */
+/* Road Name takes what is left (≈ 80px at a 1280 laptop with the Type column, more on a wider screen — tests/wanttype_tests.js W1). */
 /* A table cell ignores max-width, so a long word is cut by a block INSIDE the cell. */
 #page-upgrade .item-table .rr-clip, #page-forsale .item-table .rr-clip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #page-forsale .item-table td[data-col="num"], #page-forsale .item-table td[data-col="mfr"], #page-forsale .item-table td[data-col="type"],

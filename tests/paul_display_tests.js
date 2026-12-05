@@ -336,7 +336,7 @@ const SAVE = (pg) => pg.evaluate(async () => {
   };
   {
     const { r, errs } = await REEFER_WORLD(null);
-    T('R1 Reefer is a bucket: id and label "Reefer", on the track, in alphabetical order (26 buckets)', r.bucket && r.bucket.label === 'Reefer' && r.bucket.onTrack === true && r.alpha && r.count === 26, { b: r.bucket, n: r.count, alpha: r.alpha });
+    T('R1 Reefer is a bucket: id and label "Reefer", on the track, in alphabetical order (27 buckets — Maintenance of Way joined 2026-12-04)', r.bucket && r.bucket.label === 'Reefer' && r.bucket.onTrack === true && r.alpha && r.count === 27, { b: r.bucket, n: r.count, alpha: r.alpha });
     T('R2 reefers file as Reefer — Paul\'s "Freight Car" + Sub Type Reefer, refrigerator / express reefer words, the catalog\'s "Reefer" / "Refrigerator Car" / "Ice Car" types', r.reefers.every(x => x === 'Reefer'), r.reefers);
     T('R3 boxcars stay Boxcar, and a freight car with no body word still falls back to Boxcar', r.boxcars.every(x => x === 'Boxcar'), r.boxcars);
     T('R4 a flatcar carrying a reefer trailer is still a flatcar (the reefer rule sits after the flatcar rule)', r.flatTrailer === 'Flatcar', r.flatTrailer);
@@ -388,7 +388,7 @@ const SAVE = (pg) => pg.evaluate(async () => {
 
   {
     const { r } = await REEFER_WORLD(PLANTS.noReeferBucket());
-    T('P7 PLANTED Reefer taken off the bucket list: R1 goes red', !(r.bucket && r.count === 26), { b: r.bucket, n: r.count });
+    T('P7 PLANTED Reefer taken off the bucket list: R1 goes red', !(r.bucket && r.count === 27), { b: r.bucket, n: r.count });
   }
   {
     const { r } = await REEFER_WORLD(PLANTS.noReeferRule());
