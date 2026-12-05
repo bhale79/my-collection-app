@@ -1,0 +1,63 @@
+{
+ "title": "Master fix: 7 Item Types from customer Bob's 2026-12-05 screenshots (K-Line O 3, Lionel MPC-Modern 1, Menards O 1, RMT O 2)",
+ "said": "[stated] Brad 2026-12-04 21:39 CT \"yes\" to \"Should I make the 7 catalog fixes now?\"",
+ "rule": "the one row on that tab holding item_num; Item Type cell only, written only if it still equals before",
+ "cells": [
+  {
+   "tab": "K-Line O",
+   "item_num": "K2625-031",
+   "header": "Item Type",
+   "before": "Rolling Stock",
+   "after": "Motorized Unit",
+   "why": "Kennecott Copper motorized handcar; K2625-01 handcar is Motorized Unit"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "K4532",
+   "header": "Item Type",
+   "before": "Rolling Stock",
+   "after": "Passenger Car",
+   "why": "Golden State \"Imperial Terrace\" Pennsylvania passenger car (Bob's photo)"
+  },
+  {
+   "tab": "K-Line O",
+   "item_num": "K689104",
+   "header": "Item Type",
+   "before": "Rolling Stock",
+   "after": "Flatcar",
+   "why": "TCA 1997 convention Boom Car; the tab types its boom cars K6850/K6861/K6862 Flatcar"
+  },
+  {
+   "tab": "Lionel MPC-Modern",
+   "item_num": "2043062",
+   "header": "Item Type",
+   "before": "Intermodal",
+   "after": "Flatcar",
+   "why": "Trailer Train Centerbeam Flatcar 83741; Lionel centerbeam 52084 is Flatcar"
+  },
+  {
+   "tab": "Menards O",
+   "item_num": "279-9355",
+   "header": "Item Type",
+   "before": "Freight Car",
+   "after": "Intermodal",
+   "why": "Corrugated Auto Carrier; Lionel types its auto carriers Intermodal"
+  },
+  {
+   "tab": "RMT O",
+   "item_num": "RMT-66299-02",
+   "header": "Item Type",
+   "before": "Freight Car",
+   "after": "Hopper",
+   "why": "70 Ton 3-Bay Coal Hopper Ontario Northland"
+  },
+  {
+   "tab": "RMT O",
+   "item_num": "RMT-96459",
+   "header": "Item Type",
+   "before": "Freight Car",
+   "after": "Boxcar",
+   "why": "40' PS-1 Boxcar Erie #75000"
+  }
+ ]
+}
