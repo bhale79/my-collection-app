@@ -36,7 +36,6 @@
   .max { color:var(--dim); font-size:0.95rem; }
   .links a { color:var(--accent); display:inline-block; margin:0.25rem 0.9rem 0 0; font-size:1rem; }
   .so { color:var(--dim); font-size:0.9rem; }
-  .ask { color:var(--dim); font-style:italic; font-size:0.95rem; }
   button { font:inherit; font-size:1rem; border-radius:10px; padding:0.6rem 1rem; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); min-height:44px; }
   button.main { background:var(--accent); color:white; border:none; font-weight:bold; }
   .reveal { margin:1.4rem 0 0.4rem; }
@@ -83,7 +82,6 @@
     failed: 'That didn’t save — please try again.',
     buy: 'I bought this',
     undo: 'Undo',
-    ask: 'Ask {who} where to find this one.',
     soldOut: 'sold out right now',
     // 2026-11-25 (giftmax): the same words as RR_GIFT.words.maxLine in the app's config.js
     maxLine: 'Please don\u2019t spend more than {price}',
@@ -118,8 +116,12 @@
     page.appendChild(el('p', 'sub', WORDS.tapItem));
     if (marks !== null) page.appendChild(el('p', 'sub', w('revealNote')));
     // 2026-12-05 (giftalign, [stated] Brad 2026-12-04 09:03 CT): every number and name starts in the same place
-    var anyPic = (list.items || []).some(function (it) { return !!safePic(it.image); });
-    (list.items || []).forEach(function (it, i) {
+    // 2026-12-05 (giftbob, [stated] Brad 17:03 CT "Make sure every item has a store or a link or it don't go
+    // on the list"): an item with no store link that opens is not shown — the app no longer sends one, and a list
+    // shared before this release is held to the same rule (the old "ask me" line is gone).
+    var items = (list.items || []).filter(function (it) { return (it.links || []).some(function (L) { return !!safeLink(L.url); }); });
+    var anyPic = items.some(function (it) { return !!safePic(it.image); });
+    items.forEach(function (it, i) {
       var box = el('div', 'item');
       box.setAttribute('data-item', it.key);
       var pic = safePic(it.image);
@@ -152,7 +154,6 @@
         links.appendChild(a);
         if (L.soldOut) links.appendChild(el('span', 'so', '(' + WORDS.soldOut + ') '));
       });
-      if (!links.childNodes.length) links.appendChild(el('div', 'ask', w('ask')));
       body.appendChild(links);
       if (good.length === 1 && !bought) {
         var only = links.querySelector('a');

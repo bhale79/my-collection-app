@@ -74,6 +74,8 @@ function page(opts) {
   w.rrBetaBadge = function () { return '<span>BETA</span>'; };
   w.findMaster = function (num) { return (opts.masters || { '2343': { roadName: 'Santa Fe', description: 'F3 A unit' }, '6464-1': { roadName: 'Western Pacific', description: 'Boxcar' } })[num] || null; };
   w.rrToday = function () { return '2026-10-31'; };
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w._formatDate = function (d) { return d; };
   w._formatPrice = function (n) { return '$' + Number(n).toLocaleString(); };
   w._money = function (v) { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };

@@ -128,6 +128,8 @@ function page(opts) {
   w.rrSaveError = function (e, what) { return 'could not save ' + what; };
   w._cachePersonalData = function () {}; w.buildUpgradePage = function () {}; w.buildDashboard = function () {};
   w.rrFeatureOn = function (n) { return opts.giftOn !== false && n === 'giftlist'; };
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w.rrBetaBadge = function () { return ''; };
   w._ctPreferredVendors = function () { return [{ name: 'Trainz', site: 'trainz.com' }, { name: 'Hobby Barn', site: 'hobbybarn.example' }]; };
   w.appConfirm = function () { return Promise.resolve(true); };

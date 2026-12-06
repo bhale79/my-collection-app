@@ -266,7 +266,7 @@ const GUIDES = {
         body: 'Your collection lives in your own Google Sheet, and the app keeps itself in step with it. If you’ve changed the sheet directly — or something looks out of date — this reloads everything straight from the sheet.' },
       { before: function () { _tourClose(); try { if (typeof showContactModal === 'function') showContactModal(); } catch (e) {} return 400; },
         selector: '#contact-modal > div', tab: _TOUR_TAB.contact, title: 'Contact',
-        body: 'Found a mistake in the catalog, or have a suggestion? <strong>Contact</strong> opens this box, and <strong>Send an Email</strong> starts a message to us in your own mail app.' },
+        body: 'Found a mistake in the catalog, or have a suggestion? <strong>Contact</strong> opens this box, and <strong>Send an Email</strong> starts an email to us (or copy our address from the box).' },
       { before: function () { _tourClose(); try { if (typeof openHelpHub === 'function') openHelpHub({ underGuide: true }); } catch (e) {} return 400; },
         selector: '#help-hub-panel', tab: _TOUR_TAB.help, title: 'Need Help?',
         body: '<strong>Need Help?</strong> opens the Help Center. Short videos show the everyday jobs step by step — adding an item, sharing your for-sale list — with sound you can turn off and captions you can turn on. You can take this tour again from here, and the tips further down cover undoing a mistake and using more than one device.' },

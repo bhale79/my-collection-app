@@ -97,6 +97,8 @@ function page(opts) {
   w.rrBetaBadge = function () { return ''; };
   w.findMaster = function (num) { return ({ '2343': { roadName: 'Santa Fe', description: 'F3 A unit' }, '6464-1': { roadName: 'Western Pacific', description: 'Boxcar' }, '2056': { roadName: 'Lionel Lines', description: 'Hudson' } })[num] || null; };
   w.rrToday = function () { return '2026-11-05'; };
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w._formatDate = function (d) { return d; };
   w._formatPrice = function (n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
   w._money = function (v) { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
@@ -234,12 +236,17 @@ async function screenStory(opts) {
   const ptxt = prev ? prev.textContent : '';
   R.leftOffNotice = !!$(w, '[data-gift-leftoff="2"]');
   R.goneLeftOff = prev && !/sold-and-gone/.test(prev.innerHTML) && !/gone-2056/.test(prev.innerHTML);
-  R.askWhere = /2056[\s\S]*Ask me where to find this one/.test(ptxt);
+  // 2026-12-05 (giftbob, [stated] Brad "every item has a store or a link or it don't go on the list"): the 2056's
+  // only link is gone, so the 2056 is LEFT OFF — named for him above the list, never "Ask me where to find this one"
+  const need = $(w, '[data-gift-needstore-list="1"]');
+  R.askWhere = !!need && /2056/.test(need.textContent) && !/Ask me where/.test(ptxt)
+    && !Array.from(prev ? prev.querySelectorAll('[data-gift-item]') : []).some(el => /2056/.test(el.textContent));
   R.soldOutKept = /6464-1[\s\S]*Trainz[\s\S]*sold out right now/.test(ptxt) && /lionel-6464-1-wp/.test(prev ? prev.innerHTML : '');
   R.photoInPreview = prev && /<img src="https:\/\/cdn\.shopify\.com\/s\/files\/1\/x\/2343\.jpg"/.test(prev.innerHTML);
   w.rrGiftEmail();
   const mail = decodeURIComponent(String((w._opened[w._opened.length - 1] || [])[0] || ''));
   R.mailNoGone = /lionel-2343-santa-fe-f3/.test(mail) && !/sold-and-gone/.test(mail) && !/gone-2056/.test(mail);
+  R.mailNo2056 = !/2056/.test(mail);
   R.mailSoldOut = /Trainz \(sold out right now\): https:\/\/www\.trainz\.com\/products\/lionel-6464-1-wp/.test(mail);
   R.mailHisPrice = /about \$349\.95/.test(mail);
   await w.rrGiftPrint(); await tick(w, 400);
@@ -350,7 +357,8 @@ async function screenStory(opts) {
   ok('Preview reads the links fresh', G.previewReadFresh);
   ok('Preview says how many links were left off', G.leftOffNotice);
   ok('a gone link never reaches the preview', G.goneLeftOff);
-  ok('an item whose only link is gone says "Ask me where to find this one"', G.askWhere);
+  ok('an item whose only link is gone is LEFT OFF and named for him (no "Ask me where")', G.askWhere);
+  ok('…and it is not in the email at all', G.mailNo2056);
   ok('a sold-out link still goes, marked "sold out right now"', G.soldOutKept);
   ok('the store\'s photo is in the preview', G.photoInPreview);
   ok('the email leaves the gone links off', G.mailNoGone);

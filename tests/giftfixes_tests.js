@@ -124,13 +124,17 @@ function page(opts) {
   w.open = function () { w._opened.push(String(arguments[0])); return null; };
   w.state = { personalSheetId: 'SHEET1', user: { email: 'bhale@ipd-llc.com' }, contactsData: [{}],
     wantData: opts.wants || {
+      // 2026-12-05 (giftbob): an item goes out only with a store — the 2245C carries its store link from the Want
+      // list; the 2245-P gets its link pasted and confirmed on the gift list itself (story below)
       '2245-P|1': { itemNum: '2245-P', variation: '1', manufacturer: 'Lionel', expectedPrice: '700', listType: 'Want' },
-      '2245C|': { itemNum: '2245C', variation: '', manufacturer: 'Lionel', expectedPrice: '700', listType: 'Want' },
+      '2245C|': { itemNum: '2245C', variation: '', manufacturer: 'Lionel', expectedPrice: '700', listType: 'Want', link: 'https://www.trainz.com/products/lionel-2245c' },
     } };
   w.accessToken = 'tok';
   w.rrFeatureOn = n => n === 'giftlist';
   w.findMaster = (num, v) => (opts.masters && opts.masters[num + '|' + v]) || ({ roadName: 'Texas Special', description: 'F3 Diesel' });
   w.rrToday = () => '2026-11-07';
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w._formatDate = d => d;
   w._formatPrice = n => '$' + Number(n).toLocaleString();
   w._money = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
@@ -279,8 +283,8 @@ async function textStory(pub, opts) {
 // two versions of one item on the list
 async function twinStory(opts) {
   const w = page(Object.assign({
-    wants: { '6464-1|1': { itemNum: '6464-1', variation: '1', manufacturer: 'Lionel', expectedPrice: '90' },
-             '6464-1|2': { itemNum: '6464-1', variation: '2', manufacturer: 'Lionel', expectedPrice: '120' } },
+    wants: { '6464-1|1': { itemNum: '6464-1', variation: '1', manufacturer: 'Lionel', expectedPrice: '90', link: 'https://www.trainz.com/products/lionel-6464-1-v1' },
+             '6464-1|2': { itemNum: '6464-1', variation: '2', manufacturer: 'Lionel', expectedPrice: '120', link: 'https://www.trainz.com/products/lionel-6464-1-v2' } },
     masters: { '6464-1|1': { roadName: 'Western Pacific', description: 'Boxcar', varDesc: 'SILVER BODY, BLUE FEATHER' },
                '6464-1|2': { roadName: 'Western Pacific', description: 'Boxcar', varDesc: '' } },
   }, opts || {}));
@@ -297,11 +301,11 @@ async function twinStory(opts) {
 async function roadStory(opts) {
   const w = page(Object.assign({
     wants: { '6464-100|': { itemNum: '6464-100', variation: '', manufacturer: 'Lionel', expectedPrice: '300' },
-             '2343|': { itemNum: '2343', variation: '', manufacturer: 'Lionel', expectedPrice: '350' },
-             '1|': { itemNum: '1', variation: '', manufacturer: 'Lionel', expectedPrice: '5' },
-             '2|': { itemNum: '2', variation: '', manufacturer: 'Lionel', expectedPrice: '5' },
-             '3|': { itemNum: '3', variation: '', manufacturer: 'Lionel', expectedPrice: '5' },
-             '4|': { itemNum: '4', variation: '', manufacturer: 'Lionel', expectedPrice: '5' } },
+             '2343|': { itemNum: '2343', variation: '', manufacturer: 'Lionel', expectedPrice: '350', link: 'https://www.trainz.com/products/lionel-2343' },
+             '1|': { itemNum: '1', variation: '', manufacturer: 'Lionel', expectedPrice: '5', link: 'https://www.trainz.com/products/lionel-1' },
+             '2|': { itemNum: '2', variation: '', manufacturer: 'Lionel', expectedPrice: '5', link: 'https://www.trainz.com/products/lionel-2' },
+             '3|': { itemNum: '3', variation: '', manufacturer: 'Lionel', expectedPrice: '5', link: 'https://www.trainz.com/products/lionel-3' },
+             '4|': { itemNum: '4', variation: '', manufacturer: 'Lionel', expectedPrice: '5', link: 'https://www.trainz.com/products/lionel-4' } },
     masters: { '6464-100|': { roadName: 'Western Pacific', description: 'Western Pacific Boxcar' },
                '2343|': { roadName: 'Santa Fe', description: 'F3 A unit' },
                '1|': { roadName: 'Pacific', description: 'Pacifico Gondola' },

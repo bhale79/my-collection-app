@@ -276,7 +276,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // swap-once.js _swOverlay): Cancel, ✕ and Back close them, an outside tap does not.
 // 2026-12-02 (addlink): 75 — "Add from a link" (addlink-ov, app-pages.js rrAddLinkOpen) and "Edit your
 // item" (addlink-edit-ov, rrAddLinkEdit): ✕ / Cancel and Back close them, an outside tap does not.
-ok('75 guarded call sites, and ONE helper behind them', sites === 75, String(sites));
+// 2026-12-05 (giftbob): 76 — the gift list's "Text it from your phone" box on a computer (gift-text-ov,
+// gift-list.js _textBox): Done and Back close it, an outside tap does not.
+ok('76 guarded call sites, and ONE helper behind them', sites === 76, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

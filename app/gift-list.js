@@ -64,6 +64,29 @@
   function _esc(v) { return (typeof rrEsc === 'function') ? rrEsc(v) : String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function _arg(v) { return (typeof rrJsArg === 'function') ? rrJsArg(v) : _esc(String(v == null ? '' : v).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
   function _toast(m, ms, err) { try { if (typeof showToast === 'function') showToast(m, ms || 3500, !!err); } catch (e) {} }
+  // 2026-12-05 (giftbob, customer Bob, Windows): THE web email page — a new
+  // Gmail message in the account he is signed in with. A "mailto:" link does
+  // nothing on a computer with no mail program set up (Bob reads his mail in
+  // the browser): Contact's "Send an Email" sat there, while the gift list's
+  // Email (this page) worked. ONE builder, used by the gift list's Email AND
+  // by Contact (app-pages.js rrContactEmail) — defined here, outside the gift
+  // list's switch, because this file loads on every page.
+  function _webMailUrl(o) {
+    o = o || {};
+    var who = '';
+    try { who = (state && state.user && state.user.email) || ''; } catch (e) {}
+    return 'https://mail.google.com/mail/?' + (who ? 'authuser=' + encodeURIComponent(who) + '&' : '')
+      + 'view=cm&fs=1' + (o.to ? '&to=' + encodeURIComponent(o.to) : '')
+      + '&su=' + encodeURIComponent(o.subject || '') + '&body=' + encodeURIComponent(o.body || '');
+  }
+  window.rrWebMailUrl = _webMailUrl;
+  // 2026-12-05 (giftbob): a phone or a tablet sends a text from its own share
+  // sheet; a computer can't (Windows offered Bob his phone, and nothing ever
+  // arrived). THE device test lives in config.js (rrIsHandheld) — the device,
+  // never the window's width (a narrow laptop window is still a computer).
+  function _handheld() {
+    try { return typeof rrIsHandheld === 'function' && !!rrIsHandheld(); } catch (e) { return false; }
+  }
   function _sheet() { try { return (state && state.personalSheetId) || null; } catch (e) { return null; } }
   function _today() { return rrToday(); }   // the ONE local today (config.js) — never a UTC date
   function _key(num, v) { return String(num || '') + '|' + String(v || ''); }
@@ -464,6 +487,8 @@
       +   '<span style="display:inline-flex;align-items:center;gap:0.4rem;margin-right:0.4rem"><span style="font-size:0.82rem;color:var(--text-dim)">' + _esc(_W('maxLabel')) + '</span>'
       +   '<input inputmode="decimal" data-gift-max="' + _esc(k) + '" value="' + _esc(g.max || '') + '" placeholder="' + _esc(_W('maxPlaceholder')) + '" onchange="rrGiftMax(\'' + ka + '\',this.value)" style="width:7rem;padding:0.4rem 0.55rem;border-radius:7px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:1rem"></span>'
       + '</div>';
+    // 2026-12-05 (giftbob): a ticked item with no store does not go on the list — said here, to him only
+    if (!(g.links || []).length) h += '<div data-gift-needstore="' + _esc(k) + '" style="font-size:0.84rem;color:var(--t-red);font-weight:600;margin:0.2rem 0 0.3rem">' + _esc(_W('needStore')) + '</div>';
     (g.links || []).forEach(function (L, i) {
       h += '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;font-size:0.84rem;margin:0.25rem 0">'
         +   '<span style="color:var(--t-green)">✓</span>'
@@ -513,8 +538,14 @@
 
   // Everything that goes out — the same list for the preview, the email, the
   // text and the printout. Links are coded HERE, as the message is built.
+  // 2026-12-05 (giftbob, [stated] Brad 17:03 CT "Make sure every item has a
+  // store or a link or it don't go on the list"): a ticked item with no store
+  // link that still works is NOT sent — not in the preview, the email, the
+  // text, the printout or on the family page (all of them are built from
+  // here). "Ask me where to find this one" is gone: Bob said it spoils the
+  // surprise. needStore names what was left off, for HIS preview only.
   function _outgoing() {
-    var items = [], coded = false, leftOff = 0;
+    var items = [], coded = false, leftOff = 0, needStore = [];
     _wants().forEach(function (e) {
       var g = _rows[_key(e.itemNum, e.variation)];
       if (!g || !g.on) return;
@@ -534,6 +565,7 @@
         return { store: _storeLabel(L), url: out, confirmed: L.confirmed,
                  soldOut: !!(r && r.state === 'ok' && !r.inStock) };
       });
+      if (!links.length) { needStore.push(_name(e, true)); return; }
       items.push({ key: _key(e.itemNum, e.variation), name: _name(e, true), price: _price(g.price), max: _price(g.max), links: links, image: image });
     });
     // Two versions of ONE item ticked (6464-1 var 1 and var 2): without the
@@ -548,7 +580,7 @@
       if (vd.length > 60) vd = vd.slice(0, 57).replace(/\s+\S*$/, '') + '\u2026';
       it.name += ' \u2014 ' + (vd ? vd.charAt(0).toUpperCase() + vd.slice(1).toLowerCase() : _W('anotherVersion').replace('{n}', e.variation || ''));
     });
-    return { items: items, coded: coded, leftOff: leftOff, disclosure: coded ? (_G().disclosure || '') : '' };
+    return { items: items, coded: coded, leftOff: leftOff, needStore: needStore, disclosure: coded ? (_G().disclosure || '') : '' };
   }
   function _who() { try { return (typeof rrUserName === 'function' && rrUserName()) || ''; } catch (e) { return ''; } }
   function _title() { var w = _who(); return (_G().title || 'Gift ideas') + (w ? ' — from ' + w : ''); }
@@ -558,7 +590,6 @@
     o.items.forEach(function (it, i) {
       lines.push((i + 1) + '. ' + it.name + (it.price ? ' — about ' + it.price : ''));
       if (it.max) lines.push('   ' + _maxLine(it.max));
-      if (!it.links.length) lines.push('   Ask me where to find this one.');
       it.links.forEach(function (L) { lines.push('   ' + L.store + (L.soldOut ? ' (' + _W('soldOut').toLowerCase() + ' right now)' : '') + ': ' + L.url); });
     });
     if (o.disclosure) { lines.push(''); lines.push(o.disclosure); }
@@ -572,9 +603,19 @@
 
   function _previewHtml() {
     var o = _outgoing();
-    if (!o.items.length) return '<div style="padding:1.5rem 0;color:var(--text-dim)">Nothing is ticked yet. Go back and tick the items for the gift list.</div>'
+    // 2026-12-05 (giftbob): what was left off for want of a store — named, for him only, never sent
+    var needHtml = o.needStore.length ? '<div data-gift-needstore-list="' + o.needStore.length + '" style="font-size:0.84rem;color:var(--t-red);margin-bottom:0.5rem">'
+      + '<div style="font-weight:600">' + _esc(_W('needStoreLeftOff').replace('{n}', o.needStore.length)) + '</div>'
+      + o.needStore.map(function (n) { return '<div style="margin-left:1.1rem">' + _esc(n) + '</div>'; }).join('') + '</div>' : '';
+    if (!o.items.length) return (o.needStore.length
+        ? needHtml + '<div data-gift-none-ready="1" style="padding:0.6rem 0 1.2rem;color:var(--text-dim)">' + _esc(_W('noneReady')) + '</div>'
+          // the backend keeps no empty list, so a shared page still shows the last one sent — he is told, and can stop sharing
+          + (_family.code ? '<div data-gift-stale-family="1" style="font-size:0.84rem;color:var(--t-red);margin-bottom:0.6rem">' + _esc(_F('staleFamily')) + '</div>'
+              + '<button class="rr-btn rr-btn--quiet" data-gift-family-stop="1" onclick="rrGiftFamilyStop()" style="margin:0 0.4rem 0.6rem 0">' + _esc(_F('stop')) + '</button>' : '')
+        : '<div style="padding:1.5rem 0;color:var(--text-dim)">Nothing is ticked yet. Go back and tick the items for the gift list.</div>')
       + '<button class="rr-btn" onclick="rrGiftView(\'edit\')">Back</button>';
     var h = (o.leftOff ? '<div data-gift-leftoff="' + o.leftOff + '" style="font-size:0.84rem;color:var(--t-red);font-weight:600;margin-bottom:0.5rem">' + _esc(_W('leftOff').replace('{n}', o.leftOff)) + '</div>' : '')
+      + needHtml
       + '<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.6rem">This is exactly what they will see.</div>'
       + '<div data-gift-preview="1" style="border:1px solid var(--border);border-radius:10px;padding:0.8rem;background:var(--bg-card)">'
       + '<div style="font-weight:700;margin-bottom:0.5rem;color:var(--text)">' + _esc(_title()) + '</div>';
@@ -590,7 +631,6 @@
           : anyPic ? '<div data-gift-nopic="1" aria-hidden="true" style="width:56px;height:56px;flex:none"></div>' : '')
         + '<div><div style="color:var(--text)">' + (i + 1) + '. ' + _esc(it.name) + (it.price ? ' <span style="color:var(--text-dim)">— about ' + _esc(it.price) + '</span>' : '') + '</div>'
         + (it.max ? '<div data-gift-maxline="1" style="font-size:0.84rem;color:var(--text-dim);margin-left:1.1rem">' + _esc(_maxLine(it.max)) + '</div>' : '');
-      if (!it.links.length) h += '<div style="font-size:0.84rem;color:var(--text-dim);margin-left:1.1rem">Ask me where to find this one.</div>';
       it.links.forEach(function (L) {
         h += '<div style="font-size:0.84rem;margin-left:1.1rem"><a href="' + _esc(L.url) + '" target="_blank" rel="noopener" style="color:var(--t-link)">' + _esc(L.store) + '</a>'
           + (L.soldOut ? ' <span style="color:var(--text-dim)">(' + _esc(_W('soldOut').toLowerCase()) + ' right now)</span>' : '') + '</div>';
@@ -666,10 +706,43 @@
     _watchContacts();
     try { if ((!state.contactsData || !state.contactsData.length) && typeof window._ctLoadContacts === 'function') await window._ctLoadContacts(); } catch (e) {}
     await _load();
+    _takeWantLinks();
     _family.asked = false;
     _paint();
   };
   window.rrGiftClose = _close;
+  // ── 2026-12-05 (giftbob) — the Want item's own store link ──────────────
+  // Customer Bob added an E-Z Catch hopper with "Add from a link" on the Want
+  // list (the "Also put it on my gift list" box starts unticked there), then
+  // ticked it here: the store link sat on the Want item (its "Link" column)
+  // and the gift list never read it, so the list his wife got said nothing
+  // about where to buy it. Now a ticked item with NO store link of its own
+  // takes the Want item's link — checked today, like the link the Add window
+  // puts here (he pasted it from the store's own page). Never added twice, and
+  // an item that already has a store keeps its own. Returns true when it took one.
+  // A link he REMOVED stays removed: Remove writes this plain-words note in the
+  // row's Notes cell (his sheet, never sent), and the Want link is not taken
+  // again — not when the list opens, not on a new tick (review 2026-12-05).
+  var WANT_LINK_OFF = 'Store link from the Want list removed';
+  function _takeWantLink(e) {
+    var g = _rowFor(e);
+    if (!g.on || (g.links || []).length) return false;
+    if (String(g.notes || '').indexOf(WANT_LINK_OFF) >= 0) return false;
+    var url = _clean(String((e && e.link) || '').trim());
+    if (!_hostOf(url)) return false;
+    var s = _storeForUrl(url);
+    g.links = [{ store: s ? s.name : _hostOf(url).replace(/^www\./, ''), url: url, confirmed: _today() }];
+    return true;
+  }
+  // Every ticked item that has no store yet, when the gift list opens — so an
+  // item ticked before this release (Bob's hopper) gets its store with nothing
+  // for him to do. Each one taken is saved.
+  function _takeWantLinks() {
+    _wants().forEach(function (e) {
+      var g = _rows[_key(e.itemNum, e.variation)];
+      if (g && g.on && _takeWantLink(e)) _save(_key(e.itemNum, e.variation));
+    });
+  }
   // ── 2026-12-02 (addlink) — "Add from a link" puts an item on this list ──
   // PLAN_2026-12-02_ADD_FROM_A_LINK.md: the collector pasted the store page he
   // was looking at and pressed Add with "Also put it on my gift list" ticked —
@@ -756,6 +829,7 @@
     var e = _wants().find(function (x) { return _key(x.itemNum, x.variation) === k; });
     if (!e) return;
     _rowFor(e).on = !!on;
+    if (on) _takeWantLink(e);   // 2026-12-05 (giftbob): its store link from the Want list
     _paint();
     _save(k);
   };
@@ -867,6 +941,11 @@
   };
   window.rrGiftRemoveLink = function (k, i) {
     if (!_on() || !_rows[k]) return;
+    // 2026-12-05 (giftbob): the Want item's own link, removed here, is never put back by itself
+    var gone = (_rows[k].links || [])[i];
+    var e = _wants().find(function (x) { return _key(x.itemNum, x.variation) === k; });
+    if (gone && e && e.link && _clean(String(e.link).trim()) === _clean(gone.url) && String(_rows[k].notes || '').indexOf(WANT_LINK_OFF) < 0)
+      _rows[k].notes = (String(_rows[k].notes || '').trim() ? String(_rows[k].notes).trim() + ' · ' : '') + WANT_LINK_OFF;
     _rows[k].links = (_rows[k].links || []).filter(function (L, j) { return j !== i; });
     _paint();
     _save(k);
@@ -897,14 +976,11 @@
   window.rrGiftEmail = function () {
     if (!_on() || !_once('rrGiftEmail')) return;
     var o = _outgoing(); if (!o.items.length) return;
-    var text = _text(o), who = '';
-    try { who = (state && state.user && state.user.email) || ''; } catch (e) {}
-    var head = 'https://mail.google.com/mail/?' + (who ? 'authuser=' + encodeURIComponent(who) + '&' : '')
-      + 'view=cm&fs=1&su=' + encodeURIComponent(_title()) + '&body=';
-    var url = head + encodeURIComponent(text);
+    var text = _text(o);
+    var url = _webMailUrl({ subject: _title(), body: text });   // THE web email page (2026-12-05 giftbob)
     if (url.length > (_G().mailUrlMax || 7500)) {
       try { if (navigator.clipboard) navigator.clipboard.writeText(text); } catch (e) {}
-      url = head + encodeURIComponent('The list was copied when you pressed Email — click here and paste it (Ctrl+V).');
+      url = _webMailUrl({ subject: _title(), body: 'The list was copied when you pressed Email — click here and paste it (Ctrl+V).' });
     }
     try { window.open(url, '_blank', 'noopener'); } catch (e) {}
   };
@@ -914,6 +990,8 @@
   // Email and Print keep the full list.
   function _shortText() { return _F('textShort').replace('{title}', _title()).replace('{link}', _familyUrl()); }
   function _sendText(text, again) {
+    // 2026-12-05 (giftbob): a computer gets the copy-and-scan box, never the share box
+    if (!_handheld()) { _textBox(text); return; }
     if (navigator.share) {
       navigator.share({ title: _title(), text: text }).catch(function (e) {
         // a share the phone refused because the tap was too long ago (the link
@@ -926,6 +1004,64 @@
       navigator.clipboard.writeText(text).then(function () { _toast('Copied — paste it into a text message.', 4000); },
         function () { _toast(again ? _F('textAgain') : 'Could not copy on this device.', 5000, !again); });
     } catch (e) { _toast(again ? _F('textAgain') : 'Could not copy on this device.', 5000, !again); }
+  }
+  // 2026-12-05 (giftbob) — TEXT ON A COMPUTER. Customer Bob pressed Text on
+  // his Windows computer: the Windows share box offered his phone, he picked
+  // it, and nothing ever arrived (Windows hands a link to the phone; it never
+  // starts a text message, and the app can't tell). So a computer shows this
+  // box instead: the text is copied, and a code his phone's camera reads
+  // ("SMSTO::<text>" — the standard text-message code, iPhone and Android)
+  // opens his phone's messages with the text filled in; he picks who it goes
+  // to. Too long for a code: copy only, and it says so.
+  var QR_TEXT_MAX = 600;
+  function _textBox(text) {
+    var old = document.getElementById('gift-text-ov');
+    if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = 'gift-text-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:10045;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:0.75rem';
+    var fits = String(text).length <= QR_TEXT_MAX;
+    ov.innerHTML = '<div role="dialog" aria-label="' + _esc(_F('textBoxTitle')) + '" style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;width:100%;max-width:460px;max-height:94vh;max-height:94dvh;overflow-y:auto;padding:1rem;font-family:var(--font-body)">'
+      + '<div style="font-family:var(--font-head);font-size:1.1rem;margin-bottom:0.4rem">' + _esc(_F('textBoxTitle')) + '</div>'
+      + '<div data-gift-text-copied="0" style="font-size:0.9rem;color:var(--t-green);font-weight:600;min-height:1.2rem"></div>'
+      + (fits ? '<div data-gift-text-qr="1" style="display:flex;justify-content:center;margin:0.4rem 0;background:white;border-radius:10px;padding:0.4rem"></div>'
+              + '<div style="font-size:0.88rem;color:var(--text-dim);margin-bottom:0.5rem">' + _esc(_F('textBoxHelp')) + '</div>'
+              : '<div data-gift-text-long="1" style="font-size:0.88rem;color:var(--text-dim);margin:0.4rem 0">' + _esc(_F('textBoxLong')) + '</div>')
+      + '<textarea data-gift-text-body="1" readonly rows="3" style="width:100%;box-sizing:border-box;padding:0.45rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:0.95rem;resize:vertical">' + _esc(text) + '</textarea>'
+      + '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.6rem">'
+      +   '<button class="rr-btn fill" data-gift-text-copy="1">' + _esc(_F('textBoxCopy')) + '</button>'
+      +   '<button class="rr-btn rr-btn--quiet" data-gift-text-close="1">' + _esc(_F('textBoxClose')) + '</button>'
+      + '</div></div>';
+    document.body.appendChild(ov);
+    var close = function () { var o = document.getElementById('gift-text-ov'); if (o) o.remove(); };
+    if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, close);
+    var said = ov.querySelector('[data-gift-text-copied]');
+    var copy = function () {
+      try {
+        navigator.clipboard.writeText(text).then(function () { if (said) { said.textContent = _F('textBoxCopied'); said.setAttribute('data-gift-text-copied', '1'); } },
+          function () { var t = ov.querySelector('[data-gift-text-body]'); if (t) { t.focus(); t.select(); } if (said) said.textContent = _F('textBoxCopyHint'); });
+      } catch (e) { var t2 = ov.querySelector('[data-gift-text-body]'); if (t2) { t2.focus(); t2.select(); } if (said) said.textContent = _F('textBoxCopyHint'); }
+    };
+    ov.querySelector('[data-gift-text-copy]').onclick = copy;
+    ov.querySelector('[data-gift-text-close]').onclick = close;
+    copy();
+    if (fits) {
+      _loadQr().then(function (lib) {
+        var box = ov.querySelector('[data-gift-text-qr]');
+        if (!box) return;
+        try {
+          var q = lib(0, (typeof RR_SHELVE !== 'undefined' && RR_SHELVE.qrLevel) || 'M');
+          // the text has a dash and curly quotes: written as UTF-8 for this one code, then put back
+          var was = lib.stringToBytes;
+          try { if (lib.stringToBytesFuncs && lib.stringToBytesFuncs['UTF-8']) lib.stringToBytes = lib.stringToBytesFuncs['UTF-8']; q.addData('SMSTO::' + text, 'Byte'); }
+          finally { lib.stringToBytes = was; }
+          q.make();
+          box.setAttribute('data-qr-text', 'SMSTO::' + text);
+          box.innerHTML = q.createSvgTag(4, 4);
+          var svg = box.querySelector('svg'); if (svg) { svg.style.width = '220px'; svg.style.height = '220px'; }
+        } catch (e) { box.remove(); }
+      }, function () { var box = ov.querySelector('[data-gift-text-qr]'); if (box) box.remove(); });
+    }
   }
   window.rrGiftText = async function () {
     if (!_on() || !_once('rrGiftText')) return;
@@ -963,10 +1099,11 @@
     };
     var anyPic = o.items.some(function (it) { return !!_giftPic(it); });
     var rows = o.items.map(function (it, i) {
-      var links = it.links.length ? it.links.map(function (L) {
+      // every item that goes out has a store (2026-12-05 giftbob, _outgoing)
+      var links = it.links.map(function (L) {
         return '<div class="lk"><div class="qr" data-qr-url="' + _esc(L.url) + '">' + qr(L.url) + '</div><div><b>' + _esc(L.store) + '</b>'
           + (L.soldOut ? ' <span class="so">(' + _esc(_W('soldOut').toLowerCase()) + ' right now)</span>' : '') + '<br><span class="u">' + _esc(L.url) + '</span></div></div>';
-      }).join('') : '<div class="ask">Ask me where to find this one.</div>';
+      }).join('');
       // 2026-12-05 (giftalign): no picture → an empty picture-sized space when any item has one, so the names line up
       var pic = _giftPic(it) ? '<img class="ph" src="' + _esc(_giftPic(it)) + '" alt="">' : (anyPic ? '<div class="ph" data-gift-nopic="1"></div>' : '');
       // 2026-11-07: the photo sits BESIDE its item (it floated to the far right)
@@ -977,7 +1114,7 @@
       + 'body{font-family:Georgia,serif;color:black;background:white;max-width:720px;margin:24px auto;padding:0 18px}'
       + 'h1{font-size:22px;margin:0 0 14px}.it{margin:0 0 16px;page-break-inside:avoid}.nm{font-size:16px;margin-bottom:6px}'
       + '.pr{color:dimgray}.mx{font-size:14px;color:dimgray;margin:0 0 4px 18px}.lk{display:flex;gap:12px;align-items:center;margin:4px 0 4px 18px}.qr svg{width:104px;height:104px}'
-      + '.u{font-size:10px;color:dimgray;word-break:break-all}.ask{margin-left:18px;color:dimgray;font-style:italic}'
+      + '.u{font-size:10px;color:dimgray;word-break:break-all}'
       + '.dc{font-size:11px;color:dimgray;margin-top:18px}.ft{font-size:11px;color:gray;margin-top:6px}'
       + '.ph{width:90px;height:90px;object-fit:contain;flex:none}.so{color:dimgray;font-style:italic}.it{display:flex;gap:14px;align-items:flex-start}.bd{flex:1;min-width:0}'
       + '.fam{display:flex;gap:12px;align-items:center;border:1px dashed gray;padding:8px;margin:0 0 16px}'

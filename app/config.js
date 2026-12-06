@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2212';
+const APP_VERSION = 'v0.9.2213';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -6906,6 +6906,24 @@ function rrIsTablet() {
     return (n.maxTouchPoints || 0) > 1 && /Macintosh/.test(n.userAgent || '');
   } catch (e) { return false; }
 }
+// ── 2026-12-05 (giftbob): IS THIS A PHONE OR TABLET (the DEVICE, not the window)?
+// rrIsPhone / rrIsTablet above answer "how should the page be LAID OUT" — a
+// narrow laptop window counts as a phone there, and a Windows touchscreen as a
+// tablet. Sending a text or opening the mail app needs the DEVICE: a phone or
+// tablet has its own Messages and mail app; a computer does not (customer Bob,
+// Windows: the share box offered his phone and nothing ever arrived). THE one
+// test — the gift list's Text (gift-list.js) and Contact's Send an Email
+// (app-pages.js rrContactEmail) both ask it.
+function rrIsHandheld() {
+  try {
+    var n = window.navigator || {};
+    if (n.userAgentData && typeof n.userAgentData.mobile === 'boolean' && n.userAgentData.mobile) return true;
+    var ua = String(n.userAgent || '');
+    if (/iPhone|iPad|iPod|Android/i.test(ua)) return true;
+    return (n.maxTouchPoints || 0) > 1 && /Macintosh/.test(ua);   // iPadOS's desktop-looking Safari
+  } catch (e) { return false; }
+}
+if (typeof window !== 'undefined') window.rrIsHandheld = rrIsHandheld;
 // The words and sizes of THE list layout (Want/Upgrade, For Sale, Parts Needed —
 // app-pages.js "THE LIST LAYOUT"). gotIt is the ONE name for "I bought it" on
 // every list (it replaced "+ Collection" and "Bought it"). tapMin is Apple's
@@ -8274,6 +8292,11 @@ const RR_GIFT = {
     checkAll: 'Check prices and links',
     checkingAll: 'Checking every store link\u2026',
     leftOff: '{n} link(s) no longer work and were left off. Go back to fix them.',
+    // 2026-12-05 (giftbob, [stated] Brad 17:03 CT "Make sure every item has a
+    // store or a link or it don't go on the list"): HIS words only, never sent
+    needStore: 'Needs a store before it goes on the list.',
+    needStoreLeftOff: 'Left off — these need a store ({n}):',
+    noneReady: 'None of the ticked items has a store yet. Go back and add where to buy each one.',
     // two versions of one item on the list, with no description to tell them apart
     anotherVersion: 'version {n}',
     // 2026-11-25 (giftmax, [stated] Brad 2026-11-07 "max price don't go over
@@ -8316,9 +8339,33 @@ const RR_GIFT = {
     textAgain: 'The family link is on \u2014 tap Text again to send it.',
     textLine: 'See the list and mark what you\u2019ve bought: {link}',
     printLine: 'Scan this code to see the list online and mark what you bought.',
+    // 2026-12-05 (giftbob): Text on a COMPUTER (customer Bob, Windows: the share box offered his phone and
+    // nothing arrived) — the text is copied and shown with a code his phone's camera opens in Messages
+    textBoxTitle: 'Text it from your phone',
+    textBoxHelp: 'Scan this code with your phone’s camera — your messages open with the text filled in. Pick who it goes to and send. Or paste it into any message.',
+    textBoxCopied: 'The text is copied.',
+    textBoxCopy: 'Copy the text',
+    textBoxClose: 'Done',
+    textBoxLong: 'This text is too long for a code — paste it into a message instead.',
+    textBoxCopyHint: 'Press \u201cCopy the text\u201d to copy it.',
+    // 2026-12-05 (giftbob): nothing ready while the family link is on — the page keeps the last list sent
+    staleFamily: 'Your family link still shows the last list you sent. Add a store to an item to update it, or stop sharing.',
   },
 };
 if (typeof window !== 'undefined') window.RR_GIFT = RR_GIFT;
+
+// ══ CONTACT US (2026-12-05 giftbob) ══════════════════════════════════════════
+// The words of the Contact box's email door (app-pages.js rrContactEmail /
+// rrContactCopy). On a computer "Send an Email" opens the web email page;
+// the address shows with a Copy button so it works on any computer.
+const RR_CONTACT = {
+  subject: 'The Rail Roster',
+  addressLabel: 'Our address:',
+  copy: 'Copy',
+  copied: 'Address copied.',
+  mailApp: 'Or use the mail program on this computer',
+};
+if (typeof window !== 'undefined') window.RR_CONTACT = RR_CONTACT;
 
 // ══ "ADD FROM A LINK" (2026-12-02 addlink) ═══════════════════════════════════
 // PLAN_2026-12-02_ADD_FROM_A_LINK.md — [stated] Brad 11:28 CT "copy the link and

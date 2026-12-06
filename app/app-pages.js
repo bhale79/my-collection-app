@@ -3986,10 +3986,17 @@ function _buildContactModal() {
       '<p style="font-size:0.88rem;color:var(--text);line-height:1.65;margin-bottom:1rem">' +
         'Found an error in the catalog or set list? Have a suggestion? We\'d love to hear from you.' +
       '</p>' +
-      '<a href="mailto:' + ADMIN_EMAIL + '" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.6rem 1.1rem;border-radius:8px;background:var(--accent);color:white;font-family:var(--font-body);font-size:0.88rem;font-weight:600;text-decoration:none">' +
+      '<a href="mailto:' + ADMIN_EMAIL + '" data-contact-email="1" onclick="return rrContactEmail()" style="display:inline-flex;align-items:center;gap:0.5rem;padding:0.6rem 1.1rem;border-radius:8px;background:var(--accent);color:white;font-family:var(--font-body);font-size:0.88rem;font-weight:600;text-decoration:none">' +
         '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
         'Send an Email' +
       '</a>' +
+      // 2026-12-05 (giftbob): the address itself, with Copy — works on any computer, whatever its mail
+      '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-top:0.7rem;font-size:0.85rem;color:var(--text)">' +
+        '<span>' + _contactW('addressLabel') + ' <span data-contact-address="1" style="font-weight:600">' + ADMIN_EMAIL + '</span></span>' +
+        '<button class="rr-btn rr-btn--quiet" data-contact-copy="1" onclick="rrContactCopy()" style="padding:0.2rem 0.6rem;min-height:32px">' + _contactW('copy') + '</button>' +
+      '</div>' +
+      // a computer that DOES have a mail program set up (Apple Mail, Outlook) keeps that door too
+      '<div style="font-size:0.8rem;margin-top:0.45rem"><a href="mailto:' + ADMIN_EMAIL + '" data-contact-mailapp="1" style="color:var(--t-link)">' + _contactW('mailApp') + '</a></div>' +
       '<p style="font-size:0.75rem;color:var(--text-dim);margin-top:1rem;line-height:1.5">' +
         'This is a community resource for all Lionel and toy-train collectors. We appreciate every correction and suggestion.' +
       '</p>' +
@@ -3997,6 +4004,27 @@ function _buildContactModal() {
   // v0.9.1791: the backdrop close is gone — Back is already wired for this one.
   document.body.appendChild(d);
 }
+
+// ── 2026-12-05 (giftbob, customer Bob on Windows: "I clicked on contact, then
+// send an email. Nothing happened.") ── "Send an Email" was only a mailto:
+// link, which does nothing on a computer with no mail program set up (Bob
+// reads his mail in the browser). On a computer it now opens THE web email
+// page (rrWebMailUrl, gift-list.js — the same page the gift list's Email
+// opens, which worked for him), addressed to us. A phone or tablet keeps the
+// mailto: link — its own mail app opens. The words: RR_CONTACT (config.js).
+function _contactW(k) { try { return String((RR_CONTACT && RR_CONTACT[k]) || ''); } catch (e) { return ''; } }
+function rrContactEmail() {
+  var handheld = false;
+  try { handheld = typeof rrIsHandheld === 'function' && !!rrIsHandheld(); } catch (e) {}   // the DEVICE (config.js), never the window's width
+  if (handheld || typeof window.rrWebMailUrl !== 'function') return true;   // let the mailto: link do its job
+  try { window.open(window.rrWebMailUrl({ to: ADMIN_EMAIL, subject: _contactW('subject') }), '_blank', 'noopener'); } catch (e) {}
+  return false;
+}
+function rrContactCopy() {
+  var said = function (ok) { if (typeof showToast === 'function') showToast(ok ? _contactW('copied') : ADMIN_EMAIL, ok ? 3000 : 8000); };
+  try { navigator.clipboard.writeText(ADMIN_EMAIL).then(function () { said(true); }, function () { said(false); }); } catch (e) { said(false); }
+}
+if (typeof window !== 'undefined') { window.rrContactEmail = rrContactEmail; window.rrContactCopy = rrContactCopy; }
 
 function showContactModal() {
   _buildContactModal();

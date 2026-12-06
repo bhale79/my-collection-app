@@ -64,6 +64,8 @@ function page(opts) {
   w.rrBetaBadge = function () { return '<span>BETA</span>'; };
   w.findMaster = function (num) { return (opts.masters || { '2343': { roadName: 'Santa Fe', description: 'F3 A unit' }, '6464-1': { roadName: 'Western Pacific', description: 'Boxcar' } })[num] || null; };
   w.rrToday = function () { return '2026-10-31'; };
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w._formatDate = function (d) { return d; };
   w._formatPrice = function (n) { return '$' + Number(n).toLocaleString(); };
   w._money = function (v) { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
@@ -144,9 +146,12 @@ const WANTS = {
   '6017|': { itemNum: '6017', variation: '', manufacturer: 'Lionel', expectedPrice: '40', listType: 'Want' } };
 const MASTERS = { '2343': { roadName: 'Santa Fe', description: 'F3 A unit' }, '6464-1': { roadName: 'Western Pacific', description: 'Boxcar' }, '2056': { roadName: '', description: 'Hudson' }, '6017': { roadName: '', description: 'Caboose' } };
 const row = (num, url) => [num, '', 'Yes', '', url ? 'trainz.com' : '', url || '', url ? '2026-12-01' : '', '', '', '', '', ''];
-// 2343 has a store picture; 6464-1 no link; 2056 a link whose store gives no picture; 6017 an http (not https) picture
-const ROWS_MIXED = [row('2343', URL_PIC), row('6464-1', ''), row('2056', URL_NOPIC), row('6017', URL_HTTP)];
-const ROWS_NONE = [row('6464-1', ''), row('2056', URL_NOPIC)];
+// 2343 has a store picture; 6464-1 and 2056 links whose store gives no picture; 6017 an http (not https) picture.
+// 2026-12-05 (giftbob, [stated] Brad "every item has a store or a link or it don't go on the list"): the 6464-1 had
+// no link here; an item with no store is now left off, so it has one whose store gives no picture.
+const URL_NOPIC2 = 'https://www.trainz.com/products/nopic2';
+const ROWS_MIXED = [row('2343', URL_PIC), row('6464-1', URL_NOPIC2), row('2056', URL_NOPIC), row('6017', URL_HTTP)];
+const ROWS_NONE = [row('6464-1', URL_NOPIC2), row('2056', URL_NOPIC)];
 
 async function made(gift, rows) {
   const w = page({ gift: gift, wants: WANTS, masters: MASTERS, giftRows: rows, tabExists: true });
@@ -163,7 +168,7 @@ async function made(gift, rows) {
 const FAM_LIST = imgs => ({ title: 'Gift ideas', who: 'Brad', footer: 'Made with The Rail Roster.', items: [
   { key: 'a|', name: 'Lionel 2343 Santa Fe F3', price: '$350', image: imgs ? 'https://cdn.shopify.com/pic.png' : '', links: [{ store: 'Trainz', url: 'https://www.trainz.com/products/a' }] },
   { key: 'b|', name: 'Lionel 6464-1 Western Pacific boxcar', price: '$60', image: '', links: [{ store: 'Trainz', url: 'https://www.trainz.com/products/b' }] },
-  { key: 'c|', name: 'Lionel 6017 caboose', price: '$40', image: imgs ? 'http://cdn.example.com/http.png' : '', links: [] } ] });
+  { key: 'c|', name: 'Lionel 6017 caboose', price: '$40', image: imgs ? 'http://cdn.example.com/http.png' : '', links: [{ store: 'Trainz', url: 'https://www.trainz.com/products/c' }] } ] });
 
 // left x of each item's name line; and the picture/space widths
 async function measure(browser, html, nameSel, width) {

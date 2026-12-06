@@ -88,6 +88,8 @@ function appPage(db, opts) {
   w.rrBetaBadge = () => '';
   w.findMaster = num => ({ '2343': { roadName: 'Santa Fe', description: 'F3 A unit' }, '1317-2': { roadName: '', description: 'Set' } })[num] || null;
   w.rrToday = () => '2026-11-05';
+  // 2026-12-05 (giftbob): a PHONE — Text uses the phone's share sheet (a computer gets the copy-and-scan box, giftbob_tests.js)
+  w.rrIsHandheld = function () { return true; };
   w._formatDate = d => d;
   w._formatPrice = n => '$' + Number(n).toLocaleString();
   w._money = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
@@ -141,12 +143,13 @@ async function appStory(opts) {
   R.onShown = !!$(w, '[data-gift-family-url]') && /therailroster\.com\/gift\/\?l=a{32}/.test($(w, '[data-gift-family-url]').textContent);
   const items = pub ? pub.list.items : [];
   const byKey = k => items.find(i => i.key === k);
-  R.sentKeys = items.map(i => i.key).sort().join(',') === '1317-2|,2343|';
+  // 2026-12-05 (giftbob, [stated] Brad "every item has a store or a link or it don't go on the list"): the 1317-2 has no store
+  R.sentKeys = items.map(i => i.key).sort().join(',') === '2343|';
   R.sentCoded = !!byKey('2343|') && byKey('2343|').links.length === 1 && byKey('2343|').links[0].url === 'https://www.trainz.com/products/lionel-2343?ref=TEST1';
   R.sentNoGone = !JSON.stringify(pub || {}).includes('sold-and-gone');
   R.sentOnlyShown = pub && Object.keys(pub.list).sort().join(',') === 'disclosure,footer,items,title,who' && !JSON.stringify(pub).includes('bhale@ipd-llc.com') && !JSON.stringify(pub).includes('SHEET1');
   R.sentPicture = !!byKey('2343|') && byKey('2343|').image === 'https://cdn.shopify.com/a.jpg';
-  R.sentAsk = !!byKey('1317-2|') && byKey('1317-2|').links.length === 0;
+  R.sentAsk = !byKey('1317-2|') && !JSON.stringify(pub || {}).includes('1317-2');
   // email / text / print carry the page
   w.rrGiftEmail();
   const mail = decodeURIComponent(String((w._opened[w._opened.length - 1] || [])[0] || ''));
@@ -235,7 +238,7 @@ async function pageStory(opts) {
   await tick(w, 60);
   const d = w.document;
   R.endpoint = w._posts[0] && w._posts[0].url === ENDPOINT;
-  R.listShown = d.querySelectorAll('[data-item]').length === 3 && /Gift ideas — from Brad/.test(d.querySelector('h1').textContent);
+  R.listShown = d.querySelectorAll('[data-item]').length === 2 && /Gift ideas — from Brad/.test(d.querySelector('h1').textContent);
   R.noMarksYet = !w._posts.some(p => p.body.action === 'gift_marks') && !/Bought ✓/.test(d.getElementById('page').textContent) && !d.querySelector('[data-buy]');
   // 2026-11-07 ([stated] Brad 12:43 CT): the button is the LAST thing, and says what it is for
   R.revealWords = /^Did you buy an item on this list\? Mark it bought\.$/.test((d.querySelector('[data-reveal]') || {}).textContent || '');
@@ -260,7 +263,8 @@ async function pageStory(opts) {
   R.escaped = !d.querySelector('[data-item] .name img') && /<img src=x onerror/.test(d.querySelector('[data-item]').textContent);
   const links = Array.from(d.querySelectorAll('.links a')).map(a => a.getAttribute('href'));
   R.noJsLink = links.length === 2 && !links.some(h => /^javascript:/i.test(h)) && links[0] === 'https://www.trainz.com/products/a?ref=X';
-  R.askWhenNoLink = /Ask Brad where to find this one/.test(d.querySelector('[data-item="1317-2|"]').textContent);
+  // 2026-12-05 (giftbob): an item with no link that opens is left off the page — no "Ask … where" line anywhere
+  R.askWhenNoLink = !d.querySelector('[data-item="1317-2|"]') && !/where to find this one/i.test(d.body.textContent);
   R.httpsPicOnly = d.querySelectorAll('[data-item] img').length === 1 && d.querySelector('[data-item] img').getAttribute('src') === 'https://cdn.shopify.com/a.jpg';
   R.soldOut = /sold out right now/.test(d.querySelector('[data-item="6464|"]').textContent);
   R.newTab = Array.from(d.querySelectorAll('.links a')).every(a => a.target === '_blank' && /noopener/.test(a.rel));
@@ -326,11 +330,11 @@ async function pageStory(opts) {
   await tick(w, 900);
   click('[data-buy="2343|"]'); await tick(w, 60);
   const it2343 = d.querySelector('[data-item="2343|"]');
-  R.busyUnderItem = d.querySelectorAll('[data-item]').length === 3 && !!it2343 && /Too many people/.test((it2343.querySelector('.flash') || {}).textContent || '') && !!d.querySelector('[data-buy="2343|"]');
+  R.busyUnderItem = d.querySelectorAll('[data-item]').length === 2 && !!it2343 && /Too many people/.test((it2343.querySelector('.flash') || {}).textContent || '') && !!d.querySelector('[data-buy="2343|"]');
   db.handle = b => b.action === 'gift_mark' ? null : realHandle(b);
   await tick(w, 900);
   click('[data-buy="2343|"]'); await tick(w, 60);
-  R.failUnderItem = d.querySelectorAll('[data-item]').length === 3 && /didn’t save/.test((d.querySelector('[data-item="2343|"] .flash') || {}).textContent || '') && !db.marks['2343|'];
+  R.failUnderItem = d.querySelectorAll('[data-item]').length === 2 && /didn’t save/.test((d.querySelector('[data-item="2343|"] .flash') || {}).textContent || '') && !db.marks['2343|'];
   db.handle = realHandle;
   // a second visitor sees the same marks (after their own tap)
   const w2 = familyPage(db, null, opts); await tick(w2, 60);
@@ -358,7 +362,7 @@ async function pageStory(opts) {
   ok('…a link the store took down left off', A.sentNoGone);
   ok('…only what the preview shows — no email, no sheet, nothing else of his collection', A.sentOnlyShown);
   ok('…the store\'s picture', A.sentPicture);
-  ok('…an item with no link goes as "ask me"', A.sentAsk);
+  ok('…an item with no store is NOT sent (2026-12-05 giftbob)', A.sentAsk);
   ok('the email starts with the family page\'s address', A.mailLink);
   ok('the text carries it too', A.textLink);
   ok('the printout has a QR code for the family page', A.printQr);
@@ -395,7 +399,7 @@ async function pageStory(opts) {
   ok('"I bought this" inside the box does NOT open the store', C.buyDoesNotOpen);
   ok('words are drawn as words (a name with markup stays text)', C.escaped);
   ok('a javascript: link never becomes a link', C.noJsLink);
-  ok('an item with no usable link says "Ask Brad where to find this one"', C.askWhenNoLink);
+  ok('an item with no usable link is left off the page (no "Ask Brad where…")', C.askWhenNoLink);
   ok('only an https picture is drawn', C.httpsPicOnly);
   ok('"sold out right now" is shown', C.soldOut);
   ok('store links open in a new tab, with no way back into the page', C.newTab);
@@ -449,8 +453,11 @@ async function pageStory(opts) {
   await plantPage('marks read on load', "  call({ action: 'gift_get', listId: code }).then(function (r) {", "  call({ action: 'gift_marks', listId: code });\n  call({ action: 'gift_get', listId: code }).then(function (r) {", R => !R.noMarksYet);
   {
     const a1 = "var good = (it.links || []).filter(function (L) { return !!safeLink(L.url); });", a2 = "        var u = safeLink(L.url);\n";
-    const html3 = PAGE.split(a1).join("var good = (it.links || []).filter(function (L) { return !!L.url; });").split(a2).join("        var u = String(L.url || '');\n");
-    ok('PLANT any link made a link — caught', PAGE.indexOf(a1) >= 0 && PAGE.indexOf(a2) >= 0 && !(await pageStory({ html: html3 })).noJsLink);
+    // 2026-12-05 (giftbob): the page also leaves off an item with no link that opens — the same safeLink test, planted too
+    const a3 = "return (it.links || []).some(function (L) { return !!safeLink(L.url); });";
+    const html3 = PAGE.split(a1).join("var good = (it.links || []).filter(function (L) { return !!L.url; });").split(a2).join("        var u = String(L.url || '');\n")
+      .split(a3).join("return (it.links || []).some(function (L) { return !!L.url; });");
+    ok('PLANT any link made a link — caught', PAGE.indexOf(a1) >= 0 && PAGE.indexOf(a2) >= 0 && PAGE.indexOf(a3) >= 0 && !(await pageStory({ html: html3 })).noJsLink);
   }
   await plantPage('a name drawn as markup', "var nm = el('div', 'name', (i + 1) + '. ' + (it.name || ''));", "var nm = el('div', 'name'); nm.innerHTML = (i + 1) + '. ' + (it.name || '');", R => !R.escaped);
   await plantPage('no pause after drawing (a double tap lands on Undo)', "if (busy || Date.now() < calmUntil) return;", "if (busy) return;", R => !R.doubleTapSafe);
