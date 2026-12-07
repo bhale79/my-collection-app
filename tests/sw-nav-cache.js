@@ -71,9 +71,20 @@ fs.writeFileSync(path.join(ROOT, 'index.html'),
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif' };
 let log = [];
+// swnavtest (2026-12-06): a slow server for the page itself, to prove the reads
+// wait for the page to land. The nightly box is slow under load; this makes it
+// slow on purpose, every run.
+let PAGE_DELAY = 0;
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   log.push(u);
+  if (PAGE_DELAY && (u === '/app/' || u === '/app/index.html')) {
+    const ms = PAGE_DELAY;
+    return setTimeout(() => { serve(u, res); }, ms);
+  }
+  serve(u, res);
+});
+function serve(u, res) {
   let file = path.join(ROOT, decodeURIComponent(u));
   if (u.endsWith('/')) file = path.join(file, 'index.html');
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
@@ -85,16 +96,59 @@ const server = http.createServer((req, res) => {
     'cache-control': 'max-age=600',
   });
   res.end(fs.readFileSync(file));
-});
+}
 
 let BASE = '';
 const results = [];
+let PLANTING = false;   // a planted run's own line is a measurement, not a verdict
 function say(pass, name, detail) {
   results.push({ name, pass });
-  console.log((pass ? '  PASS  ' : '  FAIL  ') + name.padEnd(44) + ' ' + detail);
+  console.log((PLANTING ? '  plant ' : pass ? '  PASS  ' : '  FAIL  ') + name.padEnd(44) + ' ' + detail);
 }
 const readMarker = p => p.evaluate(() =>
   (document.querySelector('meta[name=build-marker]') || {}).content || '(none)');
+
+// swnavtest (2026-12-06, ISSUES I-2026-12-01-01): read the marker only once the
+// page has LANDED. The nightly's "in-page location assignment" read it after a
+// fixed 1.4 s and, on the slow nightly box, hit the page mid-navigation
+// ("Execution context was destroyed") — red on 2026-12-01, 03, 05 and 06, green
+// alone. A navigation can also be followed by the app's own reload when the
+// new worker takes over, so a read that lands in the middle of one waits for
+// the page to load again and reads once more. 15 s with nothing settled = FAIL.
+async function readSettled(p, ms) {
+  const end = Date.now() + (ms || 15000);
+  for (;;) {
+    try {
+      await p.waitForLoadState('load', { timeout: Math.max(1000, end - Date.now()) });
+      return await readMarker(p);
+    } catch (e) {
+      const moving = /Execution context was destroyed|navigat|Cannot find context/i.test(String(e && e.message));
+      if (!moving || Date.now() > end) return '(never settled: ' + String(e && e.message).slice(0, 60) + ')';
+      await p.waitForTimeout(250);
+    }
+  }
+}
+
+// An in-page `location.href = location.href`, then wait for THAT navigation to
+// land (the click leaves the evaluate first, so the evaluate itself is never torn
+// down mid-call). oldWay = the shape that went red: a fixed 1.4 s, then read.
+async function assignAndRead(page, oldWay) {
+  if (oldWay) {
+    await page.evaluate(() => { setTimeout(() => { location.href = location.href; }, 0); });
+    await page.waitForTimeout(1400);
+    const got = await Promise.race([
+      readMarker(page).catch(e => '(read failed: ' + String(e.message).slice(0, 50) + ')'),
+      new Promise(r => setTimeout(() => r('(read hung)'), 8000)),
+    ]);
+    await readSettled(page);   // let the page land before it is closed, so nothing is torn down mid-flight
+    return got;
+  }
+  const landed = page.waitForEvent('framenavigated', { predicate: f => f === page.mainFrame(), timeout: 15000 })
+    .then(() => true, () => false);
+  await page.evaluate(() => { setTimeout(() => { location.href = location.href; }, 0); });
+  if (!(await landed)) return '(the navigation never started)';
+  return readSettled(page);
+}
 
 async function fresh(tag) {
   const dir = path.join(ROOT, 'profile-' + tag.replace(/\W+/g, '_'));
@@ -122,10 +176,18 @@ async function scenario(name, run) {
     const page = await ctx.newPage(); page.on('pageerror', () => {});
     const marker = await run(page);
     const asked = log.some(u => u === '/app/' || u === '/app/index.html');
-    await page.close();
+    await closeWithin(page.close(), 'page');
     say(marker === 'B' && asked, name,
         'server asked: ' + String(asked).padEnd(5) + ' page got: ' + marker + ' (want B)');
-  } finally { await ctx.close(); }
+  } finally { await closeWithin(ctx.close(), 'browser'); }
+}
+
+// A close that hangs (a page torn down mid-navigation) must not hang the suite:
+// 20 s, then say so and go on.
+function closeWithin(p, what) {
+  let t;
+  const late = new Promise(r => { t = setTimeout(() => { console.log('  (note: the ' + what + ' did not close within 20 s)'); r(); }, 20000); });
+  return Promise.race([p.catch(() => {}), late]).finally(() => clearTimeout(t));
 }
 
 (async () => {
@@ -137,7 +199,7 @@ async function scenario(name, run) {
   // far as the browser is concerned. This was the main regression.
   await scenario('typed URL / bookmark / PWA launch', async page => {
     await page.goto(BASE + '/app/', { waitUntil: 'load' });
-    return readMarker(page);
+    return readSettled(page);
   });
 
   // How most visits actually arrive.
@@ -149,7 +211,7 @@ async function scenario(name, run) {
     const landed = await page.waitForURL(u => u.pathname === '/app/' || u.pathname === '/app/index.html',
       { waitUntil: 'load', timeout: 10000 }).then(() => true, () => false);
     if (!landed) return '(never reached /app/)';
-    return readMarker(page);
+    return readSettled(page);
   });
 
   // Refresh always worked. It has to keep working.
@@ -157,7 +219,7 @@ async function scenario(name, run) {
     await page.goto(BASE + '/app/', { waitUntil: 'load' });
     log = [];
     await page.reload({ waitUntil: 'load' });
-    return readMarker(page);
+    return readSettled(page);
   });
 
   // `location.href = …` is an ordinary navigation, not a reload navigation, so
@@ -165,10 +227,35 @@ async function scenario(name, run) {
   await scenario('in-page location assignment', async page => {
     await page.goto(BASE + '/app/', { waitUntil: 'load' });
     log = [];
-    await page.evaluate(() => { location.href = location.href; });
-    await page.waitForTimeout(1400);
-    return readMarker(page);
+    return assignAndRead(page, false);
   });
+
+  // swnavtest (2026-12-06): the same, with the server taking 2.5 s to answer for
+  // the page — the slow nightly box on purpose. The read must wait for the page.
+  await scenario('in-page location assignment, slow server', async page => {
+    await page.goto(BASE + '/app/', { waitUntil: 'load' });
+    log = [];
+    PAGE_DELAY = 2500;
+    try { return await assignAndRead(page, false); } finally { PAGE_DELAY = 0; }
+  });
+
+  // PLANTED: the old fixed 1.4 s wait, on the slow server, must come out wrong —
+  // proof that the slow-server check can tell the two apart.
+  if (process.env.RR_PLANTS !== 'off') {
+    const before = results.length;
+    PLANTING = true;
+    await scenario('old 1.4 s wait, slow server', async page => {
+      await page.goto(BASE + '/app/', { waitUntil: 'load' });
+      log = [];
+      PAGE_DELAY = 2500;
+      try { return await assignAndRead(page, true); } finally { PAGE_DELAY = 0; }
+    });
+    PLANTING = false;
+    const r = results.splice(before, 1)[0];
+    say(!!r && !r.pass, 'PLANT old 1.4 s wait — caught', r && !r.pass ? '(it came out wrong, as it must)' : 'NOT CAUGHT — the slow check cannot tell');
+  } else {
+    console.log('  1 SKIPPED (planted proofs run nightly; the gate skips them for an unchanged suite)');
+  }
 
   // v0.9.1336 note, kept for the next reader: a "warm open hits the server
   // for zero stamped files" scenario was written here and REMOVED the same
@@ -207,5 +294,7 @@ async function scenario(name, run) {
   const bad = results.filter(r => !r.pass);
   console.log('\n' + (bad.length ? bad.length + ' of ' + results.length + ' FAILED'
                                  : 'ALL PASS  —  ' + results.length + ' checks passed'));
-  process.exit(bad.length ? 1 : 0);
+  // exit now — a browser left behind must not keep the suite open
+  setTimeout(() => process.exit(bad.length ? 1 : 0), 0);
+  process.exitCode = bad.length ? 1 : 0;
 })().catch(e => { console.error(e); server.close(); process.exit(2); });
