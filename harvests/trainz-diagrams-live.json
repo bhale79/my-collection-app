@@ -1,8 +1,8 @@
 {
 "format": "rr-trainz-diagrams-1",
-"pulled": "2026-11-30",
+"pulled": "2026-12-07",
 "source": "newwishes.trainz.com/api/parts-diagrams/summary (Trainz’s own feed); every page opened, \"Diagram not found\" pages left out",
-"count": 733,
+"count": 738,
 "diagrams": [
 {
 "n": "671|671R|2020",
@@ -3010,11 +3010,6 @@
 "h": "lionel-lti-6-18146-parts-list-and-explode-parts-diagram"
 },
 {
-"n": "618145",
-"t": "Lionel LTI 6-18145 Northern Pacific F-3A Powered",
-"h": "lionel-lti-18132-parts-list-and-exploded-view-parts-diagram"
-},
-{
 "n": "6109150050",
 "t": "Lionel LTI 6109150050 Plastic Operating Truck",
 "h": "lionel-lti-6109150050-parts-list-and-explode-view-parts-diagram"
@@ -3642,32 +3637,62 @@
 {
 "n": "618138",
 "t": "Lionel LTI 6-18138 Milwaukee Road F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a"
+"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-parts-diagram"
+},
+{
+"n": "618192",
+"t": "Lionel LTI 6-18192 Western Pacific F-3 Powered",
+"h": "lionel-lti-6-18192-western-pacific-f-3-powered-parts-diagram"
 },
 {
 "n": "618195",
 "t": "Lionel LTI 6-18195 Erie Lackawanna F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy"
+"h": "lionel-lti-6-18195-erie-lackawanna-f-3-powered-a-parts-diagram"
 },
 {
 "n": "638101|638103",
 "t": "Lionel LTI 6-38101 & 6-38103 Texas Special F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy"
+"h": "lionel-lti-6-38101-6-38103-texas-special-f-3-powered-a-parts-diagram"
 },
 {
 "n": "638104",
 "t": "Lionel LTI 6-38104 Canadian Pacific F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy"
+"h": "lionel-lti-6-38104-canadian-pacific-f-3-powered-a-parts-diagram"
 },
 {
 "n": "638151",
 "t": "Lionel LTI 6-38151 Platinum Ghost F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy-copy-copy"
+"h": "lionel-lti-6-38151-platinum-ghost-f-3-powered-a-parts-diagram"
 },
 {
 "n": "638154",
 "t": "Lionel LTI 6-38154 Spirit of the Century F-3 Powered A",
-"h": "lionel-lti-6-18138-milwaukee-road-f-3-powered-a-copy-copy-copy-copy-copy-copy-copy"
+"h": "lionel-lti-6-38154-spirit-of-the-century-f-3-powered-a"
+},
+{
+"n": "618193",
+"t": "6-18193 Western Pacific F-3A Non-Powered with Railsounds",
+"h": "6-18193-western-pacific-f-3a-non-powered-with-railsounds"
+},
+{
+"n": "638105",
+"t": "LTI 6-38105 Canadian Pacific F-3A Non-Powered with Railsound",
+"h": "lti-6-38105-canadian-pacific-f-3a-non-powered-with-railsounds"
+},
+{
+"n": "638107",
+"t": "LTI 6-38107 New York Central F-3A Non-Powered with Railsound",
+"h": "lti-6-38107-new-york-central-f-3a-non-powered-with-railsounds"
+},
+{
+"n": "638152",
+"t": "LTI 6-38152 Platinum Ghost F-3A Non-Powered with Railsounds",
+"h": "lti-6-38152-platinum-ghost-f-3a-non-powered-with-railsounds"
+},
+{
+"n": "638155",
+"t": "LTI 6-38155 Spirit of the Century F-3A Non-Powered with Rail",
+"h": "lti-6-38155-spirit-of-the-century-f-3a-non-powered-with-railsounds"
 }
 ]
 }
