@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2214';
+const APP_VERSION = 'v0.9.2215';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -8308,7 +8308,16 @@ const RR_GIFT = {
     maxPlaceholder: 'limit',
     maxLine: 'Please don\u2019t spend more than {price}',
     overLimit: 'Store price is over your limit',
+    // 2026-12-06 (giftbought, customer Bob: "select the store", from the places he bought his trains;
+    // [stated] Brad 18:53 CT "Yes"): the contacts he has bought from, offered as stores ({n} = items bought there)
+    fromButton: '+ {name} · bought {n} here',
+    fromNoWeb: 'add their website to use it here',
+    fromMore: 'more…',
+    needWeb: 'Add their website so your family can click through to it.',
+    checkWeb: 'This is their website — check it, then press Save.',
   },
+  // 2026-12-06 (giftbought): how many "bought from" places show before "more…"
+  fromStoresMax: 6,
   // ── the family gift page (2026-11-05, Release B of the same plan) ──
   // [stated] Brad 2026-10-31 07:02 CT the bought boxes "should be hidden from
   // the main user"; 2026-11-05 05:19 CT "yes" to hiding the marks on the page

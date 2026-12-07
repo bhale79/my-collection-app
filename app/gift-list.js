@@ -449,7 +449,19 @@
     var had = !!document.getElementById('ct-modal');
     _watch = new MutationObserver(function () {
       var has = !!document.getElementById('ct-modal');
-      if (had && !has && document.getElementById('gift-ov')) setTimeout(_paint, 600);
+      if (had && !has && document.getElementById('gift-ov')) {
+        setTimeout(_paint, 600);
+        // 2026-12-06 (giftbought review): Save closes the editor FIRST, then
+        // reads Contacts again — on a slow line that read ends after the
+        // 600 ms paint, which would still show the old contact. Paint once
+        // more when the new contact list arrives (Contacts replaces the list
+        // when it reads it); give up after 20 s (Cancel never replaces it).
+        var was = state.contactsData, tries = 0;
+        var t = setInterval(function () {
+          if (++tries > 80 || !document.getElementById('gift-ov')) { clearInterval(t); return; }
+          if (state.contactsData !== was) { clearInterval(t); _paint(); }
+        }, 250);
+      }
       had = has;
     });
     _watch.observe(document.body, { childList: true });
@@ -467,9 +479,98 @@
     return '<div style="margin-bottom:0.9rem">'
       + '<div style="font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-dim);margin-bottom:0.35rem">My stores</div>'
       + (chips || '<div style="font-size:0.82rem;color:var(--text-dim);margin-bottom:0.35rem">No stores yet. A store is a contact with "Preferred vendor" ticked and a website.</div>')
-      + '<div>' + sugg + '<button class="rr-btn rr-btn--quiet" onclick="rrGiftAddStore(\'\',\'\')" style="margin:0 0.3rem 0.3rem 0">+ Add a store</button></div>'
+      + '<div>' + sugg + _fromHtml(have) + '<button class="rr-btn rr-btn--quiet" onclick="rrGiftAddStore(\'\',\'\')" style="margin:0 0.3rem 0.3rem 0">+ Add a store</button></div>'
       + '</div>';
   }
+
+  // ── 2026-12-06 (giftbought) — the places he has BOUGHT FROM ───────────
+  // PLAN_2026-12-06_GIFT_STORES_FROM_BOUGHT_FROM.md; customer Bob (bobbers800):
+  // "I would like to be able to select the store", and he expected the stores
+  // to come from the places he bought his trains. [stated] Brad 2026-12-06
+  // 18:53 CT "Yes" (build). Each item's Bought From is a contact; Contacts
+  // already counts them (_ctBoughtCounts — THE count, the same one its 🛒 line
+  // shows). Every contact he has bought from that is not yet one of his stores
+  // is offered here, most items first; one tap opens THAT contact (never a new
+  // one) with Preferred vendor ticked. A web address is NEVER guessed — only a
+  // known store's own (RR_BUILTIN_STORE / suggestedStores, by name) is offered
+  // in the box, and nothing is saved until he presses Save. (The code says
+  // "from" / "purchase", never the word for the family's marks: gift_list_tests
+  // and gift_family_tests hold this file free of it.)
+  var _fromAll = false;
+  function _fromCounts() {
+    try { return (typeof window._ctPurchaseCounts === 'function') ? (window._ctPurchaseCounts() || {}) : {}; } catch (e) { return {}; }
+  }
+  function _fromList(have) {
+    var counts = _fromCounts(), vd = window._ctVendorDomain, out = [];
+    (state.contactsData || []).forEach(function (c) {
+      var n = (c && c.id) ? (counts[c.id] || 0) : 0;
+      if (!n) return;
+      var d = (typeof vd === 'function') ? vd(c.website) : '';
+      if (d && (c.preferredVendor || have[d])) return;    // already one of his stores
+      var name = String(c.business || '').trim() || String(c.name || '').trim();
+      if (!name) return;
+      out.push({ id: String(c.id), name: name, n: n, web: !!d });
+    });
+    out.sort(function (a, b) { return (b.n - a.n) || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : a.name.toLowerCase() > b.name.toLowerCase() ? 1 : 0); });
+    return out;
+  }
+  function _fromHtml(have) {
+    var list = _fromList(have);
+    if (!list.length) return '';
+    var max = _G().fromStoresMax || 6;
+    var shown = _fromAll ? list : list.slice(0, max);
+    return shown.map(function (s) {
+      return '<button class="rr-btn rr-btn--quiet" data-gift-from="' + _esc(s.id) + '" onclick="rrGiftUseContact(\'' + _arg(s.id) + '\')" style="margin:0 0.3rem 0.3rem 0">'
+        + _esc(_W('fromButton').split('{n}').join(String(s.n)).split('{name}').join(s.name))   // split/join: a name with $' or {n} stays as typed
+        + (s.web ? '' : ' <span data-gift-from-noweb="1" style="font-size:0.74rem;color:var(--text-dim)">(' + _esc(_W('fromNoWeb')) + ')</span>')
+        + '</button>';
+    }).join('')
+      + (list.length > shown.length ? '<button class="rr-btn rr-btn--quiet" data-gift-from-more="1" onclick="rrGiftFromMore()" style="margin:0 0.3rem 0.3rem 0">' + _esc(_W('fromMore')) + '</button>' : '');
+  }
+  window.rrGiftFromMore = function () { if (!_on()) return; _fromAll = true; _paint(); };
+  // A known store's own web address, by its name — never a guess about any other shop.
+  function _knownSite(c) {
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var names = [norm(c.business), norm(c.name)].filter(Boolean);
+    var known = [_builtInStore()].concat(_G().suggestedStores || []).filter(function (s) { return s && s.site; });
+    for (var i = 0; i < known.length; i++) {
+      var site = String(known[i].site).toLowerCase().replace(/^www\./, '');
+      var keys = [norm(known[i].name), norm(site), norm(site.replace(/\.[a-z]+$/, ''))];
+      for (var j = 0; j < names.length; j++) if (keys.indexOf(names[j]) >= 0) return site;
+    }
+    return '';
+  }
+  window.rrGiftUseContact = function (id) {
+    if (!_on() || typeof window._ctOpenEdit !== 'function') return;
+    var c = (state.contactsData || []).filter(function (x) { return x && String(x.id) === String(id); })[0];
+    if (!c || !c.row) return;
+    _watchContacts();
+    window._ctOpenEdit(c.row);
+    setTimeout(function () {
+      // inside the editor: the Contacts page's own filter chip is also called ct-f-pref
+      var pref = document.querySelector('#ct-modal #ct-f-pref'); if (pref) pref.checked = true;
+      var web = document.querySelector('#ct-modal #ct-f-web');
+      if (!web) return;
+      // a box holding something that is not a web address ("n/a") counts as
+      // empty — the SAME test that decides a store (_ctVendorDomain); his
+      // words stay in the box, it is only marked
+      var vd = window._ctVendorDomain;
+      if (typeof vd === 'function' ? vd(web.value) : String(web.value || '').trim()) return;
+      var known = _knownSite(c);
+      if (known && !String(web.value || '').trim()) web.value = known;
+      web.setAttribute('data-gift-need-web', '1');
+      web.style.borderColor = 'var(--accent2)';
+      if (!document.getElementById('gift-need-web')) {
+        var tip = document.createElement('div');
+        tip.id = 'gift-need-web';
+        tip.style.cssText = 'font-size:0.78rem;color:var(--accent2);font-weight:600;margin:-0.25rem 0 0.45rem';
+        tip.textContent = (known && web.value === known) ? _W('checkWeb') : _W('needWeb');
+        var box = web.parentNode;
+        if (box && box.parentNode) box.parentNode.insertBefore(tip, box.nextSibling);
+      }
+      try { web.focus(); } catch (e) {}
+    }, 0);
+  };
 
   function _itemHtml(e) {
     var g = _rowFor(e), k = _key(e.itemNum, e.variation), ka = _arg(k), stores = _stores();
@@ -690,6 +791,7 @@
     if (!_on()) return;
     _close();
     _view = 'edit';
+    _fromAll = false;   // "more…" lasts for one opening of the list
     var ov = document.createElement('div');
     ov.id = 'gift-ov';
     ov.style.cssText = 'position:fixed;inset:0;z-index:10030;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:0.75rem';
@@ -957,9 +1059,10 @@
     if (!_on() || typeof window._ctOpenEdit !== 'function') return;
     window._ctOpenEdit(null);
     setTimeout(function () {
-      var pref = document.getElementById('ct-f-pref'); if (pref) pref.checked = true;
-      var biz = document.getElementById('ct-f-biz'); if (biz && name) biz.value = name;
-      var web = document.getElementById('ct-f-web'); if (web && site) web.value = site;
+      // inside the editor (2026-12-06 giftbought): the Contacts page's filter chip is also called ct-f-pref
+      var pref = document.querySelector('#ct-modal #ct-f-pref'); if (pref) pref.checked = true;
+      var biz = document.querySelector('#ct-modal #ct-f-biz'); if (biz && name) biz.value = name;
+      var web = document.querySelector('#ct-modal #ct-f-web'); if (web && site) web.value = site;
     }, 0);
   };
 

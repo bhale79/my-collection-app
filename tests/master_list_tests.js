@@ -32,7 +32,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'master-audit-'));
 // ── the planted tab: Lionel PW - Items, the app's 18-column header ────────
 const HEADER = ['Item Number', 'Item Type', 'Sub-Type', 'Unit', 'Powered/Dummy', 'Control', 'Road Name', 'Description', 'Gauge', 'Year Produced',
                 'Variation #', 'Variation Details', 'Reference Link', 'Notes', 'Est. Market Value', 'Source', 'COTT Code', 'Original COTT Desc',
-                'Category', 'Track/Power', 'MSRP'];   // the 21-column shape (Atlas / MTH); Lionel rows leave the last three blank
+                'Category', 'Track/Power', 'MSRP', 'Manufacturer'];   // the 21-column shape (Atlas / MTH) + the maker; Lionel rows leave the last four blank
 function row(o) {
   const r = { itemNum: '', itemType: '', subType: '', unit: '', poweredDummy: '', control: '', roadName: '', description: '', gauge: 'O Gauge', yearProd: '1955',
               variation: '', varDesc: '', refLink: '', notes: '', marketVal: '', source: 'Greenberg Book', cottCode: '', originalDesc: '' };
@@ -86,6 +86,15 @@ const RAIL_PAIR = [
   row({ itemNum: '9017', itemType: 'Boxcar', roadName: 'Erie', description: 'two rails or three', yearProd: '2010' }).concat(['Master', '3-Rail', '79.95']),
   row({ itemNum: '9017', itemType: 'Boxcar', roadName: 'Erie', description: 'two rails or three', yearProd: '2010' }).concat(['Master', '2-Rail', '79.95']),
 ];
+// 2026-12-06 (makerdedupe): the maker is part of the product. Two makers with one number and the same words are
+// two products (no flag); one row with a maker and its twin without one is 'dup-maker-gap' (the app shows both).
+const withMaker = (r, mk) => r.concat(['', '', '', mk]);
+const MAKER_ROWS = [
+  withMaker(row({ itemNum: '9028', itemType: 'Accessory', description: 'Lumber Company Building Kit', yearProd: '1965' }), 'E. Suydam & Co'),
+  withMaker(row({ itemNum: '9028', itemType: 'Accessory', description: 'Lumber Company Building Kit', yearProd: '1965' }), 'California Model Co'),
+  withMaker(row({ itemNum: '9029', itemType: 'Accessory', description: 'Cattle Loading Pens Kit', yearProd: '1965' }), 'Campbell Scale Models'),
+  withMaker(row({ itemNum: '9029', itemType: 'Accessory', description: 'Cattle Loading Pens Kit', yearProd: '1965' }), ''),
+];
 function csvLine(cells) { return cells.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(','); }
 // v0.9.1880: the Pre-War fixture tab carries a "Row ID" column (Master Version
 // 2.20 puts one on every item tab) — the PW tab above has none, so the three
@@ -120,7 +129,8 @@ function writeFixture(dir, rows, header) {
   T('A4  types are judged by the real getTypeBucket; gauges by the real _scalesOfGauge',
     A.getTypeBucket({ itemType: 'Boxcar' }) === 'Boxcar' && A._scalesOfGauge('O Gauge').join() === 'o' && A._scalesOfGauge('Toy').length === 0);
   T('A5  duplicates are judged by the app\'s own dedupe key, lifted from _deduplicateMaster',
-    A.masterDedupeKey({ itemNum: '1', roadName: 'R', variation: 'A', poweredDummy: 'P', description: 'D', trackPower: '3-Rail', subType: 'S', _yearRaw: '1950' }) === '1|R|A|P|D|3-Rail|S|1950');
+    A.masterDedupeKey({ itemNum: '1', roadName: 'R', variation: 'A', poweredDummy: 'P', description: 'D', trackPower: '3-Rail', subType: 'S', _yearRaw: '1950' }) === '1|R|A|P|D|3-Rail|S|1950|'
+    && A.masterDedupeKey({ itemNum: '1', roadName: 'R', variation: 'A', poweredDummy: 'P', description: 'D', trackPower: '3-Rail', subType: 'S', _yearRaw: '1950', manufacturer: ' E. Suydam & Co ' }) === '1|R|A|P|D|3-Rail|S|1950|e. suydam & co');
   T('A6  the Master Version is picked by the app\'s own _mvPickLatest', typeof A._mvPickLatest === 'function');
 
   // ── B ───────────────────────────────────────────────────────────────────
@@ -156,10 +166,10 @@ function writeFixture(dir, rows, header) {
 
   // ── C ───────────────────────────────────────────────────────────────────
   section('C · the real audit on the planted tab');
-  const fx1 = path.join(tmp, 'fx1'); writeFixture(fx1, GOOD.concat(Object.values(BAD), RAIL_PAIR));
+  const fx1 = path.join(tmp, 'fx1'); writeFixture(fx1, GOOD.concat(Object.values(BAD), RAIL_PAIR, MAKER_ROWS));
   const out1 = path.join(tmp, 'out1');
   const S1 = await audit.run({ out: out1, fixture: fx1, tabs: ['Lionel PW - Items', 'Lionel Pre-War'], date: '2026-09-30' });
-  T('C1  two tabs walked, every row counted', S1.tabs.length === 2 && S1.tabs[0].rowsChecked === GOOD.length + Object.keys(BAD).length + RAIL_PAIR.length && S1.tabs[1].rowsChecked === PREWAR.length, S1.tabs);
+  T('C1  two tabs walked, every row counted', S1.tabs.length === 2 && S1.tabs[0].rowsChecked === GOOD.length + Object.keys(BAD).length + RAIL_PAIR.length + MAKER_ROWS.length && S1.tabs[1].rowsChecked === PREWAR.length, S1.tabs);
   T('C2  the Master Version came through the app\'s picker', S1.meta.masterVersion === '1.86', S1.meta);
   const byNum = {}; S1.flags.forEach(f => { (byNum[f.itemNum.trim() + '|' + f.rule] = byNum[f.itemNum.trim() + '|' + f.rule] || []).push(f); });
   const has = (num, rule) => !!byNum[num + '|' + rule];
@@ -202,6 +212,9 @@ function writeFixture(dir, rows, header) {
   T('C22 dup-exact on both copies of the same row', (byNum['9015|dup-exact'] || []).length === 2);
   T('C23 dup-key on one product told two ways', (byNum['9016|dup-key'] || []).length === 2);
   T('C24 …but a 3-rail / 2-rail pair is NOT a duplicate of any kind', !has('9017', 'dup-exact') && !has('9017', 'dup-key'));
+  T('C29 two makers, one number, the same words — two products: no dup-exact, no dup-key, no maker gap (makerdedupe)',
+    !has('9028', 'dup-exact') && !has('9028', 'dup-key') && !has('9028', 'dup-maker-gap'));
+  T('C30 a maker on one row and none on its twin — dup-maker-gap on both rows', (byNum['9029|dup-maker-gap'] || []).length === 2 && !has('9029', 'dup-exact'));
   T('C25 every rule in the table fired at least once (the fixture covers the table)',
     audit.ALL_RULES.every(r => S1.flags.some(f => f.rule === r.id)), audit.ALL_RULES.filter(r => !S1.flags.some(f => f.rule === r.id)).map(r => r.id));
   T('C26 every flag carries the cell as it stands', S1.flags.every(f => typeof f.value === 'string'));
@@ -229,7 +242,7 @@ function writeFixture(dir, rows, header) {
   section('E · the second run: new and cleared');
   const fx2 = path.join(tmp, 'fx2');
   const bad2 = Object.assign({}, BAD); delete bad2['link-bad'];                                   // one flag fixed
-  const rows2 = GOOD.concat(Object.values(bad2), RAIL_PAIR, [row({ itemNum: '9099', itemType: 'Boxcar', roadName: 'Erie', description: 'Baltimore &quot;Ohio&quot;' })]);   // one new
+  const rows2 = GOOD.concat(Object.values(bad2), RAIL_PAIR, MAKER_ROWS, [row({ itemNum: '9099', itemType: 'Boxcar', roadName: 'Erie', description: 'Baltimore &quot;Ohio&quot;' })]);   // one new
   writeFixture(fx2, rows2);
   const out2 = path.join(tmp, 'out2');
   const S2 = await audit.run({ out: out2, fixture: fx2, tabs: ['Lionel PW - Items', 'Lionel Pre-War'], prev: path.join(out1, 'STATE.json'), date: '2026-10-01' });

@@ -349,6 +349,18 @@ function _fmtYear(raw) {
 // but differ in road or description are 'dup-key': one product, two stories.
 // Atlas sells one number as 3-rail and 2-rail rows; those differ in track
 // power and are NOT flagged.
+// 2026-12-06 (makerdedupe): the MAKER is part of the product. Two makers
+// selling one number (Other HO Brands: E. Suydam / California Model Co
+// re-issues) are two products, not one told two ways — 7,300+ 'look' flags on
+// 2026-12-04 were that. The maker is read off the END of the app's own key
+// (the key keeps it last), so the audit and the app agree on what "the same
+// maker" means. 'dup-maker-gap' is the guard that comes with it: one row with
+// a maker and its twin without one would now BOTH show in the app.
+// The maker = the key minus the same key with the maker blanked (a maker name
+// with a '|' in it is still read whole — review finding 1).
+function makerOf(A, m) { const k = A.masterDedupeKey(m); return k.slice(A.masterDedupeKey(Object.assign({}, m, { manufacturer: '' })).length + 1); }
+// The row as the app would key it with no maker — two rows that agree here are twins.
+function keyNoMaker(A, m) { return A.masterDedupeKey(Object.assign({}, m, { manufacturer: '' })); }
 function tabRules(rows, A) {
   const out = [];
   const exact = {}, product = {};
@@ -362,15 +374,32 @@ function tabRules(rows, A) {
   Object.keys(exact).forEach(e => { if (exact[e].length > 1) exact[e].forEach(i => { exactIdx.add(i); out.push({ i, id: 'dup-exact', field: 'itemNum', note: 'identical row appears ' + exact[e].length + '× — the app keeps one' }); }); });
   Object.keys(product).forEach(p => {
     const g = product[p]; if (g.length < 2) return;
-    const stories = new Set(g.map(i => A.masterDedupeKey(rows[i])));
-    if (stories.size < 2) return;
-    g.forEach(i => { if (!exactIdx.has(i)) out.push({ i, id: 'dup-key', field: 'itemNum', note: 'one product (number, variation, unit, rail, sub type, date) told ' + stories.size + ' ways' }); });
+    const byMaker = {};
+    g.forEach(i => { const mk = makerOf(A, rows[i]); (byMaker[mk] = byMaker[mk] || []).push(i); });
+    const makers = Object.keys(byMaker);
+    if (byMaker[''] && makers.length > 1) {
+      // only true twins (the same row but for the maker) — review finding 3
+      const twins = {};
+      g.forEach(i => { const t = keyNoMaker(A, rows[i]); (twins[t] = twins[t] || []).push(i); });
+      Object.keys(twins).forEach(t => {
+        const tw = twins[t]; const blank = tw.filter(i => makerOf(A, rows[i]) === '');
+        if (!blank.length || blank.length === tw.length) return;
+        tw.forEach(i => out.push({ i, id: 'dup-maker-gap', field: 'manufacturer', note: 'the same row ' + tw.length + ' times, ' + blank.length + ' with no maker — the app shows each one' }));
+      });
+    }
+    makers.forEach(mk => {
+      const gm = byMaker[mk]; if (gm.length < 2) return;
+      const stories = new Set(gm.map(i => A.masterDedupeKey(rows[i])));
+      if (stories.size < 2) return;
+      gm.forEach(i => { if (!exactIdx.has(i)) out.push({ i, id: 'dup-key', field: 'itemNum', note: 'one product (number, variation, unit, rail, sub type, date, maker) told ' + stories.size + ' ways' }); });
+    });
   });
   return out;
 }
 const TAB_RULES = [
   { id: 'dup-exact', sev: 'check', field: 'itemNum', title: 'identical rows by the app\'s own dedupe key (the app keeps one, drops the rest) — the S154 duplicates' },
-  { id: 'dup-key', sev: 'look', field: 'itemNum', title: 'one product (number, variation, unit, rail, sub type, date) with two different roads or descriptions' },
+  { id: 'dup-key', sev: 'look', field: 'itemNum', title: 'one product (number, variation, unit, rail, sub type, date, maker) with two different roads or descriptions' },
+  { id: 'dup-maker-gap', sev: 'check', field: 'manufacturer', title: 'one product on two rows, one with a maker and one without — the app shows both (fill in the maker, or remove the extra row)' },
   // v0.9.1880 (CATALOG_ROW_ID_PLAN): the Row ID — checked only on a tab that HAS the column (Master Version 2.20 adds it)
   { id: 'row-id-missing', sev: 'check', field: 'rowId', title: 'a row with no Row ID (every row on an item tab gets one — the Office and the master edits mint them)' },
   { id: 'row-id-bad', sev: 'check', field: 'rowId', title: 'a Row ID that is not one (10 characters from the Row ID alphabet, config.js)' },
@@ -414,7 +443,7 @@ function checkTab(A, t, csvRows) {
       if (note) res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: rule.id, field: rule.field, value: String(m[rule.field] == null ? '' : m[rule.field]), note: String(note) });
     });
   });
-  tabRules(parsed, A).forEach(f => { const m = parsed[f.i]; res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: f.id, field: f.field, value: m.itemNum, note: f.note }); });
+  tabRules(parsed, A).forEach(f => { const m = parsed[f.i]; res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: f.id, field: f.field, value: String(m[f.field] == null ? '' : m[f.field]), note: f.note }); });   // the cell of the rule's own field (review finding 2: a maker gap shows the maker cell)
   // v0.9.1880: Row IDs — only where the tab has the column. Duplicates are
   // judged across the WHOLE master afterwards (rowIdDuplicates), so this keeps
   // every ID it saw.

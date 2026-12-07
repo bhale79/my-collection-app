@@ -812,6 +812,9 @@
     });
     return n;
   }
+  // 2026-12-06 (giftbought): the Gift list's "places you've bought from" read THIS count (one count, two screens);
+  // named "purchase" there — gift-list.js is held free of the word the family's marks use
+  window._ctPurchaseCounts = _ctBoughtCounts;
   // A Date Added as an ISO day ('2026-12-04'), whatever way an older row wrote it; '' when unknown.
   function _ctIsoDay(v) {
     var s = String(v == null ? '' : v).trim();

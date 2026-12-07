@@ -820,7 +820,13 @@ function _deduplicateMaster(rows) {
     // (40' vs 45' container assortments) or release DATE (Jan vs Sep waves, month
     // matters) are real distinct products and must not be dropped. _yearRaw keeps
     // the full date; the display-formatted yearProd would re-collapse same-year waves.
-    const key = m.itemNum + '|' + (m.roadName || '') + '|' + m.variation + '|' + (m.poweredDummy || '') + '|' + (m.description || '') + '|' + (m.trackPower || '') + '|' + (m.subType || '') + '|' + (m._yearRaw || '');
+    // 2026-12-06 (makerdedupe, [stated] Brad "Yes and ship it"): the MAKER is the
+    // last field. Two makers can sell the same number with the same words (E. Suydam
+    // and California Model Co re-issues on Other HO Brands — 13 pairs on 2026-12-06);
+    // without the maker the app showed only one of them. Trimmed and lower-cased so
+    // "E. Suydam & Co" and "e. suydam & co " stay one maker. The maker stays LAST:
+    // tools/master-audit/audit.js lifts this line and reads the maker off the end.
+    const key = m.itemNum + '|' + (m.roadName || '') + '|' + m.variation + '|' + (m.poweredDummy || '') + '|' + (m.description || '') + '|' + (m.trackPower || '') + '|' + (m.subType || '') + '|' + (m._yearRaw || '') + '|' + String(m.manufacturer || '').trim().toLowerCase();
     const kept = seen.get(key);
     if (kept) {
       // v0.9.1880: the twin the app folds away keeps answering to its own
