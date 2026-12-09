@@ -2156,6 +2156,16 @@ function _wizLocOptionsHtml(selectedVal) {
   }
   return html;
 }
+// 2026-12-08 (locationdefault): the small "Don't ask me this" under every Storage
+// Location box on the Add screen — ONE helper, words in RR_NEW_MEMBER_START.locOff.
+function rrLocOffLinkHtml() {
+  var C = (typeof RR_NEW_MEMBER_START !== 'undefined' && RR_NEW_MEMBER_START.locOff) || null;
+  if (!C) return '';
+  return '<div style="text-align:right;margin-top:0.2rem">'
+    + '<button type="button" class="rr-loc-off" onclick="rrLocationStopAsking()" title="' + String(C.title).replace(/"/g, '&quot;') + '"'
+    + ' style="background:none;border:none;padding:0.35rem 0.2rem;min-height:36px;color:var(--text-dim);font-family:var(--font-body);font-size:0.78rem;text-decoration:underline;cursor:pointer">'
+    + rrEsc(C.link) + '</button></div>';
+}
 function _wizLocationFieldHtml(currentVal) {
   return '<div style="font-size:0.72rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.3rem">📍 Storage Location</div>'
     + '<div style="display:flex;gap:0.4rem;align-items:center">'
@@ -2167,7 +2177,8 @@ function _wizLocationFieldHtml(currentVal) {
     + '<div id="wiz-loc-addrow" style="display:none;gap:0.4rem;margin-top:0.4rem">'
     + '<input type="text" id="wiz-loc-newinput" placeholder="New location name" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_wizLocAddNew();}" style="flex:1;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.7rem;color:var(--text);font-family:var(--font-body);font-size:0.9rem;outline:none;box-sizing:border-box">'
     + '<button type="button" onclick="_wizLocAddNew()" style="white-space:nowrap;padding:0.55rem 0.8rem;border-radius:8px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-size:0.82rem;font-weight:700;cursor:pointer">Add</button>'
-    + '</div>';
+    + '</div>'
+    + rrLocOffLinkHtml();
 }
 function _wizLocSelect(sel) {
   if (typeof wizard !== 'undefined' && wizard && wizard.data) wizard.data.location = sel.value || '';

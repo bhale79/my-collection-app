@@ -306,11 +306,15 @@ function showNonItemDetailPage(type, key) {
     + '</div>';
 
   // ── ACTION TOOLBAR ──
-  html += '<div class="rr-detail-actions" style="display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap">';
+  // 2026-12-08 (itempagetidy): the same layout as the item page — Update Info/Pictures,
+  // then the two drop-downs (RR_ITEM_MENUS, config.js); every button kept, in its menu.
+  html += '<div class="rr-detail-actions rr-act-v2">';
   html +=   '<button onclick="_nonItemDetailEdit(' + typeArg + ',' + keyArg + ')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
        +     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
        +     'Update Info/Pictures'
        +   '</button>';
+  html += rrItemMenuTogglesHtml();
+  html += '<div class="rr-act-pool" data-rr-pool="sell" hidden>';
   html +=   '<button id="detail-record-sale" onclick="_collectionSold(' + typeArg + ',' + keyArg + ')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2ecc71;background:var(--bg-card);background:color-mix(in srgb, rgb(46,204,113) 10%, var(--bg-card));color:var(--t-green);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
        +     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>'
        +     'Record Sale'
@@ -321,15 +325,18 @@ function showNonItemDetailPage(type, key) {
          +   'List for Sale'
          + '</button>';
   }
-  html +=   '<button onclick="_collectionUpgrade(' + typeArg + ',' + keyArg + ')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #8b5cf6;background:var(--bg-card);background:color-mix(in srgb, rgb(139,92,246) 10%, var(--bg-card));color:var(--t-purple);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
+  html +=   '<button id="detail-upgrade" onclick="_collectionUpgrade(' + typeArg + ',' + keyArg + ')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #8b5cf6;background:var(--bg-card);background:color-mix(in srgb, rgb(139,92,246) 10%, var(--bg-card));color:var(--t-purple);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
        +     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'
        +     'Add to Upgrade List'
        +   '</button>';
+  html += '</div>';
+  html += '<div class="rr-act-pool" data-rr-pool="manage" hidden>';
   if (typeof rrMoveBtnHtml === 'function') html += rrMoveBtnHtml(entry);   // v0.9.2077: '' unless this copy is a My Collection row and moving is on
   html +=   '<button id="detail-remove-item" onclick="_collectionRemove(' + typeArg + ',' + keyArg + ',&apos;page&apos;)" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text-dim);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
        +     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/></svg>'
        +     'Remove from Collection'
        +   '</button>';
+  html += '</div>';
   html += '</div>';
 
   // ── DETAILS CARD ──
@@ -365,7 +372,7 @@ function showNonItemDetailPage(type, key) {
   html += '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem">'
        +    '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">'
        +      '<div style="font-family:var(--font-head);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent2)">Photos</div>'
-       +      (photoLink ? '<a href="' + photoLink + '" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent2);text-decoration:none">Open Drive Folder ↗</a>' : '')
+       +      (photoLink ? '<a class="rr-photo-folder-link" href="' + photoLink + '" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent2);text-decoration:none">Open Drive Folder ↗</a>' : '')
        +    '</div>'
        +    '<div id="ni-detail-photos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0.75rem;min-height:80px">'
        +      (photoLink
@@ -1133,12 +1140,34 @@ function showItemDetailPage(idx, copyInvId, opts) {
     // Bug 15 (Session 154): when a specific copy was clicked (item owned in
     // multiple copies), select THAT copy by inventory ID so its box/IS/
     // condition/photos show — not just the first matching copy.
+    //
+    // 2026-12-08 (secondcopy, HOLD gotitp — PLAN_2026-12-08_SECOND_COPY_OPENS_
+    // ITSELF.md): the clicked copy is found by its Inventory ID ALONE. It used
+    // to be accepted only when its number was spelled exactly like the catalog
+    // row's — and the app saves a powered unit as "2343-P" where the catalog
+    // writes 2343P, so a second 2343-P never matched and the page quietly drew
+    // the FIRST 2343 (Brad's copy 281); Remove on that page would have removed
+    // 281. A known id now never falls back to another copy: if it is gone the
+    // page says so and draws no copy; if it belongs to a different catalog row
+    // that row's page is drawn for it.
     if (copyInvId) {
-      var _ckey = Object.keys(state.personalData).find(function(k){
-        var p = state.personalData[k];
-        return p && p.owned && String(p.inventoryId) === String(copyInvId) && p.itemNum === item.itemNum;
-      });
-      if (_ckey) { pdKey = _ckey; pd = state.personalData[_ckey]; }
+      var _ckey = rrDetailCopyKey(copyInvId, item);
+      var _cpd = _ckey ? state.personalData[_ckey] : null;
+      if (_cpd && !_wantMode && !rrCopyFitsRow(_cpd, item) && !(opts && opts._ownRow)) {
+        var _own = (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow(_cpd) : null;
+        var _ownIdx = _own ? ((typeof _masterIdxOf === 'function') ? _masterIdxOf(_own) : state.masterData.indexOf(_own)) : -1;
+        if (_ownIdx >= 0 && _ownIdx !== idx) {
+          return showItemDetailPage(_ownIdx, copyInvId, Object.assign({}, opts || {}, { _ownRow: true }));
+        }
+      }
+      if (_cpd) { pdKey = _ckey; pd = _cpd; }
+      else {
+        pdKey = null; pd = null;
+        console.warn('[detail] copy ' + copyInvId + ' is not in the collection — drawing no copy rather than another one');
+        if (!_wantMode && typeof showToast === 'function') {
+          showToast('That copy is not in your collection any more.', 4000, true);
+        }
+      }
     }
   } else {
     // v0.9.1254 (finding L): the index is cleared whenever personalData is
@@ -1175,6 +1204,9 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // nothing downstream can guess. In want mode there is no owned copy and the
   // pin is cleared, so a stale id cannot leak into the next page.
   window._lastDetailCopyInv = (pd && pd.inventoryId) ? String(pd.inventoryId) : null;
+  // 2026-12-08 (secondcopy): a copy was named and is not there — the page
+  // draws no copy, and its buttons must not fall back to another one.
+  window._lastDetailNoCopy = !!(copyInvId && !pd && !_wantMode);
   // v0.9.1765: the page also pins the catalog ROW OBJECT it drew. The copy
   // id above says WHICH COPY; this says WHICH ITEM. _lastDetailIdx is only a
   // position, and a background era refresh moves every row after the
@@ -1407,11 +1439,24 @@ function showItemDetailPage(idx, copyInvId, opts) {
   </div>`;
   } else {
   html += `
-  <div class="rr-detail-actions" style="display:flex;gap:0.5rem;margin-bottom:1.5rem;flex-wrap:wrap">
+  <div class="rr-detail-actions rr-act-v2">
+    <!-- 2026-12-08 (itempagetidy, PLAN_2026-12-08_ITEM_PAGE_TIDY.md; [stated] Brad 15:43 CT): Update Info/Pictures as it was; Maintenance + Share side by side; then the two drop-downs (RR_ITEM_MENUS, config.js) -->
     <button onclick="showItemDetailPage_edit(${idx})" data-ctip="Edit this item's details and add photos all in one place." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
       Update Info/Pictures
     </button>
+    <div class="rr-act-row">
+    ${(typeof _maintIsOwner==='function' && _maintIsOwner()) ? `<button id="detail-maintenance" onclick="_maintOpenPanel(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" data-ctip="Owner preview: manuals, parts diagrams, repair videos and parts search for this item." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Maintenance
+    </button>` : ''}
+    <button id="detail-share-item" onclick="shareSingleItem(${idx},'${pd && pd.inventoryId ? pd.inventoryId : ''}')" data-ctip="Share this item as a PDF — photos, condition and details — by email or text." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2ecc71;background:var(--bg-card);background:color-mix(in srgb, rgb(46,204,113) 10%, var(--bg-card));color:var(--t-green);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      Share
+    </button>
+    </div>
+    ${rrItemMenuTogglesHtml()}
+    <div class="rr-act-pool" data-rr-pool="sell" hidden>
     <button id="detail-record-sale" onclick="collectionActionSold(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}',${pd && pd.row ? pd.row : 0},'${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" data-ctip="Did you sell something? Record that here." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2ecc71;background:var(--bg-card);background:color-mix(in srgb, rgb(46,204,113) 10%, var(--bg-card));color:var(--t-green);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       Record Sale
@@ -1425,29 +1470,25 @@ function showItemDetailPage(idx, copyInvId, opts) {
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
       List for Sale
     </button>`}
-    <button onclick="showAddToUpgradeModal('${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}',${pd && pd.row ? pd.row : 0},'${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #8b5cf6;background:var(--bg-card);background:color-mix(in srgb, rgb(139,92,246) 10%, var(--bg-card));color:var(--t-purple);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
+    <button id="detail-upgrade" onclick="showAddToUpgradeModal('${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}',${pd && pd.row ? pd.row : 0},'${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #8b5cf6;background:var(--bg-card);background:color-mix(in srgb, rgb(139,92,246) 10%, var(--bg-card));color:var(--t-purple);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
       Add to Upgrade List
     </button>
+    </div>
+    <div class="rr-act-pool" data-rr-pool="manage" hidden>
     ${typeof rrAddPieceBtnHtml === 'function' ? rrAddPieceBtnHtml(pd) : ''}
     ${typeof rrDuplicateBtnHtml === 'function' ? rrDuplicateBtnHtml(pd) : ''}
-    ${(pd && pd.groupId) ? `<button onclick="_breakUpGroupFromDetail(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}')" data-ctip="Unlink the pieces in this group — they all stay in your collection." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--accent2);background:var(--bg-card);background:color-mix(in srgb, rgb(201,146,42) 10%, var(--bg-card));color:var(--accent2);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
+    ${(pd && pd.groupId) ? `<button id="detail-breakup" onclick="_breakUpGroupFromDetail(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}')" data-ctip="Unlink the pieces in this group — they all stay in your collection." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--accent2);background:var(--bg-card);background:color-mix(in srgb, rgb(201,146,42) 10%, var(--bg-card));color:var(--accent2);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       Break Up Group
     </button>` : ''}
-    ${(typeof _maintIsOwner==='function' && _maintIsOwner()) ? `<button id="detail-maintenance" onclick="_maintOpenPanel(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" data-ctip="Owner preview: manuals, parts diagrams, repair videos and parts search for this item." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      Maintenance
-    </button>` : ''}
-    <button id="detail-share-item" onclick="shareSingleItem(${idx},'${pd && pd.inventoryId ? pd.inventoryId : ''}')" data-ctip="Share this item as a PDF — photos, condition and details — by email or text." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2ecc71;background:var(--bg-card);background:color-mix(in srgb, rgb(46,204,113) 10%, var(--bg-card));color:var(--t-green);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
-      Share
-    </button>
     ${typeof rrMoveBtnHtml === 'function' ? rrMoveBtnHtml(pd) : ''}
     <button id="detail-remove-item" onclick="_removeFromCollectionDetail(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}')" data-ctip="Remove this item from your collection." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #e74c3c;background:var(--bg-card);background:color-mix(in srgb, rgb(231,76,60) 10%, var(--bg-card));color:var(--t-danger);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
       Remove from Collection
     </button>
+
+    </div>
   </div>`;
   }
 
@@ -1666,7 +1707,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
   if (!_wantMode) _photoCard = `<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:1.25rem">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
       <div style="font-family:var(--font-head);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent2)">Photos</div>
-      ${_photoLink ? `<a href="${_photoLink}" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent2);text-decoration:none">Open Drive Folder \u2197</a>` : ''}
+      ${_photoLink ? `<a class="rr-photo-folder-link" href="${_photoLink}" target="_blank" rel="noopener" style="font-size:0.75rem;color:var(--accent2);text-decoration:none">Open Drive Folder \u2197</a>` : ''}
     </div>
     ${_grpPhotoMembers.length
       ? '<div style="margin-bottom:0.9rem;border:1px solid var(--border);border-radius:10px;padding:0.7rem 0.85rem;background:var(--surface2)">'
@@ -2011,6 +2052,12 @@ async function _removeFromCollectionDetail(idx, itemNum, variation) {
   variation = (variation === '&apos;' || variation == null) ? '' : variation;
   var pdKey = (typeof _detailPdKey === 'function') ? _detailPdKey({itemNum: itemNum, variation: variation}) : ((typeof findPDKey === 'function') ? findPDKey(itemNum, variation) : null);
   var pd = pdKey ? state.personalData[pdKey] : null;
+  // 2026-12-08 (secondcopy): the page named a copy and it is not there — never
+  // hand removeCollectionItem a bare number (it would find the first copy).
+  if (!pd && (window._lastDetailCopyInv || window._lastDetailNoCopy)) {
+    if (typeof showToast === 'function') showToast('That copy is not in your collection any more — nothing was removed.', 4000, true);
+    return;
+  }
   var row = pd ? pd.row : null;
   if (typeof removeCollectionItem === 'function') {
     await removeCollectionItem(itemNum, variation, row, pd ? pd.inventoryId : '', rrRemoveLeaveNow());
@@ -2200,30 +2247,72 @@ function _buildPhotoGallery(el, photos, opts) {
   // them 44 px and they piled up over the picture.) Worded labels, so
   // .rr-tap-wide (the phone tap floor that lets the button grow to its words).
   // All three still act on the photo shown large (select() wires them).
+  //
+  // 2026-12-08 (itempagetidy, PLAN_2026-12-08_ITEM_PAGE_TIDY.md; [stated] Brad 15:39 CT
+  // "the crop delete and to inbox button are too big. the crop should be small and to
+  // the top right of the picture" \u2192 15:47 CT "yes" to the picture he was shown): a small
+  // \u2702 and \u22EF on the picture's top-right corner (supersedes v0.9.1976's row above it \u2014
+  // three worded buttons were the problem then; two small round icons now). \u22EF opens
+  // the photo's menu: Move to Photo Inbox, Open Drive folder, then Delete photo in red
+  // and last. Words: RR_ITEM_MENUS.photo (config.js). All still act on the photo shown
+  // large (select() below wires them).
+  var _PW = RR_ITEM_MENUS.photo;   // the words, in one place (config.js)
   var photoTools = document.createElement('div');
   photoTools.className = 'rr-photo-tools';
-  photoTools.style.cssText = 'display:flex;justify-content:flex-end;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.4rem';
-  var _toolBtn = function (glyph, word, title) {
+  var _icon = function (glyph, title, cls) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.title = title; b.setAttribute('aria-label', title);
+    b.className = 'rr-photo-ico ' + cls;
+    b.textContent = glyph;
+    return b;
+  };
+  var _line = function (glyph, word, title) {
     var b = document.createElement('button');
     b.type = 'button';
     b.title = title;
-    b.className = 'rr-tap-wide';
-    b.style.cssText = 'display:inline-flex;align-items:center;gap:0.3rem;padding:0.3rem 0.65rem;border-radius:7px;'
-      + 'border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-body);'
-      + 'font-size:0.78rem;font-weight:600;cursor:pointer;line-height:1.1';
-    b.innerHTML = '<span aria-hidden="true">' + glyph + '</span><span>' + word + '</span>';
+    b.innerHTML = '<span aria-hidden="true">' + glyph + '</span> <span>' + rrEsc(word) + '</span>';
     return b;
   };
   // v0.9.1499 (Brad): Delete and Send-back-to-Inbox on the big gallery --
   // the page he actually looks at had no delete, and a misfiled photo had
   // no road back to the inbox at all. Both act on the photo shown large.
-  var inboxBtn = _toolBtn('\u21A9', 'To Inbox', 'Send this photo back to the Photo Inbox to re-file it');
-  var delBtn = _toolBtn('\uD83D\uDDD1', 'Delete', 'Delete this photo (moves to Drive trash \u2014 recoverable)');
-  var editBtn = _toolBtn('\u2702', 'Crop', 'Rotate / crop this photo');
-  photoTools.appendChild(inboxBtn); photoTools.appendChild(delBtn); photoTools.appendChild(editBtn);
-  heroWrap.appendChild(photoTools);
+  var inboxBtn = _line('\u21A9', _PW.inbox, 'Send this photo back to the Photo Inbox to re-file it');
+  var delBtn = _line('\uD83D\uDDD1', _PW.del, 'Delete this photo (moves to Drive trash \u2014 recoverable)');
+  var editBtn = _icon('\u2702', _PW.crop, 'rr-photo-crop');
+  var moreBtn = _icon('\u22EF', _PW.more, 'rr-photo-more');
+  var folderA = null;
+  if (opts.folderLink) {
+    folderA = document.createElement('a');
+    folderA.href = opts.folderLink; folderA.target = '_blank'; folderA.rel = 'noopener';
+    folderA.innerHTML = '<span aria-hidden="true">\uD83D\uDCC1</span> <span>' + rrEsc(_PW.folder) + ' \u2197</span>';
+  }
+  var photoPool = document.createElement('div');
+  photoPool.className = 'rr-act-pool'; photoPool.hidden = true;
+  photoPool.appendChild(inboxBtn); if (folderA) photoPool.appendChild(folderA); photoPool.appendChild(delBtn);
+  moreBtn.onclick = function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    rrActMenuShow(moreBtn, _PW.title,
+      [{ el: inboxBtn }, { el: folderA }, { el: delBtn, danger: true }].filter(function (x) { return !!x.el; }), photoPool);
+  };
+  photoTools.appendChild(editBtn); photoTools.appendChild(moreBtn);
   heroWrap.appendChild(heroLink);
+  heroWrap.appendChild(photoTools);
+  heroWrap.appendChild(photoPool);
   galBody.appendChild(heroWrap);
+  // The card's own "Open Drive Folder \u2197" link above the photos is in the \u22EF menu now —
+  // only for the page's OWN photo card (a group page's member and set galleries open
+  // other folders). The card is marked; app.css hides its link only while a gallery
+  // with a \u22EF is in it, so the link comes back the moment the last photo is gone.
+  if (folderA && (el.id === 'item-detail-photos' || el.id === 'ni-detail-photos')) {
+    try {
+      var _cardUp = el.parentElement;
+      for (var _u = 0; _u < 4 && _cardUp; _u++) {
+        if (_cardUp.querySelector && _cardUp.querySelector('.rr-photo-folder-link')) { _cardUp.classList.add('rr-photo-card'); break; }
+        _cardUp = _cardUp.parentElement;
+      }
+    } catch (eFl) {}
+  }
 
   // Rail (only when there is more than one photo)
   var rail = null, thumbs = [], mainBtn = null;
@@ -2710,6 +2799,164 @@ function rrAddPieceMissing(pdOrKey) {
     return false;
   });
 }
+// ── 2026-12-08 (itempagetidy): the item page's drop-down menus ────────────────
+// PLAN_2026-12-08_ITEM_PAGE_TIDY.md. [stated] Brad 15:43 CT: "update should stay the
+// same, maintenance and share buttons should be underneath and side by side, then ...
+// two drop downs" → the names "Sell or Upgrade ▾" and "Manage Item ▾" → 15:55 CT "yes".
+// Every button the page had is still built exactly as before — same id, same onclick —
+// in a hidden pool under the drop-downs (.rr-act-pool). Opening a menu MOVES those
+// very buttons into it and puts them back when it closes, so there is ONE copy of each
+// button and its click is the one it always had. The words and the order live in
+// RR_ITEM_MENUS (config.js). The photo's ⋯ menu (_buildPhotoGallery) uses the same box.
+// Like every pop-up: a tap outside does nothing, Back closes, and "✕ Close" is on it.
+var _rrActOpen = null;
+function rrItemMenuTogglesHtml() {
+  var M = RR_ITEM_MENUS;
+  var one = function (k) {
+    var c = M[k];
+    return '<button type="button" class="rr-act-toggle" data-rr-menu="' + k + '" aria-haspopup="menu" aria-expanded="false"'
+      + ' onclick="rrItemMenuOpen(\'' + k + '\', this)">'
+      + '<span class="rr-act-glyph" aria-hidden="true">' + rrEsc(c.glyph) + '</span> <span>' + rrEsc(c.label) + '</span>'
+      + ' <span class="rr-act-caret" aria-hidden="true">▾</span></button>';
+  };
+  return '<div class="rr-act-row rr-act-menus">' + one('sell') + one('manage') + '</div>';
+}
+function rrItemMenuOpen(which, btn) {
+  var c = RR_ITEM_MENUS[which];
+  if (!c || !btn) return;
+  var wrap = btn.closest ? btn.closest('.rr-detail-actions') : null;
+  var home = wrap ? wrap.querySelector('.rr-act-pool[data-rr-pool="' + which + '"]') : null;
+  if (!home) return;
+  var order = c.lines || [], danger = c.danger || [];
+  var rank = function (el) { var i = order.indexOf(el.id); return i < 0 ? order.length : i; };
+  var kids = Array.prototype.slice.call(home.children)
+    .map(function (el, i) { return { el: el, i: i }; })
+    .sort(function (a, b) { return (rank(a.el) - rank(b.el)) || (a.i - b.i); });   // a button RR_ITEM_MENUS doesn't name goes last, never lost
+  rrActMenuShow(btn, c.label, kids.map(function (k) { return { el: k.el, danger: danger.indexOf(k.el.id) >= 0 }; }), home);
+}
+function rrItemMenuClose() {
+  if (_rrActOpen) _rrActOpen.close(false);
+}
+// anchor = the button that opened it; lines = [{el, danger}]; home = the hidden pool the
+// elements live in and go back to.
+function rrActMenuShow(anchor, title, lines, home) {
+  rrItemMenuClose();
+  lines = (lines || []).filter(function (x) { return x && x.el; });
+  if (!anchor || !home || !lines.length) return;
+  var ov = document.createElement('div');
+  ov.id = 'rr-act-menu';
+  ov.className = 'rr-act-overlay';
+  var box = document.createElement('div');
+  box.className = 'rr-act-menu';
+  box.setAttribute('role', 'menu');
+  box.setAttribute('aria-label', title);
+  var head = document.createElement('div');
+  head.className = 'rr-act-head';
+  var tt = document.createElement('span');
+  tt.className = 'rr-act-title';
+  tt.textContent = title;
+  var x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'rr-act-close';
+  x.innerHTML = '<span aria-hidden="true">✕</span> ' + rrEsc(RR_ITEM_MENUS.close);
+  head.appendChild(tt); head.appendChild(x);
+  box.appendChild(head);
+  var moved = [], sep = false;
+  lines.forEach(function (ln) {
+    var el = ln.el;
+    if (ln.danger && !sep && moved.length) {
+      var hr = document.createElement('div'); hr.className = 'rr-act-sep'; box.appendChild(hr); sep = true;
+    }
+    moved.push({ el: el, style: el.getAttribute('style'), cls: el.getAttribute('class'), role: el.getAttribute('role') });
+    el.removeAttribute('style');   // the page-button look comes off; the menu-line look goes on
+    el.classList.add('rr-act-line');
+    if (ln.danger) el.classList.add('rr-act-danger');
+    el.setAttribute('role', 'menuitem');
+    box.appendChild(el);
+  });
+  // The menu lives on <body> (BackStack watches body), but it takes the colours of the page it
+  // opened on — the item page is drawn in the cream palette (.main), the chrome around it is not.
+  try {
+    var cs = getComputedStyle(anchor);
+    ['--surface', '--surface2', '--bg-card', '--text', '--text-mid', '--text-dim', '--border', '--border-hi', '--t-danger', '--navy']
+      .forEach(function (v) { var val = cs.getPropertyValue(v); if (val && val.trim()) box.style.setProperty(v, val.trim()); });
+  } catch (eCs) {}
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  var shut = false;
+  var place = function () {
+    if (shut || !anchor.isConnected) return;   // the page was redrawn under the menu: it stays where it is
+    var r = anchor.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var w = Math.min(Math.max(r.width, 260), vw - 16);
+    box.style.width = w + 'px';
+    box.style.maxHeight = (vh - 16) + 'px';
+    var bh = box.offsetHeight;
+    var left = Math.min(Math.max(8, r.right - w), vw - w - 8);
+    if (r.left + w <= vw - 8 && r.left >= 8 && !anchor.classList.contains('rr-photo-ico')) left = r.left;
+    var top;
+    var lowHalf = (r.top + r.bottom) / 2 > vh / 2;
+    if (lowHalf && r.top - 6 - bh >= 8) top = r.top - 6 - bh;               // the drop-downs low on the page open upward
+    else if (r.bottom + 6 + bh <= vh - 8) top = r.bottom + 6;
+    else if (r.top - 6 - bh >= 8) top = r.top - 6 - bh;
+    else top = Math.max(8, vh - bh - 8);
+    box.style.left = Math.round(left) + 'px';
+    box.style.top = Math.round(top) + 'px';
+  };
+  var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); close(true); } };
+  var onMove = function () { place(); };
+  var close = function (refocus) {
+    if (shut) return;
+    shut = true;
+    moved.forEach(function (m) {
+      var el = m.el;
+      if (m.style == null) el.removeAttribute('style'); else el.setAttribute('style', m.style);
+      if (m.cls == null) el.removeAttribute('class'); else el.setAttribute('class', m.cls);
+      if (m.role == null) el.removeAttribute('role'); else el.setAttribute('role', m.role);
+      if (home.isConnected) home.appendChild(el);
+      else if (el.parentNode) el.parentNode.removeChild(el);   // the page was redrawn under the menu: these were its old buttons
+    });
+    try { document.removeEventListener('keydown', onKey, true); } catch (e) {}
+    try { window.removeEventListener('resize', onMove); window.removeEventListener('scroll', onMove, true); } catch (e) {}
+    if (ov.parentNode) ov.parentNode.removeChild(ov);
+    if (_rrActOpen && _rrActOpen.ov === ov) _rrActOpen = null;
+    try { anchor.setAttribute('aria-expanded', 'false'); anchor.classList.remove('rr-act-on'); } catch (e) {}
+    if (refocus && anchor.isConnected) { try { anchor.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  // A line picked: the menu is put away FIRST (in the capture phase), then the line's
+  // own click runs as it always did — so a pop-up it opens is the only one on screen
+  // and the device Back button closes that one. If the page was redrawn while the
+  // menu was open, its old buttons do nothing; the menu just closes.
+  box.addEventListener('click', function (ev) {
+    var hit = null;
+    for (var i = 0; i < moved.length; i++) { if (moved[i].el === ev.target || moved[i].el.contains(ev.target)) { hit = moved[i].el; break; } }
+    if (!hit) return;
+    if (!home.isConnected) {
+      ev.stopPropagation(); ev.preventDefault(); close(false);
+      if (typeof showToast === 'function') showToast(RR_ITEM_MENUS.redrawn, 3500);
+      return;
+    }
+    close(false);
+  }, true);
+  x.onclick = function () { close(true); };
+  rrDismissGuard(ov, function () { close(true); });   // a tap outside does nothing; Back closes
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', onMove);
+  window.addEventListener('scroll', onMove, true);
+  anchor.setAttribute('aria-expanded', 'true');
+  anchor.classList.add('rr-act-on');
+  _rrActOpen = { ov: ov, close: close, anchor: anchor };
+  place();
+  try { (moved[0].el).focus({ preventScroll: true }); } catch (e) {}
+}
+if (typeof window !== 'undefined') {
+  window.rrItemMenuTogglesHtml = rrItemMenuTogglesHtml;
+  window.rrItemMenuOpen = rrItemMenuOpen;
+  window.rrItemMenuClose = rrItemMenuClose;
+  window.rrActMenuShow = rrActMenuShow;
+}
+
 function rrAddPieceBtnHtml(pd) {
   var C = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
   // v0.9.2029: every item (not a box / sheet / carton row) can take another
@@ -3283,6 +3530,54 @@ if (typeof window !== 'undefined') {
 
 // Resolve the personalData key for the copy the detail page is currently
 // showing. Falls back to first match if the remembered key is stale.
+// ── 2026-12-08 (secondcopy, HOLD gotitp) ─────────────────────────────────
+// rrDetailCopyKey: the store key of the OWNED copy with this Inventory ID —
+// the id is unique, so nothing else is compared. A key handed in instead of
+// an id (a copy saved without one) is accepted as itself. '' / null when the
+// copy is not in the collection: the caller says so, it never picks another.
+function rrDetailCopyKey(inv, item) {
+  if (inv == null || inv === '') return null;
+  var s = String(inv), pdAll = (state && state.personalData) || {}, hits = [];
+  for (var k in pdAll) {
+    var p = pdAll[k];
+    if (p && p.owned && String(p.inventoryId) === s) hits.push(k);
+  }
+  // An old -BOX row can carry its item's Inventory ID (app-data.js "Bug 14"
+  // keeps it under id|ITEMNUM). Then the id names TWO records — the one that
+  // belongs on this page's row wins; the plain id key comes next.
+  if (hits.length > 1 && item) {
+    var fit = hits.filter(function (h) { return rrCopyFitsRow(pdAll[h], item); });
+    if (fit.length) hits = fit;
+  }
+  if (hits.length > 1 && hits.indexOf(s) >= 0) return s;
+  if (hits.length) return hits[0];
+  var own = pdAll[s];
+  return (own && own.owned && !own.inventoryId) ? s : null;
+}
+// rrCopyFitsRow: does this copy belong on this catalog row's page? The app
+// and the catalog spell a unit two ways — the app 2343-P / 2343T-D / 2343-C,
+// the catalog 2343P / 2343T / 2343C (Lionel: P powered, T dummy, C B-unit) — so the
+// copy's own -P/-D/-T/-C is set aside, and the catalog's undashed P/D/C is
+// set aside, before comparing. Its own catalog row (rrCopyCatalogRow — the
+// lookup that passes what is known about the copy) also counts. Only used as
+// a check on a copy ALREADY found by its id, never to choose one.
+function rrCopyFitsRow(p, item) {
+  if (!p || !item) return true;
+  var up = function (n) { return String(n == null ? '' : n).trim().toUpperCase().replace(/^(\d+)\.0$/, '$1'); };
+  var c = up(p.itemNum), r = up(item.itemNum);
+  if (!c || !r) return true;
+  if (c === r) return true;
+  if (typeof rrNumBare === 'function') { c = up(rrNumBare(c)); r = up(rrNumBare(r)); if (c === r) return true; }
+  var cBare = c.replace(/-[PDTC]$/, '');
+  var rBare = r.replace(/(\d)[PDC]$/, '$1');
+  if (cBare === r || cBare === rBare) return true;
+  if (cBare.replace(/-/g, '') === r.replace(/-/g, '')) return true;
+  try {
+    if (typeof rrCopyCatalogRow === 'function' && rrCopyCatalogRow(p) === item) return true;
+  } catch (e) {}
+  return false;
+}
+if (typeof window !== 'undefined') { window.rrDetailCopyKey = rrDetailCopyKey; window.rrCopyFitsRow = rrCopyFitsRow; }
 function _detailPdKey(item) {
   // v0.9.983 (Stage B — wrong-copy guard): the detail page opened ONE specific
   // copy; resolve by its stable inventoryId first so edit / add-photos / sell /
@@ -3292,11 +3587,16 @@ function _detailPdKey(item) {
   // to trust. Falls through to the old behavior when no copy id is known.
   var _inv = window._lastDetailCopyInv;
   if (_inv) {
-    for (var _ik in state.personalData) {
-      var _ip = state.personalData[_ik];
-      if (_ip && _ip.owned && String(_ip.inventoryId) === String(_inv)) return _ik;
-    }
+    // 2026-12-08 (secondcopy): a page that knows its copy acts on THAT copy or
+    // on none. It used to fall through to "first copy with this number" when
+    // the id was gone — Remove would then have removed a different copy. The
+    // exact record the page drew (its store key) is asked first: an old box
+    // row can share its item's id.
+    var _dk = window._lastDetailPdKey, _dp = _dk ? state.personalData[_dk] : null;
+    if (_dp && _dp.owned && String(_dp.inventoryId) === String(_inv)) return _dk;
+    return rrDetailCopyKey(_inv, item);
   }
+  if (window._lastDetailNoCopy) return null;
   var k = window._lastDetailPdKey;
   if (k && state.personalData[k] && item && state.personalData[k].itemNum === item.itemNum) return k;
   return findPDKey(item.itemNum, item.variation);

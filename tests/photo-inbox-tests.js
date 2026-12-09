@@ -16766,12 +16766,14 @@ META_WRITES.length = 0; TOASTS.length = 0;
         // later. Anything asserting "this line runs" must look at lines that
         // actually run.
         const live = s => s.split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
+        // 2026-12-08 (locationdefault): sign-in now says it is a brand-new member —
+        // createPersonalSheet({ newMember: true }) — so the call may carry options.
         ok('239 …because sign-in creates the sheet instead of asking for it',
-           /createPersonalSheet\(\)\s*\.then\(/.test(live(au)),
+           /createPersonalSheet\([^)]*\)\s*\.then\(/.test(live(au)),
            'auto-discovery is gone and nothing replaced it — a new user has no way in');
-        const cps = live(st).slice(live(st).indexOf('async function createPersonalSheet()'));
+        const cps = live(st).slice(live(st).search(/async function createPersonalSheet\((opts)?\)/));
         ok('239 …and that path still runs the header setup the old screen ran',
-           /async function createPersonalSheet\(\)/.test(live(st)) &&
+           /async function createPersonalSheet\((opts)?\)/.test(live(st)) &&
            /await initPersonalSheet\(state\.personalSheetId\)/.test(cps.slice(0, cps.indexOf('\n}') + 2)),
            'a fresh sheet would come out without its headers');
       }
@@ -19581,9 +19583,12 @@ META_WRITES.length = 0; TOASTS.length = 0;
       const apg = strip(rd72('app-pages.js'));
 
       // ── one source for the catalogue size ──
-      // v0.9.1823: 160,000+ (re-counted 2026-09-27: 160,654 items, 43 item tabs).
+      // v0.9.1823: 160,000+ (re-counted 2026-09-27: 160,654 items, 43 item tabs);
+      // siteupdate 2026-12-08: 239,000+. The RULE, not the digits: one declaration,
+      // a whole number with thousands commas and a trailing + (a re-count moves it).
       ok('272 the catalogue count is declared once, in config',
-         /const BRAND_CATALOG_COUNT = '160,000\+';/.test(cfg) &&
+         /const BRAND_CATALOG_COUNT = '\d{1,3}(,\d{3})+\+';/.test(cfg) &&
+         (cfg.match(/const BRAND_CATALOG_COUNT =/g) || []).length === 1 &&
          /window\.BRAND_CATALOG_COUNT = BRAND_CATALOG_COUNT;/.test(cfg));
       // Assert the EVIDENCE is recorded, not one particular figure — the count
       // will change as the master grows, and pinning the digits would make this
@@ -20671,8 +20676,17 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // Round DOWN, always. 160,654 real items makes "160,000+" true and keeps
       // it true as the master grows; a rounded-UP figure goes stale the wrong
       // way and cannot be defended.
-      ok('284 the claim is a round-DOWN of the real count, never a round-up',
-         !/16[1-9],000|1[7-9]\d,000|2\d\d,000/.test(pv));
+      // siteupdate 2026-12-08: the real count is now written down in ONE file —
+      // tools/site/scale-counts.json "total" (the recount the /scales/ page is built
+      // from) — so the claim is held to that number instead of a hand-typed range.
+      // [stated] Brad 2026-11-29: round DOWN to the nearest 500.
+      {
+        const counted = JSON.parse(fs.readFileSync(p84.join(__dirname, '..', 'tools', 'site', 'scale-counts.json'), 'utf8')).total;
+        const isDown = (fig, real) => { const n = +String(fig || '').replace(/[^\d]/g, ''); return n > 0 && n % 500 === 0 && n <= real; };
+        ok('284 the claim is a round-DOWN of the real count, never a round-up',
+           isDown(cfgFig, counted), cfgFig + ' vs counted ' + counted);
+        ok('284 PLANTED: a figure rounded UP past the count is caught', !isDown('239,500+', 239009) && !isDown('239,100+', 239009) && isDown('239,000+', 239009));
+      }
       ok('284 the meta description carries the same number as the page',
          cfgFig && new RegExp('<meta name="description"[^>]*' + cfgFig.replace('+', '\\+')).test(pv));
 

@@ -89,6 +89,7 @@ async function run(browser, sc, planted) {
   });
   await pg.goto('file://' + path.join(APP, 'index.html'), { waitUntil: 'domcontentloaded' });
   await pg.waitForTimeout(900);
+  await pg.evaluate(require('./item_menu').IN_PAGE);   // revealItemButton (2026-12-08 itempagetidy)
   const out = await pg.evaluate(async sc => {
     const wait = ms => new Promise(z => setTimeout(z, ms));
     localStorage.clear();
@@ -140,7 +141,8 @@ async function run(browser, sc, planted) {
     const _t = window.showToast; window.showToast = function (m) { W.toasts.push(String(m)); try { _t.apply(this, arguments); } catch (e) {} };
     const pageOf = () => ((document.querySelector('.page.active') || {}).id || '');
     const detTxt = () => { const d = document.getElementById('item-detail-content'); return d ? d.textContent.replace(/\s+/g, ' ') : ''; };
-    const visible = sel => [...document.querySelectorAll(sel)].find(b => b.offsetParent !== null) || null;
+    // 2026-12-08 (itempagetidy): Record Sale and Remove sit in the drop-downs; open the menu that holds one, like a tap
+    const visible = sel => window.revealItemButton(sel);
     const openBox = async () => {
       const b = [...document.querySelectorAll('#item-detail-content button')].find(x => x.offsetParent !== null && /Update Info/.test(x.textContent));
       if (!b) return null;

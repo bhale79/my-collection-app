@@ -3638,3 +3638,79 @@ body.rr-menu-dragging, body.rr-menu-dragging * { cursor: col-resize !important; 
    title + Filters on line 1, the pager beside Share on line 2). */
 #page-browse.rr-coll-pin.rr-pin-phone #rr-top-pager { order: 1; flex-basis: auto; margin-left: auto; flex-wrap: nowrap; }
 #page-browse.rr-coll-pin.rr-pin-phone > .page-title > div:not(#rr-top-pager):not(#rr-pin-titles) { order: 2; }
+
+/* ══ 2026-12-08 (itempagetidy) — the item page's buttons, tidied ([stated] Brad 15:39–15:55 CT,
+   PLAN_2026-12-08_ITEM_PAGE_TIDY.md). Update Info/Pictures across the top; Maintenance and
+   Share side by side under it; then the two drop-downs "Sell or Upgrade ▾" and "Manage Item ▾".
+   The buttons inside the drop-downs are the page's own (moved in while the menu is open —
+   rrActMenuShow, app-collection.js). The photo's crop ✂ and ⋯ are small round icons on the
+   photo's top-right corner. .rr-act-v2 outranks the older phone grid above (v0.9.1021). */
+.rr-detail-actions.rr-act-v2 {
+  display: flex !important; flex-direction: column; align-items: stretch;
+  gap: 0.5rem !important; margin-bottom: 1.5rem; max-width: 640px;
+}
+.rr-detail-actions.rr-act-v2 > button { justify-content: center; width: 100%; }
+.rr-act-row { display: flex; gap: 0.5rem; }
+.rr-act-row > button { flex: 1 1 0; min-width: 0; justify-content: center; }
+.rr-act-pool[hidden] { display: none !important; }
+.rr-act-toggle {
+  display: flex; align-items: center; justify-content: center; gap: 0.35rem;
+  padding: 0.5rem 0.9rem; border-radius: 8px; border: 1.5px solid var(--border-hi);
+  background: var(--bg-card); color: var(--text); font-family: var(--font-body);
+  font-size: 0.82rem; font-weight: 600; cursor: pointer;
+}
+.rr-act-toggle:hover, .rr-act-toggle.rr-act-on { background: var(--surface2); }
+.rr-act-caret { display: inline-block; transition: transform 0.15s; }
+.rr-act-on .rr-act-caret { transform: rotate(180deg); }
+.rr-act-overlay { position: fixed; inset: 0; z-index: 10050; background: transparent; }
+.rr-act-menu {
+  position: fixed; overflow-y: auto; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border-hi); border-radius: 12px;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--navy) 45%, transparent);
+  font-family: var(--font-body);
+}
+.rr-act-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.85rem; border-bottom: 1px solid var(--border);
+}
+.rr-act-title {
+  font-family: var(--font-head); font-size: 0.68rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-dim);
+}
+.rr-act-close {
+  border: none; background: transparent; color: var(--text-mid); cursor: pointer;
+  font-family: var(--font-body); font-size: 0.8rem; padding: 0.35rem 0.5rem; border-radius: 6px;
+}
+.rr-act-close:hover { background: var(--surface2); }
+.rr-act-menu .rr-act-line {
+  display: flex !important; align-items: center; gap: 0.55rem; width: 100%;
+  padding: 0.75rem 0.9rem; margin: 0; border: none; border-bottom: 1px solid var(--border);
+  border-radius: 0; background: transparent; color: var(--text); text-align: left;
+  text-decoration: none; font-family: var(--font-body); font-size: 0.92rem; font-weight: 600;
+  cursor: pointer; box-sizing: border-box;
+}
+.rr-act-menu .rr-act-line:last-child { border-bottom: none; }
+.rr-act-menu .rr-act-line:hover, .rr-act-menu .rr-act-line:focus-visible { background: var(--surface2); outline: none; }
+.rr-act-menu .rr-act-line svg { flex-shrink: 0; }
+.rr-act-menu .rr-act-danger { color: var(--t-danger); }
+.rr-act-sep { height: 0; border-top: 2px solid var(--border); }
+.rr-photo-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 2; }
+.rr-photo-ico {
+  width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; padding: 0; cursor: pointer; font-size: 1rem; line-height: 1;
+  border: 1px solid rgba(255,255,255,0.35); background: rgba(0,0,0,0.55); color: #fff;   /* on the photo, not the page: the same in every theme */
+}
+.rr-photo-ico:hover { box-shadow: 0 0 0 2px var(--accent2); }
+.rr-photo-ico.rr-act-on { background: var(--t-danger); }
+@media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
+  .rr-detail-actions.rr-act-v2 { display: flex !important; }
+  .rr-detail-actions.rr-act-v2 button, .rr-act-toggle { min-height: 48px !important; }   /* above the 40 px floor (v0.9.2032) */
+  .rr-act-row > button { padding: 0.5rem 0.4rem !important; font-size: 0.84rem !important; }
+  .rr-act-menu .rr-act-line { min-height: 48px; }
+  .rr-act-close { min-height: 40px; }
+  .rr-photo-ico { width: 40px; height: 40px; }
+}
+/* while a crop is saving, the "↻ Updating…" badge (v0.9.2043) takes the corner: the icons step down under it */
+div:has(> a > .rr-photo-updating) > .rr-photo-tools, div:has(> .rr-photo-updating) > .rr-photo-tools { top: 46px; }
+/* the card's own "Open Drive Folder ↗" is in the photo's ⋯ menu while the card has photos */
+.rr-photo-card:has(.rr-photo-more) .rr-photo-folder-link { display: none !important; }

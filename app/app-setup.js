@@ -1080,7 +1080,7 @@ async function ensureEphemeraSheets(sheetId) {
 
 // ── SHEETS API — moved to sheets.js (Session 63) ───────────────
 
-async function createPersonalSheet() {
+async function createPersonalSheet(opts) {   // opts.newMember: the sign-in found no collection anywhere (app-auth.js)
   // 0. Wait for user info if not yet loaded (async race on first sign-in)
   if (!state.user || !state.user.name) {
     try {
@@ -1122,6 +1122,13 @@ async function createPersonalSheet() {
   }
   rrSetHomeSheet(data.spreadsheetId, 'set-up');   // v0.9.2058: the ONE writer (collections.js)
   localStorage.setItem('lv_personal_id', data.spreadsheetId);
+  // 2026-12-08 (locationdefault): a brand-new MEMBER's collection starts with Storage
+  // Location on (RR_NEW_MEMBER_START, config.js) — only settings they never chose, and
+  // only once their account settings have really arrived (prefs.js). The sheet-gone
+  // clean start (app-data.js) is an existing member: it never passes newMember.
+  if (opts && opts.newMember) {
+    try { if (typeof rrNewMemberStartsOnWhenSure === 'function') rrNewMemberStartsOnWhenSure(); } catch (eNm) {}
+  }
 
   // 3. Write headers and create all tabs
   await sheetsSetupUpdate(state.personalSheetId, PERSONAL_TAB + '!A1:A1', [['My Collection']]);

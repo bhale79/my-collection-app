@@ -3690,6 +3690,8 @@ function renderWizardStep() {
               ' placeholder="e.g. Room 107, Storage Unit 206"' + _dl.attr +
               ' style="width:100%;padding:0.55rem 0.7rem;border-radius:8px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-body);font-size:0.88rem;box-sizing:border-box">' + _dl.html;
           })() +
+          // 2026-12-08 (locationdefault): "Don't ask me this" — one tap turns it off
+          ((typeof rrLocOffLinkHtml === 'function') ? rrLocOffLinkHtml() : '') +
         '</div>' : '') +
         // v0.9.1514 parity, via the v1588 SHARED renderer (also serves the
         // catalog Purchase & Value step — one source of truth).

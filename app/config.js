@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2215';
+const APP_VERSION = 'v0.9.2216';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -2099,7 +2099,17 @@ const BRAND_TAGLINE = 'Model Train Collection Tracker';
 // Re-count before changing it: config.js has MASTER_SHEET_ID, and the count is
 // column A of every item tab from row 3 down.
 //
-// v0.9.1823 — RE-COUNTED 2026-09-27 against the live master sheet, through the
+// siteupdate — RE-COUNTED 2026-12-08 against the live master sheet with the website's
+// scale counter (_Claude_Work_Files\scale_counts\count_scales.js — the live app's own
+// item tabs and scale rule, header on ROW 1, every non-blank row): 239,009 items across
+// the 71 item tabs that have rows (74 listed; parts catalogs left out). Biggest: MTH O
+// 32,518 · Other HO Brands 24,055 · Lionel MPC-Modern 22,246 · Atlas N 17,560 · Atlas HO
+// 17,155 · Atlas O 14,440 ·
+// Weaver O 12,917 · Walthers HO 11,176 · Athearn HO 10,172. Rounded DOWN to the nearest
+// 500 — [stated] Brad 2026-11-29 "if we have 1900, we say 1500" — the same rule as the
+// /scales/ page, which takes its total from THIS line (tools/site/build-scales-page.js).
+//
+// (earlier) v0.9.1823 — RE-COUNTED 2026-09-27 against the live master sheet, through the
 // app's own full-catalog index (state.masterByItemAll, every era): 160,654 items
 // across the 43 item tabs (Pre-War included; the six PARTS catalogs — 104,710
 // rows — are parts, not items, and are left out; so are the ~3,300 box / set /
@@ -2109,7 +2119,7 @@ const BRAND_TAGLINE = 'Model Train Collection Tracker';
 // the round-DOWN of the item count and true on either reading. [stated] Brad:
 // yes to 160,000+. The preview landing page (/preview-1051ec16/) is static and
 // cannot read this file — photo-inbox-tests §284 holds it to THIS value.
-const BRAND_CATALOG_COUNT = '160,000+';
+const BRAND_CATALOG_COUNT = '239,000+';
 const BRAND_BLURB   = 'A web-based inventory tool for model train collectors. '
                     + 'Track every item, variation, and box in your collection '
                     + '— across every era and every maker.';
@@ -7647,6 +7657,36 @@ const RR_DUPLICATE = {
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
 
+// ══ 2026-12-08 — THE ITEM PAGE'S MENUS (itempagetidy) ════════════════════════
+// PLAN_2026-12-08_ITEM_PAGE_TIDY.md ([stated] Brad 15:39 CT "to many buttons and it
+// has become a cluster" → 15:43 CT the layout → 15:47 CT "yes"). THE one list of
+// which page button goes in which drop-down, in what order, and the words. The
+// item page and the paper / set / catalog page both draw from it (app-collection.js
+// rrItemMenuTogglesHtml / rrItemMenuOpen / rrActMenuShow). A line is a button's id; a button the page
+// does not offer (no group, not Pro, already for sale …) is simply not there. A
+// button the page offers that no list names still shows, at the end of its menu,
+// so nothing can ever go missing. danger = red, after a dividing line, last.
+const RR_ITEM_MENUS = {
+  sell:   { label: 'Sell or Upgrade', glyph: '$',
+            lines: ['detail-record-sale', 'detail-list-sale', 'detail-remove-forsale', 'detail-upgrade'] },
+  manage: { label: 'Manage Item', glyph: '⚙',
+            lines: ['detail-duplicate', 'detail-add-piece', 'detail-breakup', 'detail-move-item', 'detail-remove-item'],
+            danger: ['detail-remove-item'] },
+  close: 'Close',
+  // the page was redrawn (a sync) while a menu was open: its buttons are the old page's
+  redrawn: 'The page just updated — please choose again.',
+  // the photo card: a small ✂ and ⋯ on the picture's top-right corner
+  photo: {
+    crop: 'Rotate / crop this photo',
+    more: 'More for this photo',
+    title: 'This photo',
+    inbox: 'Move to Photo Inbox',
+    folder: 'Open Drive folder',
+    del: 'Delete photo',
+  },
+};
+if (typeof window !== 'undefined') window.RR_ITEM_MENUS = RR_ITEM_MENUS;
+
 // ══ 2026-12-02 — ONE CELL OF A MEMBER'S ROW (dupbycolumn; first used by subtypelist) ══
 // The ONE way to change a single field of an owned copy: the row exactly as this
 // device holds it (rrRecordRow — no re-link, nothing else touched), with that one
@@ -7792,6 +7832,28 @@ const RR_NEXT_INV = {
   copies: function (label, num) { return 'Each one gets its own ' + label + ', counting on from ' + num + '.'; },
 };
 if (typeof window !== 'undefined') window.RR_NEXT_INV = RR_NEXT_INV;
+
+// ══ 2026-12-08 — STORAGE LOCATION ON FOR NEW MEMBERS (locationdefault) ═══════
+// PLAN_2026-12-08_NEW_USER_SETUP_QUESTIONS.md. Customer Gerry Worner never found the
+// switch and typed his box numbers in afterwards. [stated] Brad 2026-12-08 (voice)
+// "I think we just turn storage locations on to start off with" → "Let's just have it
+// turned on for new users" → "Build it".
+//   · A brand-new collection (the sheet is made for the first time) starts with each
+//     setting below — ONLY when the member has never chosen it themselves.
+//   · Members who already have a collection keep exactly what they have.
+//   · The Add screen's Location box carries a "Don't ask me this" link: one tap turns
+//     it off (Preferences → Collection → Track Storage Location turns it back on).
+const RR_NEW_MEMBER_START = {
+  prefs: [
+    { key: 'lv_location_enabled', value: 'true', toggle: 'location' },
+  ],
+  locOff: {
+    link:  'Don’t ask me this',
+    title: 'Stop asking for a storage location when I add items',
+    toast: 'Storage location turned off. To turn it back on: Preferences → Collection → Track Storage Location.',
+  },
+};
+if (typeof window !== 'undefined') window.RR_NEW_MEMBER_START = RR_NEW_MEMBER_START;
 window.RR_NEXTINV_KEY_PREF = 'lv_nextinv_key';
 window.rrNextInvHighPref = function (colKey) { return 'lv_nextinv_high_' + colKey; };
 window.rrNextInvColumn = function () {

@@ -980,7 +980,7 @@ function onTokenReceived(resp) {
       rrSetHomeSheet(localStorage.getItem('lv_personal_id'), 'sign-in');   // v0.9.2058: the ONE writer (collections.js)
       if (!state.personalSheetId) {
         // No sheet found anywhere — create one for this new user
-        createPersonalSheet().then(loadAllData).catch(e => {
+        createPersonalSheet({ newMember: true }).then(loadAllData).catch(e => {
           console.error('[Setup] createPersonalSheet failed:', e);
           showToast('Could not create your collection sheet. Please sign out and try again.', 4000, true);
           hideLoading();
@@ -1019,7 +1019,7 @@ function onTokenReceived(resp) {
     rrSetHomeSheet(localStorage.getItem('lv_personal_id'), 'sign-in');   // v0.9.2058: the ONE writer (collections.js)
     if (!state.personalSheetId) {
       // No sheet found anywhere — create one for this new user
-      createPersonalSheet().then(loadAllData).catch(e => {
+      createPersonalSheet({ newMember: true }).then(loadAllData).catch(e => {
         console.error('[Setup] createPersonalSheet failed:', e);
         showToast('Could not create your collection sheet. Please sign out and try again.', 4000, true);
         hideLoading();

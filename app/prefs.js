@@ -763,6 +763,52 @@ function _onDashCardToggle(id, checked) {
   });
 }
 
+// ── 2026-12-08 (locationdefault): what a brand-new collection starts with ──
+// RR_NEW_MEMBER_START (config.js) is the one list. Called ONCE, when the member's
+// collection sheet is made for the first time (app-setup.js). A setting the member
+// already chose (any saved value, on or off) is never touched — only an empty one.
+function rrNewMemberStartsOn() {
+  var C = (typeof RR_NEW_MEMBER_START !== 'undefined') ? RR_NEW_MEMBER_START : null;
+  if (!C || !C.prefs) return [];
+  var done = [];
+  C.prefs.forEach(function (p) {
+    try {
+      if (_prefGet(p.key, '') !== '') return;          // their own choice stands
+      _prefSet(p.key, p.value);                         // the one write door: follows the account
+      if (p.toggle) _onPrefChange(p.toggle, p.value === 'true');
+      done.push(p.key);
+    } catch (e) {}
+  });
+  return done;
+}
+// Review 2026-12-08: only once the account's OWN settings have really arrived
+// (drive.js sets _rrPrefsSyncOk after a good read + apply). On a new device the
+// local copy is empty until then, and "never chosen" must never be guessed from an
+// empty local copy — that would overrule a choice made on another device. No good
+// read in time → nothing is turned on (the member simply starts as before).
+async function rrNewMemberStartsOnWhenSure(maxMs) {
+  try { if (typeof rrAfterPrefsSync === 'function') await rrAfterPrefsSync(maxMs || 15000); } catch (e) {}
+  if (window._rrPrefsSyncOk !== true) return [];
+  return rrNewMemberStartsOn();
+}
+// The Add screen's "Don't ask me this" (under the Storage Location box): turns Track
+// Storage Location off through the same door as Preferences (Location Detail goes off
+// with it, as it always has), says how to turn it back on, and redraws the step.
+function rrLocationStopAsking() {
+  var C = (typeof RR_NEW_MEMBER_START !== 'undefined' && RR_NEW_MEMBER_START.locOff) || {};
+  try { _prefSet('lv_location_enabled', 'false'); } catch (e) {}
+  try { _onPrefChange('location', false); } catch (e) {}
+  // "Don't ask me this" means nothing hidden is saved either (review 2026-12-08)
+  try { if (typeof wizard !== 'undefined' && wizard && wizard.data) { wizard.data.location = ''; wizard.data.locationDetail = ''; } } catch (e) {}
+  if (typeof showToast === 'function' && C.toast) showToast(C.toast, 5000);
+  try { if (typeof renderWizardStep === 'function') renderWizardStep(); } catch (e) {}
+}
+if (typeof window !== 'undefined') {
+  window.rrNewMemberStartsOn = rrNewMemberStartsOn;
+  window.rrNewMemberStartsOnWhenSure = rrNewMemberStartsOnWhenSure;
+  window.rrLocationStopAsking = rrLocationStopAsking;
+}
+
 function _onPrefChange(id, val) {
   // v0.9.1865: whichever door threw the switch (this page, the wizard's own
   // tick, a table's + Add), the switch on this page shows it.

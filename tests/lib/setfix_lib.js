@@ -653,6 +653,7 @@ async function removeWalk(browser, viewport, planted) {
   const row = await pg.$(rowSel);
   if (row && await row.isVisible()) { await row.click(); await sleep(pg, 350); }
   R.onPage = await pg.evaluate(STATE);
+  await require('./item_menu').reveal(pg, '#detail-remove-item');   // 2026-12-08: it is in Manage Item ▾
   const rm = await pg.$('#detail-remove-item');
   if (rm && await rm.isVisible()) { await rm.click(); await sleep(pg, 200); }
   R.dlg = await pg.evaluate(DIALOG);
@@ -666,6 +667,7 @@ async function removeWalk(browser, viewport, planted) {
   await sleep(pg, 200);
   await pg.evaluate(() => showNonItemDetailPage('sets', 'M2')); await sleep(pg, 250);
   R.onPage2 = await pg.evaluate(STATE);
+  await require('./item_menu').reveal(pg, '#detail-remove-item');
   await pg.click('#detail-remove-item'); await sleep(pg, 200);
   R.dlg2 = await pg.evaluate(DIALOG);
   const br = await pg.$('input[type="radio"][value="break"]'); if (br) { await br.click(); await sleep(pg, 80); }
@@ -683,10 +685,12 @@ async function removeWalk(browser, viewport, planted) {
   // R6: Cancel changes nothing; R7: the sheet refuses
   await pg.evaluate(SEED_SETS);
   await pg.evaluate(() => showNonItemDetailPage('sets', 'M1')); await sleep(pg, 250);
+  await require('./item_menu').reveal(pg, '#detail-remove-item');
   await pg.click('#detail-remove-item'); await sleep(pg, 200);
   const no = await pg.$('#_ac-no'); if (no) { await no.click(); await sleep(pg, 250); }
   R.afterCancel = await pg.evaluate(STATE);
   await pg.evaluate(() => { window.__w.removeOk = false; });
+  await require('./item_menu').reveal(pg, '#detail-remove-item');
   await pg.click('#detail-remove-item'); await sleep(pg, 200);
   const br7 = await pg.$('input[type="radio"][value="break"]'); if (br7) { await br7.click(); await sleep(pg, 80); }
   const yes7 = await pg.$('#_ac-yes'); if (yes7) { await yes7.click(); await sleep(pg, 400); }

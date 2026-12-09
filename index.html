@@ -15,7 +15,7 @@ try {
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Rail Roster — Catalog Your Train Collection</title>
-<meta name="description" content="The collection tracker built for model-train collectors. Add your trains from a 160,000+ item catalog on your phone or computer, identify unknown pieces from a photo, track worth and locations, print insurance reports — and keep your list and photos in your own Google account.">
+<meta name="description" content="The collection tracker built for model-train collectors. Add your trains from a 239,000+ item catalog on your phone or computer, identify unknown pieces from a photo, track worth and locations, print insurance reports — and keep your list and photos in your own Google account.">
 <meta name="theme-color" content="#0b111e">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="The Rail Roster">
@@ -328,6 +328,11 @@ try {
   .q { background: var(--paper); border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; padding: 1.2rem 1.4rem; }
   .q p { font-style: italic; color: var(--ink2); }
   .q b { display: block; margin-top: .6rem; font-size: .9rem; }
+  .q .qlink { display: inline-block; margin-top: .5rem; font-size: .85rem; color: var(--orange-dk); }
+  .qlinks { margin-top: 1.4rem; text-align: center; }
+  .qlinks a { display: inline-block; margin: .3rem .8rem; color: var(--orange-dk); font-weight: 700; }
+  .strip a.strip-more { color: var(--gold); text-decoration: none; white-space: nowrap; }
+  .strip a.strip-more:hover { text-decoration: underline; }
 
   /* News */
   .news { max-width: 820px; margin: 0 auto; }
@@ -419,7 +424,7 @@ try {
       <div class="show-tag only-show" id="show-tag">York show special</div>
       <div class="kicker">Built for the collector, by a collector</div>
       <h1>Catalog your train collection, <em>today!</em></h1>
-      <p class="lead"><b>Your collection, your way.</b> Add your trains from a catalog of <b data-cfg="count">160,000+</b> items on your phone or computer, identify the mystery pieces from a photo, and always know what you have, where it is, and what it’s worth.</p>
+      <p class="lead"><b>Your collection, your way.</b> Add your trains from a catalog of <b data-cfg="count">239,000+</b> items on your phone or computer, identify the mystery pieces from a photo, and always know what you have, where it is, and what it’s worth.</p>
       <p class="works-on">Works on <b>Android, iPhone, Windows and Mac</b> — right in your web browser, no app store needed.</p>
       <div class="price-line not-show"><b data-cfg="price"></b> <span class="pl-trial">— try it free for 3 weeks</span></div>
       <div class="price-line only-show">Show special: <b data-cfg="showprice"></b>, then <span data-cfg="price"></span></div>
@@ -471,8 +476,8 @@ try {
 
 <div class="strip">
   <div class="wrap">
-    <span>📒 <b data-cfg="count">160,000+</b> cataloged items</span>
-    <span>🚂 Lionel · American Flyer · MTH · Atlas · K-Line · Bachmann · Kato &amp; more</span>
+    <span>📒 <b data-cfg="count">239,000+</b> cataloged items</span>
+    <span>🚂 Lionel · American Flyer · MTH · Atlas · Athearn · Walthers · Bachmann · Kato · <a class="strip-more" href="/scales/">see the list of scales &amp; makers ›</a></span>
     <span>🔐 Your list and photos stay in <b>your own</b> Google account</span>
   </div>
 </div>
@@ -511,7 +516,7 @@ try {
         <div class="txt">
           <h3>Add your trains <span>fast</span></h3>
           <ul class="points">
-            <li class="has-thumb"><button class="thumb zoom" type="button" data-full="/site/shots/add.webp" data-cap="Type a number — the catalog fills in the rest." aria-label="Enlarge: Type a number — the catalog fills in the rest."><img src="/site/shots/add.webp" width="647" height="1240" alt="Typing 2343 on the Add screen finds the Santa Fe F3 in the catalog" loading="lazy"></button><span class="pt">With <b data-cfg="count">160,000+</b> cataloged items, you can quickly add your trains using your <b>phone or computer</b>.</span></li>
+            <li class="has-thumb"><button class="thumb zoom" type="button" data-full="/site/shots/add.webp" data-cap="Type a number — the catalog fills in the rest." aria-label="Enlarge: Type a number — the catalog fills in the rest."><img src="/site/shots/add.webp" width="647" height="1240" alt="Typing 2343 on the Add screen finds the Santa Fe F3 in the catalog" loading="lazy"></button><span class="pt">With <b data-cfg="count">239,000+</b> cataloged items, you can quickly add your trains using your <b>phone or computer</b>.</span></li>
             <li><span class="pt">Easily identify unknown items with <b>Photo ID</b>.</span></li>
             <li><span class="pt"><b>Manually add any item</b>, so you can track that lantern collection too!</span></li>
             <li><span class="pt">Already have your list in <b>Excel</b>? Easily import it in minutes.</span></li>
@@ -619,7 +624,7 @@ try {
         <div class="ptax" data-cfg="price-tax"></div>
         <div class="psub not-show">Try it free for 3 weeks before you buy!</div>
         <ul>
-          <li>The whole <span data-cfg="count">160,000+</span> item catalog</li>
+          <li>The whole <span data-cfg="count">239,000+</span> item catalog</li>
           <li>Photo ID, reports, sharing — everything</li>
           <li>Phone and computer, one login</li>
           <li class="not-show">Cancel any time before the trial ends and pay nothing</li>
@@ -637,6 +642,7 @@ try {
     <div class="label">From collectors</div>
     <h2>What collectors say</h2>
     <div class="qgrid" id="qgrid"></div>
+    <div class="qlinks" id="qlinks"></div>
   </div>
 </section>
 
@@ -646,7 +652,7 @@ try {
     <h2>Good questions</h2>
     <div class="faq">
       <details><summary>Which trains are in the catalog?</summary>
-        <div class="a">Lionel prewar, postwar and modern (including HO and parts), American Flyer, MTH, Atlas, K-Line, Williams, Weaver, RMT, Marx, Menards, Bachmann, Kato, Märklin, LGB and more — over <span data-cfg="count">160,000+</span> items, and it keeps growing. Something not in it? Add it by hand in a minute.</div></details>
+        <div class="a">Seven scales, from G down to Z: Lionel prewar, postwar and modern, American Flyer, MTH, Atlas, Athearn, Walthers, Broadway Limited, Rapido, Bowser, K-Line, Williams, Weaver, RMT, Marx, Menards, Bachmann, Kato, Micro-Trains, Märklin, LGB and many more — <span data-cfg="count">239,000+</span> items, and it keeps growing. <a href="/scales/">See the list of scales and makers</a>. Something not in it? Add it by hand in a minute.</div></details>
       <details><summary>Do I need a Google account?</summary>
         <div class="a">Yes — you sign in with Google, and that is where your list and photos are kept, in your own account. No Gmail address? <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">Get one free from Google</a> in about five minutes.</div></details>
       <details><summary>Phone or computer?</summary>
@@ -799,9 +805,17 @@ try {
     }
 
     var qs = (s.quotes || []).filter(function (q) { return q.text; });
-    if (qs.length) {
+    var rv = (s.reviews || []).filter(function (r) { return r.text && link(r.href); });
+    function out(u) { return /^https:\/\//.test(u) ? ' target="_blank" rel="noopener"' : ''; }
+    if (qs.length || rv.length) {
       document.getElementById('qgrid').innerHTML = qs.map(function (q) {
-        return '<div class="q"><p>“' + esc(q.text) + '”</p><b>' + esc(q.who || '') + '</b></div>';
+        var l = q.link && link(q.link.href);
+        return '<div class="q"><p>“' + esc(q.text) + '”</p><b>' + esc(q.who || '') + '</b>' +
+          (l && q.link.text ? '<a class="qlink" href="' + esc(l) + '"' + out(l) + '>' + esc(q.link.text) + ' ›</a>' : '') + '</div>';
+      }).join('');
+      document.getElementById('qlinks').innerHTML = rv.map(function (r) {
+        var l = link(r.href);
+        return '<a href="' + esc(l) + '"' + out(l) + '>' + esc(r.text) + ' ›</a>';
       }).join('');
       document.getElementById('quotes').classList.add('on');
     }

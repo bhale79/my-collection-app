@@ -1,0 +1,599 @@
+{
+ "date": "2026-12-08",
+ "total": 239009,
+ "byScale": {
+  "standard": 2904,
+  "o": 97564,
+  "ho": 94767,
+  "s": 5440,
+  "z": 1435,
+  "g": 9028,
+  "n": 28356
+ },
+ "byMaker": {
+  "Lionel": 29585,
+  "A.C. Gilbert": 1286,
+  "American Models": 1325,
+  "S-Helper Service": 1816,
+  "Marklin": 7620,
+  "Kato": 826,
+  "Micro-Trains": 7336,
+  "T-Reproductions": 45,
+  "Atlas": 49197,
+  "MTH": 38060,
+  "Weaver": 12917,
+  "RMT": 920,
+  "Menards": 1062,
+  "K-Line": 3469,
+  "Williams": 1420,
+  "Marx": 1601,
+  "Other O makers": 302,
+  "3rd Rail": 197,
+  "USA Trains": 2252,
+  "LGB": 2085,
+  "Aristo-Craft": 1789,
+  "Accucraft": 847,
+  "Bachmann": 4161,
+  "Ross Custom Switches": 222,
+  "GarGraves": 568,
+  "Bluford Shops": 2232,
+  "BLMA": 614,
+  "AHM": 363,
+  "Bowser": 2851,
+  "Accurail": 1716,
+  "InterMountain": 1014,
+  "IHC": 644,
+  "Branchline": 323,
+  "Stewart": 313,
+  "Tichy": 184,
+  "Red Caboose": 202,
+  "Tyco": 177,
+  "Other HO makers": 24055,
+  "Walthers": 11176,
+  "Athearn": 10172,
+  "Broadway Limited": 3099,
+  "Rapido": 2718,
+  "Roundhouse": 1943,
+  "Preiser": 1849,
+  "Faller": 1215,
+  "Con-Cor": 1241
+ },
+ "byMakerScale": {
+  "standard": {
+   "Lionel": 1091,
+   "MTH": 1695,
+   "GarGraves": 118
+  },
+  "o": {
+   "Lionel": 27723,
+   "Atlas": 14440,
+   "MTH": 32780,
+   "Weaver": 12917,
+   "RMT": 920,
+   "Menards": 978,
+   "K-Line": 3469,
+   "Williams": 1420,
+   "Marx": 1601,
+   "Other O makers": 302,
+   "3rd Rail": 197,
+   "Bachmann": 106,
+   "Ross Custom Switches": 222,
+   "GarGraves": 489
+  },
+  "ho": {
+   "Lionel": 407,
+   "Marklin": 5430,
+   "Kato": 418,
+   "Atlas": 17155,
+   "MTH": 2274,
+   "Menards": 84,
+   "Bachmann": 3257,
+   "GarGraves": 85,
+   "Bluford Shops": 167,
+   "BLMA": 259,
+   "AHM": 339,
+   "Bowser": 2851,
+   "Accurail": 1716,
+   "InterMountain": 1014,
+   "IHC": 644,
+   "Branchline": 323,
+   "Stewart": 313,
+   "Tichy": 184,
+   "Red Caboose": 202,
+   "Tyco": 177,
+   "Other HO makers": 24055,
+   "Walthers": 11176,
+   "Athearn": 10172,
+   "Broadway Limited": 3099,
+   "Rapido": 2718,
+   "Roundhouse": 1943,
+   "Preiser": 1849,
+   "Faller": 1215,
+   "Con-Cor": 1241
+  },
+  "s": {
+   "Lionel": 524,
+   "A.C. Gilbert": 1286,
+   "American Models": 1325,
+   "S-Helper Service": 1816,
+   "MTH": 378,
+   "GarGraves": 111
+  },
+  "z": {
+   "Marklin": 1385,
+   "Atlas": 42,
+   "BLMA": 8
+  },
+  "g": {
+   "Marklin": 805,
+   "T-Reproductions": 45,
+   "MTH": 933,
+   "USA Trains": 2252,
+   "LGB": 2085,
+   "Aristo-Craft": 1789,
+   "Accucraft": 847,
+   "Bachmann": 187,
+   "GarGraves": 85
+  },
+  "n": {
+   "Kato": 432,
+   "Micro-Trains": 7336,
+   "Atlas": 17560,
+   "Bachmann": 511,
+   "GarGraves": 81,
+   "Bluford Shops": 2065,
+   "BLMA": 347,
+   "AHM": 24
+  }
+ },
+ "noScale": {
+  "Bachmann All Scales | (blank)": 90,
+  "Bachmann All Scales | Suitable For Any Scale": 10
+ },
+ "perTab": [
+  {
+   "era": "prewar",
+   "tab": "Lionel Pre-War",
+   "maker": "Lionel",
+   "rows": 2995
+  },
+  {
+   "era": "pw",
+   "tab": "Lionel PW - Items",
+   "maker": "Lionel",
+   "rows": 3413
+  },
+  {
+   "era": "mpc",
+   "tab": "Lionel MPC-Modern",
+   "maker": "Lionel",
+   "rows": 22246
+  },
+  {
+   "era": "mod_ho",
+   "tab": "Lionel Modern HO - Items",
+   "maker": "Lionel",
+   "rows": 407
+  },
+  {
+   "era": "mod_s",
+   "tab": "Lionel Modern S - Items",
+   "maker": "Lionel",
+   "rows": 524
+  },
+  {
+   "era": "af_gilbert",
+   "tab": "American Flyer S - Gilbert",
+   "maker": "A.C. Gilbert",
+   "rows": 1286
+  },
+  {
+   "era": "am_s",
+   "tab": "American Models S",
+   "maker": "American Models",
+   "rows": 1325
+  },
+  {
+   "era": "shelper",
+   "tab": "S-Helper Service S",
+   "maker": "S-Helper Service",
+   "rows": 1816
+  },
+  {
+   "era": "marklin_h0",
+   "tab": "Marklin H0",
+   "maker": "Marklin",
+   "rows": 5430
+  },
+  {
+   "era": "marklin_z",
+   "tab": "Marklin Z",
+   "maker": "Marklin",
+   "rows": 1385
+  },
+  {
+   "era": "marklin_1",
+   "tab": "Marklin Gauge 1",
+   "maker": "Marklin",
+   "rows": 805
+  },
+  {
+   "era": "kato_n",
+   "tab": "Kato N",
+   "maker": "Kato",
+   "rows": 432
+  },
+  {
+   "era": "kato_ho",
+   "tab": "Kato HO",
+   "maker": "Kato",
+   "rows": 394
+  },
+  {
+   "era": "microtrains_n",
+   "tab": "Micro-Trains N",
+   "maker": "Micro-Trains",
+   "rows": 7336
+  },
+  {
+   "era": "trepro",
+   "tab": "T-Reproductions",
+   "maker": "T-Reproductions",
+   "rows": 45
+  },
+  {
+   "era": "atlas",
+   "tab": "Atlas O",
+   "maker": "Atlas",
+   "rows": 14440
+  },
+  {
+   "era": "atlas_ho",
+   "tab": "Atlas HO",
+   "maker": "Atlas",
+   "rows": 17155
+  },
+  {
+   "era": "atlas_n",
+   "tab": "Atlas N",
+   "maker": "Atlas",
+   "rows": 17560
+  },
+  {
+   "era": "atlas_z",
+   "tab": "Atlas Z",
+   "maker": "Atlas",
+   "rows": 42
+  },
+  {
+   "era": "mth_o",
+   "tab": "MTH O",
+   "maker": "MTH",
+   "rows": 32518
+  },
+  {
+   "era": "mth_ho",
+   "tab": "MTH HO",
+   "maker": "MTH",
+   "rows": 2274
+  },
+  {
+   "era": "mth_s",
+   "tab": "MTH S Gauge",
+   "maker": "MTH",
+   "rows": 378
+  },
+  {
+   "era": "mth_tinplate",
+   "tab": "MTH Tinplate",
+   "maker": "MTH",
+   "rows": 1957
+  },
+  {
+   "era": "mth_g",
+   "tab": "MTH G Scale",
+   "maker": "MTH",
+   "rows": 933
+  },
+  {
+   "era": "weaver",
+   "tab": "Weaver O",
+   "maker": "Weaver",
+   "rows": 12917
+  },
+  {
+   "era": "rmt",
+   "tab": "RMT O",
+   "maker": "RMT",
+   "rows": 920
+  },
+  {
+   "era": "menards",
+   "tab": "Menards O",
+   "maker": "Menards",
+   "rows": 978
+  },
+  {
+   "era": "menards_ho",
+   "tab": "Menards HO",
+   "maker": "Menards",
+   "rows": 84
+  },
+  {
+   "era": "kline",
+   "tab": "K-Line O",
+   "maker": "K-Line",
+   "rows": 3469
+  },
+  {
+   "era": "williams",
+   "tab": "Williams O",
+   "maker": "Williams",
+   "rows": 1420
+  },
+  {
+   "era": "marx",
+   "tab": "Marx O",
+   "maker": "Marx",
+   "rows": 1601
+  },
+  {
+   "era": "other_o",
+   "tab": "Other O Brands",
+   "maker": "Other O makers",
+   "rows": 302
+  },
+  {
+   "era": "thirdrail",
+   "tab": "3rd Rail O",
+   "maker": "3rd Rail",
+   "rows": 197
+  },
+  {
+   "era": "usatrains",
+   "tab": "USA Trains G",
+   "maker": "USA Trains",
+   "rows": 2252
+  },
+  {
+   "era": "lgb",
+   "tab": "LGB G",
+   "maker": "LGB",
+   "rows": 2085
+  },
+  {
+   "era": "aristocraft",
+   "tab": "Aristo-Craft G",
+   "maker": "Aristo-Craft",
+   "rows": 1789
+  },
+  {
+   "era": "accucraft",
+   "tab": "Accucraft G",
+   "maker": "Accucraft",
+   "rows": 847
+  },
+  {
+   "era": "bachmann_ho",
+   "tab": "Bachmann HO",
+   "maker": "Bachmann",
+   "rows": 3210
+  },
+  {
+   "era": "bachmann_n",
+   "tab": "Bachmann N",
+   "maker": "Bachmann",
+   "rows": 511
+  },
+  {
+   "era": "bachmann_g",
+   "tab": "Bachmann Large G",
+   "maker": "Bachmann",
+   "rows": 187
+  },
+  {
+   "era": "bachmann_o",
+   "tab": "Bachmann O",
+   "maker": "Bachmann",
+   "rows": 57
+  },
+  {
+   "era": "bachmann_on30",
+   "tab": "Bachmann On30",
+   "maker": "Bachmann",
+   "rows": 49
+  },
+  {
+   "era": "bachmann_hon30",
+   "tab": "Bachmann HOn30",
+   "maker": "Bachmann",
+   "rows": 47
+  },
+  {
+   "era": "bachmann_all",
+   "tab": "Bachmann All Scales",
+   "maker": "Bachmann",
+   "rows": 100
+  },
+  {
+   "era": "ross",
+   "tab": "Ross Custom Switches",
+   "maker": "Ross Custom Switches",
+   "rows": 222
+  },
+  {
+   "era": "gargraves",
+   "tab": "GarGraves",
+   "maker": "GarGraves",
+   "rows": 568
+  },
+  {
+   "era": "bluford_n",
+   "tab": "Bluford Shops N",
+   "maker": "Bluford Shops",
+   "rows": 2065
+  },
+  {
+   "era": "bluford_ho",
+   "tab": "Bluford Shops HO",
+   "maker": "Bluford Shops",
+   "rows": 167
+  },
+  {
+   "era": "blma_n",
+   "tab": "BLMA N",
+   "maker": "BLMA",
+   "rows": 347
+  },
+  {
+   "era": "blma_ho",
+   "tab": "BLMA HO",
+   "maker": "BLMA",
+   "rows": 259
+  },
+  {
+   "era": "blma_z",
+   "tab": "BLMA Z",
+   "maker": "BLMA",
+   "rows": 8
+  },
+  {
+   "era": "ahm_ho",
+   "tab": "AHM HO",
+   "maker": "AHM",
+   "rows": 339
+  },
+  {
+   "era": "ahm_n",
+   "tab": "AHM N",
+   "maker": "AHM",
+   "rows": 24
+  },
+  {
+   "era": "bowser_ho",
+   "tab": "Bowser HO",
+   "maker": "Bowser",
+   "rows": 2851
+  },
+  {
+   "era": "accurail_ho",
+   "tab": "Accurail HO",
+   "maker": "Accurail",
+   "rows": 1716
+  },
+  {
+   "era": "intermountain_ho",
+   "tab": "InterMountain HO",
+   "maker": "InterMountain",
+   "rows": 1014
+  },
+  {
+   "era": "ihc_ho",
+   "tab": "IHC HO",
+   "maker": "IHC",
+   "rows": 644
+  },
+  {
+   "era": "branchline_ho",
+   "tab": "Branchline HO",
+   "maker": "Branchline",
+   "rows": 323
+  },
+  {
+   "era": "stewart_ho",
+   "tab": "Stewart HO",
+   "maker": "Stewart",
+   "rows": 313
+  },
+  {
+   "era": "tichy_ho",
+   "tab": "Tichy HO",
+   "maker": "Tichy",
+   "rows": 184
+  },
+  {
+   "era": "redcaboose_ho",
+   "tab": "Red Caboose HO",
+   "maker": "Red Caboose",
+   "rows": 202
+  },
+  {
+   "era": "tyco_ho",
+   "tab": "Tyco HO",
+   "maker": "Tyco",
+   "rows": 177
+  },
+  {
+   "era": "other_ho",
+   "tab": "Other HO Brands",
+   "maker": "Other HO makers",
+   "rows": 24055
+  },
+  {
+   "era": "walthers_ho",
+   "tab": "Walthers HO",
+   "maker": "Walthers",
+   "rows": 11176
+  },
+  {
+   "era": "athearn_ho",
+   "tab": "Athearn HO",
+   "maker": "Athearn",
+   "rows": 10172
+  },
+  {
+   "era": "bli_ho",
+   "tab": "Broadway Limited HO",
+   "maker": "Broadway Limited",
+   "rows": 3099
+  },
+  {
+   "era": "rapido_ho",
+   "tab": "Rapido HO",
+   "maker": "Rapido",
+   "rows": 2718
+  },
+  {
+   "era": "roundhouse_ho",
+   "tab": "Roundhouse HO",
+   "maker": "Roundhouse",
+   "rows": 1943
+  },
+  {
+   "era": "preiser_ho",
+   "tab": "Preiser HO",
+   "maker": "Preiser",
+   "rows": 1849
+  },
+  {
+   "era": "faller_ho",
+   "tab": "Faller HO",
+   "maker": "Faller",
+   "rows": 1215
+  },
+  {
+   "era": "concor_ho",
+   "tab": "Con-Cor HO",
+   "maker": "Con-Cor",
+   "rows": 1241
+  },
+  {
+   "era": "athearn_n",
+   "tab": "Athearn N",
+   "maker": "Athearn",
+   "rows": 0
+  },
+  {
+   "era": "bli_n",
+   "tab": "Broadway Limited N",
+   "maker": "Broadway Limited",
+   "rows": 0
+  },
+  {
+   "era": "other_n",
+   "tab": "Other N Brands",
+   "maker": "Other N makers",
+   "rows": 0
+  }
+ ]
+}

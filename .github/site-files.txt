@@ -11,6 +11,8 @@ publish: index.html
 publish: site
 publish: terms
 publish: privacy
+# Scales and makers (2026-12-08): made by tools/site/build-scales-page.js — never edit by hand
+publish: scales
 publish: preview-1051ec16
 # After Stripe checkout: counts a free trial for Google Ads, then opens the app
 publish: welcome

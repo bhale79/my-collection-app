@@ -1066,7 +1066,15 @@ _pinOpaqueTint(document.getElementById('jt-active'), '41,128,185', 18);
       const v0 = collSrc.indexOf('function rrPhotoLinkAttrs(id, name) {');
       const v1 = collSrc.indexOf("if (typeof window !== 'undefined') {\n  window.rrPhotoLinkAttrs = rrPhotoLinkAttrs;");
       ok('gallery: the real source slices were found', h0 > 0 && h1 > h0 && g0 > 0 && g1 > g0 && v0 > 0 && v1 > v0);
-      const galSrc = collSrc.slice(h0, h1) + '\n' + collSrc.slice(g0, g1) + '\n' + collSrc.slice(v0, v1);
+      // LEDGER 2026-12-09 (v0.9.2216 train, itempagetidy): the photo's new ✂ / ⋯
+      // read their words from RR_ITEM_MENUS (config.js) and escape them with
+      // rrEsc (app.js) — both load before app-collection.js in the real app, so
+      // the fixture loads config.js whole and the real rrEsc slice too.
+      const appSrc = fs.readFileSync(path.join(APP, 'app.js'), 'utf8');
+      const e0 = appSrc.indexOf('function rrEsc(v) {');
+      const e1 = appSrc.indexOf("if (typeof window !== 'undefined') window.rrEsc = rrEsc;");
+      ok('gallery: the real rrEsc slice was found', e0 > 0 && e1 > e0);
+      const galSrc = appSrc.slice(e0, e1) + '\n' + collSrc.slice(h0, h1) + '\n' + collSrc.slice(g0, g1) + '\n' + collSrc.slice(v0, v1);
       const FAKES = JSON.stringify([
         { id: 'p1', name: '6561 BKV.jpg', thumbnailLink: '', view: '#' },
         { id: 'p2', name: '6561 RSV.jpg', thumbnailLink: '', view: '#' },
@@ -1077,6 +1085,7 @@ _pinOpaqueTint(document.getElementById('jt-active'), '41,128,185', 18);
 <link rel="stylesheet" href="file://${APP}/app.css">
 <style>html,body{margin:0}#stage{width:${width}px;padding:12px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border)}</style>
 </head><body><div id="stage"></div>
+<script src="file://${APP}/config.js"></script>
 <script>
   window.IS_MOBILE_UA = false;
   var ITEM_VIEWS = [
