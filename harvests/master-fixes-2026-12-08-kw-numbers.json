@@ -1,0 +1,1153 @@
+{
+ "title": "Master edit: KW variation numbers — a new 'KW #' column at the END of Lionel PW - Items (after Row ID) + 114 cells on 6464 boxcar rows",
+ "said": "[stated] Brad 2026-12-08 (voice) \"Yes\" to Part A of PLAN_2026-12-08_KW_NUMBERS.md; 19:20 CT \"Yes\" to writing the 114 KW numbers of KW_REVIEW_2026-12-08.xlsx (tab 'Fill now') into the new column",
+ "source": "each row's OWN text (Variation Details / Original COTT Desc / Reference Link — COTT, standing permission); only rows carrying exactly ONE KW number; KW numbers per Everyone Loves Box Cars (Klaassen / G. Worner)",
+ "rule": "header 'KW #' in the first column after Row ID (Y1, grid widened by one column); each cell written on the row whose Row ID equals row_id (row given for reference), only if the KW # cell is still empty",
+ "header": {
+  "tab": "Lionel PW - Items",
+  "cell": "Y1",
+  "after": "KW #"
+ },
+ "cells": [
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2251,
+   "item_num": "6464-1",
+   "variation": "1",
+   "row_id": "3H6JWV76EJ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2253,
+   "item_num": "6464-1",
+   "variation": "3",
+   "row_id": "TJWT5C7ADQ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW8"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2254,
+   "item_num": "6464-1",
+   "variation": "4",
+   "row_id": "7Q99TN76PN",
+   "column": "KW #",
+   "before": "",
+   "after": "KW18"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2255,
+   "item_num": "6464-1",
+   "variation": "5",
+   "row_id": "Q7T82VHJ8H",
+   "column": "KW #",
+   "before": "",
+   "after": "KW6"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2256,
+   "item_num": "6464-100",
+   "variation": "1",
+   "row_id": "K999S9GMB5",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2257,
+   "item_num": "6464-100",
+   "variation": "2",
+   "row_id": "65XY436QEG",
+   "column": "KW #",
+   "before": "",
+   "after": "KW8"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2258,
+   "item_num": "6464-100",
+   "variation": "3",
+   "row_id": "YCAK5SX5JR",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2259,
+   "item_num": "6464-100",
+   "variation": "4",
+   "row_id": "R3RJ9A9JCQ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW9"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2260,
+   "item_num": "6464-100",
+   "variation": "5",
+   "row_id": "E9VK2N23GY",
+   "column": "KW #",
+   "before": "",
+   "after": "KW12"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2261,
+   "item_num": "6464-100",
+   "variation": "6",
+   "row_id": "JYSD78WAQE",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2262,
+   "item_num": "6464-125",
+   "variation": "1",
+   "row_id": "T2DFTNDY7J",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2263,
+   "item_num": "6464-125",
+   "variation": "2",
+   "row_id": "NSU63VNMUG",
+   "column": "KW #",
+   "before": "",
+   "after": "KW7"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2264,
+   "item_num": "6464-125",
+   "variation": "3",
+   "row_id": "BHR5R75HWB",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2265,
+   "item_num": "6464-125",
+   "variation": "4",
+   "row_id": "74UB4RSTUK",
+   "column": "KW #",
+   "before": "",
+   "after": "KW25"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2266,
+   "item_num": "6464-125",
+   "variation": "5",
+   "row_id": "QK3DJDVM8M",
+   "column": "KW #",
+   "before": "",
+   "after": "KW30"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2267,
+   "item_num": "6464-125",
+   "variation": "6",
+   "row_id": "EJHCBVB5UD",
+   "column": "KW #",
+   "before": "",
+   "after": "KW33"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2268,
+   "item_num": "6464-150",
+   "variation": "1",
+   "row_id": "6V2KN925WZ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2269,
+   "item_num": "6464-150",
+   "variation": "2",
+   "row_id": "2G9W2U443G",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2270,
+   "item_num": "6464-150",
+   "variation": "3",
+   "row_id": "3JWHETPW5Y",
+   "column": "KW #",
+   "before": "",
+   "after": "KW15"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2271,
+   "item_num": "6464-150",
+   "variation": "4",
+   "row_id": "6968ARJECH",
+   "column": "KW #",
+   "before": "",
+   "after": "KW31"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2272,
+   "item_num": "6464-150",
+   "variation": "5",
+   "row_id": "RZR4HN7AGT",
+   "column": "KW #",
+   "before": "",
+   "after": "KW12"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2273,
+   "item_num": "6464-150",
+   "variation": "6",
+   "row_id": "HJUJ6HZGV7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW9"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2274,
+   "item_num": "6464-150",
+   "variation": "7",
+   "row_id": "QRUBJNY5B7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW41"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2275,
+   "item_num": "6464-150",
+   "variation": "8",
+   "row_id": "EKZHZWFKMH",
+   "column": "KW #",
+   "before": "",
+   "after": "KW54"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2276,
+   "item_num": "6464-150",
+   "variation": "9",
+   "row_id": "ZSVG8DB3BH",
+   "column": "KW #",
+   "before": "",
+   "after": "KW48"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2277,
+   "item_num": "6464-150",
+   "variation": "10",
+   "row_id": "E4PX6729GK",
+   "column": "KW #",
+   "before": "",
+   "after": "KW49"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2278,
+   "item_num": "6464-150",
+   "variation": "11",
+   "row_id": "R6DYVVQFEW",
+   "column": "KW #",
+   "before": "",
+   "after": "KW59"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2279,
+   "item_num": "6464-150",
+   "variation": "12",
+   "row_id": "Y65EHEBAJ5",
+   "column": "KW #",
+   "before": "",
+   "after": "KW60"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2280,
+   "item_num": "6464-150",
+   "variation": "13",
+   "row_id": "Y75MNXVPYX",
+   "column": "KW #",
+   "before": "",
+   "after": "KW64"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2283,
+   "item_num": "6464-175",
+   "variation": "1",
+   "row_id": "RXCTSR89NP",
+   "column": "KW #",
+   "before": "",
+   "after": "KW8"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2284,
+   "item_num": "6464-175",
+   "variation": "2",
+   "row_id": "S9Q4KJMMKV",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2285,
+   "item_num": "6464-175",
+   "variation": "3",
+   "row_id": "CQCXM83H5C",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2286,
+   "item_num": "6464-175",
+   "variation": "4",
+   "row_id": "H45K9BNQRB",
+   "column": "KW #",
+   "before": "",
+   "after": "KW9"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2290,
+   "item_num": "6464-200",
+   "variation": "1",
+   "row_id": "Q5PPHMAZTS",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2291,
+   "item_num": "6464-200",
+   "variation": "2",
+   "row_id": "3SHVSSA7UJ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW7"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2292,
+   "item_num": "6464-200",
+   "variation": "3",
+   "row_id": "8PYE469TF2",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2293,
+   "item_num": "6464-225",
+   "variation": "1",
+   "row_id": "A29N598WF7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2294,
+   "item_num": "6464-225",
+   "variation": "2",
+   "row_id": "CFHBZQ957T",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2296,
+   "item_num": "6464-25",
+   "variation": "1",
+   "row_id": "KQ5UR26F36",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2297,
+   "item_num": "6464-25",
+   "variation": "2",
+   "row_id": "43UVXF6T5N",
+   "column": "KW #",
+   "before": "",
+   "after": "KW9"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2298,
+   "item_num": "6464-25",
+   "variation": "3",
+   "row_id": "3T6C6RV5ZC",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2299,
+   "item_num": "6464-250",
+   "variation": "1",
+   "row_id": "YTABTGCCQG",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2300,
+   "item_num": "6464-250",
+   "variation": "2",
+   "row_id": "N46K4E6VXG",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2301,
+   "item_num": "6464-275",
+   "variation": "1",
+   "row_id": "FW7XQ9Q47J",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2302,
+   "item_num": "6464-275",
+   "variation": "2",
+   "row_id": "VHF4C7U335",
+   "column": "KW #",
+   "before": "",
+   "after": "KW7"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2303,
+   "item_num": "6464-275",
+   "variation": "3",
+   "row_id": "BEWDBH78S7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2304,
+   "item_num": "6464-275",
+   "variation": "4",
+   "row_id": "2A9YCJTPYU",
+   "column": "KW #",
+   "before": "",
+   "after": "KW13"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2305,
+   "item_num": "6464-275",
+   "variation": "5",
+   "row_id": "TS4TY7Z5TG",
+   "column": "KW #",
+   "before": "",
+   "after": "KW17"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2306,
+   "item_num": "6464-275",
+   "variation": "6",
+   "row_id": "U8KDZ89V8X",
+   "column": "KW #",
+   "before": "",
+   "after": "KW28"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2308,
+   "item_num": "6464-300",
+   "variation": "1",
+   "row_id": "D9BDAYJ63J",
+   "column": "KW #",
+   "before": "",
+   "after": "KW11"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2309,
+   "item_num": "6464-300",
+   "variation": "2",
+   "row_id": "55FYJ5KCKM",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2310,
+   "item_num": "6464-300",
+   "variation": "3",
+   "row_id": "3PY9JFGCES",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4B"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2311,
+   "item_num": "6464-300",
+   "variation": "4",
+   "row_id": "BK29YTUZ9Q",
+   "column": "KW #",
+   "before": "",
+   "after": "KW7"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2312,
+   "item_num": "6464-300",
+   "variation": "5",
+   "row_id": "JRSCMEXMQF",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2313,
+   "item_num": "6464-300",
+   "variation": "6",
+   "row_id": "XDK73GG5JD",
+   "column": "KW #",
+   "before": "",
+   "after": "KW19"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2314,
+   "item_num": "6464-300",
+   "variation": "7",
+   "row_id": "KBRNCQYHG2",
+   "column": "KW #",
+   "before": "",
+   "after": "KW13"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2315,
+   "item_num": "6464-300",
+   "variation": "8",
+   "row_id": "ZUBU4DWVHD",
+   "column": "KW #",
+   "before": "",
+   "after": "KW14"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2317,
+   "item_num": "6464-325",
+   "variation": "2",
+   "row_id": "YHSZB3JTBN",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2319,
+   "item_num": "6464-350",
+   "variation": "1",
+   "row_id": "DJ7XKY7UD2",
+   "column": "KW #",
+   "before": "",
+   "after": "KW7"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2320,
+   "item_num": "6464-350",
+   "variation": "2",
+   "row_id": "AN3ND44ES3",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2322,
+   "item_num": "6464-375",
+   "variation": "1",
+   "row_id": "T69SB9YRK8",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2323,
+   "item_num": "6464-375",
+   "variation": "2",
+   "row_id": "FEWQSP7GHA",
+   "column": "KW #",
+   "before": "",
+   "after": "KW11"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2324,
+   "item_num": "6464-375",
+   "variation": "3",
+   "row_id": "GC35TS26XR",
+   "column": "KW #",
+   "before": "",
+   "after": "KW15"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2326,
+   "item_num": "6464-400",
+   "variation": "2",
+   "row_id": "JSMPASJ2ES",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2327,
+   "item_num": "6464-400",
+   "variation": "3",
+   "row_id": "N2VGEH92ZZ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW13"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2328,
+   "item_num": "6464-400",
+   "variation": "4",
+   "row_id": "54A2VHPTKM",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2329,
+   "item_num": "6464-400",
+   "variation": "5",
+   "row_id": "MZ8XHG7PQS",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2330,
+   "item_num": "6464-400",
+   "variation": "6",
+   "row_id": "GPP6XDRR8T",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2331,
+   "item_num": "6464-400",
+   "variation": "7",
+   "row_id": "FP7YF7JRAU",
+   "column": "KW #",
+   "before": "",
+   "after": "KW17"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2332,
+   "item_num": "6464-425",
+   "variation": "1",
+   "row_id": "YTGMN3SK77",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2333,
+   "item_num": "6464-425",
+   "variation": "2",
+   "row_id": "73FMUFFD9A",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2334,
+   "item_num": "6464-425",
+   "variation": "3",
+   "row_id": "72U6E6HADX",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2339,
+   "item_num": "6464-450",
+   "variation": "1",
+   "row_id": "6M3HJSBFF7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2340,
+   "item_num": "6464-450",
+   "variation": "2",
+   "row_id": "ZAR3Z6EUGU",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2341,
+   "item_num": "6464-450",
+   "variation": "3",
+   "row_id": "FN4WVU4FSZ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW8"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2342,
+   "item_num": "6464-475",
+   "variation": "1",
+   "row_id": "39YCJDDVUM",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2343,
+   "item_num": "6464-475",
+   "variation": "2",
+   "row_id": "MRSQGWWSR3",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2345,
+   "item_num": "6464-475",
+   "variation": "4",
+   "row_id": "BNPVETFV4V",
+   "column": "KW #",
+   "before": "",
+   "after": "KW14"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2346,
+   "item_num": "6464-475",
+   "variation": "5",
+   "row_id": "ZM3E2M84NH",
+   "column": "KW #",
+   "before": "",
+   "after": "KW12"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2347,
+   "item_num": "6464-475",
+   "variation": "6",
+   "row_id": "DGSYPB7T2N",
+   "column": "KW #",
+   "before": "",
+   "after": "KW25"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2348,
+   "item_num": "6464-475",
+   "variation": "7",
+   "row_id": "9JXTD8AFK7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW26"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2349,
+   "item_num": "6464-475",
+   "variation": "8",
+   "row_id": "H7DD7H4JPY",
+   "column": "KW #",
+   "before": "",
+   "after": "KW47"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2350,
+   "item_num": "6464-475",
+   "variation": "9",
+   "row_id": "6YQMZR8K2S",
+   "column": "KW #",
+   "before": "",
+   "after": "KW28"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2351,
+   "item_num": "6464-475",
+   "variation": "10",
+   "row_id": "KN4NZ4H3WU",
+   "column": "KW #",
+   "before": "",
+   "after": "KW38"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2352,
+   "item_num": "6464-475",
+   "variation": "11",
+   "row_id": "K4W4AEDR4S",
+   "column": "KW #",
+   "before": "",
+   "after": "KW42"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2353,
+   "item_num": "6464-50",
+   "variation": "1",
+   "row_id": "3JES9YF3S4",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2354,
+   "item_num": "6464-50",
+   "variation": "2",
+   "row_id": "VU3E8YAZ3Q",
+   "column": "KW #",
+   "before": "",
+   "after": "KW6"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2355,
+   "item_num": "6464-50",
+   "variation": "3",
+   "row_id": "QQ9D37FS7K",
+   "column": "KW #",
+   "before": "",
+   "after": "KW6"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2356,
+   "item_num": "6464-50",
+   "variation": "4",
+   "row_id": "6V8NEDMAM4",
+   "column": "KW #",
+   "before": "",
+   "after": "KW11"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2357,
+   "item_num": "6464-50",
+   "variation": "5",
+   "row_id": "6WNBUY2QEM",
+   "column": "KW #",
+   "before": "",
+   "after": "KW13"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2359,
+   "item_num": "6464-500",
+   "variation": "1",
+   "row_id": "Z3Y83AT2U7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2360,
+   "item_num": "6464-500",
+   "variation": "2",
+   "row_id": "5YG6JE2DG3",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2361,
+   "item_num": "6464-500",
+   "variation": "3",
+   "row_id": "GWARUYT9XD",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2363,
+   "item_num": "6464-500",
+   "variation": "5",
+   "row_id": "PCBEMW4W4Z",
+   "column": "KW #",
+   "before": "",
+   "after": "KW11"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2364,
+   "item_num": "6464-500",
+   "variation": "6",
+   "row_id": "G7SSWP27V8",
+   "column": "KW #",
+   "before": "",
+   "after": "KW16"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2365,
+   "item_num": "6464-500",
+   "variation": "7",
+   "row_id": "EEZYTTU8HV",
+   "column": "KW #",
+   "before": "",
+   "after": "KW15B"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2369,
+   "item_num": "6464-510",
+   "variation": "1",
+   "row_id": "ZVM2NB6GXP",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2370,
+   "item_num": "6464-510",
+   "variation": "2",
+   "row_id": "HADK554W7H",
+   "column": "KW #",
+   "before": "",
+   "after": "KW2"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2372,
+   "item_num": "6464-515",
+   "variation": "1",
+   "row_id": "XJKWE8HM32",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2374,
+   "item_num": "6464-525",
+   "variation": "1",
+   "row_id": "7QN5HUC922",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2375,
+   "item_num": "6464-525",
+   "variation": "2",
+   "row_id": "2AHQDPUUT2",
+   "column": "KW #",
+   "before": "",
+   "after": "KW14"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2376,
+   "item_num": "6464-525",
+   "variation": "3",
+   "row_id": "6ZJHDHCQYJ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW18"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2377,
+   "item_num": "6464-650",
+   "variation": "1",
+   "row_id": "4WPTXDE7BU",
+   "column": "KW #",
+   "before": "",
+   "after": "KW5"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2378,
+   "item_num": "6464-650",
+   "variation": "2",
+   "row_id": "U6RPGWR9YF",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2379,
+   "item_num": "6464-650",
+   "variation": "3",
+   "row_id": "7H5R739KWQ",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2380,
+   "item_num": "6464-650",
+   "variation": "4",
+   "row_id": "S4QPRQXT9W",
+   "column": "KW #",
+   "before": "",
+   "after": "KW13"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2381,
+   "item_num": "6464-700",
+   "variation": "1",
+   "row_id": "ZDPTFB7Y3P",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2384,
+   "item_num": "6464-725",
+   "variation": "1",
+   "row_id": "4VYTZNE275",
+   "column": "KW #",
+   "before": "",
+   "after": "KW6"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2385,
+   "item_num": "6464-725",
+   "variation": "2",
+   "row_id": "QX7HECDY8G",
+   "column": "KW #",
+   "before": "",
+   "after": "KW4"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2386,
+   "item_num": "6464-725",
+   "variation": "3",
+   "row_id": "ETRDY3J2YF",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2387,
+   "item_num": "6464-75",
+   "variation": "1",
+   "row_id": "UFPWJPT42J",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2388,
+   "item_num": "6464-75",
+   "variation": "2",
+   "row_id": "ZBYG97542Z",
+   "column": "KW #",
+   "before": "",
+   "after": "KW3B"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2391,
+   "item_num": "6464-825",
+   "variation": "1",
+   "row_id": "7RP4C6E9W7",
+   "column": "KW #",
+   "before": "",
+   "after": "KW1"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row": 2393,
+   "item_num": "6464-825",
+   "variation": "3",
+   "row_id": "JVHSNBMSZX",
+   "column": "KW #",
+   "before": "",
+   "after": "KW10"
+  }
+ ]
+}
