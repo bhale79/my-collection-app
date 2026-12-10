@@ -4192,8 +4192,8 @@ function renderWizardStep() {
         const worthInp = document.getElementById('se-worth');
         const worth = worthInp ? worthInp.value : '';
 
-        // Require Est. Worth
-        if (!worth || parseFloat(worth) <= 0) {
+        // Require Est. Worth — unless Preferences says not to ask (rrWorthRequired, config.js)
+        if (rrWorthRequired() && (!worth || parseFloat(worth) <= 0)) {
           if (worthInp) { worthInp.style.outline = '2px solid var(--accent)'; worthInp.focus(); }
           showToast('Please enter an Est. Worth before continuing', 3000);
           return;
@@ -4811,7 +4811,7 @@ function renderWizardStep() {
           ${_rpBtn}
         </div>
         ${moneyNoteHtml}
-        ${s.optional ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:0.5rem">Optional — press Next to skip</div>' : ''}
+        ${(s.optional || (s.worth && !rrWorthRequired())) ? '<div style="font-size:0.75rem;color:var(--text-dim);margin-top:0.5rem">Optional — press Next to skip</div>' : ''}
       </div>`;
     setTimeout(() => { const i = document.getElementById('wiz-input'); if(i) i.focus(); }, 50);
 
@@ -8759,12 +8759,13 @@ async function _wizardNextCore() {
     // 2026-12-01 (isyesno): an Instruction Sheet's worth is optional (blank = no value), as on its own steps
     const _valIsEmbedded = ['Science Set','Construction Set','Catalog'].includes(_valType)
       || _valType.toLowerCase().includes('paper') || _valType.toLowerCase().includes('catalog');
-    if (_valIsEmbedded && !(wizard.data.userEstWorth || '').trim()) {
+    // 2026-12-10 (worthoptional): every worth check asks rrWorthRequired() (config.js) — off = blank is fine
+    if (_valIsEmbedded && rrWorthRequired() && !(wizard.data.userEstWorth || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
     }
   }
-  // purchaseValue: est worth is required
-  if (s.type === 'purchaseValue') {
+  // purchaseValue: est worth is required (unless Preferences says not to ask — rrWorthRequired, config.js)
+  if (s.type === 'purchaseValue' && rrWorthRequired()) {
     var _pvWorth = String(wizard.data.userEstWorth || '').trim();
     if (!_pvWorth || parseFloat(_pvWorth) <= 0) {
       // Bugfix 2026-04-14: was silently blocking — now highlight the field red + show inline message
@@ -8800,26 +8801,27 @@ async function _wizardNextCore() {
   }
   // boxPurchaseValue: all optional
   if (s.type === 'boxPurchaseValue') { /* all optional */ }
-  // paperExtras: est worth required
-  if (s.type === 'paperExtras') {
+  // paperExtras: est worth required (unless Preferences says not to ask)
+  if (s.type === 'paperExtras' && rrWorthRequired()) {
     if (!(wizard.data.eph_estValue || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
     }
   }
   // drivePhotos with moneyField: est worth required — unless the field says it is optional
   // (2026-12-01 isyesno: the instruction-sheet steps; blank = no value)
-  if (s.type === 'drivePhotos' && s.moneyField && !s.moneyField.optional) {
+  if (s.type === 'drivePhotos' && s.moneyField && !s.moneyField.optional && rrWorthRequired()) {
     if (!(wizard.data[s.moneyField.key] || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
     }
   }
-  // manualPurchaseValue: est worth required
-  if (s.type === 'manualPurchaseValue') {
+  // manualPurchaseValue: est worth required (unless Preferences says not to ask)
+  if (s.type === 'manualPurchaseValue' && rrWorthRequired()) {
     if (!(wizard.data.userEstWorth || '').trim()) {
       showToast('Please enter an estimated worth.'); return;
     }
   }
-  if (s.type === 'money' && !s.optional && !wizard.data[s.id]) {
+  // 2026-12-10 (worthoptional): a money step marked `worth: true` (wizard-steps.js) is a worth — Preferences can make it optional
+  if (s.type === 'money' && !s.optional && !(s.worth && !rrWorthRequired()) && !wizard.data[s.id]) {
     showToast('Please enter a value.'); return;
   }
   if ((s.type === 'choice2' || s.type === 'choice3') && !wizard.data[s.id]) {

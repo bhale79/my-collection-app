@@ -280,7 +280,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // gift-list.js _textBox): Done and Back close it, an outside tap does not.
 // 2026-12-08 (itempagetidy): 77 — the item page's drop-down menus and the photo's ⋯ menu (rr-act-menu,
 // app-collection.js rrActMenuShow): ✕ Close, picking a line and Back close it, an outside tap does not.
-ok('77 guarded call sites, and ONE helper behind them', sites === 77, String(sites));
+// 2026-12-10 (worthoptional): 78 — "Items with no value entered" (rr-noworth-pop, dashboard.js
+// rrNoWorthOpen): ✕, Escape, picking a row and Back close it, an outside tap does not.
+ok('78 guarded call sites, and ONE helper behind them', sites === 78, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

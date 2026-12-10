@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2217';
+const APP_VERSION = 'v0.9.2218';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -281,6 +281,49 @@ if (typeof window !== 'undefined') {
 // faint to read (2.2:1); 0.72 still says "not on yet" and reads.
 const RR_PREF_DIM_OPACITY = '0.72';
 if (typeof window !== 'undefined') window.RR_PREF_DIM_OPACITY = RR_PREF_DIM_OPACITY;
+
+// 2026-12-10 (worthoptional) — [stated] Brad: "having a preference to turn off
+// what do you think it's worth as mandatory for people who don't want to enter
+// it" · "I don't want it to be published just have it as a preference." ·
+// "The blank items show as … still in the collection, but this doesn't count
+// toward the worth … We can't just not count them."
+// ONE place for this switch: where it is stored, its default (ON — the app asks,
+// exactly as it always has), and every word it puts on screen. It follows the
+// account (prefs.js writes it through _prefSet). rrWorthRequired() is the ONE
+// question every "please enter a worth" check in the add steps asks; the
+// Collection Value card's note counts what was left blank (dashboard.js
+// rrNoWorthItems). tests/worth_optional_tests.js fails on a worth check that
+// does not ask, and proves it can fail on a planted one.
+const RR_WORTH_ASK = {
+  pref: 'lv_worth_required',
+  def: 'true',
+  label: 'Ask what each item is worth',
+  help: 'On: you’re asked for an estimated worth as you add each item. Off: the worth box is still there, but you can leave it blank. Items left blank stay in your collection and your counts — they just aren’t added into Collection Value.',
+  noteOne: '1 item has no value entered',
+  noteMany: '{n} items have no value entered',
+  listTitle: 'Items with no value entered',
+  listIntro: 'These are in your collection and your counts, but not in the Collection Value total. Tap one to open it and add a worth.',
+};
+function rrWorthRequired() {
+  try {
+    var v = (typeof _prefGet === 'function') ? _prefGet(RR_WORTH_ASK.pref, RR_WORTH_ASK.def) : localStorage.getItem(RR_WORTH_ASK.pref);
+    return String(v == null ? RR_WORTH_ASK.def : v) !== 'false';
+  } catch (e) { return true; }
+}
+// A worth counts as ENTERED when it holds a number (0 included — "worth
+// nothing" is an answer). Blank, or words that are not a number, is not.
+// Read exactly as Collection Value's total reads it (plain parseFloat), so a
+// worth the total cannot add (say "$1,200" typed into the sheet by hand) is
+// listed as having no value instead of vanishing from both.
+function rrWorthEntered(v) {
+  var s = String(v == null ? '' : v).trim();
+  return s !== '' && isFinite(parseFloat(s));
+}
+if (typeof window !== 'undefined') {
+  window.RR_WORTH_ASK = RR_WORTH_ASK;
+  window.rrWorthRequired = rrWorthRequired;
+  window.rrWorthEntered = rrWorthEntered;
+}
 
 // v0.9.1992: how a PART sold from the Workbench is told from a train on the
 // Sold list — its notes start with these words (maintenance.js writes them).

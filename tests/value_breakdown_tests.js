@@ -74,7 +74,11 @@ const COMPUTE = bodyAt(CARD0);
 // functions call them. A slice that starts after the thing it needs is the
 // harness lying about what it ran.
 const BUCKET = SRC.slice(SRC.indexOf('var _VALUE_PERIODS'), SRC.indexOf('function _eraOf(pd)'))
-  + SRC.slice(SRC.indexOf('function _valueModeLabel'), SRC.indexOf('function _dashEdBreakdownSel'));
+  + SRC.slice(SRC.indexOf('function _valueModeLabel'), SRC.indexOf('function _dashEdBreakdownSel'))
+  // 2026-12-10 (worthoptional): the card reads its rows through _rrValueWalk and draws the
+  // "no value entered" note (_noWorthNoteHtml → rrNoWorthItems → _ownedNonBox). Lifted, not imitated.
+  + SRC.slice(SRC.indexOf('function _ownedNonBox(state)'), SRC.indexOf('// For Sale entries with grouped companions'))
+  + SRC.slice(SRC.indexOf('function _rrValueWalk('), SRC.indexOf('// The list, one row per item'));
 
 // A tiny catalog, so the v0.9.1727 resolution has something to resolve against.
 const CATALOG = {
@@ -183,7 +187,12 @@ section('The total is untouched');
   const r = mkCompute('')(STATE, 0);
   ok('with no breakdown the card looks exactly as it did', r.value === '$' + GRAND.toLocaleString() && r.sub === 'estimated worth',
      r.value + ' / ' + r.sub);
-  ok('…and returns value+sub, not html, so nothing about its layout changed', !r.html);
+  // 2026-12-10 (worthoptional): with nothing left blank the card is value+sub exactly as before; with a
+  // blank (STATE's NOVAL item) it adds ONLY the "no value entered" note, and keeps value+sub for the sheet.
+  const noBlank = JSON.parse(JSON.stringify(STATE)); delete noBlank.personalData.j;
+  const r0 = mkCompute('')(noBlank, 0);
+  ok('…and returns value+sub, not html, so nothing about its layout changed (nothing blank)', !r0.html && r0.value === '$' + GRAND.toLocaleString());
+  ok('…with a blank item it keeps value+sub (plainForSheet) and adds only the note', r.plainForSheet === true && /1 item has no value entered/.test(r.html || ''), r.html);
 }
 ['maker', 'era'].forEach(mode => {
   const r = mkCompute(mode)(STATE, 0);
@@ -320,8 +329,9 @@ section('An unlinked instruction sheet falls back to postwar');
   ok('…and both sheets land on the one Lionel line', money(hm).includes(30));
   ok('the sum still holds', money(hm).slice(1).reduce((a, b) => a + b, 0) === 30);
   ok('only the instruction-sheet tab gets a fallback',
-     /_extraWalk\(Object\.values\(state\.isData\|\|\{\}\), 'linkedItem', 'pw'\)/.test(SRC)
-     && /_extraWalk\(Object\.values\(state\.scienceData\|\|\{\}\), 'itemNum'\)/.test(SRC));
+     // 2026-12-10 (worthoptional): the extras are walked by _rrValueWalk; the fallback rides on kind
+     /_extraBucketOf\(rec, _mode, _REF\[kind\], kind === 'is' \? 'pw' : undefined\)/.test(SRC)
+     && /is: 'linkedItem', science: 'itemNum', construction: 'itemNum'/.test(SRC));
 }
 
 // ── v0.9.1728: the Paper ADD flow finally asks ──────────────────
@@ -417,7 +427,7 @@ section('Every cut keeps the card\'s one unbreakable promise');
     ok('[' + mode + '] sums to the total', money(h).slice(1).reduce((a, b) => a + b, 0) === GRAND);
   });
   const r = mkCompute('')(STATE, 0);
-  ok('and "total only" is still untouched by any of it', r.value === '$' + GRAND.toLocaleString() && !r.html);
+  ok('and "total only" is still untouched by any of it', r.value === '$' + GRAND.toLocaleString() && r.sub === 'estimated worth');
 }
 
 section('The chooser lives in Edit Dashboard, and only on this card');
@@ -450,7 +460,8 @@ section('The v0.9.1553 lesson is not quietly undone');
      !/_pdEraEnabled|_isEraEnabled/.test(code), 'a filter crept back into the value card');
 }
 ok('buckets are filled in the SAME pass as the total, from the same number',
-   /total \+= v;\s*\n\s*if \(_mode\) _vAdd\(_valueBucketOf\(pd, _mode\), v\);/.test(COMPUTE));
+   /total \+= v;\s*\n\s*if \(_mode\) _vAdd\(_valueBucketOf\(rec, _mode\), v\);/.test(COMPUTE)
+   && /total \+= w;\s*\n\s*if \(_mode\) _vAdd\(_extraBucketOf\(rec,/.test(COMPUTE));
 {
   const helpLine = SRC.slice(SRC.indexOf("  value: 'Adds up"), SRC.indexOf("  catalog: '"));
   ok('the VALUE card help no longer claims the filter applies',

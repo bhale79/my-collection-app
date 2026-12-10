@@ -349,6 +349,14 @@
     {s:'O',m:'',r:'3',t:'O 40\' USRA Double Sheathed Box Car (3-Rail)',u:'/partspdfs/40ft_USRA_Double_Sheathed_Boxcar_3_Rail.pdf',st:['USRA Double-Sheathed Box Car']},
     {s:'O',m:'',r:'2',t:'O TM 50\' Single Sheathed Box Car (2-Rail)',u:'/partspdfs/50ft_SS%20Boxcar_2_Rail.pdf',st:['50\' Single-Sheathed Box Car']},
     {s:'O',m:'',r:'3',t:'O TM 50\' Single Sheathed Box Car (3-Rail)',u:'/partspdfs/50ft_SS_Boxcar_3_Rail.pdf',st:['50\' Single-Sheathed Box Car']},
+    // 2026-12-10 (atlaskits, [stated] Brad "Yes" to adding the 3 building kits): the O "Structures"
+    // sheets on Atlas's page. Its own links for the Icing Platform and Roundhouse (partspdfs/…) are dead
+    // (404 on both hosts, checked 2026-12-10); the same PDFs live under /pdf/ — those addresses are used.
+    // Matched by words ONLY in O (the HO / N roundhouse and engine-house kits are other kits). Checked on the
+    // live Atlas O tab (14,440 rows): exactly 2009001, 6904 and 6905 carry these words.
+    {s:'O',m:'enginehouse',r:'',t:'O Trainman Engine House Kit',u:'/pdf/EngineHouse2009001.pdf'},
+    {s:'O',m:'icingplatform',r:'',t:'O Icing Platform Kit',u:'/pdf/6905%20Icing%20Platform.pdf'},
+    {s:'O',m:'roundhouse',r:'',t:'O Roundhouse Kit',u:'/pdf/6904Roundhouse.pdf'},
     {s:'O',m:'',r:'2',t:'O 11,000 Gallon Tank Car (2-Rail)',u:'/partspdfs/O_11k_tank_car_2rail.pdf',st:['11000 Gallon Tank Car']},
     {s:'O',m:'',r:'3',t:'O 11,000 Gallon Tank Car (3-Rail)',u:'/partspdfs/O_11k_tank_car_3rail.pdf',st:['11000 Gallon Tank Car']},
     {s:'O',m:'',r:'',t:'O Industrial Rail P70 Coach',u:'/partspdfs/O_IR_Passenger_P70_Coach.pdf',st:['O-27 Passenger Coach','O-27 Passenger Coach and Combine 2-Pack']},

@@ -75,7 +75,12 @@ const code = t => t.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
 ok('the value card no longer filters by collecting preferences',
    !/\.filter\(_pdEraEnabled\)/.test(code(valCard)),
    'an unticked maker was removing owned items from the total');
-ok('...it still counts only what you OWN', /filter\(function\(pd\)\{return pd\.owned;\}\)/.test(valCard));
+// 2026-12-10 (worthoptional): the card reads its rows through ONE walk,
+// _rrValueWalk (shared with the "no value entered" note) — the owned filter
+// lives there now, so check both halves: the card uses it, and it keeps owned only.
+const walkFn = dash.slice(dash.indexOf('function _rrValueWalk('), dash.indexOf('function rrNoWorthItems('));
+ok('...it still counts only what you OWN', /_rrValueWalk\(state,/.test(valCard)
+   && /if \(p && p\.owned\) visit\('item', p, k\)/.test(walkFn));
 ok('the reason is recorded with the numbers that proved it', /345,008/.test(valCard));
 // The owned card must not filter either, or the two disagree again.
 const ownCard = dash.slice(dash.indexOf("id: 'owned'"), dash.indexOf("id: 'value'"));

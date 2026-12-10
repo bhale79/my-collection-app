@@ -152,6 +152,174 @@ function _standaloneISCount(state) {
   return n;
 }
 
+// ── 2026-12-10 (worthoptional) — THE walk of everything Collection Value adds up
+// visit(kind, rec, key, tab): kind 'item' (an owned collection row, boxes
+// included), 'paper' (paper / catalogs / mock-ups / other — tab = its section),
+// 'is' (instruction sheets), 'science', 'construction'. In this order, always.
+// The Collection Value card's total and rrNoWorthItems both walk it.
+function _rrValueWalk(state, visit) {
+  state = state || {};
+  var pdm = state.personalData || {};
+  Object.keys(pdm).forEach(function (k) { var p = pdm[k]; if (p && p.owned) visit('item', p, k); });
+  Object.keys(state.ephemeraData || {}).forEach(function (tab) {
+    var b = state.ephemeraData[tab] || {};
+    Object.keys(b).forEach(function (k) { if (b[k]) visit('paper', b[k], k, tab); });
+  });
+  [['isData', 'is'], ['scienceData', 'science'], ['constructionData', 'construction']].forEach(function (pair) {
+    var b = state[pair[0]] || {};
+    Object.keys(b).forEach(function (k) { if (b[k]) visit(pair[1], b[k], k); });
+  });
+}
+
+// ── 2026-12-10 (worthoptional) — the items with NO value entered ──────────
+// [stated] Brad: "The blank items show as um, still in the collection, but
+// this doesn't count toward the worth … We can't just not count them."
+// Read from the SAME places the Collection Value card adds up (owned
+// collection rows, paper / catalogs / mock-ups / other, instruction sheets,
+// science sets, construction sets), so the note and the total can never be
+// talking about two different collections.
+// A GROUP (engine + tender, an ABA, a set) carries its worth on ONE piece by
+// design — the tender, the dummy and the set's cars save a blank worth on
+// purpose (wizard-save.js). So a group is "no value" only when NO piece of it
+// (or its grouped instruction sheet) has one, and then it is ONE line, shown
+// by its lead — the row My Collection shows for it.
+// Boxes are accessories (_ownedNonBox), and an instruction sheet that belongs
+// to an item you own is part of that item — neither is listed on its own.
+// Returns [{ kind, key, num, name, open }] — `open()` opens that item's page.
+// (A real function, never a string: the app's CSP allows no eval.)
+// withNames: also look up each one's lead piece and catalog name — only the
+// list needs those; the note under the card needs just the count, and runs on
+// every dashboard draw, so it skips the lookups.
+function rrNoWorthItems(state, withNames) {
+  state = state || {};
+  var W = (typeof rrWorthEntered === 'function') ? rrWorthEntered : function (v) { return String(v == null ? '' : v).trim() !== '' && isFinite(parseFloat(v)); };
+  var pdm = state.personalData || {};
+  var out = [];
+  // pass 1: the groups that hold a worth anywhere (any owned piece, its box, its sheet)
+  var valued = {};
+  _rrValueWalk(state, function (kind, rec) {
+    if (!rec.groupId) return;
+    if ((kind === 'item' && W(rec.userEstWorth)) || (kind === 'is' && W(rec.estValue))) valued[rec.groupId] = true;
+  });
+  // the collection rows that count as items (boxes and an item's own sheet are pieces of it)
+  var asItem = new Set(_ownedNonBox(state));
+  var ownedNums = {};
+  Object.keys(pdm).forEach(function (k) {
+    var p = pdm[k]; if (!p || !p.owned) return;
+    ownedNums[String(p.itemNum || '')] = true;
+    ownedNums[String(p.itemNum || '').replace(/-(BOX|MBOX)$/i, '')] = true;
+  });
+  var seenGroup = {};
+  // pass 2: the blanks, in the walk's order
+  _rrValueWalk(state, function (kind, rec, key, tab) {
+    if (kind === 'item') {
+      if (!asItem.has(rec) || W(rec.userEstWorth)) return;
+      var lead = rec, name = '';
+      if (rec.groupId) {
+        if (valued[rec.groupId] || seenGroup[rec.groupId]) return;
+        seenGroup[rec.groupId] = true;
+        var fi = (withNames && typeof _grpFoldInfo === 'function') ? _grpFoldInfo(rec) : null;
+        if (fi && fi.lead) lead = fi.lead;
+      }
+      if (withNames) {
+        var m = (typeof findMaster === 'function' && String(lead.era || '') !== 'Manual') ? findMaster(lead.itemNum, lead.variation, lead) : null;
+        name = m ? ([m.roadName, m.description].filter(Boolean).join(' — ') || m.itemType || '')
+                 : (lead.masterDescription || lead.description || '');
+      }
+      var inv = lead.inventoryId || '';
+      out.push({ kind: 'item', key: inv, num: lead.itemNum || '', name: name, open: function () { _openOwnedByInvId(inv); } });
+      return;
+    }
+    if (W(rec.estValue)) return;
+    if (kind === 'paper') {
+      out.push({ kind: 'paper', key: key, num: rec.itemNum || '', name: rec.title || rec.description || '', open: function () { openEphemeraDetail(tab, key); } });
+    } else if (kind === 'is') {
+      // only a sheet that stands on its own (as _standaloneISCount): one that
+      // belongs to an item you own is part of that item
+      var linked = String(rec.linkedItem || '').trim();
+      if (rec.groupId && (valued[rec.groupId] || seenGroup[rec.groupId])) return;
+      if (linked && ownedNums[linked]) return;
+      out.push({ kind: 'is', key: key, num: rec.sheetNum || linked || '', name: 'Instruction sheet', open: function () { showNonItemDetailPage('is', key); } });
+    } else {
+      out.push({ kind: kind, key: key, num: rec.itemNum || '', name: rec.description || '', open: function () { showNonItemDetailPage(kind, key); } });
+    }
+  });
+  return out;
+}
+// The line under Collection Value — '' when nothing is blank.
+function _noWorthNoteHtml(state) {
+  var n = 0;
+  try { n = rrNoWorthItems(state).length; } catch (e) { return ''; }
+  if (!n) return '';
+  var A = (typeof RR_WORTH_ASK !== 'undefined') ? RR_WORTH_ASK : { noteOne: '1 item has no value entered', noteMany: '{n} items have no value entered' };
+  var words = n === 1 ? A.noteOne : String(A.noteMany).replace('{n}', n.toLocaleString());
+  return '<button type="button" id="rr-noworth-note" onclick="event.stopPropagation();rrNoWorthOpen()"'
+    + ' style="display:block;margin-top:4px;padding:0;background:none;border:none;color:var(--t-link);font-family:var(--font-body);font-size:0.72rem;text-align:left;cursor:pointer;text-decoration:underline">'
+    + words + '</button>';
+}
+// The list, one row per item, each opening its own page.
+function rrNoWorthOpen() {
+  var list = rrNoWorthItems(state, true);
+  var A = (typeof RR_WORTH_ASK !== 'undefined') ? RR_WORTH_ASK : { listTitle: 'Items with no value entered', listIntro: '' };
+  var esc = function (v) { return (typeof rrEsc === 'function') ? rrEsc(v) : String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var old = document.getElementById('rr-noworth-pop');
+  if (old) { if (typeof old._rrClose === 'function') old._rrClose(); else old.remove(); }
+  var ov = document.createElement('div');
+  ov.id = 'rr-noworth-pop';
+  ov.setAttribute('role', 'dialog');
+  ov.setAttribute('aria-modal', 'true');
+  ov.setAttribute('aria-label', A.listTitle);
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:100070;display:flex;align-items:center;justify-content:center;padding:1rem';
+  // Three ways out. ✕ / Escape → close (pop: the Back step is rewound).
+  // Device Back → BackStack already took its step; just take the box away.
+  // A row → the item's page opens ON TOP of this step, so the entry is
+  // DROPPED, not popped (BackStack.drop — no rewind racing the new page).
+  var shut = function () { try { document.removeEventListener('keydown', key); } catch (e) {} ov.remove(); };
+  var close = function () { shut(); if (window.BackStack) BackStack.pop('rr-noworth'); };
+  var key = function (e) { if (e.key === 'Escape') close(); };
+  ov._rrClose = close;
+  var rows = list.map(function (it, i) {
+    return '<div class="dash-row-hover rr-noworth-row" role="button" tabindex="0" data-i="' + i + '" style="display:flex;align-items:center;gap:0.55rem;padding:0.55rem 0.2rem;border-bottom:1px solid var(--border);cursor:pointer">'
+      + '<span class="item-num" style="font-size:0.85rem;flex-shrink:0">' + esc(it.num || '—') + '</span>'
+      + '<span style="font-size:0.82rem;color:var(--text-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">' + esc(it.name) + '</span>'
+      + '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>'
+      + '</div>';
+  }).join('');
+  ov.innerHTML = '<div style="max-width:480px;width:100%;max-height:85vh;max-height:85dvh;display:flex;flex-direction:column;background:var(--surface,#1a1a2e);border:1px solid var(--border,#333);border-radius:14px;padding:1.1rem 1.15rem 0.9rem;color:var(--text,#eee);font-family:var(--font-body,sans-serif);box-shadow:0 10px 40px rgba(0,0,0,0.5)">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;margin-bottom:0.4rem">'
+    +   '<div style="font-size:1rem;font-weight:600">' + esc(A.listTitle) + ' (' + list.length.toLocaleString() + ')</div>'
+    +   '<button type="button" id="rr-noworth-x" aria-label="Close" style="background:none;border:none;color:var(--text-dim);font-size:1.3rem;cursor:pointer;line-height:1">×</button>'
+    + '</div>'
+    + (A.listIntro ? '<div style="font-size:0.82rem;line-height:1.4;color:var(--text-mid);margin-bottom:0.6rem">' + esc(A.listIntro) + '</div>' : '')
+    + '<div style="overflow-y:auto;flex:1;min-height:0">' + (rows || '<div class="empty-state"><p>Every item has a value.</p></div>') + '</div>'
+    + '</div>';
+  // the project's one overlay rule: a stray tap outside does nothing (this box
+  // pushes its own Back entry, so noBack)
+  if (typeof window.rrDismissGuard === 'function') window.rrDismissGuard(ov, close, { noBack: true });
+  document.body.appendChild(ov);
+  var xBtn = ov.querySelector('#rr-noworth-x');
+  xBtn.onclick = close;
+  Array.prototype.forEach.call(ov.querySelectorAll('.rr-noworth-row'), function (row) {
+    var go = function () {
+      var it = list[parseInt(row.getAttribute('data-i'), 10)];
+      shut();
+      if (window.BackStack && typeof BackStack.drop === 'function') BackStack.drop('rr-noworth');
+      if (!it) return;
+      window._detailReturn = 'dashboard';
+      try { it.open(); } catch (e) { console.warn('[noworth] could not open', it, e); }
+    };
+    row.onclick = go;
+    row.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+  });
+  if (window.BackStack) BackStack.push('rr-noworth', shut);
+  document.addEventListener('keydown', key);
+  try { xBtn.focus(); } catch (e) {}
+}
+if (typeof window !== 'undefined') {
+  window.rrNoWorthItems = rrNoWorthItems;
+  window.rrNoWorthOpen = rrNoWorthOpen;
+}
+
 // ── v0.9.1726 — which line of the Collection Value breakdown an item belongs on.
 // Brad: "underneath the total, can we break it down by Manufacturer or by era."
 //
@@ -549,11 +717,9 @@ var CARD_CATALOG = [
       var _buckets = {};
       function _vAdd(label, v) { if (!v) return; _buckets[label] = (_buckets[label] || 0) + v; }
 
-      Object.values(state.personalData).filter(function(pd){return pd.owned;}).forEach(function(pd) {
-        var v = pd.userEstWorth ? (parseFloat(pd.userEstWorth) || 0) : 0;
-        total += v;
-        if (_mode) _vAdd(_valueBucketOf(pd, _mode), v);
-      });
+      // 2026-12-10 (worthoptional): the places this card adds up are walked
+      // by ONE function, _rrValueWalk — the same walk the "no value entered"
+      // note under the total uses, so the two can never read two collections.
       // v0.9.1727 (Brad): "paper and instruction sheets should have a
       // manufacturer." He is right, and v0.9.1726 was wrong to sweep them into
       // one 'Paper / Sets' line: a Lionel catalog is Lionel value, and a service
@@ -562,29 +728,43 @@ var CARD_CATALOG = [
       // own, and the rest name the item they belong to (linkedItem for a sheet,
       // itemNum for a catalog or a science set), which resolves through the
       // catalog like any other number.
-      function _extraWalk(rows, refKey, fallbackEra) {
-        rows.forEach(function (it) {
-          var v = (it && it.estValue) ? (parseFloat(it.estValue) || 0) : 0;
-          if (!v) return;
-          total += v;
-          if (_mode) _vAdd(_extraBucketOf(it, _mode, refKey, fallbackEra), v);
-        });
-      }
-      Object.values(state.ephemeraData||{}).forEach(function (b) { _extraWalk(Object.values(b||{}), 'itemNumRef'); });
       // v0.9.1728 (Brad): a sheet that names its item resolves on its own, in
       // whatever era that item is. An UNLINKED one falls back to postwar —
       // "instruction sheets can be from other eras but the ones in our master
       // list are postwar." Only this tab gets a fallback.
-      _extraWalk(Object.values(state.isData||{}), 'linkedItem', 'pw');
-      _extraWalk(Object.values(state.scienceData||{}), 'itemNum');
-      _extraWalk(Object.values(state.constructionData||{}), 'itemNum');
+      var _REF = { paper: 'itemNumRef', is: 'linkedItem', science: 'itemNum', construction: 'itemNum' };
+      _rrValueWalk(state, function (kind, rec) {
+        if (kind === 'item') {
+          var v = rec.userEstWorth ? (parseFloat(rec.userEstWorth) || 0) : 0;
+          total += v;
+          if (_mode) _vAdd(_valueBucketOf(rec, _mode), v);
+          return;
+        }
+        var w = (rec && rec.estValue) ? (parseFloat(rec.estValue) || 0) : 0;
+        if (!w) return;
+        total += w;
+        if (_mode) _vAdd(_extraBucketOf(rec, _mode, _REF[kind], kind === 'is' ? 'pw' : undefined), w);
+      });
 
       var _shown = total > 0 ? _currencySymbol() + Math.round(total).toLocaleString() : '—';
-      if (!_mode) return { value: _shown, sub: 'estimated worth' };
+      // 2026-12-10 (worthoptional, [stated] Brad: "The blank items show as …
+      // still in the collection, but this doesn't count toward the worth"):
+      // the note under the total says how many were left blank, for everyone,
+      // whichever way Preferences is set. Tapping it lists them (rrNoWorthOpen).
+      var _nwNote = _noWorthNoteHtml(state);
+      if (!_mode && !_nwNote) return { value: _shown, sub: 'estimated worth' };
+      // value + sub ride along with the html: the Google Sheet's Dashboard tab
+      // (sheet-builder.js _sheetCardModel, plainForSheet) copies the number,
+      // and must not lose it because the app drew a note under it.
+      if (!_mode) return { value: _shown, sub: 'estimated worth', plainForSheet: true,
+        html: '<div class="stat-value">' + _shown + '</div>'
+        + '<div class="stat-sub">estimated worth</div>' + _nwNote };
+      // the note sits right under the total, above a breakdown — a long
+      // breakdown scrolls inside the card and would hide it at the bottom
       return { html: '<div class="stat-value">' + _shown + '</div>'
         + '<div style="font-size:0.72rem;color:var(--text-dim);margin-top:1px">estimated worth · by '
         + _valueModeLabel(_mode) + '</div>'
-        + _valueBreakdownLines(_buckets) };
+        + _nwNote + _valueBreakdownLines(_buckets) };
     }
   },
   {

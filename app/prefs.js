@@ -403,6 +403,14 @@ function buildPrefsPage() {
         <div class="pref-row-label"><strong>Sub Types</strong><span>Set up the sub types you use so you can tap one when adding items</span></div>
         <button class="pref-btn" onclick="_openSubTypesModal()">Manage</button>
       </div>
+      <!-- 2026-12-10 (worthoptional, [stated] Brad: "just have it as a
+           preference"): ON by default — the add steps ask for a worth, as they
+           always have. OFF lets the worth be left blank. Words + key: config.js
+           RR_WORTH_ASK; the add steps ask rrWorthRequired(). -->
+      <div class="pref-row" id="pref-row-worthask">
+        <div class="pref-row-label"><strong>${RR_WORTH_ASK.label}</strong><span>${RR_WORTH_ASK.help}</span></div>
+        ${toggle('worthask', RR_WORTH_ASK.pref, RR_WORTH_ASK.def)}
+      </div>
       <!-- v0.9.1514 (Phase 2, Session 81): extra columns. Off by default;
            an import that maps into one switches it on automatically. -->
       <div class="pref-row">

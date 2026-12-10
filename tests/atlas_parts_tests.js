@@ -55,7 +55,26 @@ const lifted = {
   fam: W.atlasFamilies,
 };
 const titles = a => (a || []).map(e => e.t).join(' | ');
-ok('the config loads and exposes the list and the matcher', Array.isArray(DOCS) && DOCS.length === 323 && typeof lifted.all === 'function' && typeof lifted.fam === 'function', String(DOCS && DOCS.length));
+ok('the config loads and exposes the list and the matcher', Array.isArray(DOCS) && DOCS.length === 326 && typeof lifted.all === 'function' && typeof lifted.fam === 'function', String(DOCS && DOCS.length));
+
+section('2026-12-10 (atlaskits) — the three O building kits');
+{
+  const eh = lifted.all({ itemNum: '2009001', itemType: 'Accessory', description: 'Trainman 2-Stall Engine House Kit' }, 'atlas');
+  const rh = lifted.all({ itemNum: '6904', itemType: 'Accessory', description: '3 Stall Roundhouse Kit' }, 'atlas');
+  const ip = lifted.all({ itemNum: '6905', itemType: 'Accessory', description: 'Hillside Structure Series Icing Platform Kit' }, 'atlas');
+  ok('O 2009001 Engine House → its own sheet only', eh && eh.length === 1 && eh[0].u === '/pdf/EngineHouse2009001.pdf', titles(eh));
+  ok('O 6904 Roundhouse → its own sheet only', rh && rh.length === 1 && rh[0].u === '/pdf/6904Roundhouse.pdf', titles(rh));
+  ok('O 6905 Icing Platform → its own sheet only', ip && ip.length === 1 && ip[0].u === '/pdf/6905%20Icing%20Platform.pdf', titles(ip));
+  ok('the HO / N roundhouse and engine-house kits are OTHER kits → no O sheet',
+    lifted.all({ description: 'Roundhouse Building Model Kit' }, 'atlas_ho') === null
+    && lifted.all({ description: 'Twin Engine House Building Kit' }, 'atlas_ho') === null
+    && lifted.all({ description: 'Roundhouse Building Kit' }, 'atlas_n') === null
+    && lifted.all({ description: 'L Shaped Engine House Model Kit' }, 'atlas_n') === null);
+  ok('the dead page links (partspdfs/6905…, partspdfs/6904…) are not used', DOCS.every(e => !/partspdfs\/690[45]/i.test(e.u)));
+  // PLANTED: a word key that only has to appear INSIDE a word would send a "Roundhouses" or
+  // "Engine Houseboat" description the sheet — the matcher must refuse it.
+  ok('a word that only CONTAINS the key does not match ("Engine Houseboat")', lifted.all({ description: 'Engine Houseboat Display' }, 'atlas') === null);
+}
 
 section('One list, one matcher — Maintenance and the parts lookup read the same thing');
 ok('maintenance.js no longer carries its own copy of the list', !/var ATLAS_DOCS = \[/.test(src) && !/\{s:'O',m:'gp35'/.test(src));

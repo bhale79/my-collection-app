@@ -609,7 +609,9 @@ function _sheetCardModel(card, state) {
   var out = { label: card.label, value: '', sub: '', rows: null };
   var r = {};
   try { r = card.compute(state) || {}; } catch (e) { r = {}; }
-  if (r && r.value !== undefined && r.html === undefined) {
+  // 2026-12-10 (worthoptional): plainForSheet — a card whose app drawing has
+  // extras (Collection Value's "no value entered" note) still hands its number over
+  if (r && r.value !== undefined && (r.html === undefined || r.plainForSheet)) {
     out.value = String(r.value); out.sub = r.sub || ''; return out;
   }
   try {

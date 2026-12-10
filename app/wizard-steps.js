@@ -287,7 +287,7 @@ function getSteps(tab) {
     );
     steps.push(
       { id: 'eph_pricePaid', title: 'Price Paid ($)', type: 'money', placeholder: '0.00', optional: true },
-      { id: 'eph_estValue', title: 'Est. Worth ($)', type: 'money', placeholder: '0.00' },
+      { id: 'eph_estValue', title: 'Est. Worth ($)', type: 'money', placeholder: '0.00', worth: true },   // worth: Preferences can make it optional (rrWorthRequired)
       { id: 'eph_dateAcquired', title: 'Date acquired', type: 'date', optional: true },
     );
     if (!isMockup) steps.push(
