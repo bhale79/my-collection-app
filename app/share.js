@@ -793,7 +793,7 @@ async function _buildPDF(items, fields, message) {
         doc.setTextColor(skin.num[0], skin.num[1], skin.num[2]);
         // 2026-12-02 (addlink): an own Want item has no number (its item number is a code
         // the app made and is never sent) — the line carries its name instead
-        doc.text(itemNum ? ((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum ? '  ·  Var. ' + varNum : '')) : String(roadName || ''), textX, cy);
+        doc.text(itemNum ? ((typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pd) : 'No. ' + (itemNum)) + (varNum ? '  ·  Var. ' + varNum + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(master)) : '') : '')) : String(roadName || ''), textX, cy);
       } else if (row.kind === 'road') {
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(10);

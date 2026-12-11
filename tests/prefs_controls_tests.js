@@ -178,7 +178,7 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   const files = fs.readdirSync(APP).filter(f => /\.js$/.test(f) && f !== 'prefs.js' && f !== 'tests-onboarding.js');
   const all = files.map(f => [f, code(rd(f))]);
   const readers = k => all.filter(([f, s]) => s.indexOf(k) >= 0).map(([f]) => f);
-  const CONTROL_KEYS = ['lv_theme', 'lv_font_scale', 'lv_compact_mode', 'lv_show_disclaimer', 'lv_location_enabled', 'lv_locdetail_enabled', 'lv_subtype_enabled', 'lv_worth_required', 'lv_page_size',
+  const CONTROL_KEYS = ['lv_theme', 'lv_font_scale', 'lv_compact_mode', 'lv_show_disclaimer', 'lv_location_enabled', 'lv_locdetail_enabled', 'lv_subtype_enabled', 'lv_worth_required', 'lv_show_kw', 'lv_page_size',
     'lv_default_cond', 'lv_upgrade_thresh', 'lv_def_hasBox', 'lv_def_hasIS', 'lv_def_isError', 'lv_def_allOriginal', 'lv_def_masterBox'];
   CONTROL_KEYS.forEach(k => T('B  ' + k + ' has a reader outside prefs.js', readers(k).length > 0, readers(k)));
   // the value must be USED, not just read into a variable: the variable named

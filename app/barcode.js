@@ -1338,7 +1338,7 @@ window.eraSupportsBarcode = eraSupportsBarcode;
         // The section tag derives from the row's _tab ("Lionel PW - Boxes"
         // → BOX); the plain Items section wears no tag.
         var _variBits = [];
-        if (m.variation) _variBits.push('Var. ' + m.variation);
+        if (m.variation) _variBits.push('Var. ' + m.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(m)) : ''));
         // photoidfix (2026-11-11, Brad's Marx 666: "no way of see the differences"):
         // catalog rows carry the variation's words as varDesc — the old varDetail
         // name was never filled, so every row read the same. Shown without the

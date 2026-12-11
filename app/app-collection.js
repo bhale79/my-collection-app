@@ -1408,7 +1408,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
         <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.25rem">
           <span style="font-family:var(--font-head);font-size:1.6rem;color:var(--t-accent);letter-spacing:0.03em">${rrEsc(_wantMode ? ('Wanted: ' + (_wantHeading || (it.itemNum + (_wantPartner ? ' with a ' + _wantPartner : '')))) : (!String(it.itemNum||'').trim() ? String((pd && (pd.yourDescription || pd.description)) || it.description || 'No item number').split(' ').slice(0, 8).join(' ') : (!((typeof rrNoNumberName === 'function') ? rrNoNumberName(it.itemNum, pd) : String(it.itemNum||'').indexOf(' ')!==-1) ? 'No. ' + it.itemNum + (it.poweredDummy === 'P' ? '-P' : it.poweredDummy === 'D' ? '-D' : '') : it.itemNum)))}</span>${typeof window._noNumTag==='function' ? window._noNumTag(it.itemNum, pd) : ''}
           ${isForSale ? `<span style="font-size:1rem;color:var(--gold);font-family:var(--font-head);letter-spacing:0.02em">— on the sale list for <span id="fs-price-span">${_fsPrice}</span></span> <a href="javascript:_fsEditPrice()" style="font-size:0.78rem;color:var(--accent2);text-decoration:none;font-weight:700">edit</a>` : ''}
-          ${it.variation ? `<span${typeof rrTermAttrs === 'function' ? rrTermAttrs('variation') : ''} style="font-size:0.9rem;color:var(--text-dim);background:var(--surface2);border-radius:6px;padding:0.15rem 0.6rem">Var. ${rrEsc(it.variation)}</span>` : ''}
+          ${it.variation ? `<span${typeof rrTermAttrs === 'function' ? rrTermAttrs('variation') : ''} style="font-size:0.9rem;color:var(--text-dim);background:var(--surface2);border-radius:6px;padding:0.15rem 0.6rem">Var. ${rrEsc(it.variation)}${typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(it)) : ''}</span>` : ''}
           ${it.itemType ? `<span class="tag">${rrEsc(rrTypeWord(it.itemType))}</span>` : ''}
           ${it.yearProd ? `<span style="font-size:0.82rem;color:var(--text-dim)">${rrEsc(it.yearProd)}</span>` : ''}
           ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(it) : ''}
@@ -3783,7 +3783,7 @@ function showOwnedItemMenu(idx, pdKey) {
   box.appendChild(hdr);
   const itemLbl = document.createElement('div');
   itemLbl.style.cssText = 'font-size:0.85rem;color:var(--text-mid);margin-bottom:0.1rem';
-  itemLbl.textContent = (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' — Var. ' + item.variation : '') + (item.roadName ? ' · ' + item.roadName : '');
+  itemLbl.textContent = (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' — Var. ' + item.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(item)) : '') : '') + (item.roadName ? ' · ' + item.roadName : '');
   box.appendChild(itemLbl);
   const condLbl = document.createElement('div');
   condLbl.style.cssText = 'font-size:0.75rem;color:var(--text-dim);margin-bottom:1.25rem';
@@ -3872,7 +3872,7 @@ function _showSpecialOwnedMenu(idx, item, ownedItems) {
   box.appendChild(hdr);
   const itemLbl = document.createElement('div');
   itemLbl.style.cssText = 'font-size:0.85rem;color:var(--text-mid);margin-bottom:0.15rem';
-  itemLbl.textContent = (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' — Var. ' + item.variation : '');
+  itemLbl.textContent = (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' — Var. ' + item.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(item)) : '') : '');
   box.appendChild(itemLbl);
   const descLbl = document.createElement('div');
   descLbl.style.cssText = 'font-size:0.78rem;color:var(--text-dim);margin-bottom:1rem';
@@ -4323,6 +4323,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
   // 2026-11-08 (notsure): the question names the COPY's own variation — the caller's comes off
   // the catalog row the page or list drew ("Remove No. 2625 (Var. 1)" for a copy saved "not sure")
   var _rmVar = thisPd ? String(thisPd.variation == null ? '' : thisPd.variation).trim() : String(variation == null ? '' : variation);
+  var _rmKw = (_rmVar && typeof rrKwForCopy === 'function') ? rrKwSuffix(rrKwForCopy(thisPd || { itemNum: itemNum, variation: _rmVar })) : '';   // kwnumbers
   var groupId = thisPd && thisPd.groupId;
   var groupSiblings = groupId
     ? Object.values(state.personalData).filter(p => p.groupId === groupId && p.owned)
@@ -4331,7 +4332,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
 
   if (isGrouped && opts && opts.scope === 'piece') {
     // Member-card removal: exactly one piece, said plainly.
-    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + ')' : '')
+    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '')
         + ' — one piece of this group?\n\nThe other ' + (groupSiblings.length - 1) + ' piece'
         + (groupSiblings.length - 1 === 1 ? ' stays' : 's stay') + ' in your collection, still grouped.'
         + '\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.',
@@ -4492,7 +4493,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
     // else fall through to remove just this one item
   } else {
     // Standalone item — simple confirm
-    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + ')' : '') + ' from your collection?\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.', { danger: true, ok: 'Remove' }))) return;
+    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '') + ' from your collection?\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.', { danger: true, ok: 'Remove' }))) return;
   }
 
   // ── Remove single item ──
@@ -5423,7 +5424,7 @@ function showItemPanel(idx, pdKey, mode) {
   header.style.cssText = 'padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);flex-shrink:0';
   header.innerHTML = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem">'
     + '<div>'
-    + '<div style="font-family:var(--font-head);font-size:1rem;color:var(--t-link)">' + (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' <span style="color:var(--text-dim);font-size:0.75rem">Var. ' + item.variation + '</span>' : '') + '</div>'
+    + '<div style="font-family:var(--font-head);font-size:1rem;color:var(--t-link)">' + (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' <span style="color:var(--text-dim);font-size:0.75rem">Var. ' + item.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(item)) : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:0.82rem;color:var(--text-mid);margin-top:2px">' + (item.roadName || item.itemType || '') + (item.yearProd ? ' · ' + item.yearProd : '') + '</div>'
     + ((typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(item, { block: true }) : '')   // v0.9.1873
     + '</div>'
@@ -5492,7 +5493,7 @@ function showItemPanel(idx, pdKey, mode) {
   function _panelEntryLabel(r) {
     if (!r) return 'No catalog entry';
     var era = (typeof ERAS !== 'undefined' && r._era && ERAS[r._era]) ? ERAS[r._era].label : String(r._era || r._tab || '');
-    return [era, r.variation ? 'Var ' + r.variation : '', [r.itemType, r.roadName].filter(Boolean).join(' · '), r.yearProd]
+    return [era, r.variation ? 'Var ' + r.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(r)) : '') : '', [r.itemType, r.roadName].filter(Boolean).join(' · '), r.yearProd]
       .filter(Boolean).join(' · ');
   }
   // 2026-11-12 (itemnumfix, PLAN_2026-11-12_CHANGE_ITEM_NUMBER): a picked entry
@@ -5602,7 +5603,7 @@ function showItemPanel(idx, pdKey, mode) {
         // v0.9.1318b (Brad: "can not see the complete description"): carry the
         // FULL text too — the picker renders wrapping cards, not a <select>,
         // because native dropdown options clip and cannot wrap.
-        _vOpts.push({ v: v, t: 'Var ' + v + ' — ' + String(m.varDesc || m.description || '').slice(0, 70), full: String(m.varDesc || m.description || '') });
+        _vOpts.push({ v: v, t: 'Var ' + v + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(m)) : '') + ' — ' + String(m.varDesc || m.description || '').slice(0, 70), full: String(m.varDesc || m.description || '') });
       });
       if (_vOpts.length < 2) return [];   // one variation = nothing to change
       return [{ label: 'Variation', key: 'variation', val: 'Var ' + (pd.variation || '—'), type: 'select', options: _vOpts,
@@ -6769,7 +6770,7 @@ function rrCatalogDetailsPopup(idx) {
     if (_vst) { const vstEl = document.createElement('div'); vstEl.style.cssText = 'margin:0 1.5rem 0.75rem 0'; vstEl.innerHTML = _vst; box.appendChild(vstEl); }
   }
   const rows = [
-    ['Item #', item.itemNum + (item.variation ? ' — Var. ' + item.variation : '')],
+    ['Item #', item.itemNum + (item.variation ? ' — Var. ' + item.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(item)) : '') : '')],
     ['Type', item.itemType || '—'],
     ['Road / Name', item.roadName || '—'],
     ['Year', item.yearProd || '—'],

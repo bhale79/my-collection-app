@@ -202,7 +202,7 @@ function buildReport() {
         case 'itemNum':     return { html: `<span class="item-num">${pd.itemNum || ''}</span>` };
         case 'description': return { text: _repCleanDesc(master.roadName || master.description || master.itemType || '—', pd.itemNum) };
         case 'year':        return { text: pd.yearMade || master.yearProd || '—' };
-        case 'variation':   return { text: pd.variation || '—' };
+        case 'variation':   return { text: (typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation) || '—' };   // kwnumbers: "1 · KW4"
         case 'condition':   return { text: pd.condition || '—' };
         case 'allOriginal': return { text: pd.allOriginal || '—' };
         case 'hasBox':      return { text: pd.hasBox || '—' };
@@ -304,7 +304,7 @@ function buildReport() {
       return `<tr>
         <td><span class="item-num">${rrEsc(pd.itemNum)}</span></td>
         <td>${rrEsc(desc)}</td>
-        <td>${rrEsc(pd.variation)||'—'}</td>
+        <td>${rrEsc(typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation)||'—'}</td>
         <td style="text-align:center">${pd.condition||'—'}</td>
         <td style="text-align:center">${pd.hasBox||'—'}</td>
         <td style="text-align:center">${pd.allOriginal||'—'}</td>
@@ -330,12 +330,12 @@ function buildReport() {
       const w=(typeof foldWantEntries==='function') ? foldWantEntries(Object.values(state.wantData||{})) : Object.values(state.wantData||{});   // v0.9.722: pairs = one row, one price
       html+=sect('Want List', w.length);
       // 2026-12-02 (addlink): an own item shows its name and no number (its number is a code the app made)
-      html+= w.length ? w.map(e=>{ const _ow=(typeof rrWantIsOwn==='function')&&rrWantIsOwn(e); const m=_ow?{}:(findMaster(e.itemNum,e.variation, e)||{}); const d=(_ow?rrEsc(e.name):rrEsc((m.roadName||m.description||'—')))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const _pv=e._pairPrice||e.expectedPrice; const pr=_pv?_currencySymbol()+parseFloat(_pv).toLocaleString():'—'; return `<tr><td><span class="item-num">${_ow?'—':esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(e.variation)||'—'}</td><td>${esc(e.priority)||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your want list</td></tr>';
+      html+= w.length ? w.map(e=>{ const _ow=(typeof rrWantIsOwn==='function')&&rrWantIsOwn(e); const m=_ow?{}:(findMaster(e.itemNum,e.variation, e)||{}); const d=(_ow?rrEsc(e.name):rrEsc((m.roadName||m.description||'—')))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const _pv=e._pairPrice||e.expectedPrice; const pr=_pv?_currencySymbol()+parseFloat(_pv).toLocaleString():'—'; return `<tr><td><span class="item-num">${_ow?'—':esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(typeof rrVarWithKw === 'function' ? rrVarWithKw(e) : e.variation)||'—'}</td><td>${esc(e.priority)||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your want list</td></tr>';
     }
     if (showUpg) {
       const u=(typeof foldWantEntries==='function') ? foldWantEntries(Object.values(state.upgradeData||{})) : Object.values(state.upgradeData||{});   // v0.9.722
       html+=sect('Upgrade List', u.length);
-      html+= u.length ? u.map(e=>{ const m=findMaster(e.itemNum,e.variation, e)||{}; const d=rrEsc((m.roadName||m.description||'—'))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const tgt=[esc(e.priority),e.targetCondition?('→ cond '+e.targetCondition):''].filter(Boolean).join(' '); const _upv=e._pairPrice||e.maxPrice; const pr=_upv?_currencySymbol()+parseFloat(_upv).toLocaleString():'—'; return `<tr><td><span class="item-num">${esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(e.variation)||'—'}</td><td>${tgt||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your upgrade list</td></tr>';
+      html+= u.length ? u.map(e=>{ const m=findMaster(e.itemNum,e.variation, e)||{}; const d=rrEsc((m.roadName||m.description||'—'))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const tgt=[esc(e.priority),e.targetCondition?('→ cond '+e.targetCondition):''].filter(Boolean).join(' '); const _upv=e._pairPrice||e.maxPrice; const pr=_upv?_currencySymbol()+parseFloat(_upv).toLocaleString():'—'; return `<tr><td><span class="item-num">${esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(typeof rrVarWithKw === 'function' ? rrVarWithKw(e) : e.variation)||'—'}</td><td>${tgt||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your upgrade list</td></tr>';
     }
     if (showParts) {
       if (!state.partsData && _wupPartsFailed) {
@@ -568,6 +568,12 @@ function _rbColumns(rows, def) {
     try { if (typeof rrFieldLabel === 'function') label = rrFieldLabel(f) || f.label; } catch (e) {}
     out.push({ key: f.key, label: label, group: _RB_USER_FIELD_GROUP[f.key] || 'own', field: f.key, userField: true });
   });
+  // 2026-12-10 (kwnumbers): the KW number, right after Variation #, for a
+  // member who turned on Show KW numbers (or a report that already shows it).
+  if ((typeof rrKwShown === 'function' && rrKwShown()) || enabledIn.kwCol) {
+    const _vi = out.findIndex(c => c.key === 'variation');
+    out.splice(_vi >= 0 ? _vi + 1 : out.length, 0, { key: 'kwCol', label: (window.RR_KW_SHOW && RR_KW_SHOW.reportLabel) || 'KW #', group: 'item' });
+  }
   return out;
 }
 function _rbColByKey(key, cols) {
@@ -1586,6 +1592,7 @@ function _rbCellVal(key, pd, master, row) {
     case 'eraPeriod':     return row.era ? (_RB_ERA_LABELS[row.era] || '') : '';
     case 'yearMade':      return pd.yearMade || master.yearProd || '';
     case 'variation':     return pd.variation || '';
+    case 'kwCol':         return (typeof rrKwForCopy === 'function') ? rrKwForCopy(pd) : '';   // kwnumbers
     case 'varDesc': {     // 2026-11-08 (notsure): only the copy's OWN variation's words (rrCopyRowView, app-data.js)
       var _mv = (pd && pd.itemNum && typeof rrCopyRowView === 'function') ? rrCopyRowView(master, pd) : master;
       return (_mv === master ? (master.varDesc || master.variationDesc || '') : '') || pd.variationDescription || '';

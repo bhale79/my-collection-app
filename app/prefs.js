@@ -549,6 +549,16 @@ function buildPrefsPage() {
         <div class="pref-row-label"><strong>Show Accuracy Disclaimer</strong><span>Warning banner on catalog pages</span></div>
         ${toggle('disclaimer', 'lv_show_disclaimer', 'true')}
       </div>
+      <!-- 2026-12-10 (kwnumbers, PLAN_2026-12-08_KW_NUMBERS Part A, [stated] Brad:
+           "turn that column on or off for those people that have that book"):
+           OFF by default. In Display, not Collection ([stated] Brad 2026-12-10:
+           "Display section" — Collection is being tidied, prefstidy). Words + key:
+           config.js RR_KW_SHOW; every screen asks rrKwTag / rrKwForCopy. -->
+      ${(typeof rrFeatureOn === 'function' && rrFeatureOn(RR_KW_SHOW.feature)) ? `
+      <div class="pref-row" id="pref-row-kwshow">
+        <div class="pref-row-label"><strong>${RR_KW_SHOW.label} ${typeof rrBetaBadge === 'function' ? rrBetaBadge() : ''}</strong><span>${RR_KW_SHOW.help}</span></div>
+        ${toggle('kwshow', RR_KW_SHOW.pref, RR_KW_SHOW.def)}
+      </div>` : ''}
       <div class="pref-row">
         <div class="pref-row-label"><strong>Compact Mode</strong><span>Denser table rows, smaller fonts, hide the icon key. Maximizes the rows you see.</span></div>
         ${toggle('compact', 'lv_compact_mode', 'false')}
@@ -904,7 +914,11 @@ function _clearCacheOnly() {
 // The rows and the cells are worked out by rrFullExportTable (pure-ish, tested);
 // this function only hands the text to the browser.
 function rrFullExportTable(list) {
-  const cfg = (typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT) || { catalog: [] };
+  const cfg0 = (typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT) || { catalog: [] };
+  // 2026-12-10 (kwnumbers): a member who turned on Show KW numbers also gets the
+  // KW number in its own Catalog column (the copy's own variation, rrKwForCopy).
+  const _kwOn = (typeof rrKwShown === 'function') && rrKwShown();
+  const cfg = _kwOn ? Object.assign({}, cfg0, { catalog: cfg0.catalog.concat([{ key: '_kw', header: RR_KW_SHOW.exportHeader }]) }) : cfg0;
   const uf = {};
   (window.RR_USER_FIELDS || []).forEach(function (f) { if (f && f.key) uf[f.key] = f; });
   const named = {};   // field -> the member's own name for it, when they gave one
@@ -952,6 +966,7 @@ function rrFullExportTable(list) {
       if (row && typeof rrCopyRowView === 'function') row = rrCopyRowView(row, pd);
     } catch (e) { row = null; }
     return cfg.catalog.map(function (c) {
+      if (c.key === '_kw') return (typeof rrKwForCopy === 'function') ? rrKwForCopy(pd) : '';
       if (!row) return '';
       if (c.key === 'maker') {
         try { if (typeof rrMakerOf === 'function') return String(rrMakerOf({ row: row }) || ''); } catch (e) {}

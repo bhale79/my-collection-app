@@ -18362,7 +18362,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
          /if \(_vOpts\.length < 2\) return \[\];   \/\/ one variation = nothing to change/.test(ac62) &&
          /if \(item\._era && m\._era && m\._era !== item\._era\) return;   \/\/ same era only/.test(ac62));
       ok('262 the options carry value + description, never a bare typed number',
-         /_vOpts\.push\(\{ v: v, t: 'Var ' \+ v \+ ' — ' \+ String\(m\.varDesc \|\| m\.description \|\| ''\)\.slice\(0, 70\), full: String\(m\.varDesc \|\| m\.description \|\| ''\) \}\)/.test(ac62) &&
+         /_vOpts\.push\(\{ v: v, t: 'Var ' \+ v \+ \(typeof rrKwSuffix === 'function' \? rrKwSuffix\(rrKwTag\(m\)\) : ''\) \+ ' — ' \+ String\(m\.varDesc \|\| m\.description \|\| ''\)\.slice\(0, 70\), full: String\(m\.varDesc \|\| m\.description \|\| ''\) \}\)/.test(ac62) &&
          /const _ov = \(o && typeof o === 'object'\) \? o\.v : o;/.test(ac62));
       ok('262 the ORIGINAL variation is captured once, before any edit',
          /const _origVariation = String\(pd\.variation \|\| item\.variation \|\| ''\);/.test(ac62));

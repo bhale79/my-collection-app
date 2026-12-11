@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2218';
+const APP_VERSION = 'v0.9.2219';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -323,6 +323,96 @@ if (typeof window !== 'undefined') {
   window.RR_WORTH_ASK = RR_WORTH_ASK;
   window.rrWorthRequired = rrWorthRequired;
   window.rrWorthEntered = rrWorthEntered;
+}
+
+// 2026-12-10 (kwnumbers) — PLAN_2026-12-08_KW_NUMBERS.md Part A. [stated] Brad
+// (voice, 2026-12-08): "If someone has that book, they would know what
+// variations they have, but if they don't, then those mean nothing to most
+// people." · "we need to be able to turn that column on or off for those people
+// that have that book." — Part A "Yes"; build "yes" 2026-12-10 17:38 CT.
+// The KW numbers are Gerry Worner's variation numbers from the book Everyone
+// Loves Box Cars (master column "KW #" on Lionel PW - Items, Master Version 3.47).
+// ONE place for the switch (OFF by default — nobody sees a KW number until they
+// turn it on) and for every rule about showing one:
+//   rrKwShown()          is the switch on?
+//   rrKwTag(row)         'KW4' for a catalog row (or a copy's row VIEW), '' when off or none
+//   rrKwForCopy(rec)     the same for an owned copy / want / upgrade record ({itemNum, variation, …})
+//   rrKwSuffix(tag)      ' · KW4' to put after "Var. 1"; '' for no tag
+//   rrKwChipHtml(tag)    the small KW4 chip drawn beside a variation number
+//   rrKwSearchWords(row) the words a search may match ('kw4'), '' when off
+//   rrKwFromQuery(q)     the KW word typed in a search ('KW4'), '' when none
+//   rrVarWithKw(rec)     a record's variation as reports print it ('1 · KW4')
+// The Variation # is never changed by any of this: the KW number is a label
+// shown beside it. tests/kw_numbers_tests.js fails on any other code that reads
+// a row's kwNum, and proves it can fail on a planted one.
+const RR_KW_SHOW = {
+  pref: 'lv_show_kw',
+  def: 'false',
+  label: 'Show KW numbers',
+  help: 'KW variation numbers from the book Everyone Loves Box Cars, shown beside the variation on the 6464 boxcars (for example “Var. 1 · KW4”). You can also search by them. Turn on if you use the book.',
+  chipTitle: 'KW variation number from Everyone Loves Box Cars',
+  exportHeader: 'Catalog KW #',
+  reportLabel: 'KW #',
+  // 2026-12-10 [stated] Brad 19:27 CT "can you make the kw beta only": a beta
+  // feature — the Vault `features` row kw_numbers (ring B = every beta tester;
+  // the owners always). Read ONLY through rrFeatureOn. Without it the switch row
+  // is not drawn and the switch reads OFF, whatever was saved.
+  feature: 'kw_numbers',
+};
+function rrKwShown() {
+  try {
+    if (typeof rrFeatureOn !== 'function' || !rrFeatureOn(RR_KW_SHOW.feature)) return false;
+    var v = (typeof _prefGet === 'function') ? _prefGet(RR_KW_SHOW.pref, RR_KW_SHOW.def) : localStorage.getItem(RR_KW_SHOW.pref);
+    return String(v == null ? RR_KW_SHOW.def : v) === 'true';
+  } catch (e) { return false; }
+}
+// The row's own KW number, tidied ("kw 4" → "KW4"). Only a KW-shaped value counts.
+function _rrKwClean(v) {
+  var s = String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
+  return /^KW\d+[A-Z]?$/.test(s) ? s : '';
+}
+function rrKwTag(row) {
+  // the row is asked first: only ~114 rows carry a KW, and the searches ask this
+  // of every catalog row (140,000+), so the switch is read only for those few
+  if (!row || !row.kwNum) return '';
+  var t = _rrKwClean(row.kwNum);
+  return (t && rrKwShown()) ? t : '';
+}
+// A record that is not a catalog row (an owned copy, a want, an upgrade): its
+// catalog row as the copy shows it (rrCopyRow + rrCopyRowView, app-data.js), so
+// a copy saved with no variation, or a different one, never borrows the row's KW.
+function rrKwForCopy(rec) {
+  if (!rec || !rec.itemNum || !rrKwShown()) return '';
+  try {
+    var row = (typeof rrCopyRow === 'function') ? rrCopyRow(rec) : null;
+    if (row && typeof rrCopyRowView === 'function') row = rrCopyRowView(row, rec);
+    return rrKwTag(row);
+  } catch (e) { return ''; }
+}
+function rrKwSuffix(tag) { return tag ? ' · ' + tag : ''; }
+function rrKwChipHtml(tag) {
+  if (!tag) return '';
+  return '<span class="rr-kw-chip" title="' + RR_KW_SHOW.chipTitle + '" style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;color:var(--accent2);border:1px solid var(--accent2);border-radius:4px;padding:0.05rem 0.35rem;flex-shrink:0;white-space:nowrap">' + tag + '</span>';
+}
+function rrKwSearchWords(row) {
+  var t = rrKwTag(row);
+  return t ? t.toLowerCase() : '';
+}
+function rrKwFromQuery(q) {
+  if (!rrKwShown()) return '';
+  var m = String(q == null ? '' : q).match(/(?:^|\s)(kw\s?\d+[a-z]?)(?=\s|$)/i);
+  return m ? _rrKwClean(m[1]) : '';
+}
+// A record's variation as reports print it: "1 · KW4" (switch on), "1", or ''.
+function rrVarWithKw(rec) {
+  var v = String((rec && rec.variation) == null ? '' : rec.variation).trim();
+  return v ? v + rrKwSuffix(rrKwForCopy(rec)) : '';
+}
+if (typeof window !== 'undefined') {
+  window.RR_KW_SHOW = RR_KW_SHOW; window.rrVarWithKw = rrVarWithKw;
+  window.rrKwShown = rrKwShown; window.rrKwTag = rrKwTag; window.rrKwForCopy = rrKwForCopy;
+  window.rrKwSuffix = rrKwSuffix; window.rrKwChipHtml = rrKwChipHtml;
+  window.rrKwSearchWords = rrKwSearchWords; window.rrKwFromQuery = rrKwFromQuery;
 }
 
 // v0.9.1992: how a PART sold from the Workbench is told from a train on the
@@ -943,7 +1033,7 @@ function varShortLabel(text, max) {
 //   • PERSONAL_CACHE_VER -> personal "My Collection" cache
 // (Read in app-data.js by _rrCatalogShapeCheck / _PERSONAL_CACHE_VER.)
 // ═══════════════════════════════════════════════════════════════
-const CATALOG_CACHE_VER  = '129';   // v0.9.1935: rows now carry Also Sold As. v0.9.1873: rows now carry Delivery Status (MTH) — and since v1873 a bump marks every saved catalog stale (_rrCatalogShapeCheck)
+const CATALOG_CACHE_VER  = '130';   // 2026-12-10 (kwnumbers): rows now carry KW # (Lionel PW - Items). v0.9.1935: rows now carry Also Sold As. v0.9.1873: rows now carry Delivery Status (MTH) — and since v1873 a bump marks every saved catalog stale (_rrCatalogShapeCheck)
 const PERSONAL_CACHE_VER = 'pf2';   // v0.9.1843: section Types read through ephCanonType ("Other Lionel" → Memorabilia) — re-parse once
 
 // v0.9.1873: the LAST master column the app reads, in ONE place (app-data.js's

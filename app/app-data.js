@@ -761,6 +761,10 @@ const MASTER_COL_SPEC = [
   // By", Weaver O since Master Version 1.71) — shown beside a custom run on the
   // Add list, and part of which RUN a row is (rrCustomRunRunKey, app.js).
   ['runBy',          null, ['runcommissionedby']],
+  // 2026-12-10 (kwnumbers): Gerry Worner's KW variation number from Everyone
+  // Loves Box Cars ("KW #", Lionel PW - Items, Master Version 3.47). Shown only
+  // through rrKwTag (config.js), and only for a member who turns it on.
+  ['kwNum',          null, ['kw', 'kwnumber']],
 ];
 
 // Build a field -> column-index map from a sheet's header row.
@@ -2077,7 +2081,7 @@ function rrCopyRowView(row, pd) {
   var cv = String(pd.variation == null ? '' : pd.variation).trim();
   var rv = String(row.variation == null ? '' : row.variation).trim();
   if (typeof rrSameVar === 'function' ? rrSameVar(cv, rv) : cv.toUpperCase() === rv.toUpperCase()) return row;
-  return Object.assign({}, row, { variation: cv, varDesc: '' });
+  return Object.assign({}, row, { variation: cv, varDesc: '', kwNum: '' });   // kwnumbers: and not the row's KW number either
 }
 function rrCopyTypeWord(pd, row) {
   var m = (row === undefined) ? rrCopyRow(pd) : row;

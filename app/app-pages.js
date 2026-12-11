@@ -4641,7 +4641,7 @@ function buildUpgradePage() {
           ${!_isWant ? `<span style="display:inline-block;margin-left:0.4rem;font-size:0.6rem;font-weight:700;color:${_ltColor};background:${_ltBg};border-radius:4px;padding:0.1rem 0.4rem;text-transform:uppercase;letter-spacing:0.05em;vertical-align:middle">${u.listType||'Want'}</span>` : ''}
         </td>
         <td data-col="road" style="color:var(--text-mid)"><span class="rr-clip">${(_wOwn ? rrEsc(name) : name) || '<span class="text-dim">—</span>'}</span>${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMaster || master, { block: true }) : ''}</td>
-        <td data-col="variation" style="white-space:nowrap">${u.variation || '<span class="text-dim">—</span>'}</td>
+        <td data-col="variation" style="white-space:nowrap">${u.variation ? rrEsc(u.variation) + (typeof rrKwChipHtml === 'function' ? ' ' + rrKwChipHtml(rrKwForCopy(u)) : '') : '<span class="text-dim">—</span>'}</td>
         <td data-col="vardesc" title="${(_varDesc||'').replace(/"/g,'&quot;')}"><span class="rr-clip">${_wuVarCell}</span></td>
         <td data-col="mfr" style="font-size:0.82rem;color:var(--text-mid)">${u.manufacturer ? rrEsc(u.manufacturer) : '<span class="text-dim">—</span>'}</td>
         <td data-col="type" style="font-size:0.82rem;color:var(--text-mid)">${_wuTypeText(u) ? rrEsc(_wuTypeText(u)) : '<span class="text-dim">—</span>'}</td>

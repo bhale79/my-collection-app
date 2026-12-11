@@ -3754,6 +3754,21 @@ function renderWizardStep() {
       _seenVars.add(v.variation);
       return true;
     });
+    // 2026-12-10 (kwnumbers): a KW number typed in the Add search ("425 KW4",
+    // Show KW numbers on) picks that variation's card the first time the step
+    // is drawn for that number — only when exactly one card carries it and
+    // nothing is picked yet. The person still presses Next (or picks another).
+    if (!wizard.data.variation && wizard.data._typedKw && wizard.data._typedKwFor !== itemNum
+        && typeof rrKwTag === 'function') {
+      wizard.data._typedKwFor = itemNum;   // once per number: going back to "not sure" stays not sure
+      const _kwHits = variations.filter((v) => rrKwTag(v) === wizard.data._typedKw);
+      if (_kwHits.length === 1 && _kwHits[0].variation) {
+        wizard.data.variation = _kwHits[0].variation;
+        if (wizard.matchedItem && typeof rrRowForVariation === 'function') {
+          wizard.matchedItem = rrRowForVariation(wizard.matchedItem, itemNum || wizard.matchedItem.itemNum, _kwHits[0].variation, true);
+        }
+      }
+    }
     const val = wizard.data.variation || '';
     if (variations.length === 0) {
       // No variations in master - fall back to text input
@@ -3892,6 +3907,7 @@ function renderWizardStep() {
                     color:${isSelected ? 'var(--t-accent)' : 'var(--accent2)'};
                     min-width:2rem;
                   ">${v.variation || '—'}</span>
+                  ${(typeof rrKwChipHtml === 'function') ? rrKwChipHtml(rrKwTag(v)) : ''}
                   ${_vMultiRoad && String(v.roadName || '').trim() ? '<span style="font-size:0.74rem;font-weight:700;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:4px;padding:0.05rem 0.4rem;flex-shrink:0;max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + _vEsc(String(v.roadName).trim()) + '</span>' : ''}
                   ${v.cottCode ? '<span title="COTT photo code" style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-dim);border:1px solid var(--border);border-radius:4px;padding:0.05rem 0.35rem;flex-shrink:0">' + _vEsc(v.cottCode) + '</span>' : ''}
                   <span style="flex:1;min-width:0"></span>
@@ -7973,7 +7989,7 @@ window._rrOwnedPanelHtml = function (copies, src, others) {
     var _road = [String(pd.roadName || '').trim(), String(pd.roadNumber || '').replace(/^'+/, '').trim()].filter(Boolean).join(' ');
     var bits = [];
     if (_num && _road && c.why === 'road') bits.push(esc(_road));
-    if (String(pd.variation || '').trim()) bits.push('Var ' + esc(String(pd.variation).trim()));
+    if (String(pd.variation || '').trim()) bits.push('Var ' + esc(String(pd.variation).trim() + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwForCopy(pd)) : '')));
     if (String(pd.condition || '').trim()) bits.push('Cond ' + esc(String(pd.condition).trim()));
     if (String(pd.location || '').trim()) bits.push(esc(String(pd.location).trim()));
     return '<button type="button" onclick="_rrOwnedOpen(\'' + inv + '\',\'' + src + '\')"'

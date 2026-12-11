@@ -5959,7 +5959,9 @@ function _rrBrowseCore(_co) {
       // (pd is null for the other 141K), so the cost is ~nothing.
       // 2026-11-24 (weavercr): a Weaver custom run has no item number — the
       // number on its car (rrCustomRunNumber, app.js) is searched instead.
-      const haystack = `${item.itemNum} ${item.roadName||''} ${item.description||''} ${item.itemType||''} ${item.category||''} ${item.alsoSoldAs||''} ${(pd&&pd.yourDescription)||''} ${(pd&&pd.yourGrade)||''} ${(pd&&pd.notes)||''} ${(typeof rrCustomRunNumber === 'function') ? rrCustomRunNumber(item) : ''} ${(typeof rrSearchMakerWords === 'function') ? rrSearchMakerWords(item, pd) : ''}`.toLowerCase();
+      // 2026-12-10 (kwnumbers): the KW number (Show KW numbers on) sits right
+      // after the item number, so "425 kw4" and "6464-425 kw4" find that variation.
+      const haystack = `${item.itemNum} ${typeof rrKwSearchWords === 'function' ? rrKwSearchWords(item) : ''} ${item.roadName||''} ${item.description||''} ${item.itemType||''} ${item.category||''} ${item.alsoSoldAs||''} ${(pd&&pd.yourDescription)||''} ${(pd&&pd.yourGrade)||''} ${(pd&&pd.notes)||''} ${(typeof rrCustomRunNumber === 'function') ? rrCustomRunNumber(item) : ''} ${(typeof rrSearchMakerWords === 'function') ? rrSearchMakerWords(item, pd) : ''}`.toLowerCase();
       // 2026-11-05: a leading-zero twin of a one-number search is let through
       // and held (_zAdmitted) — _zKeep drops it again beside an exact row.
       if (_zQ && rrNumZeroTwin(item.itemNum, _zQ) && !_aliasSearch(haystack, search)) { _zAdmitted.add(item); return true; }
@@ -6985,7 +6987,7 @@ function _rrBrowseCore(_co) {
             ${_statusBadges}
           </div>
         </td>`;
-        _cells['var'] = `<td data-col="var" style="white-space:nowrap;text-align:center">${_cv.variation ? '<span style="font-size:0.78rem;color:var(--text-mid)">' + rrEsc(_cv.variation) + '</span>' : '<span style="color:var(--text-dim)">—</span>'}</td>`;   // 2026-11-08: the copy's own (_cv)
+        _cells['var'] = `<td data-col="var" style="white-space:nowrap;text-align:center">${_cv.variation ? '<span style="font-size:0.78rem;color:var(--text-mid)">' + rrEsc(_cv.variation) + '</span>' + (typeof rrKwChipHtml === 'function' ? ' ' + rrKwChipHtml(rrKwTag(_cv)) : '') : '<span style="color:var(--text-dim)">—</span>'}</td>`;   // 2026-11-08: the copy's own (_cv)
         _cells.type = `<td data-col="type" style="font-size:0.78rem;color:var(--text-dim)">${_typeText}${_subTypeLine}</td>`;
         _cells.photo = `<td data-col="photo" style="text-align:center;padding:2px 4px"><div id="thumb-${_rrRowDomKey(item)}" class="rr-row-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></div></td>`;
         _cells.desc = `<td data-col="desc" style="color:var(--text-mid);font-size:0.85rem" title="${rrEsc(_descFull)}">${rrEsc(_descFull)}${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(item, { block: true }) : ''}</td>`;
@@ -7048,6 +7050,7 @@ function _rrBrowseCore(_co) {
           // v0.9.1916: ONE field map for the cells AND the sorter (_browseCellFields).
           if (f === 'description') return `<td>${item.description ? rrEsc(item.description) : '<span class="text-dim">—</span>'}${_statusHtml}</td>`;
           if (f === 'varDesc') return `<td>${vdCell}</td>`;
+          if (f === 'variation' && item.variation) return `<td>${rrEsc(item.variation)}${typeof rrKwChipHtml === 'function' ? ' ' + rrKwChipHtml(rrKwTag(item)) : ''}</td>`;   // kwnumbers
           if (f === 'msrp') return `<td class="text-dim">${item.msrp ? _currencySymbol() + parseFloat(String(item.msrp).replace(/[^0-9.]/g,'')).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}) : '—'}</td>`;
           return `<td>${item[f] ? rrEsc(item[f]) : '<span class="text-dim">—</span>'}</td>`;
         }).join('')}

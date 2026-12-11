@@ -216,7 +216,7 @@ async function _insurancePDF() {
     if (img) { try { doc.addImage(img, 'JPEG', colX(0) + 2, y + 2, 36, 36, '', 'FAST'); } catch (e) {} }
     doc.text(String(pd.itemNum || ''), colX(1) + 3, y + 16);
     doc.text(doc.splitTextToSize(desc, cols[2].w - 6), colX(2) + 3, y + 12);
-    doc.text(String(pd.variation || '—'), colX(3) + 3, y + 16);
+    doc.text(String((typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation) || '—'), colX(3) + 3, y + 16);   // kwnumbers
     doc.text(String(pd.condition || '—'), colX(4) + 3, y + 16);
     doc.text(String(pd.hasBox || '—'), colX(5) + 3, y + 16);
     var val = pd.userEstWorth ? sym + parseFloat(pd.userEstWorth).toLocaleString() : '—';
@@ -419,7 +419,7 @@ function _reportToHTML(type) {
       var m = findMaster(pd.itemNum, pd.variation, pd) || {};
       var desc = m.roadName || m.description || m.itemType || '';
       var val = pd.userEstWorth ? sym + parseFloat(pd.userEstWorth).toLocaleString() : '—';
-      return '<tr><td>' + esc(pd.itemNum) + '</td><td>' + esc(desc) + '</td><td>' + esc(pd.variation || '—') +
+      return '<tr><td>' + esc(pd.itemNum) + '</td><td>' + esc(desc) + '</td><td>' + esc((typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation) || '—') +
         '</td><td>' + esc(pd.condition || '—') + '</td><td>' + esc(pd.hasBox || '—') + '</td><td>' + esc(val) + '</td></tr>';
     }).join('');
     return '<html><body style="font-family:Arial,sans-serif;color:#111">' +

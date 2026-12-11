@@ -412,7 +412,8 @@ function _impExportCtx() {
     schema: (typeof PERSONAL_SCHEMA !== 'undefined' && PERSONAL_SCHEMA) || [],
     not: (typeof RR_IMPORT_NOT_DESTINATIONS !== 'undefined' && RR_IMPORT_NOT_DESTINATIONS) || {},
     userFields: window.RR_USER_FIELDS || [],
-    catalogHeads: ((typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT && RR_FULL_EXPORT.catalog) || []).map(function (c) { return c.header; }),
+    catalogHeads: ((typeof RR_FULL_EXPORT !== 'undefined' && RR_FULL_EXPORT && RR_FULL_EXPORT.catalog) || []).map(function (c) { return c.header; })
+      .concat((typeof RR_KW_SHOW !== 'undefined' && RR_KW_SHOW.exportHeader) ? [RR_KW_SHOW.exportHeader] : []),   // kwnumbers: the export's KW column is the catalog's, switch on or off
     customByName: byName,
   };
 }

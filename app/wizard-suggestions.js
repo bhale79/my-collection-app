@@ -302,15 +302,20 @@ function _extractSearchItemNum(query) {
   // digits) so they fall through to description matching instead. Real
   // item numbers (2343, 736, MTH "20-3132-1") are unaffected — 20-3132-1
   // has a 4-digit group so it is not a wheel arrangement.
+  // 2026-12-10 (kwnumbers): a KW number ("KW15", Show KW numbers on) is a
+  // search WORD, never the item number — "kw15 425" is item 425's KW15.
+  var _kwTok = function (t) { return typeof rrKwFromQuery === 'function' && !!rrKwFromQuery(t); };
   for (var i = 0; i < toks.length; i++) {
     var t = toks[i];
     if (_rrIsWheelArrangement(t)) continue;
+    if (_kwTok(t)) continue;
     // Strip a single-digit MPC/modern Lionel product-line prefix ("6-8359" ->
     // "8359", "7-11193" -> "11193") so it matches the bare master number.
     // MTH "20-3132-1" (two-digit prefix) and postwar "6464-1" are unaffected.
     if (/\d{2,}/.test(t) || /\d-\d/.test(t)) return rrNumBare(t);
   }
-  return toks[0] || '';
+  var _first = toks.filter(function (t) { return !_kwTok(t); })[0];
+  return _first || '';
 }
 
 function updateItemSuggestions(query) {
@@ -432,6 +437,12 @@ function updateItemSuggestions(query) {
     // (_wizRowFitsFilters, wizard.js) reads both, so the banner, Next and the
     // save honour "lionel 1511" exactly as this list does.
     if (_w && _w.data) _w.data._typedSearchMfr = _typedMfr;
+    // 2026-12-10 (kwnumbers): the KW word typed ("425 KW4") — the variation
+    // step picks that card (wizard.js). Refreshed on every scan, like the two above.
+    if (_w && _w.data) {
+      var _kwT = (typeof rrKwFromQuery === 'function') ? rrKwFromQuery(q) : '';
+      if (_kwT !== (_w.data._typedKw || '')) { _w.data._typedKw = _kwT; delete _w.data._typedKwFor; }
+    }
     // The filters this scan answers to — read ONCE, asked of every row below.
     var _fits = (typeof _wizRowFitsFilters === 'function') ? _wizRowFitsFilters : null;
     var _fset = (typeof _wizAddFilters === 'function') ? _wizAddFilters() : null;
@@ -484,7 +495,7 @@ function updateItemSuggestions(query) {
       // test (_wizRowFitsFilters, wizard.js). No copy of it lives here.
       if (_fits && !_fits(m, _fset)) return;
 
-      const haystack = ((m.roadName || '') + ' ' + (m.description || '') + ' ' + (m.varDesc || '') + ' ' + (m.itemType || '')).toLowerCase();
+      const haystack = ((m.roadName || '') + ' ' + (m.description || '') + ' ' + (m.varDesc || '') + ' ' + (m.itemType || '') + ' ' + (typeof rrKwSearchWords === 'function' ? rrKwSearchWords(m) : '')).toLowerCase();   // kwnumbers: "425 KW4" (switch on)
 
       let matches = false, _isZeroTwin = false, _isDashTwin = false;
       if (startsWithDigit) {

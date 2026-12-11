@@ -1415,7 +1415,7 @@
       var pd = it.pd, i = _attachPickKeys.length;
       _attachPickKeys.push(it.key);
       var bits = [];
-      if (String(pd.variation || '').trim()) bits.push('Var ' + _pinAttachEsc(String(pd.variation).trim()));
+      if (String(pd.variation || '').trim()) bits.push('Var ' + _pinAttachEsc(String(pd.variation).trim() + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwForCopy(pd)) : '')));
       if (String(pd.condition || '').trim()) bits.push('Cond ' + _pinAttachEsc(String(pd.condition).trim()));
       if (String(pd.location || '').trim()) bits.push(_pinAttachEsc(String(pd.location).trim()));
       // 2026-12-02 (hasphotowords): "has photos" only when the copy's folder HOLDS a picture —

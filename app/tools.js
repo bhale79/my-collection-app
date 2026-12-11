@@ -656,7 +656,7 @@ function _cnwEraLabel(r) {
   return (typeof ERAS !== 'undefined' && r && r._era && ERAS[r._era]) ? ERAS[r._era].label : String((r && (r._era || r._tab)) || '');
 }
 function _cnwRowLabel(r) {
-  return [_cnwEraLabel(r), r.variation ? 'Var ' + r.variation : '', [r.itemType, r.roadName].filter(Boolean).join(' \u00b7 '),
+  return [_cnwEraLabel(r), r.variation ? 'Var ' + r.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(r)) : '') : '', [r.itemType, r.roadName].filter(Boolean).join(' \u00b7 '),
     String(r.varDesc || r.description || '').slice(0, 60), r.yearProd].filter(Boolean).join(' \u00b7 ');
 }
 function _cnwRowSig(r) {
@@ -961,7 +961,7 @@ function runGroupFinder() {
 
   suggestions.forEach(function(group, idx) {
     var labels = group.map(function(p) {
-      return '<strong>' + p.itemNum + '</strong>' + (p.variation ? ' <span style="color:var(--text-dim);font-size:0.78rem">Var.' + p.variation + '</span>' : '');
+      return '<strong>' + p.itemNum + '</strong>' + (p.variation ? ' <span style="color:var(--text-dim);font-size:0.78rem">Var.' + p.variation + rrEsc((typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwForCopy(p)) : '')) + '</span>' : '');
     }).join(' + ');
     var types = group.map(function(p) { return p.itemType || ''; }).filter(Boolean).join(', ');
     html += '<div class="tools-result-row" id="grp-row-' + idx + '">' +
