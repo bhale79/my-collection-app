@@ -1,0 +1,88 @@
+{
+ "title": "Master fix: the 6425 Gulf triple-dome tank car was filed as 6415 variation 6 (Lionel PW - Items); empty 6425 duplicate removed; 6425 box link fixed",
+ "said": "[stated] Brad 2026-12-10 19:30 CT \"apparently there is a 6415 gulf that should be corrected to 6425 gulf\"; 19:33 CT \"yes\" to the fix; 19:34 CT \"approve the delete, Approve inserting the master version\"",
+ "rule": "each cell found by its row's Row ID, written only if it still equals before; the delete only if the row still equals delete_row.content",
+ "source": "COTT tank-cars-tripple-dome-plastic/#TDT6425 (No. 6425 GULF TANK CARS, 1956-1958) — read 2026-12-10",
+ "cells": [
+  {
+   "tab": "Lionel PW - Items",
+   "row_id": "YSF3YGXCZ3",
+   "header": "Item Number",
+   "before": "6415",
+   "after": "6425",
+   "why": "the row's own write-up, link (#TDT6425) and COTT code T0063 are the 6425 Gulf"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row_id": "YSF3YGXCZ3",
+   "header": "Description",
+   "before": "Sunoco Tank Car",
+   "after": "Gulf Tank Car",
+   "why": "Gulf lettering; matches the 6425 Sets/Boxes rows"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row_id": "YSF3YGXCZ3",
+   "header": "Variation #",
+   "before": "6",
+   "after": "1",
+   "why": "COTT lists one 6425 car; the removed duplicate was 6425 variation 1, so a copy saved as 6425 var 1 finds this row"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row_id": "YSF3YGXCZ3",
+   "header": "Original COTT Desc",
+   "before": "",
+   "after": "No. 6425 GULF TANK CARS",
+   "why": "carried from the removed duplicate"
+  },
+  {
+   "tab": "Lionel PW - Items",
+   "row_id": "YSF3YGXCZ3",
+   "header": "Stamped Markings",
+   "before": "",
+   "after": "GULF orange-disc/blue-ring herald; CAPACITY 100000 LBS. / 10194 GALS.; 6425; BLT 2-56",
+   "why": "carried from the removed duplicate"
+  },
+  {
+   "tab": "Lionel PW - Boxes",
+   "row_id": "8QWGK7XQYR",
+   "header": "Reference Link",
+   "before": "https://cornucopiaoftoytrains.com/cabooses-plastic-center-cupola-cabooses-a/",
+   "after": "https://cornucopiaoftoytrains.com/tank-cars-tripple-dome-plastic/#TDT6425",
+   "why": "pointed at a caboose page; the 6425 Gulf write-up is on the triple-dome tank page"
+  }
+ ],
+ "delete_row": {
+  "tab": "Lionel PW - Items",
+  "row_id": "4QS6DUTPQY",
+  "sheet_row_at_read": 2153,
+  "why": "empty duplicate of the 6425 Gulf (\"no variation\", link to a caboose page, \"Recovered from COTT cross-page search\"); its useful cells carried to YSF3YGXCZ3 above",
+  "content": [
+   "6425",
+   "Tank Car",
+   "Tank Car",
+   "",
+   "",
+   "",
+   "Gulf",
+   "Gulf Tank Car",
+   "O Gauge",
+   "1956",
+   "1",
+   "no variation",
+   "https://cornucopiaoftoytrains.com/cabooses-plastic-center-cupola-cabooses-a/",
+   "Recovered from COTT cross-page search",
+   "",
+   "COTT",
+   "",
+   "No. 6425 GULF TANK CARS",
+   "",
+   "",
+   "",
+   "",
+   "GULF orange-disc/blue-ring herald; CAPACITY 100000 LBS. / 10194 GALS.; 6425; BLT 2-56",
+   "4QS6DUTPQY"
+  ]
+ }
+}
