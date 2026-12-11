@@ -255,7 +255,7 @@ window.rrVideoGroups = rrVideoGroups;
 var RR_MANUAL_FOLDER = './manual/';
 var RR_MANUALS = [
   { id: 'main', file: 'The_Rail_Roster_Manual.pdf', icon: '📘', title: 'The Rail Roster Manual',
-    desc: 'Every feature, step by step — December 2026 edition', size: '6.5 MB' },
+    desc: 'Every feature, step by step — December 2026 edition', size: '6.8 MB' },
   { id: 'beta', file: 'The_Rail_Roster_Beta_Manual.pdf', icon: '📙', title: 'Beta Manual',
     desc: 'The features our beta testers are trying', size: '0.7 MB',
     features: ['maintenance', 'appearance', 'giftlist'] },
