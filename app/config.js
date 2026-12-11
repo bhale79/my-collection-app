@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2219';
+const APP_VERSION = 'v0.9.2220';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -304,6 +304,47 @@ const RR_WORTH_ASK = {
   listTitle: 'Items with no value entered',
   listIntro: 'These are in your collection and your counts, but not in the Collection Value total. Tap one to open it and add a worth.',
 };
+// ══ PREFERENCES → COLLECTION: "What I track" + "Starting values" (2026-12-10 prefstidy) ══
+// [stated] Brad 2026-12-10 17:47 CT: "we have way to many options it can be
+// overwelming how can we combine some of these like track storage locations.
+// track sub types, extra columns" → 17:52 CT "yes" (PLAN_2026-12-10_PREFS_COLLECTION_TIDY.md).
+// Twelve rows became three: "What I track about each item" opens ONE screen
+// (prefs.js _openUserFieldsModal) holding the storage place / spot / sub type /
+// worth switches — the SAME settings and the same switch ids (ptog-location,
+// ptog-locdetail, ptog-subtype, ptog-worthask) — then Shipper, Sub-collection
+// and his own columns; "Starting values for new items" opens the six default
+// boxes (prefs.js _openDefaultsModal). Nothing saved changes. ONE copy of the words.
+const RR_PREFS_TRACK = {
+  title: 'What I track about each item',
+  help: 'Storage place, sub type, what it\u2019s worth, shipper and your own columns \u2014 pick what you want to be asked for as you add items.',
+  open: 'Choose',
+  where: 'Preferences \u2192 What I track about each item',   // how other screens send him here
+  onPrefix: 'On: ',
+  none: 'Nothing extra is on yet.',
+  sumPlace: 'storage place',
+  sumSpot: 'spot',
+  sumSubtype: 'sub type',
+  sumWorth: 'what it\u2019s worth',
+  screenHelp: 'Turn on what you want to be asked for as you add items. It also shows on the item page, in the edit screen and as a column. Turning one off hides it \u2014 nothing you entered is deleted.',
+  hKept: 'Where it\u2019s kept',
+  hSort: 'Sorting',
+  hValue: 'Value',
+  hMore: 'More columns',
+  moreHelp: 'The master carton, a sub-collection and columns you name yourself. A spreadsheet import can fill these in too.',
+  placeLabel: 'Storage place',
+  placeHelp: 'Where each item lives \u2014 Storage Unit 1, Tote A, the basement shelf. You\u2019ll be asked for it as you add items.',
+  spotLabel: 'The spot inside the place',
+  spotHelp: 'Tote 12, Rack 1 Shelf 3 \u2014 asked right after the place. Needs Storage place on.',
+  placesBtn: 'Set up places and spots',
+  subLabel: 'Sub type',
+  subHelp: 'Your own finer sort under the Type \u2014 Operating car, Repaint, Factory error. You\u2019ll be asked for one as you add items.',
+  subBtn: 'Set up sub types',
+  done: 'Done',
+  defTitle: 'Starting values for new items',
+  defHelp: 'What each new item starts with \u2014 set these to what you collect most so there\u2019s less to change. You can still change any item as you add it.',
+  defOpen: 'Edit',
+};
+if (typeof window !== 'undefined') window.RR_PREFS_TRACK = RR_PREFS_TRACK;
 function rrWorthRequired() {
   try {
     var v = (typeof _prefGet === 'function') ? _prefGet(RR_WORTH_ASK.pref, RR_WORTH_ASK.def) : localStorage.getItem(RR_WORTH_ASK.pref);
@@ -3659,7 +3700,7 @@ window.RR_USER_FIELDS = [
   // Manage serves both levels, as it always did.
   { key: 'locationDetail', label: 'Location Detail', hint: 'e.g. Tote 12, Shelf 3',
     pref: 'lv_locdetail_enabled', scopedTo: 'location', prefToggle: 'locdetail',
-    requires: { pref: 'lv_location_enabled', toggle: 'location', label: 'Track Storage Location' } },
+    requires: { pref: 'lv_location_enabled', toggle: 'location', get label() { return RR_PREFS_TRACK.placeLabel; } } },   // 2026-12-10 prefstidy: the switch's name in What I track (one copy; read when used — tests run slices of this file)
   // v0.9.2027 ([stated] Brad: "the shipper and master carton should just be
   // the same column"). The old free-text Shipper column IS the master carton
   // column now: its NAME is RR_MASTER_CARTON, its value is read from the
@@ -3962,7 +4003,7 @@ window.RR_FIELD_HELP = {
   yearMade:        'The year the item was made. (Not the year of the real thing it models.)',
   hasBox:          'Whether you have its original box (Yes/No).',
   notes:           'Anything else you want to remember about this piece.',
-  subType:         'A finer sort under the Type, in your own words — a class or model (PFE R-40-23, PS-1), or Operating car, Repaint, Factory error. Set your list up under Preferences → Sub Types. (Paper items get theirs filled in automatically.)',
+  get subType() { return 'A finer sort under the Type, in your own words — a class or model (PFE R-40-23, PS-1), or Operating car, Repaint, Factory error. Set your list up under ' + RR_PREFS_TRACK.where + ' → ' + RR_PREFS_TRACK.subBtn + '. (Paper items get theirs filled in automatically.)'; },
   shipper:         'The outer carton you’d ship it in — NOT the item’s own box. You can have both.',
   category:        'The family its type belongs to — Engines, Freight, Passenger, Cabooses, Accessories — the same groups the Dashboard counts by. Worked out from the Type; you never type it.',   // 2026-12-04 (bulkedittypes)
   subCollection:   'Your own groups for quick look-ups — “all my Disney cars”, “all my mint cars”, 6464 series. One item, one group.',
@@ -4318,9 +4359,9 @@ var RR_SHELVE = {
     replace: 'Replace',
     pairScan: 'Scan the sticker for {what}.',
     placePaired: 'Sticker paired',
-    needLocation: 'Turn on Track Storage Location first (Preferences) \u2014 Scan to Shelve fills in Location.',
+    get needLocation() { return 'Turn on ' + RR_PREFS_TRACK.placeLabel + ' first (' + RR_PREFS_TRACK.where + ') \u2014 Scan to Shelve fills in Location.'; },
     // v0.9.2041: Scan to Shelve switches Track Storage Location on itself
-    locationTurnedOn: 'Track Storage Location is now on \u2014 Scan to Shelve fills in Location.',
+    get locationTurnedOn() { return RR_PREFS_TRACK.placeLabel + ' is now on \u2014 Scan to Shelve fills in Location.'; },
     labelSize: 'Label size',
     labelCustomW: 'Width (inches)',
     labelCustomH: 'Height (inches)',
@@ -7983,7 +8024,8 @@ const RR_NEW_MEMBER_START = {
   locOff: {
     link:  'Don’t ask me this',
     title: 'Stop asking for a storage location when I add items',
-    toast: 'Storage location turned off. To turn it back on: Preferences → Collection → Track Storage Location.',
+    // read when shown (a getter): config.js's tail is also run on its own by the deploy self-check rig
+    get toast() { return RR_PREFS_TRACK.placeLabel + ' turned off. To turn it back on: ' + RR_PREFS_TRACK.where + ' → ' + RR_PREFS_TRACK.placeLabel + '.'; },
   },
 };
 if (typeof window !== 'undefined') window.RR_NEW_MEMBER_START = RR_NEW_MEMBER_START;

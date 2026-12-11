@@ -260,6 +260,26 @@ function _prefsSetDisplayName(v) {
   } catch (e) { if (typeof showToast === 'function') showToast('Could not save your name.', 3500, true); }
 }
 
+// v0.9.1865: opts.disabled greys the switch out (it cannot be clicked);
+// opts.checked overrides what the stored value says — for a switch that only
+// counts while another one is on (the spot inside the place).
+// 2026-12-10 (prefstidy): top level, so Preferences AND the "What I track"
+// screen (_openUserFieldsModal) draw switches the same way, with the same ids
+// (ptog-<id>) every other door already finds (_onPrefChange, _ufToggle,
+// browse.js, scan-shelve.js).
+function _prefToggleHtml(id, key, def, opts) {
+  const _o = opts || {};
+  const _def = def == null ? 'false' : def;
+  const _on = (typeof _o.checked === 'boolean') ? _o.checked : (_prefGet(key, _def) === 'true');
+  return `
+    <label class="pref-toggle" title="${id}">
+      <input type="checkbox" id="ptog-${id}" ${_on ? 'checked' : ''}${_o.disabled ? ' disabled' : ''}
+        onchange="_prefSet('${key}', this.checked?'true':'false'); _onPrefChange('${id}', this.checked)">
+      <div class="pref-toggle-track"></div>
+    </label>`;
+}
+if (typeof window !== 'undefined') window._prefToggleHtml = _prefToggleHtml;
+
 function buildPrefsPage() {
   try { _prefSyncPhotoReads(); } catch (e) {}   // v0.9.1775
   const el = document.getElementById('prefs-content');
@@ -271,27 +291,13 @@ function buildPrefsPage() {
   const cacheDateStr = cacheTs ? new Date(cacheTs).toLocaleString() : 'Not cached';
   const cacheSize = (() => { try { return (JSON.stringify(JSON.parse(localStorage.getItem((typeof rrPersonalCacheKey === 'function' ? rrPersonalCacheKey('') : 'lv_personal_cache'))||'{}')).length / 1024).toFixed(1) + ' KB'; } catch(e) { return '—'; } })();
 
-  // v0.9.1865: opts.disabled greys the switch out (it cannot be clicked);
-  // opts.checked overrides what the stored value says — for a switch that
-  // only counts while another one is on (Track Location Detail).
-  const toggle = (id, key, def='false', opts) => {
-    const _o = opts || {};
-    const _on = (typeof _o.checked === 'boolean') ? _o.checked : (_prefGet(key, def) === 'true');
-    return `
-    <label class="pref-toggle" title="${id}">
-      <input type="checkbox" id="ptog-${id}" ${_on ? 'checked' : ''}${_o.disabled ? ' disabled' : ''}
-        onchange="_prefSet('${key}', this.checked?'true':'false'); _onPrefChange('${id}', this.checked)">
-      <div class="pref-toggle-track"></div>
-    </label>`;
-  };
+  // v0.9.1865 / 2026-12-10 (prefstidy): THE switch helper is _prefToggleHtml
+  // (top level) — the page and the "What I track" screen draw switches with it.
+  const toggle = _prefToggleHtml;
   // v0.9.1865 (Brad: "location and location details should be managed
-  // together"): Location Detail's switch sits right under Track Storage
-  // Location and only works while that one is on. The field itself is the
-  // locationDetail entry in RR_USER_FIELDS (config.js); this row IS its
-  // switch, so Extra Columns does not list it any more.
-  const _locOn = _prefGet('lv_location_enabled', 'false') === 'true';
-  const _locDetField = (window.RR_USER_FIELDS || []).filter(f => f.key === 'locationDetail')[0];
-  const _locDetOn = _locDetField && typeof rrFieldEnabled === 'function' ? rrFieldEnabled(_locDetField) : false;
+  // together"): the spot switch sits right under the place switch and only
+  // works while that one is on — drawn in "What I track about each item"
+  // (_ufTrackSwitchesHtml) since 2026-12-10 prefstidy.
 
   const avatarHtml = u.picture
     ? `<div class="pref-avatar"><img src="${u.picture}" alt="${u.name||''}"></div>`
@@ -368,111 +374,20 @@ function buildPrefsPage() {
     <div class="pref-section">
       <div class="pref-section-title" onclick="_togglePrefSection(this)" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">Collection <span style="font-size:0.7rem;color:var(--text-dim);transition:transform 0.2s">▶</span></div>
       <div class="pref-section-body" style="display:none">
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Track Storage Location</strong><span>Turn this on if your trains have set spots — like “Storage Unit 1” or “Tote A” — and you want to record where each item lives. You’ll be asked for a location as you add items.</span></div>
-        ${toggle('location', 'lv_location_enabled', 'false')}
+      <!-- 2026-12-10 (prefstidy, [stated] Brad 17:47 CT "we have way to many
+           options it can be overwelming" → 17:52 CT "yes"): twelve rows became
+           two. "What I track about each item" opens ONE screen with the storage
+           place / spot / sub type / worth switches (same settings, same ids)
+           and the extra columns; "Starting values for new items" opens the six
+           default boxes. Words: config.js RR_PREFS_TRACK. Items Per Page moved
+           to Display. Nothing saved changed. -->
+      <div class="pref-row" id="pref-row-track">
+        <div class="pref-row-label"><strong>${RR_PREFS_TRACK.title}</strong><span>${RR_PREFS_TRACK.help}</span><span id="pref-track-summary" style="color:var(--accent2);font-weight:600;margin-top:0.15rem">${_prefsTrackSummary()}</span></div>
+        <button class="pref-btn" id="pref-track-open" onclick="_openUserFieldsModal()">${RR_PREFS_TRACK.open}</button>
       </div>
-      <!-- v0.9.1865 (Brad): Location Detail is managed WITH Location — its
-           switch lives here, greyed out until Track Storage Location is on,
-           and goes off with it. One Storage Locations → Manage below serves
-           both levels (a place, and the totes/shelves inside it). -->
-      <div class="pref-row" id="pref-row-locdetail" style="${_locOn ? '' : 'opacity:' + RR_PREF_DIM_OPACITY}">
-        <div class="pref-row-label"><strong>Track Location Detail</strong><span>The spot inside that place — Tote 12, Rack 1 Shelf 3. Needs Track Storage Location on. You’ll be asked for it right after the location as you add items; it shows on the item page, in the edit screen and as a column.</span></div>
-        ${toggle('locdetail', 'lv_locdetail_enabled', 'false', { disabled: !_locOn, checked: _locDetOn })}
-      </div>
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Storage Locations</strong><span>Set up your totes, shelves, rooms, etc. so you can tap one when adding items — and the spots inside each one</span></div>
-        <button class="pref-btn" onclick="_openLocationsModal()">Manage</button>
-      </div>
-      <!-- v0.9.1937 (Brad: "i can't set up or manage location detail like i can
-           storage locations"): its own Manage, like Sub Types. Same ONE screen
-           as Storage Locations, opened with the spots inside showing. -->
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Location Details</strong><span>Set up the spots inside each place — Downstairs closet, Tote 2 — so you can tap one when adding items</span></div>
-        <button class="pref-btn" onclick="_openLocationsModal({spots:true})">Manage</button>
-      </div>
-      <!-- v0.9.1863 (Brad): Sub Types, set up like Storage Locations — a switch
-           that makes the wizard ask, and a list you manage. The field itself is
-           the subType entry in RR_USER_FIELDS (config.js); this toggle IS its
-           switch, so Extra Columns does not list it a second time. -->
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Track Sub Types</strong><span>Your own finer sort under the Type — Operating car, Repaint, Factory error. Turn this on and you’ll be asked for one as you add items; it shows on the item page, in the edit screen and as a column on My Collection.</span></div>
-        ${toggle('subtype', 'lv_subtype_enabled', 'false')}
-      </div>
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Sub Types</strong><span>Set up the sub types you use so you can tap one when adding items</span></div>
-        <button class="pref-btn" onclick="_openSubTypesModal()">Manage</button>
-      </div>
-      <!-- 2026-12-10 (worthoptional, [stated] Brad: "just have it as a
-           preference"): ON by default — the add steps ask for a worth, as they
-           always have. OFF lets the worth be left blank. Words + key: config.js
-           RR_WORTH_ASK; the add steps ask rrWorthRequired(). -->
-      <div class="pref-row" id="pref-row-worthask">
-        <div class="pref-row-label"><strong>${RR_WORTH_ASK.label}</strong><span>${RR_WORTH_ASK.help}</span></div>
-        ${toggle('worthask', RR_WORTH_ASK.pref, RR_WORTH_ASK.def)}
-      </div>
-      <!-- v0.9.1514 (Phase 2, Session 81): extra columns. Off by default;
-           an import that maps into one switches it on automatically. -->
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Extra Columns</strong><span>Shipper, Sub-collection, and up to ${RR_CUSTOM_SLOT_COUNT} columns you name yourself</span></div>
-        <button class="pref-btn" onclick="_openUserFieldsModal()">Manage</button>
-      </div>
-      <div class="pref-row">
-        <div class="pref-row-label"><strong>Items Per Page</strong><span>How many rows show per page when browsing. More per page means less clicking through pages, but very large lists may load a little slower.</span></div>
-        <select class="pref-select" id="pref-page-size" onchange="_prefSet('lv_page_size', this.value); state.pageSize=parseInt(this.value); state.currentPage=1; if(document.getElementById('page-browse').classList.contains('active')) renderBrowse()">
-          ${[25,50,100,200].map(n=>`<option value="${n}" ${_prefGet('lv_page_size','50')===String(n)?'selected':''}>${n}</option>`).join('')}
-        </select>
-      </div>
-
-      <div style="font-size:0.78rem;font-weight:600;color:var(--text-mid);padding:0.75rem 0.2rem 0.35rem;letter-spacing:0.03em;text-transform:uppercase">Defaults</div>
-      <div style="font-size:0.75rem;color:var(--text-dim);padding:0 0.2rem 0.4rem;line-height:1.4">Starting values for each new item you add — set these to what you collect most so there’s less to change during entry. You can still adjust any item individually.</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem 0.6rem">
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>All Original</strong></div>
-          <select class="pref-select" style="min-width:72px" onchange="_prefSet('lv_def_allOriginal', this.value)">
-            <option value="Yes" ${_prefGet('lv_def_allOriginal','Yes')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_allOriginal','Yes')==='No'?'selected':''}>No</option><option value="Unknown" ${_prefGet('lv_def_allOriginal','Yes')==='Unknown'?'selected':''}>Unknown</option>
-          </select>
-        </div>
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>Has Box</strong></div>
-          <select class="pref-select" style="min-width:72px" onchange="_prefSet('lv_def_hasBox', this.value)">
-            <option value="Yes" ${_prefGet('lv_def_hasBox','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_hasBox','No')==='No'?'selected':''}>No</option>
-          </select>
-        </div>
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>Instruction Sheet</strong></div>
-          <select class="pref-select" style="min-width:72px" onchange="_prefSet('lv_def_hasIS', this.value)">
-            <option value="Yes" ${_prefGet('lv_def_hasIS','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_hasIS','No')==='No'?'selected':''}>No</option>
-          </select>
-        </div>
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>Error Item</strong></div>
-          <select class="pref-select" style="min-width:72px" onchange="_prefSet('lv_def_isError', this.value)">
-            <option value="Yes" ${_prefGet('lv_def_isError','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_isError','No')==='No'?'selected':''}>No</option>
-          </select>
-        </div>
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>${RR_MASTER_CARTON}</strong></div>
-          <select class="pref-select" style="min-width:72px" onchange="_prefSet('lv_def_masterBox', this.value)">
-            <option value="Yes" ${_prefGet('lv_def_masterBox','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_masterBox','No')==='No'?'selected':''}>No</option>
-          </select>
-        </div>
-        <div class="pref-row" style="padding:0.45rem 0.6rem">
-          <div class="pref-row-label"><strong>Condition</strong></div>
-          <select class="pref-select" style="min-width:72px" id="pref-def-cond" onchange="_prefSet('lv_default_cond', this.value)">
-            ${[...Array(10)].map((_,i)=>{const v=i+1; return `<option value="${v}" ${_prefGet('lv_default_cond','7')===String(v)?'selected':''}>${v}</option>`;
-
-  // v0.9.1615: a <script> inside innerHTML never runs — the install row's
-  // visibility is decided HERE, after the render. Web = visible; the
-  // installed app never sees it.
-  try {
-    if (!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true)) {
-      var _pis = document.getElementById('pref-install-section');
-      if (_pis) _pis.style.display = '';
-    }
-  } catch (ePI) {}}).join('')}
-          </select>
-        </div>
+      <div class="pref-row" id="pref-row-defaults">
+        <div class="pref-row-label"><strong>${RR_PREFS_TRACK.defTitle}</strong><span>${RR_PREFS_TRACK.defHelp}</span><span id="pref-defaults-summary" style="color:var(--accent2);font-weight:600;margin-top:0.15rem">${_prefsDefaultsSummary()}</span></div>
+        <button class="pref-btn" id="pref-defaults-open" onclick="_openDefaultsModal()">${RR_PREFS_TRACK.defOpen}</button>
       </div>
 
       <!-- v0.9.1927 (Brad): the daily reads switch belongs to Auto Read, a beta
@@ -537,6 +452,13 @@ function buildPrefsPage() {
             var current = _prefGet(cfg.storageKey, cfg.defaultKey);
             return (cfg.options || []).map(function(o){ return '<option value="'+o.key+'"'+(current===o.key?' selected':'')+'>'+o.label+' ('+o.pct+'%)</option>'; }).join('');
           })()}
+        </select>
+      </div>
+      <!-- 2026-12-10 (prefstidy): moved here from Collection — it is about how lists look -->
+      <div class="pref-row">
+        <div class="pref-row-label"><strong>Items Per Page</strong><span>How many rows show per page when browsing. More per page means less clicking through pages, but very large lists may load a little slower.</span></div>
+        <select class="pref-select" id="pref-page-size" onchange="_prefSet('lv_page_size', this.value); state.pageSize=parseInt(this.value); state.currentPage=1; if(document.getElementById('page-browse').classList.contains('active')) renderBrowse()">
+          ${[25,50,100,200].map(n=>`<option value="${n}" ${_prefGet('lv_page_size','50')===String(n)?'selected':''}>${n}</option>`).join('')}
         </select>
       </div>
       <div class="pref-row">
@@ -857,6 +779,7 @@ function _onPrefChange(id, val) {
       if (_row) _row.style.opacity = val ? '' : RR_PREF_DIM_OPACITY;   // v0.9.1990: one value (config.js)
     });
   } catch (e) {}
+  _prefsTrackRefresh();   // 2026-12-10 (prefstidy): the Preferences row's "On:" line follows every switch
   if (id === 'disclaimer') {
     _applyDisclaimerPref();
   }
@@ -1233,6 +1156,105 @@ function _togglePrefPhotoReads(on) {
 }
 if (typeof window !== 'undefined') window._togglePrefPhotoReads = _togglePrefPhotoReads;
 
+// ── 2026-12-10 (prefstidy): "Starting values for new items" ─────────────
+// The six default boxes that sat in a grid on Preferences → Collection, moved
+// WORD FOR WORD into one small window (the same selects, the same saved
+// settings, read by the add steps — wizard.js). The Preferences row says what
+// they are set to (_prefsDefaultsSummary) and follows every change.
+// NOTE: the Condition select's map still carries the old v0.9.1615 install
+// lines after its return — unreachable there before this move too (reported
+// to Brad 2026-12-10; behaviour kept exactly as it was).
+function _prefsDefaultsSummary() {
+  var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
+  var parts = [
+    ['All Original', _prefGet('lv_def_allOriginal', 'Yes')],
+    ['Has Box', _prefGet('lv_def_hasBox', 'No')],
+    ['Instruction Sheet', _prefGet('lv_def_hasIS', 'No')],
+    ['Error Item', _prefGet('lv_def_isError', 'No')],
+    [(typeof RR_MASTER_CARTON !== 'undefined' ? RR_MASTER_CARTON : 'Master Carton'), _prefGet('lv_def_masterBox', 'No')],
+    ['Condition', _prefGet('lv_default_cond', '7')]
+  ];
+  return parts.map(function (p) { return esc(p[0]) + ' ' + esc(p[1]); }).join(' \u00b7 ');
+}
+function _prefsDefaultsRefresh() {
+  try { var el = document.getElementById('pref-defaults-summary'); if (el) el.innerHTML = _prefsDefaultsSummary(); } catch (e) {}
+}
+function _openDefaultsModal() {
+  var old = document.getElementById('pref-defaults-overlay');
+  if (old) old.remove();
+  var ov = document.createElement('div');
+  ov.id = 'pref-defaults-overlay';
+  ov.style.cssText = 'position:fixed;inset:0;background:var(--scrim);z-index:9600;display:flex;align-items:center;justify-content:center;padding:1rem';
+  var box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', RR_PREFS_TRACK.defTitle);
+  box.style.cssText = 'background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:560px;width:100%;max-height:88vh;max-height:88dvh;overflow:auto;padding:1.1rem';
+  var close = function () { var o = document.getElementById('pref-defaults-overlay'); if (o) o.remove(); _prefsDefaultsRefresh(); };
+  box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">'
+    + '<strong style="font-size:1.05rem;color:var(--text)">' + RR_PREFS_TRACK.defTitle + '</strong>'
+    + '<button aria-label="Close" data-pref-defaults-close="1" style="background:none;border:none;color:var(--text-dim);font-size:1.4rem;cursor:pointer;line-height:1;min-width:44px;min-height:44px">&times;</button></div>'
+    + '<div style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-bottom:0.8rem">' + RR_PREFS_TRACK.defHelp + '</div>'
+    + `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.35rem 0.6rem">
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>All Original</strong></div>
+          <select class="pref-select" style="min-width:72px" onchange=\"_prefSet('lv_def_allOriginal', this.value); _prefsDefaultsRefresh()\">
+            <option value="Yes" ${_prefGet('lv_def_allOriginal','Yes')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_allOriginal','Yes')==='No'?'selected':''}>No</option><option value="Unknown" ${_prefGet('lv_def_allOriginal','Yes')==='Unknown'?'selected':''}>Unknown</option>
+          </select>
+        </div>
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>Has Box</strong></div>
+          <select class="pref-select" style="min-width:72px" onchange=\"_prefSet('lv_def_hasBox', this.value); _prefsDefaultsRefresh()\">
+            <option value="Yes" ${_prefGet('lv_def_hasBox','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_hasBox','No')==='No'?'selected':''}>No</option>
+          </select>
+        </div>
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>Instruction Sheet</strong></div>
+          <select class="pref-select" style="min-width:72px" onchange=\"_prefSet('lv_def_hasIS', this.value); _prefsDefaultsRefresh()\">
+            <option value="Yes" ${_prefGet('lv_def_hasIS','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_hasIS','No')==='No'?'selected':''}>No</option>
+          </select>
+        </div>
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>Error Item</strong></div>
+          <select class="pref-select" style="min-width:72px" onchange=\"_prefSet('lv_def_isError', this.value); _prefsDefaultsRefresh()\">
+            <option value="Yes" ${_prefGet('lv_def_isError','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_isError','No')==='No'?'selected':''}>No</option>
+          </select>
+        </div>
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>${RR_MASTER_CARTON}</strong></div>
+          <select class="pref-select" style="min-width:72px" onchange=\"_prefSet('lv_def_masterBox', this.value); _prefsDefaultsRefresh()\">
+            <option value="Yes" ${_prefGet('lv_def_masterBox','No')==='Yes'?'selected':''}>Yes</option><option value="No" ${_prefGet('lv_def_masterBox','No')==='No'?'selected':''}>No</option>
+          </select>
+        </div>
+        <div class="pref-row" style="padding:0.45rem 0.6rem">
+          <div class="pref-row-label"><strong>Condition</strong></div>
+          <select class="pref-select" style="min-width:72px" id="pref-def-cond" onchange=\"_prefSet('lv_default_cond', this.value); _prefsDefaultsRefresh()\">
+            ${[...Array(10)].map((_,i)=>{const v=i+1; return `<option value="${v}" ${_prefGet('lv_default_cond','7')===String(v)?'selected':''}>${v}</option>`;
+
+  // v0.9.1615: a <script> inside innerHTML never runs — the install row's
+  // visibility is decided HERE, after the render. Web = visible; the
+  // installed app never sees it.
+  try {
+    if (!((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true)) {
+      var _pis = document.getElementById('pref-install-section');
+      if (_pis) _pis.style.display = '';
+    }
+  } catch (ePI) {}}).join('')}
+          </select>
+        </div>
+      </div>
+
+    `
+    + '<button data-pref-defaults-done="1" style="width:100%;margin-top:0.9rem;padding:0.6rem;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-weight:700;font-size:0.92rem;cursor:pointer">' + RR_PREFS_TRACK.done + '</button>';
+  ov.appendChild(box);
+  if (typeof rrDismissGuard === 'function') rrDismissGuard(ov, close);
+  document.body.appendChild(ov);
+  box.querySelector('[data-pref-defaults-close]').onclick = close;
+  box.querySelector('[data-pref-defaults-done]').onclick = close;
+}
+if (typeof window !== 'undefined') { window._openDefaultsModal = _openDefaultsModal; window._prefsDefaultsRefresh = _prefsDefaultsRefresh; window._prefsDefaultsSummary = _prefsDefaultsSummary; }
+
 // ── Extra Columns (v0.9.1514, Phase 2) ────────────────────────
 // One screen for every optional + custom column. Everything it writes is
 // read back by RR_USER_FIELDS helpers, so the detail page, the wizard's
@@ -1245,13 +1267,23 @@ function _openUserFieldsModal() {
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9600;display:flex;align-items:center;justify-content:center;padding:1rem';
   var box = document.createElement('div');
   box.style.cssText = 'background:var(--surface);border:1px solid var(--border);border-radius:14px;max-width:560px;width:100%;max-height:88vh;max-height:88dvh;overflow:auto;padding:1.1rem';
+  // 2026-12-10 (prefstidy): this IS the "What I track about each item" screen —
+  // the switches that were rows of their own on Preferences → Collection come
+  // first (same settings, same ids, drawn by _prefToggleHtml), then the columns
+  // that were all this screen held (Extra Columns). Words: RR_PREFS_TRACK.
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', RR_PREFS_TRACK.title);
   var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">' +
-    '<strong style="font-size:1.05rem;color:var(--text)">Extra Columns</strong>' +
-    '<button aria-label="Close" onclick="document.getElementById(\'uf-modal-overlay\').remove()" style="background:none;border:none;color:var(--text-dim);font-size:1.4rem;cursor:pointer;line-height:1">&times;</button></div>' +
+    '<strong style="font-size:1.05rem;color:var(--text)">' + RR_PREFS_TRACK.title + '</strong>' +
+    '<button aria-label="Close" onclick="_ufClose()" style="background:none;border:none;color:var(--text-dim);font-size:1.4rem;cursor:pointer;line-height:1;min-width:44px;min-height:44px">&times;</button></div>' +
+    '<div style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-bottom:0.6rem">' + RR_PREFS_TRACK.screenHelp + '</div>' +
+    _ufTrackSwitchesHtml() +
+    '<div class="uf-heading" style="font-size:0.72rem;font-weight:700;color:var(--text-mid);letter-spacing:0.06em;text-transform:uppercase;padding:0.9rem 0 0.3rem">' + RR_PREFS_TRACK.hMore + '</div>' +
     '<div style="font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-bottom:0.9rem">' +
-    'Switch on only what you use. Anything you turn on appears when adding an item, on the item page, and in the edit screen \u2014 and can be filled in by a spreadsheet import. Turning one off hides it; nothing you have already written is deleted.</div>';
+    RR_PREFS_TRACK.moreHelp + '</div>';   // prefstidy: one short line (the screen's own words sit at the top)
   (window.RR_USER_FIELDS || []).forEach(function (f) {
-    if (f.prefToggle) return;   // v0.9.1863: its switch is its own row in Preferences → Collection — one control per switch
+    if (f.prefToggle) return;   // v0.9.1863: its switch is drawn once, in the top part of this screen (2026-12-10 prefstidy) — one control per switch
     if (f.ownCard) return;      // 2026-10-31: no switch at all — the Command IDs are set on their own card
     var on = (typeof rrFieldEnabled === 'function') ? rrFieldEnabled(f) : false;
     var lbl = (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label;
@@ -1280,13 +1312,78 @@ function _openUserFieldsModal() {
   // (config.js rrNextInvChoose; the same column list as the Duplicate Checker).
   html += '<div id="uf-nextinv">' + _ufNextInvHtml() + '</div>';
   html += '<div id="uf-tidy"></div>';   // 2026-12-04 (bulkedittypes): tidy up spellings in his own columns (_ufTidyRender)
-  html += '<button onclick="document.getElementById(\'uf-modal-overlay\').remove()" style="width:100%;margin-top:0.9rem;padding:0.6rem;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-weight:700;font-size:0.92rem;cursor:pointer">Done</button>';
+  html += '<button data-uf-done="1" onclick="_ufClose()" style="width:100%;margin-top:0.9rem;padding:0.6rem;border-radius:9px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--font-body);font-weight:700;font-size:0.92rem;cursor:pointer">' + RR_PREFS_TRACK.done + '</button>';
   box.innerHTML = html;
   ov.appendChild(box);
-  rrDismissGuard(ov);   // v0.9.1785
+  rrDismissGuard(ov, _ufClose);   // v0.9.1785; 2026-12-10: closing refreshes the Preferences row's "On:" line
   document.body.appendChild(ov);
   // v0.9.1786: BackStack is wired by rrDismissGuard above — one place, not two.
   try { _ufTidyRender(); } catch (eT) {}   // 2026-12-04 (bulkedittypes)
+}
+// 2026-12-10 (prefstidy): the switches that were rows of their own on
+// Preferences → Collection, drawn the same way (_prefToggleHtml) with the same
+// ids — so every door that already finds them (the page's _onPrefChange, the
+// "+ Add" column menu, Scan to Shelve, imports) keeps finding them here:
+//   Where it's kept — Storage place (ptog-location), the spot inside it
+//     (ptog-locdetail, in #pref-row-locdetail: greyed until the place is on),
+//     and ONE button to the places-and-spots screen;
+//   Sorting — Sub type (ptog-subtype) and its list;
+//   Value — Ask what each item is worth (ptog-worthask, RR_WORTH_ASK).
+function _ufTrackSwitchesHtml() {
+  var T = RR_PREFS_TRACK;
+  var locOn = _prefGet('lv_location_enabled', 'false') === 'true';
+  var detF = (window.RR_USER_FIELDS || []).filter(function (f) { return f.key === 'locationDetail'; })[0];
+  var detOn = detF && typeof rrFieldEnabled === 'function' ? rrFieldEnabled(detF) : false;
+  var head = function (t) { return '<div class="uf-heading" style="font-size:0.72rem;font-weight:700;color:var(--text-mid);letter-spacing:0.06em;text-transform:uppercase;padding:0.9rem 0 0.3rem;border-top:1px solid var(--border)">' + t + '</div>'; };
+  var row = function (id, label, help, sw, extra) {
+    return '<div class="pref-row" id="pref-row-' + id + '" style="padding:0.55rem 0;border-bottom:none' + (extra || '') + '">' +
+      '<div class="pref-row-label"><strong>' + label + '</strong><span>' + help + '</span></div>' + sw + '</div>';
+  };
+  var btn = function (label, act, attr) {
+    return '<button class="pref-btn" ' + attr + ' onclick="' + act + '" style="margin:0.15rem 0 0.4rem">' + label + '</button>';
+  };
+  return head(T.hKept) +
+    row('location', T.placeLabel, T.placeHelp, _prefToggleHtml('location', 'lv_location_enabled', 'false')) +
+    row('locdetail', T.spotLabel, T.spotHelp, _prefToggleHtml('locdetail', 'lv_locdetail_enabled', 'false', { disabled: !locOn, checked: !!(locOn && detOn) }),
+        ';padding-left:1.4rem' + (locOn ? '' : ';opacity:' + RR_PREF_DIM_OPACITY)) +
+    btn(T.placesBtn, '_openLocationsModal({spots:true})', 'data-uf-places="1"') +
+    head(T.hSort) +
+    row('subtype', T.subLabel, T.subHelp, _prefToggleHtml('subtype', 'lv_subtype_enabled', 'false')) +
+    btn(T.subBtn, '_openSubTypesModal()', 'data-uf-subtypes="1"') +
+    head(T.hValue) +
+    row('worthask', RR_WORTH_ASK.label, RR_WORTH_ASK.help, _prefToggleHtml('worthask', RR_WORTH_ASK.pref, RR_WORTH_ASK.def));
+}
+// The Preferences row's "On: …" line — what this screen has switched on.
+function _prefsTrackSummary() {
+  var T = RR_PREFS_TRACK;
+  var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var on = [];
+  try {
+    var locOn = _prefGet('lv_location_enabled', 'false') === 'true';
+    var fields = window.RR_USER_FIELDS || [];
+    var detF = fields.filter(function (f) { return f.key === 'locationDetail'; })[0];
+    var detOn = locOn && detF && typeof rrFieldEnabled === 'function' && rrFieldEnabled(detF);
+    if (locOn) on.push(T.sumPlace + (detOn ? ' + ' + T.sumSpot : ''));
+    if (_prefGet('lv_subtype_enabled', 'false') === 'true') on.push(T.sumSubtype);
+    if (typeof rrWorthRequired === 'function' && rrWorthRequired()) on.push(T.sumWorth);
+    fields.forEach(function (f) {
+      if (f.prefToggle || f.ownCard || !f.pref) return;
+      if (typeof rrFieldEnabled === 'function' && rrFieldEnabled(f)) on.push((typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label);
+    });
+  } catch (e) {}
+  return on.length ? esc(T.onPrefix + on.join(' \u00b7 ')) : esc(T.none);
+}
+function _prefsTrackRefresh() {
+  try { var el = document.getElementById('pref-track-summary'); if (el) el.innerHTML = _prefsTrackSummary(); } catch (e) {}
+}
+function _ufClose() {
+  var o = document.getElementById('uf-modal-overlay');
+  if (o) o.remove();
+  _prefsTrackRefresh();
+}
+if (typeof window !== 'undefined') {
+  window._ufTrackSwitchesHtml = _ufTrackSwitchesHtml; window._prefsTrackSummary = _prefsTrackSummary;
+  window._prefsTrackRefresh = _prefsTrackRefresh; window._ufClose = _ufClose;
 }
 function _ufNextInvHtml() {
   if (typeof RR_NEXT_INV === 'undefined' || typeof rrDupColChoices !== 'function') return '';
@@ -1335,6 +1432,7 @@ function _ufToggle(key, on, opts) {
     rrPrefWrite(f.pref, on ? 'true' : 'false');
     var _cb = document.getElementById('ptog-' + f.prefToggle);
     if (_cb) _cb.checked = !!on;
+    _prefsTrackRefresh();   // 2026-12-10 (prefstidy)
     if (opts && opts.quiet) return;
     if (typeof showToast === 'function') showToast(on ? 'Column turned on' : 'Column hidden — nothing was deleted', 2500);
     return;
@@ -1343,6 +1441,7 @@ function _ufToggle(key, on, opts) {
   // per setting (it rode look-sync's all-or-nothing file before, v1814, which
   // had never actually synced). One route per key: no look-sync touch as well.
   rrPrefWrite(f.pref, on ? 'true' : 'false');
+  _prefsTrackRefresh();   // 2026-12-10 (prefstidy)
   if (opts && opts.quiet) return;
   if (typeof showToast === 'function') showToast(on ? 'Column turned on' : 'Column hidden — nothing was deleted', 2500);
 }
@@ -1361,6 +1460,7 @@ function _ufRename(key, val) {
   if (!v) rrFieldClaimCustom(key, v);
   var cb = document.getElementById('uf-on-' + key);
   if (cb && v) cb.checked = true;
+  _prefsTrackRefresh();   // 2026-12-10 (prefstidy): a renamed column shows by its new name
 }
 if (typeof window !== 'undefined') {
   window._openUserFieldsModal = _openUserFieldsModal;

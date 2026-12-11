@@ -76,10 +76,14 @@ async function open(browser, planted) {
       document.getElementById('page-prefs').classList.add('active');
       buildPrefsPage();
       const prefsEl = document.getElementById('prefs-content');
+      // 2026-12-10 (prefstidy): the switch and its "Set up sub types" button live in the
+      // "What I track about each item" window — opened by its real Preferences button
+      prefsEl.querySelector('#pref-track-open').click();
+      const trackOv = document.getElementById('uf-modal-overlay');
       const tog = document.getElementById('ptog-subtype');
-      out.hasToggle = !!tog;
-      out.hasManage = !!prefsEl.querySelector('button[onclick*="_openSubTypesModal"]');
-      out.rowOrder = Array.from(prefsEl.querySelectorAll('.pref-row-label strong')).map(s => s.textContent.trim()).filter(t => /Storage Location|Sub Types|Track/.test(t));
+      out.hasToggle = !!(tog && trackOv && trackOv.contains(tog));
+      out.hasManage = !!trackOv.querySelector('button[onclick*="_openSubTypesModal"]');
+      out.rowOrder = Array.from(trackOv.querySelectorAll('.pref-row-label strong')).map(s => s.textContent.trim());
       const f = RR_USER_FIELDS.filter(x => x.key === 'subType')[0];
       out.field = { pref: f.pref, choices: f.choices, prefToggle: f.prefToggle };
       // the switch, through the page's own handler
@@ -88,7 +92,7 @@ async function open(browser, planted) {
       // Extra Columns does NOT offer it a second time
       _openUserFieldsModal();
       out.extraCols = Array.from(document.querySelectorAll('#uf-modal-overlay strong, #uf-modal-overlay input[type=text]')).map(e => e.textContent || e.value).filter(t => /Sub Type/.test(t)).length;
-      out.extraRows = document.querySelectorAll('#uf-modal-overlay input[type=checkbox]').length;
+      out.extraRows = document.querySelectorAll('#uf-modal-overlay input[id^="uf-on-"]').length;   // prefstidy: the column boxes only (the four switches share the window now)
       out.slots = RR_CUSTOM_SLOT_COUNT;   // customcols: the ONE count, read from the page
       document.getElementById('uf-modal-overlay').remove();
       tog.checked = false; tog.dispatchEvent(new Event('change', { bubbles: true }));
@@ -115,8 +119,8 @@ async function open(browser, planted) {
       return out;
     });
     T('A: no page errors', errs.join(' | '), '');
-    T('A: Preferences → Collection has the Track Sub Types switch and the Sub Types — Manage button', [r.hasToggle, r.hasManage], [true, true]);
-    T('A: …beside Storage Locations, in that order (v1865: Track Location Detail sits between Location and its Manage)', r.rowOrder, ['Track Storage Location', 'Track Location Detail', 'Storage Locations', 'Track Sub Types', 'Sub Types']);
+    T('A: "What I track about each item" has the Sub type switch and the "Set up sub types" button', [r.hasToggle, r.hasManage], [true, true]);
+    T('A: …right after the storage place and its spot (prefstidy 2026-12-10)', r.rowOrder, ['Storage place', 'The spot inside the place', 'Sub type', 'Ask what each item is worth']);
     T('A: Sub Type is a user field whose switch is that toggle', r.field, { pref: 'lv_subtype_enabled', choices: 'subtypes', prefToggle: 'subtype' });
     T('A: the switch ON — written through _prefSet (stamped), the field is enabled and listed', r.on, { v: 'true', at: true, enabled: true, listed: ['subType'] });
     // 2026-11-28 (customcols): the others = Master Carton + Sub-collection + one per custom slot (ten now; was seven with five)
@@ -208,7 +212,7 @@ async function open(browser, planted) {
     T('C: Track Sub Types ON in Preferences puts the column on the table', [r.rev0, r.rev1], [-1, true]);
     T('C: the Sub Type filter lists the words on the rows', r.picker.filter(t => /Repaint|reissue/i.test(t)).length >= 2, true);
     T('C: the import offers it as a destination, shares the sentence, and maps "Sub Type" / "Subtype" headers (not "Type")', [r.imp.label, r.imp.help, r.imp.map['sub type'], r.imp.map['subtype'], r.imp.map['type'] === 'subType'], ['Sub Type', true, 'subType', 'subType', false]);
-    T('C: the sentence points at Preferences → Sub Types', /Preferences → Sub Types/.test(r.help), true);
+    T('C: the sentence points at where the list is set up now (prefstidy 2026-12-10)', /Preferences → What I track about each item → Set up sub types/.test(r.help), true);
     await pg.close();
   }
 
@@ -218,7 +222,7 @@ async function open(browser, planted) {
     // v0.9.1867: the plain branch writes through rrPrefWrite too; the planted
     // offender still cuts the whole prefToggle branch (its parent-switch rule
     // and its own stamped write) so the switch lands raw and unstamped.
-    const i = src.indexOf('  if (f.prefToggle) {'), j = src.indexOf('  rrPrefWrite(f.pref, on ? \'true\' : \'false\');\n  if (opts && opts.quiet) return;', i);
+    const i = src.indexOf('  if (f.prefToggle) {'), j = src.indexOf('  rrPrefWrite(f.pref, on ? \'true\' : \'false\');\n  _prefsTrackRefresh();   // 2026-12-10 (prefstidy)\n  if (opts && opts.quiet) return;', i);
     T('PLANTED: the account-door branch of _ufToggle is where expected', i > 0 && j > i, true);
     const old = src.slice(0, i) + "  try { localStorage.setItem(f.pref, on ? 'true' : 'false'); } catch (e) {}\n" + src.slice(j + "  rrPrefWrite(f.pref, on ? 'true' : 'false');\n".length);
     const { pg } = await open(browser, { 'prefs.js': old });

@@ -282,7 +282,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // app-collection.js rrActMenuShow): ✕ Close, picking a line and Back close it, an outside tap does not.
 // 2026-12-10 (worthoptional): 78 — "Items with no value entered" (rr-noworth-pop, dashboard.js
 // rrNoWorthOpen): ✕, Escape, picking a row and Back close it, an outside tap does not.
-ok('78 guarded call sites, and ONE helper behind them', sites === 78, String(sites));
+// 2026-12-10 (prefstidy): 79 — "Starting values for new items" (pref-defaults-overlay, prefs.js
+// _openDefaultsModal): ✕, Done and Back close it, an outside tap does not.
+ok('79 guarded call sites, and ONE helper behind them', sites === 79, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

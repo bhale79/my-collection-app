@@ -207,13 +207,14 @@ const SHOT = () => {
         out.saved = JSON.parse(localStorage.getItem('lv_saved_locations'));
         out.stamped = Number(localStorage.getItem('lv_saved_locations__at') || 0) > 0;   // a real change time (a bare read stamps 0)
         document.getElementById('loc-close').click();
-        // Preferences → Location Details → Manage
+        // Preferences → What I track about each item → Set up places and spots (prefstidy 2026-12-10)
         document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
         document.getElementById('page-prefs').classList.add('active');
         buildPrefsPage();
-        const row = Array.from(document.querySelectorAll('#prefs-content .pref-row')).find(r => /^Location Details/.test((r.querySelector('strong') || {}).textContent || ''));
+        document.querySelector('#prefs-content #pref-track-open').click();
+        const row = document.querySelector('#uf-modal-overlay [data-uf-places]');
         out.row = !!row;
-        if (row) row.querySelector('button').click();
+        if (row) row.click();
         out.spotsView = shot();
         return out;
       }, SHOT.toString());
@@ -223,7 +224,7 @@ const SHOT = () => {
       T('B2 pressing it opens that place\'s spots, ready to type one', JSON.stringify(r.afterClick.inputs) === '["loc-det-new-1"]' && r.afterClick.spots[1].text === 'Hide spots ▴', r.afterClick);
       T('B3 a spot added there is saved under its place — through _prefSet, so it follows the account',
         JSON.stringify(r.saved[1]) === JSON.stringify({ name: 'Garage', type: 'Building', details: ['Tote 7'] }) && r.stamped, r);
-      T('B4 Preferences has a Location Details row; its Manage opens the same screen with every place\'s spots showing',
+      T('B4 What I track → "Set up places and spots" opens the same screen with every place\'s spots showing',
         r.row && r.spotsView.open && JSON.stringify(r.spotsView.inputs) === '["loc-det-new-0","loc-det-new-1"]' && /spots inside each place/.test(r.spotsView.intro), r.spotsView);
       T('B5 no page errors', errs.length === 0, errs); }
 

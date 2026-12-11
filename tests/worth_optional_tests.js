@@ -37,7 +37,7 @@ T('A2 rrWorthRequired() is defined once, in config.js, and nowhere else',
   fs.readdirSync(APP).filter(f => /\.js$/.test(f)).filter(f => /function rrWorthRequired\(/.test(rd(f))).join(',') === 'config.js', null);
 const PREFS = code(rd('prefs.js'));
 T('A3 the Preferences row takes its words and key from RR_WORTH_ASK (no second copy of the words)',
-  /toggle\('worthask', RR_WORTH_ASK\.pref, RR_WORTH_ASK\.def\)/.test(PREFS) && /RR_WORTH_ASK\.label/.test(PREFS) && /RR_WORTH_ASK\.help/.test(PREFS)
+  /_prefToggleHtml\('worthask', RR_WORTH_ASK\.pref, RR_WORTH_ASK\.def\)/.test(PREFS) /* prefstidy 2026-12-10: the What I track window */ && /RR_WORTH_ASK\.label/.test(PREFS) && /RR_WORTH_ASK\.help/.test(PREFS)
   && PREFS.indexOf('Ask what each item is worth') < 0, null);
 T('A4 no other file spells the switch key — every reader goes through rrWorthRequired',
   fs.readdirSync(APP).filter(f => /\.js$/.test(f) && f !== 'config.js').filter(f => code(rd(f)).indexOf('lv_worth_required') >= 0), []);
@@ -119,12 +119,15 @@ catch (e) { console.log('FAILED  —  worth_optional_tests needs playwright and 
     state.personalData = {}; state.ephemeraData = {}; state.isData = {}; state.scienceData = {}; state.constructionData = {};
     show('page-prefs'); buildPrefsPage();
     const prefsEl = document.getElementById('prefs-content');
+    // 2026-12-10 (prefstidy): the switch lives in "What I track about each item" (Preferences → Collection), opened by its real button
+    out.trackRowSection = (sec => sec ? sec.querySelector('.pref-section-title').textContent.replace(/[▶\s]+$/, '').trim() : '')((prefsEl.querySelector('#pref-row-track') || { closest: () => null }).closest('.pref-section'));
+    const trackBtn = prefsEl.querySelector('#pref-track-open'); if (trackBtn) trackBtn.click();
     const cb = document.getElementById('ptog-worthask');
     out.hasSwitch = !!cb;
     out.checkedByDefault = !!(cb && cb.checked);
     const row = document.getElementById('pref-row-worthask');
     const sec = row ? row.closest('.pref-section') : null;
-    out.section = sec ? sec.querySelector('.pref-section-title').textContent.replace(/[▶\s]+$/, '').trim() : '';
+    out.section = row && row.closest('#uf-modal-overlay') ? out.trackRowSection : '';
     out.rowWords = row ? row.textContent.replace(/\s+/g, ' ').trim() : '';
     if (cb) { cb.checked = false; cb.dispatchEvent(new Event('change', { bubbles: true })); }
     out.offStored = localStorage.getItem('lv_worth_required');
@@ -326,7 +329,7 @@ catch (e) { console.log('FAILED  —  worth_optional_tests needs playwright and 
 
   console.log('\n== C · the switch, in the real app ==');
   T('C1 ON by default (nothing stored) — the app asks, as it always has', r.defaultOn === true && r.checkedByDefault === true, r);
-  T('C2 it sits in Preferences → Collection, with the words from config.js', r.hasSwitch && r.section === 'Collection' && /Ask what each item is worth/.test(r.rowWords) && /aren’t added into Collection Value/.test(r.rowWords), [r.section, r.rowWords]);
+  T('C2 it sits in Preferences → Collection → What I track about each item, with the words from config.js', r.hasSwitch && r.section === 'Collection' && /Ask what each item is worth/.test(r.rowWords) && /aren’t added into Collection Value/.test(r.rowWords), [r.section, r.rowWords]);
   T('C3 turning it OFF stores "false" through _prefSet (stamped → follows the account) and rrWorthRequired() reads false',
     r.offStored === 'false' && r.offStamped && r.offReads === false, [r.offStored, r.offStamped, r.offReads]);
   Object.keys(r.blocks).forEach(name =>

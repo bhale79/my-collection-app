@@ -85,6 +85,11 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
     dis.checked = true; fire(dis); const dOn = banner();
     res.disclaimer = { has: !!dis, off: dOff, on: dOn, works: dOff === 'none' && dOn !== 'none' };
 
+    // 2026-12-10 (prefstidy): the location / spot / sub type switches live in
+    // the "What I track about each item" window — opened by its real button
+    const trackBtn = ctl('#pref-track-open');
+    if (trackBtn) trackBtn.click();
+    res.trackScreen = { btn: !!trackBtn, open: !!document.getElementById('uf-modal-overlay') };
     // 5 location — the wizard reads _prefLocEnabled
     const loc = document.getElementById('ptog-location');
     loc.checked = true; fire(loc); const lOn = !!window._prefLocEnabled;
@@ -109,7 +114,8 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
     st.checked = true; fire(st); const sOn = /wiz-uf-subType/.test(_wizUserFieldsHtml({}));
     const sAt = !!localStorage.getItem('lv_subtype_enabled__at');
     st.checked = false; fire(st); const sOff = /wiz-uf-subType/.test(_wizUserFieldsHtml({}));
-    res.subtype = { has: !!st, on: sOn, off: sOff, stamped: sAt, manage: !!ctl('button[onclick*="_openSubTypesModal"]') };
+    res.subtype = { has: !!st, on: sOn, off: sOff, stamped: sAt, manage: !!document.querySelector('#uf-modal-overlay button[onclick*="_openSubTypesModal"]') };
+    if (typeof _ufClose === 'function') _ufClose();
 
     // 6 page size — rows the collection list draws
     const ps = ctl('select[onchange*="lv_page_size"]');
@@ -132,8 +138,12 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
     res.upgradeThresh = { has: !!ut, t7, t5, works: t7.flagged > 0 && t7.flagged <= DASH_LIST_MAX && t5.flagged === 0 && t5.empty };
 
     // 8 default condition + the four wizard defaults: a reader exists for each key the control writes
+    // 2026-12-10 (prefstidy): the six boxes live in the "Starting values for new items" window — opened by its real button
     const keys = ['lv_default_cond', 'lv_def_hasBox', 'lv_def_hasIS', 'lv_def_isError', 'lv_def_allOriginal', 'lv_def_masterBox'];
-    res.defaults = keys.map(k => ({ k, control: !!ctl('[onchange*="' + k + '"]') }));
+    const defBtn = ctl('#pref-defaults-open'); if (defBtn) defBtn.click();
+    const defOv = document.getElementById('pref-defaults-overlay');
+    res.defaults = keys.map(k => ({ k, control: !!(defOv && defOv.querySelector('[onchange*="' + k + '"]')) }));
+    if (defOv) defOv.remove();
 
     // 9 clear cache
     localStorage.setItem('lv_personal_cache', '{"x":1}'); localStorage.setItem('lv_personal_cache_ts', '1');
@@ -162,6 +172,7 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   T('A2  Text size: normal → large changes the page font size', out.font.has && out.font.changed, out.font);
   T('A3  Compact mode: on adds body.compact-mode, off removes it', out.compact.has && out.compact.on && !out.compact.off, out.compact);
   T('A4  Accuracy disclaimer: off hides the catalog banner, on shows it', out.disclaimer.has && out.disclaimer.works, out.disclaimer);
+  T('A5a "What I track about each item" opens from its Preferences button', out.trackScreen.btn && out.trackScreen.open, out.trackScreen);
   T('A5  Location field: on/off reaches the wizard\'s flag', out.location.has && out.location.on && !out.location.off, out.location);
   T('A5c Track Location Detail: greyed out until Location is on; on → stamped for the account and the wizard asks; Location off → it goes off too and greys out',
     out.locdetail.has && out.locdetail.fresh.disabled && !out.locdetail.fresh.checked && !out.locdetail.woke.disabled && !out.locdetail.woke.checked
@@ -171,7 +182,7 @@ const code = s => s.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n');
   T('A6  Items per page: 25 draws ≤25 rows, 50 draws more', out.pageSize.has && out.pageSize.works, out.pageSize);
   T('A7  Clear cache: the personal cache is gone afterwards', out.clearCache.has && out.clearCache.gone, out.clearCache);
   T('A7b Upgrade threshold: at 7 the card FLAGS the condition-6 items (capped at the row limit); at 5 it flags none and says so', out.upgradeThresh.has && out.upgradeThresh.works, out.upgradeThresh);
-  out.defaults.forEach(d => T('A8  ' + d.k + ': the page has the control', d.control));
+  out.defaults.forEach(d => T('A8  ' + d.k + ': the Starting values window has the control', d.control));
   T('A9  Custom column: switching it on adds the column to My Collection', out.userField.joins && out.userField.enabled, out.userField);
 
   console.log('\n== B · every key a control writes is READ AND USED somewhere ==');

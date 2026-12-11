@@ -409,7 +409,7 @@ function _collSwitchOn(id, quiet) {
   if (sw.location) {
     if (typeof _prefSet === 'function') _prefSet(sw.pref, 'true'); else { try { localStorage.setItem(sw.pref, 'true'); } catch (e) {} }
     if (typeof _onPrefChange === 'function') _onPrefChange('location', true);
-    if (!quiet && typeof showToast === 'function') showToast('Track Storage Location is on — new items will ask where they live', 3500);
+    if (!quiet && typeof showToast === 'function') showToast('Storage place is on — new items will ask where they live', 3500);   // 2026-12-10 prefstidy: the switch's name in What I track
     return true;
   }
   // v0.9.1865: a field that needs another switch (Location Detail needs Track

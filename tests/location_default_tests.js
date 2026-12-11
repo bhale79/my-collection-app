@@ -153,7 +153,7 @@ async function run(browser, opts) {
     { box: R.l4boxHas });
   T('L5 one tap: off, Location Detail off with it, says how to turn it back on, the step redrawn',
     R.l5.v === 'false' && R.l5.detail === 'false' && R.l5.live === false && R.l5.at > 1e12
-    && /Preferences/.test(R.l5.toast) && /Track Storage Location/.test(R.l5.toast) && R.l5.redraws === 1 && R.l5.cleared === true, R.l5);
+    && /Preferences → What I track about each item → Storage place/.test(R.l5.toast) && R.l5.redraws === 1 && R.l5.cleared === true, R.l5);
   T('L6 the link is a real button, at least 36 px tall at phone width', !!R.l6 && R.l6.tag === 'BUTTON' && R.l6.h >= 35.5 && /ask me this/.test(R.l6.text), R.l6);
   T('L7 no page errors', R.errs.length === 0, R.errs);
 

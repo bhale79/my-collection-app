@@ -215,6 +215,9 @@ function rrTagOpen(preField, preValue, prePair) {
   var fields = rrTagFields();
   var _BE = (typeof RR_BULK_EDIT !== 'undefined') ? RR_BULK_EDIT : {};
   var old = document.getElementById('rr-tag-setup'); if (old) old.remove();
+  // 2026-12-10 (prefstidy): "Put items here" on the places / sub types screens now opens from
+  // inside "What I track about each item" — close that window too, or it stays over My Collection.
+  if (typeof _ufClose === 'function') _ufClose();
   var ov = document.createElement('div');
   ov.id = 'rr-tag-setup';
   ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9750;display:flex;'
@@ -324,7 +327,7 @@ function rrTagShowSeen() {
       var free = rrTagFreeCustomSlot();
       note.textContent = free
         ? 'Your columns are yours — this one appears on the item page, in the list, and can be imported into.'
-        : 'All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use. Preferences → Extra Columns can rename or clear one.';
+        : 'All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use. ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences') + ' can rename or clear one.';   // 2026-12-10 prefstidy
       note.style.color = free ? 'var(--text-dim)' : 'var(--t-accent)';
       var nn = document.getElementById('rr-tag-newname');
       if (nn) setTimeout(function () { nn.focus(); }, 30);
@@ -423,7 +426,7 @@ function rrTagNext() {
     var slot = rrTagFreeCustomSlot();
     if (!slot) {
       if (typeof showToast === 'function') {
-        showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use — rename one in Preferences → Extra Columns', 6000, true);
+        showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use — rename one in ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences'), 6000, true);   // 2026-12-10 prefstidy
       }
       return;
     }

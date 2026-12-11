@@ -101,17 +101,20 @@ const SNAP = () => {
       document.getElementById('page-prefs').classList.add('active');
       buildPrefsPage();
       const prefsEl = document.getElementById('prefs-content');
-      out.rowOrder = Array.from(prefsEl.querySelectorAll('.pref-row-label strong')).map(s => s.textContent.trim()).filter(t => /Location|Sub Types|Extra Columns/.test(t));
-      out.rowWords = (prefsEl.querySelector('#pref-row-locdetail .pref-row-label span') || {}).textContent || '';
-      out.extraWords = Array.from(prefsEl.querySelectorAll('.pref-row-label')).filter(l => /Extra Columns/.test(l.textContent)).map(l => l.querySelector('span').textContent)[0] || '';
-      out.manageButtons = Array.from(prefsEl.querySelectorAll('button[onclick*="_openLocationsModal"]')).map(b => b.getAttribute('onclick'));
+      // 2026-12-10 (prefstidy, [stated] Brad "we have way to many options"): the switches live in the
+      // "What I track about each item" window now — opened by its real Preferences button
+      out.prefsRows = { track: !!prefsEl.querySelector('#pref-row-track'), oldRow: Array.from(prefsEl.querySelectorAll('.pref-row-label strong')).some(s => /Track Storage Location|Track Location Detail|Extra Columns/.test(s.textContent)) };
+      out.trackHelp = (prefsEl.querySelector('#pref-row-track .pref-row-label span') || {}).textContent || '';
+      prefsEl.querySelector('#pref-track-open').click();
+      const ov = document.getElementById('uf-modal-overlay');
+      out.rowOrder = Array.from(ov.querySelectorAll('.pref-row-label strong')).map(s => s.textContent.trim());
+      out.rowWords = (ov.querySelector('#pref-row-locdetail .pref-row-label span') || {}).textContent || '';
+      out.manageButtons = Array.from(ov.querySelectorAll('button[onclick*="_openLocationsModal"]')).map(b => b.getAttribute('onclick'));
       out.otherLocScreens = Object.keys(window).filter(k => /^_open.*Loc.*Modal$/i.test(k) && k !== '_openLocationsModal');
       out.field = (f => ({ prefToggle: f.prefToggle, requires: f.requires }))(RR_USER_FIELDS.filter(x => x.key === 'locationDetail')[0]);
       out.fresh = snap();
-      // Extra Columns does not list it any more
-      _openUserFieldsModal();
-      out.extra = { detail: !!document.getElementById('uf-on-locationDetail'), rows: document.querySelectorAll('#uf-modal-overlay input[type=checkbox]').length, slots: RR_CUSTOM_SLOT_COUNT, first: (document.querySelector('#uf-modal-overlay input[type=checkbox] + div strong') || {}).textContent };
-      document.getElementById('uf-modal-overlay').remove();
+      // the columns part of the same window does not list it (one control per switch)
+      out.extra = { detail: !!document.getElementById('uf-on-locationDetail'), rows: ov.querySelectorAll('input[id^="uf-on-"]').length, slots: RR_CUSTOM_SLOT_COUNT, first: (ov.querySelector('input[id^="uf-on-"] + div strong') || {}).textContent };
       // the greyed switch cannot be thrown
       const det = document.getElementById('ptog-locdetail');
       det.click();
@@ -132,22 +135,22 @@ const SNAP = () => {
       return out;
     }, SNAP.toString());
     T('A: no page errors', errs.join(' | '), '');
-    T('A: the rows, in order — Track Location Detail sits right under Track Storage Location; Extra Columns no longer names it',
-      [r.rowOrder, /^Shipper, Sub-collection/.test(r.extraWords)],
-      [['Track Storage Location', 'Track Location Detail', 'Storage Locations', 'Location Details', 'Track Sub Types', 'Sub Types', 'Extra Columns'], true]);
-    T('A: the row says what it is and what it needs', [/spot inside/.test(r.rowWords), /Needs Track Storage Location on/.test(r.rowWords)], [true, true]);
+    T('A: Preferences has the ONE "What I track" row and none of the old rows (prefstidy 2026-12-10)', [r.prefsRows.track, r.prefsRows.oldRow, /shipper and your own columns/.test(r.trackHelp)], [true, false, true]);
+    T('A: in the window, in order — the spot sits right under Storage place, then Sub type, then the worth switch',
+      r.rowOrder, ['Storage place', 'The spot inside the place', 'Sub type', 'Ask what each item is worth']);
+    T('A: the spot row says what it is and what it needs', [/Tote 12/.test(r.rowWords), /Needs Storage place on/.test(r.rowWords)], [true, true]);
     // v0.9.1937 ([stated] Brad: "i can't set up or manage location detail like i can storage locations"):
     // Location Details got its own Manage row, like Sub Types — but it is the SAME one screen,
     // opened with the spots inside showing. Two doors, one screen, one list.
-    T('A: Storage Locations → Manage and Location Details → Manage open the ONE screen (spots showing for the second); no second screen exists',
-      [r.manageButtons, r.otherLocScreens], [['_openLocationsModal()', '_openLocationsModal({spots:true})'], []]);
-    T('A: the field declares its switch and what it requires, once, in config.js', r.field, { prefToggle: 'locdetail', requires: { pref: 'lv_location_enabled', toggle: 'location', label: 'Track Storage Location' } });
+    T('A: ONE "Set up places and spots" button opens the ONE screen with the spots showing; no second screen exists',
+      [r.manageButtons, r.otherLocScreens], [['_openLocationsModal({spots:true})'], []]);
+    T('A: the field declares its switch and what it requires, once, in config.js', r.field, { prefToggle: 'locdetail', requires: { pref: 'lv_location_enabled', toggle: 'location', label: 'Storage place' } });
     T('A: fresh — both off; the Detail switch is greyed out and cannot be thrown; nothing asked',
       [r.fresh.det, r.fresh.stored, r.fresh.asked, r.clickWhileOff.stored.detail, r.clickWhileOff.det.checked],
       [{ checked: false, disabled: true, dim: true }, { location: null, detail: null }, [], null, false]);
     // v0.9.2027: the Shipper row is named Master Carton / Outside Shipper (RR_MASTER_CARTON)
     // 2026-11-28 (customcols): rows = Master Carton + Sub-collection + one per custom slot (ten now, RR_CUSTOM_SLOT_COUNT; was seven with five)
-    T('A: Extra Columns does not list it (one control per switch); 2 + one row per custom slot, the master carton column first', r.extra, { detail: false, rows: 2 + r.extra.slots, slots: r.extra.slots, first: 'Master Carton / Outside Shipper' });
+    T('A: the columns part does not list it (one control per switch); 2 + one row per custom slot, the master carton column first', r.extra, { detail: false, rows: 2 + r.extra.slots, slots: r.extra.slots, first: 'Master Carton / Outside Shipper' });
     T('A: Location ON → the Detail switch wakes up, still off; the wizard asks for nothing extra yet',
       [r.locOn.det, r.locOn.stored, r.locOn.asked, r.locOn.locFlag], [{ checked: false, disabled: false, dim: false }, { location: 'true', detail: null }, [], true]);
     T('A: Detail ON through the page — written through _prefSet (stamped for the account, NOT the look clock); the field is enabled; the wizard asks (real renderer)',
@@ -167,14 +170,14 @@ const SNAP = () => {
       const out = {};
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-prefs').classList.add('active');
-      buildPrefsPage();                                   // so the switches are on screen while the table flips them
+      buildPrefsPage(); _openUserFieldsModal();                                   // so the switches are on screen while the table flips them
       out.before = snap();
       _collAddCol('locationDetail');                      // My Collection's + Add
       out.coll = Object.assign(snap(), { cols: _collVisibleCols() });
       // reset, then the same through the For Sale table
       _collDropCol('locationDetail'); _collDropCol('location');
       ['lv_location_enabled', 'lv_location_enabled__at', 'lv_locdetail_enabled', 'lv_locdetail_enabled__at', 'lv_coll_columns_seen_v1'].forEach(k => localStorage.removeItem(k));
-      _prefLocEnabled = false; buildPrefsPage();
+      _prefLocEnabled = false; buildPrefsPage(); _openUserFieldsModal();
       out.reset = snap();
       rrTableAdd('forsale', 'locationDetail');
       out.fs = snap();
@@ -192,10 +195,10 @@ const SNAP = () => {
     T('B: fresh — nothing on', [r.before.stored, r.before.asked], [{ location: null, detail: null }, []]);
     T('B: + Add Location Detail on My Collection turns BOTH switches on — through the Preferences doors (both stamped), the switches on screen follow, the wizard asks, the toast names both',
       [r.coll.stored, r.coll.stamped, r.coll.loc.checked, r.coll.det, r.coll.locFlag, r.coll.asked, r.coll.toast],
-      [{ location: 'true', detail: 'true' }, { location: true, detail: true }, true, { checked: true, disabled: false, dim: false }, true, ['locationDetail'], 'Location Detail and Track Storage Location are on in Preferences — new items will ask for both']);
+      [{ location: 'true', detail: 'true' }, { location: true, detail: true }, true, { checked: true, disabled: false, dim: false }, true, ['locationDetail'], 'Location Detail and Storage place are on in Preferences — new items will ask for both']);
     T('B: …and the Location column joins the table with it (a switch turned on puts its column on, once)', [r.coll.cols.indexOf('location') > 0, r.coll.cols.indexOf('locationDetail') > 0], [true, true]);
     T('B: reset took', r.reset.stored, { location: null, detail: null });
-    T('B: + Add Location Detail on For Sale does the same (ONE engine, one rule)', [r.fs.stored, r.fs.asked, r.fs.toast], [{ location: 'true', detail: 'true' }, ['locationDetail'], 'Location Detail and Track Storage Location are on in Preferences — new items will ask for both']);
+    T('B: + Add Location Detail on For Sale does the same (ONE engine, one rule)', [r.fs.stored, r.fs.asked, r.fs.toast], [{ location: 'true', detail: 'true' }, ['locationDetail'], 'Location Detail and Storage place are on in Preferences — new items will ask for both']);
     T('B: with Location already on, the toast names Detail alone', [r.fsAgain.stored, r.fsAgain.toast], [{ location: 'true', detail: 'true' }, 'Location Detail is on in Preferences — new items will ask for it']);
     T('B: × leaves both switches alone', r.afterDrop, { location: 'true', detail: 'true' });
     await pg.close();
@@ -213,7 +216,7 @@ const SNAP = () => {
       out.legacy = { enabled: rrFieldEnabled(f), listed: rrEnabledUserFields().map(x => x.key), healed: localStorage.getItem('lv_locdetail_enabled__at') };
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-prefs').classList.add('active');
-      buildPrefsPage();
+      buildPrefsPage(); _openUserFieldsModal();   // prefstidy: the switches are in the What I track window
       out.page = snap();
       const loc = document.getElementById('ptog-location');
       loc.checked = true; fire(loc);
@@ -239,11 +242,15 @@ const SNAP = () => {
     T('D: no page errors', errs.join(' | '), '');
     T('D: lv_locdetail_enabled left look-sync (the account prefs file carries it now) — and since v1867 so did Shipper and every other small setting', r, { inList: -1, snapHas: -1, shipperStill: false });
     const prefs = code(rd('prefs.js')), wiz = code(rd('wizard.js')), browse = code(rd('browse.js'));
+    // 2026-12-10 (prefstidy): read the two function BODIES, not "from _onPrefChange to the end of the file" —
+    // the What I track window (which legitimately names its own switch keys) now sits further down prefs.js
+    const fnBody = (src, name) => { const i = src.indexOf('function ' + name + '('); if (i < 0) return ''; const b = src.indexOf('{', i); let d = 0, k = b; for (; k < src.length; k++) { if (src[k] === '{') d++; else if (src[k] === '}') { d--; if (d === 0) break; } } return src.slice(b, k + 1); };
+    T('D: both function bodies were found (a rename cannot make the check below pass by accident)', [fnBody(prefs, '_onPrefChange').length > 200, fnBody(prefs, '_ufToggle').length > 200], [true, true]);
     T('D: nothing writes lv_locdetail_enabled raw any more', ['prefs.js', 'browse.js', 'wizard.js', 'import-ui.js', 'bulk-tag.js', 'look-sync.js'].filter(f => /localStorage\.setItem\('lv_locdetail_enabled'/.test(code(rd(f)))), []);
     T('D: the wizard\'s own "Ask for storage location" tick runs the same handler as the Preferences switch (so the cascade holds there too)',
       /id="wiz-loc-toggle"[\s\S]{0,300}_prefSet\('lv_location_enabled', this\.checked \? 'true' : 'false'\); if \(typeof _onPrefChange === 'function'\) _onPrefChange\('location', this\.checked\)/.test(wiz), true);
     T('D: the pairing is declared on the field (config.js) and read there — _onPrefChange and _ufToggle name no key of their own',
-      [/f\.requires\.toggle !== id/.test(prefs), /_prefGet\(f\.requires\.pref, 'false'\) !== 'true'/.test(prefs), /lv_locdetail_enabled/.test(prefs.slice(prefs.indexOf('function _onPrefChange('))), /sw\.field\.requires\.label/.test(browse)],
+      [/f\.requires\.toggle !== id/.test(prefs), /_prefGet\(f\.requires\.pref, 'false'\) !== 'true'/.test(prefs), /lv_locdetail_enabled/.test(fnBody(prefs, '_onPrefChange') + fnBody(prefs, '_ufToggle')), /sw\.field\.requires\.label/.test(browse)],
       [true, true, false, true]);
     await pg.close();
   }
@@ -256,7 +263,7 @@ const SNAP = () => {
       const out = {};
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-prefs').classList.add('active');
-      buildPrefsPage();
+      buildPrefsPage(); _openUserFieldsModal();   // prefstidy: the switches are in the What I track window
       // a mapped Shipper column touches Shipper only
       out.shipper = Object.assign({ ret: _impAutoEnableFields({ Items: { 'Carton': 'shipper' } }) }, snap(), { shipperOn: localStorage.getItem('lv_shipper_enabled') });
       // a mapped Location column turns Track Storage Location on, through the Preferences door
@@ -265,7 +272,7 @@ const SNAP = () => {
       out.locAgain = Object.assign({ ret: _impAutoEnableFields({ Items: { 'Where': 'location' } }) }, snap());
       // reset; a mapped Location Detail column turns BOTH on (through _ufToggle's requires rule)
       ['lv_location_enabled', 'lv_location_enabled__at', 'lv_locdetail_enabled', 'lv_locdetail_enabled__at', 'lv_shipper_enabled'].forEach(k => localStorage.removeItem(k));
-      _prefLocEnabled = false; buildPrefsPage();
+      _prefLocEnabled = false; buildPrefsPage(); _openUserFieldsModal();
       out.det = Object.assign({ ret: _impAutoEnableFields({ Items: { 'Tote': 'locationDetail' } }) }, snap());
       // the write step calls it, once, with the import's mappings
       return out;
@@ -303,7 +310,7 @@ const SNAP = () => {
       const fire = el => el.dispatchEvent(new Event('change', { bubbles: true }));
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.getElementById('page-prefs').classList.add('active');
-      buildPrefsPage();
+      buildPrefsPage(); _openUserFieldsModal();   // prefstidy: the switches are in the What I track window
       const loc = document.getElementById('ptog-location'), det = document.getElementById('ptog-locdetail');
       loc.checked = true; fire(loc); det.checked = true; fire(det);
       loc.checked = false; fire(loc);
