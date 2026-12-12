@@ -2394,7 +2394,6 @@
     var html = '<div id="maint-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9500;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 1rem">'
       + _cardOpen(560)
       + _cardHead(_esc((typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum || '', item) : 'No. ' + (item.itemNum || ''))) + (item.roadName ? ' · ' + _esc(item.roadName) : ''), 'Maintenance', '_maintClosePanel()')
-      + '<div style="font-size:0.72rem;color:var(--text-dim);margin:-0.3rem 0 0.8rem">Beta preview — only you (and invited testers) can see this button.</div>'
       + '<div id="maint-launcher" style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:0.8rem">'
       +   '<button onclick="_maintShowGrp(\'docs\')" ' + bigBtn + '>Find manuals &amp; diagrams<span style="display:block;font-weight:400;font-size:0.76rem;color:var(--text-dim);font-family:var(--font-body);text-transform:none;letter-spacing:0">Your saved docs, factory sources, searches</span></button>'
       +   '<button onclick="_maintShowGrp(\'work\')" ' + bigBtn + '>Work on it<span style="display:block;font-weight:400;font-size:0.76rem;color:var(--text-dim);font-family:var(--font-body);text-transform:none;letter-spacing:0">Chores, parts and repair videos for this item</span></button>'
@@ -5347,7 +5346,7 @@
       if (!homeSection) return false;
       var btn = document.createElement('button');
       btn.className = 'nav-item'; btn.id = 'nav-workbench-btn';
-      btn.setAttribute('data-ctip', 'The Workbench — open chores and parts, per item. Only you see this.');
+      btn.setAttribute('data-ctip', (typeof RR_TOOLBOX !== 'undefined' && RR_TOOLBOX.workbenchTip) || 'The Workbench');   // 2026-12-11 toolboxgo: no "Only you see this" — it is everyone's
       btn.onclick = function () { showPage('workbench', this); };   // v0.9.1847: showPage fills it in (THE ONE LIST)
       btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Workbench<span id="nav-workbench-count" class="nav-badge" style="display:none"></span>';
       if (ymBtn) homeSection.insertBefore(btn, ymBtn);

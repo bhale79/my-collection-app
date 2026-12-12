@@ -103,7 +103,10 @@ for (const m of L.list) {
 T('F4-P a draft label — caught', badWords('The Rail Roster — Manual — DRAFT 3').length === 1 && !/edition/i.test('The Rail Roster Manual (DRAFT 3)'));
 
 // ── W1–W3: who sees what, and the download link ─────────────────────────────
-const reg = loadList(GIFS, []), beta = loadList(GIFS, ['giftlist']);
+// 2026-12-11 (toolboxgo): the Beta Manual's switches are appearance + stockphotos — the Toolbox's
+// pages moved into the main manual and the Gift list is everyone's, so neither opens the Beta Manual.
+const reg = loadList(GIFS, []), beta = loadList(GIFS, ['appearance']), tb = loadList(GIFS, ['maintenance', 'giftlist']);
+T('W2b a member with only the Toolbox and the Gift list sees the main manual only (their pages are in it)', tb.shown.map(m => m.id).join() === 'main', tb.shown.map(m => m.id));
 T('W1 a regular collector sees the main manual only', reg.shown.map(m => m.id).join() === 'main', reg.shown.map(m => m.id));
 T('W2 a beta tester (any Beta Manual switch) sees both', beta.shown.map(m => m.id).join() === 'main,beta', beta.shown.map(m => m.id));
 T('W2 the Beta Manual line names its switches', !!(L.list.find(m => m.id === 'beta') || {}).features, L.list.find(m => m.id === 'beta'));
@@ -215,8 +218,11 @@ async function hub(browser, dev, features, plant) {
     T('B3 ' + name + ': a regular collector has no Beta Manual line', !r.seen.rows.some(t => /Beta Manual/.test(t)), r.seen.rows.slice(0, 4));
     T('B ' + name + ': no page errors', !r.errs.length, r.errs);
   }
-  const b = await hub(browser, { viewport: { width: 1280, height: 900 } }, ['maintenance']);
-  T('B3 a beta tester (maintenance) has the Beta Manual line too', b.seen.rows.some(t => /Beta Manual/.test(t)), b.seen.rows.slice(0, 4));
+  // 2026-12-11 (toolboxgo): appearance opens the Beta Manual; the Toolbox (maintenance) no longer does
+  const b = await hub(browser, { viewport: { width: 1280, height: 900 } }, ['appearance']);
+  T('B3 a beta tester (appearance) has the Beta Manual line too', b.seen.rows.some(t => /Beta Manual/.test(t)), b.seen.rows.slice(0, 4));
+  const b2 = await hub(browser, { viewport: { width: 1280, height: 900 } }, ['maintenance']);
+  T('B3b a Toolbox member (maintenance only) sees the main manual only — its pages are in it', !b2.seen.rows.some(t => /Beta Manual/.test(t)) && b2.seen.rows.some(t => /The Rail Roster Manual/.test(t)), b2.seen.rows.slice(0, 4));
   const p = await hub(browser, { viewport: { width: 1280, height: 900 } }, [], true);
   T('B2-P a line pointing at a file that is not there — no good download, caught', !p.dl || p.dl.error || p.dl.failure || p.dl.sha !== mainSha, p.dl);
   await browser.close(); srv.close();

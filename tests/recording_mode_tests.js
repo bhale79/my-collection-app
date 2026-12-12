@@ -54,9 +54,13 @@ ok('a thrown localStorage (private mode, blocked cookies) is not an owner grant'
      new RegExp("function _isOwner\\(\\)[\\s\\S]{0,700}?rrRecordingMode\\(\\)\\) return false;[\\s\\S]{0,300}?OWNER_EMAILS\\.indexOf").test(src), '');
 });
 
-// ── stock photos ride the maintenance gate, so they follow for free ────────
-ok('stock-photos.js still gates on window._maintIsOwner (so it follows)',
-   /_maintIsOwner/.test(rd('stock-photos.js')), '');
+// ── stock photos: their OWN switch since 2026-12-11 (toolboxgo, [stated] Brad "the stock
+// photos button is its own thing"), asked through rrFeatureOn — which refuses in recording
+// mode before anything else, so they still follow for free ────────────────────
+ok('stock-photos.js gates on rrFeatureOn (its own switch), never the Toolbox gate',
+   /window\.rrFeatureOn\(f\)/.test(rd('stock-photos.js')) && !/_maintIsOwner\s*\(/.test(rd('stock-photos.js')), '');
+ok('rrFeatureOn refuses in recording mode BEFORE the owner test',
+   /function rrFeatureOn\(name\)[\s\S]{0,120}?rrRecordingMode\(\)\) return false;[\s\S]{0,80}?rrIsRealOwner\(\)/.test(cfg), '');
 ok('maintenance.js still publishes _maintIsOwner',
    /window\._maintIsOwner = _isOwner;/.test(maint), '');
 

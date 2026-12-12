@@ -147,9 +147,10 @@ function buildToolsPage() {
   // photo the share sheet opened up is listed here with its deadline; Stop
   // sharing puts the lock back on regardless of the timer.
   // v0.9.1682 (Session 90, Brad): stock photos BY LINK for items with no
-  // photo or only a box photo. Owner + beta only (the Maintenance gate).
+  // photo or only a box photo. Its own switch since 2026-12-11 (toolboxgo):
+  // rrStockPhotosOn (stock-photos.js) — owners, plus anyone the Vault names.
   // The whole feature lives in stock-photos.js; this card is its only door.
-  var CARD_STOCK_PHOTOS = (typeof _maintIsOwner === 'function' && _maintIsOwner()) ?
+  var CARD_STOCK_PHOTOS = (typeof rrStockPhotosOn === 'function' && rrStockPhotosOn()) ?
     '<div class="tools-card">' +
       '<div class="tools-card-title">' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2980b9" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>' +

@@ -1446,7 +1446,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
       Update Info/Pictures
     </button>
     <div class="rr-act-row">
-    ${(typeof _maintIsOwner==='function' && _maintIsOwner()) ? `<button id="detail-maintenance" onclick="_maintOpenPanel(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" data-ctip="Owner preview: manuals, parts diagrams, repair videos and parts search for this item." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
+    ${(typeof _maintIsOwner==='function' && _maintIsOwner()) ? `<button id="detail-maintenance" onclick="_maintOpenPanel(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')" data-ctip="${typeof RR_TOOLBOX !== 'undefined' ? rrEsc(RR_TOOLBOX.maintTip) : ''}" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid #2980b9;background:var(--bg-card);background:color-mix(in srgb, rgb(41,128,185) 10%, var(--bg-card));color:var(--t-link);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
       Maintenance
     </button>` : ''}

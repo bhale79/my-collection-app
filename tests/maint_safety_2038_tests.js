@@ -739,7 +739,8 @@ const ONCE = grab(MAINT, 'async function _once(key, fn)');
     const bad = (src) => (src.match(/onclick="[^"]*replace\(\/'\/g,"&apos;"\)/g) || []).length;
     ok('no onclick on the item page escapes by hand (&apos; decodes back to a quote and breaks the call)', bad(COLL) === 0, bad(COLL));
     ok('the Maintenance and Break Up Group buttons pass the variation through rrJsArg', /_maintOpenPanel\(\$\{idx\},'\$\{rrJsArg\(it\.itemNum\)\}','\$\{rrJsArg\(it\.variation\|\|''\)\}'/.test(COLL) && /_breakUpGroupFromDetail\(\$\{idx\},'\$\{rrJsArg\(it\.itemNum\)\}','\$\{rrJsArg\(it\.variation\|\|''\)\}'/.test(COLL));
-    ok('PLANTED: the old hand escape is caught', bad(COLL.replace("'${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')\" data-ctip=\"Owner", "'${(it.variation||'').replace(/'/g,\"&apos;\")}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')\" data-ctip=\"Owner")) === 1);
+    // 2026-12-11 (toolboxgo): the button's hover note is RR_TOOLBOX.maintTip now (was "Owner preview: …") — the plant's anchor follows it
+    ok('PLANTED: the old hand escape is caught', bad(COLL.replace("'${rrJsArg(it.variation||'')}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')\" data-ctip=\"${typeof RR_TOOLBOX", "'${(it.variation||'').replace(/'/g,\"&apos;\")}','${rrJsArg(pd && pd.inventoryId ? pd.inventoryId : '')}')\" data-ctip=\"${typeof RR_TOOLBOX")) === 1);
   }
   section('C25 · a Toolbox topic with an apostrophe filters to itself');
   {

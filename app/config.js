@@ -3,7 +3,7 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2221';
+const APP_VERSION = 'v0.9.2222';
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -7830,6 +7830,21 @@ const RR_DUPLICATE = {
   },
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
+
+// ══ 2026-12-11 — THE TOOLBOX OPENS TO EVERYONE (toolboxgo) ══════════════════
+// PLAN_2026-12-11_TOOLBOX_RELEASE.md. [stated] Brad 2026-12-11 09:11 CT "what do we
+// need to do … for the toolbox feature to go live" → 10:24 CT "yes". The Maintenance
+// box no longer says it is a preview, and its button's hover note is plain words.
+// [stated] Brad 10:22 CT "the stock photos button is its own thing and do not turn it
+// on" → 10:23 CT "turn it off for everyone but myself and cooper": Find Stock Photos
+// asks its OWN switch (feature), never the Toolbox's. Owners always pass rrFeatureOn;
+// anyone else needs a row for it on the Vault's features tab (people column).
+const RR_TOOLBOX = {
+  maintTip: 'Manuals, parts diagrams, repair videos and parts search for this item.',
+  workbenchTip: 'The Workbench — every open job and part, across all your items.',   // was "… Only you see this." (review 2026-12-11)
+  stockFeature: 'stockphotos',
+};
+if (typeof window !== 'undefined') window.RR_TOOLBOX = RR_TOOLBOX;
 
 // ══ 2026-12-08 — THE ITEM PAGE'S MENUS (itempagetidy) ════════════════════════
 // PLAN_2026-12-08_ITEM_PAGE_TIDY.md ([stated] Brad 15:39 CT "to many buttons and it

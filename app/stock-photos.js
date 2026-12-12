@@ -19,7 +19,9 @@
 //      the item page and the My Collection thumbnails. For Sale, share
 //      cards, sale sheets and reports never see them — they read Drive,
 //      and there is nothing in Drive.
-//    · Owner + beta only (the Maintenance gate, _maintIsOwner).
+//    · Its OWN switch since 2026-12-11 (toolboxgo, [stated] Brad "the stock photos button is
+//      its own thing"): rrFeatureOn(RR_TOOLBOX.stockFeature) — the owners always, anyone else
+//      only by a features-tab row. NOT the Toolbox's switch (which opened to everyone).
 //    · No list to maintain: current Lionel photos follow a measured URL
 //      rule; everything else comes from the catalog row's Image URL
 //      column, which the crawls fill.
@@ -57,7 +59,13 @@
     probeMs: 9000,
   };
 
-  function _gate() { return typeof window._maintIsOwner === 'function' && window._maintIsOwner(); }
+  function _gate() {
+    try {
+      var f = (typeof RR_TOOLBOX !== 'undefined' && RR_TOOLBOX.stockFeature) || 'stockphotos';
+      return typeof window.rrFeatureOn === 'function' && window.rrFeatureOn(f);   // refuses in recording mode too
+    } catch (e) { return false; }
+  }
+  window.rrStockPhotosOn = _gate;   // tools.js draws the Collection Tools card on this
   function _esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
       .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
