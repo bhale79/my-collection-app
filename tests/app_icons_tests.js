@@ -183,7 +183,8 @@ function judge(S) {
       wanted.length >= 6 && missing.length === 0, 'missing: ' + missing.join(', '));
   let stampedFn = null;
   try {
-    stampedFn = new Function('var _vq = "?v=9";' + S.sw.slice(S.sw.indexOf('function _stamped(url)'), S.sw.indexOf('// Install: pre-cache')) + '; return _stamped;')();
+    // appfiles (2026-12-12): _stamped reads sw.js's STAMPS block now (per-file fingerprints), not one _vq
+    stampedFn = new Function('var STAMPS = ' + JSON.stringify((require('./lib/stamps-lib').stampsBlock(S.sw) || { map: {} }).map) + ';' + S.sw.slice(S.sw.indexOf('function _stamped(url)'), S.sw.indexOf('// Install: pre-cache')) + '; return _stamped;')();
   } catch (e) {}
   add('S2', '…and still caches them bare (_stamped leaves every .png alone)',
       !!stampedFn && wanted.every(n => stampedFn('./' + n) === './' + n));

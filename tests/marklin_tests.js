@@ -107,7 +107,7 @@ ok('1690 both open in a new tab — the sheet and the parts stay on Maerklin\'s 
 // ── 4. the file ships and is cached ──────────────────────────────
 const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 ok('1690 index.html loads marklin-parts-config.js with a ?v= like every other file',
-   /<script src="\.\/marklin-parts-config\.js\?v=\d+"><\/script>/.test(html));
+   /<script src="\.\/marklin-parts-config\.js\?v=[0-9a-z]+"><\/script>/.test(html));
 ok('1690 …before maintenance.js reads it',
    html.indexOf('marklin-parts-config.js') < html.indexOf('maintenance.js'));
 ok('1690 sw.js precaches it (the S85 offline-app lesson)',

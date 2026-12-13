@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2232';
+const CACHE_NAME = 'mca-v2233';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -20,27 +20,203 @@ const CACHE_NAME = 'mca-v2232';
 // the app was a deploy behind. That is every "his browser cached hard"
 // incident of 2026-07-30/31, in one line of code.
 //
-// A versioned URL is unique by construction: it can never be stale, so it
-// is cached UNDER that URL and a mismatched worker simply misses and goes
-// to the network. The version this worker was registered at — index.html
-// registers './sw.js?v=NNNN' — is the one it precaches with, so there is
-// no extra number to keep in step with the trio.
-const ASSET_V = (function () {
-  try { return new URL(self.location.href).searchParams.get('v') || ''; }
-  catch (e) { return ''; }
-})();
-const _vq = ASSET_V ? ('?v=' + ASSET_V) : '';
-// Only our own .js and .css are requested with a ?v — those are the ones
-// index.html stamps. Anything else (the page, the manifest, the icons) is
-// asked for bare and must be cached bare, or it would be filed under a key
-// nothing ever requests.
+// A stamped URL is unique by construction: it can never be stale, so it is
+// cached UNDER that URL and a mismatched worker simply misses and goes to the
+// network.
+//
+// ── appfiles (2026-12-12, [stated] Brad "Yes" to PLAN_2026-12-12_PHONE_SPEED.md) ──
+// Until v0.9.2222 every stamp WAS the version number, so a release changed all
+// 104 of them. A phone opening the app after a release asked for 104 new
+// addresses and downloaded all ~10 MB again (27 s at phone speed, timed), and
+// this worker then downloaded the same ~10 MB a SECOND time to precache it —
+// even when one file had changed. Now each file's stamp is its own fingerprint
+// (the first 12 characters of the sha256 of its bytes): a file that did not
+// change keeps its address, and both the page and this worker keep the copy
+// they already hold. version.js alone carries the version number as its stamp
+// (the version IS its content).
+//
+// STAMPS below is written by tools/stamps.js — NEVER by hand, never by a test.
+// The trio check (tests/lib/version-trio.js), ship.py and the receipt all
+// check every stamp against the real bytes, so a stale stamp cannot ship.
+// ── STAMPS — written by tools/stamps.js, never by hand ──
+const STAMPS = {
+  './app.css': 'fe6f74efe06f',
+  './tutorial.css': 'e46880ed2cf9',
+  './vault-styles.css': 'cf135982fc61',
+  './version.js': '2223',
+  './config.js': 'aeb33320a1fe',
+  './store-links.js': 'f440841321ad',
+  './cott-anchors.js': 'f2e4eca294eb',
+  './type-groups.js': 'fb5684d7a356',
+  './back-stack.js': 'c8670e54c989',
+  './road-typeahead.js': '2173ca8d0dd9',
+  './a11y-config.js': '8a0411d39944',
+  './a11y.js': '420742bacd28',
+  './wizard-utils.js': '964490edd514',
+  './app.js': 'cbff6137eb8c',
+  './collections.js': '5909caa57010',
+  './write-outbox.js': '74b4a5886114',
+  './sheets.js': '9de80d730369',
+  './drive.js': '8d3efd0cbb8f',
+  './backup.js': '5204d11c2a58',
+  './table-columns.js': '4349e09d1b6a',
+  './browse.js': '0a3e1bbea882',
+  './service-manual.js': '276413395402',
+  './dashboard.js': 'a44765984722',
+  './sheet-builder.js': 'b750a3c647eb',
+  './wizard-pdlookup.js': '278032c12c37',
+  './wizard-suggestions.js': 'bba6584c415c',
+  './wizard-steps.js': '2e062334ad58',
+  './wizard.js': '1101087bd56e',
+  './wizard-photos.js': 'ecd957acd6c8',
+  './photo-crop.js': '5e441f0abe87',
+  './variation-picker.js': '84d1ef742fd9',
+  './wizard-pickers.js': '7c4f3065cf31',
+  './wizard-handlers.js': '0e2d63de843f',
+  './wizard-quickentry.js': 'd1d944d36219',
+  './wizard-save.js': 'f022addef637',
+  './app-misc.js': '4f915edbe47d',
+  './app-auth.js': 'c586ecb9e046',
+  './app-setup.js': 'f265c8886201',
+  './app-data.js': 'dac50bcc0735',
+  './app-pages.js': '5a67ab768510',
+  './app-collection.js': '08b4ae2ef2dc',
+  './command-ids.js': 'e0f8ce6201c6',
+  './barcode.js': 'c83ee3397649',
+  './tutorial.js': 'ca49b302b79d',
+  './tutorial-gifs-config.js': 'a2eeb48fc0de',
+  './migration-config.js': 'f673d49c5e03',
+  './migration-ui.js': '31671f4fc961',
+  './onboarding-config.js': 'f4d8c808a0b7',
+  './gmail-help.js': 'bcfdafd3ec36',
+  './onboarding.js': 'f7192bc21931',
+  './vault.js': 'd811db746cc8',
+  './research.js': '9799a8a568b8',
+  './ai-id.js': '6017e0708fd6',
+  './era-badges-config.js': '9902ddd338c1',
+  './era-badges.js': 'ec0731ff7e56',
+  './catalog-display-config.js': '391405d47155',
+  './non-item-detail-config.js': '224825568e4f',
+  './item-search-filters-config.js': '68e331691433',
+  './insurance-config.js': '0047010ea66b',
+  './reports.js': 'aa319cfabac8',
+  './report-export.js': '14dd0a57047b',
+  './report-library.js': 'e9d9c0b2d43e',
+  './prefs.js': '904318fd05f6',
+  './import-core.js': '7dc1665f2b8b',
+  './import-ui.js': '4f77ac27bdf6',
+  './appearance.js': 'cd78ba77ef3f',
+  './logo-cards.js': 'cde83b79e6a8',
+  './look-sync.js': '1f13603041d3',
+  './detail-nav.js': 'c1c91b5da9e7',
+  './tools.js': 'c445296b7562',
+  './contacts.js': '6bebf17b0314',
+  './collections-ui.js': '21b609d17c55',
+  './collections-move.js': '8f7a185852c5',
+  './collections-archive.js': '722a676f51e6',
+  './collections-handover.js': '1b40fe4ecd7c',
+  './collections-all.js': '273019963acc',
+  './collections-invoice.js': 'dd984199d581',
+  './capture.js': '95c5790f4a75',
+  './drive-picker.js': '7d3712479762',
+  './staff.js': '4724af8541d1',
+  './share.js': 'c8dc52cfc33d',
+  './bulk-tag.js': '666274475318',
+  './swap-once.js': 'e2e865bd63e2',
+  './scan-shelve.js': 'c8c69b8b1c5d',
+  './sell.js': 'c28dbde549e1',
+  './gift-list.js': '9e37a340fb1a',
+  './help-photo-id.js': '65f02af565c5',
+  './photo-inbox.js': '0426ef924190',
+  './photo-inbox-reader.js': 'f2849a868e2f',
+  './photo-inbox-review.js': 'f97c3e331c9b',
+  './photo-inbox-tools.js': 'f4479412fd72',
+  './photo-inbox-grid.js': '3cdbf4af2d9d',
+  './photo-inbox-identify.js': '9609a16768c4',
+  './photo-inbox-offline.js': 'cb8d8b31c795',
+  './collections-inbox.js': '87821baa40d3',
+  './dispatch-board.js': '7e9a784988fd',
+  './yardmaster.js': '8e52121705c4',
+  './trainz-diagrams-config.js': '53e35770425c',
+  './marklin-parts-config.js': 'dd6974c31db3',
+  './atlas-diagrams-config.js': '570b45ee5bc3',
+  './maintenance.js': '2b29afe6a57a',
+  './stock-photos.js': '08f458afe0f3',
+  './help-guides.js': '0acc8af9ac8e',
+  './error-report.js': 'dad4b9ddd4f4',
+};
+// ── end STAMPS ──
+
+// The page's address for a file, as a key into STAMPS: './app.js'. Requests
+// arrive absolute (https://therailroster.com/app/app.js?v=…); this worker's
+// folder is the scope, so the key is the path below it.
+function _keyOf(url) {
+  try {
+    const u = new URL(url, self.location.href);
+    const base = new URL('./', self.location.href);
+    if (u.origin !== base.origin || u.pathname.indexOf(base.pathname) !== 0) return null;
+    return './' + u.pathname.slice(base.pathname.length);
+  } catch (e) { return null; }
+}
+// A precache entry is stamped exactly as index.html asks for it — from STAMPS.
+// A file with no stamp (the page, the manifest, the icons, the self-hosted QR
+// maker that scan-shelve.js asks for bare) is cached bare, under the address
+// it is really requested by. Before appfiles the QR maker was precached as
+// "?v=NNNN" and asked for bare, so a fresh install had no offline copy of it.
 function _stamped(url) {
-  return (url.indexOf('./') === 0 && /\.(js|css)$/.test(url)) ? (url + _vq) : url;
+  return Object.prototype.hasOwnProperty.call(STAMPS, url) ? (url + '?v=' + STAMPS[url]) : url;
+}
+// Copied from the old saved set on install instead of downloaded again:
+// every stamped file (same stamp = same bytes), the self-hosted libraries in
+// vendor/ (their version is in their file NAME, so the bytes never change under
+// one name), and the pictures (bare, but the fetch handler below refreshes them
+// in the background on use, as before). The page and the manifest are always
+// fetched fresh.
+function _copyable(url) {
+  return url.indexOf('?v=') > 0 || url.indexOf('./vendor/') === 0 || /\.(png|jpe?g|gif|svg|webp)$/i.test(url);
+}
+
+// ── appfiles review (2026-12-12): a stamp is a promise about the BYTES ──
+// Under the old one-version stamps a wrong copy died with its release. A
+// fingerprint stamp lives until that file changes again, and install copies
+// it forward — so a wrong copy filed under one (a release that forgot to
+// upload a changed file, or a deploy landing between a page load and a
+// script request) would stick. So nothing is SAVED under a fingerprint stamp
+// unless its bytes really are that fingerprint (sha256, first 12 hex). A
+// mismatch is still handed to the page — exactly as before — just never
+// kept. version.js's stamp is the version number, not a fingerprint, and the
+// bare files have none: those are saved as before.
+function _stampFor(key) {
+  try {
+    const url = (key && key.url) || String(key);
+    const v = new URL(url, self.location.href).searchParams.get('v');
+    const k = _keyOf(url);
+    return (v && k && STAMPS[k] === v && /^[0-9a-f]{12}$/.test(v)) ? v : null;
+  } catch (e) { return null; }
+}
+function _bytesMatch(resp, stamp) {
+  if (!stamp) return Promise.resolve(true);
+  try {
+    return resp.clone().arrayBuffer()
+      .then(b => crypto.subtle.digest('SHA-256', b))
+      .then(d => Array.from(new Uint8Array(d)).slice(0, 6)
+        .map(x => ('0' + x.toString(16)).slice(-2)).join('') === stamp)
+      .catch(() => false);
+  } catch (e) { return Promise.resolve(false); }
+}
+function _putChecked(cache, key, resp) {
+  const stamp = _stampFor(key);
+  return _bytesMatch(resp, stamp).then(same => {
+    if (same) return cache.put(key, resp);
+    console.warn('[sw] not saved — its bytes are not its stamp:', (key && key.url) || key);
+    return null;
+  });
 }
 
 const SHELL_FILES = [
   './index.html',
   './manifest.json',
+  './version.js',   // appfiles 2026-12-12: THE version, alone (was config.js's first line)
   './config.js',
   './store-links.js',   // v0.9.2038 (folded from the Trainz chat's v0.9.2039): the last stop for every outgoing link
   './non-item-detail-config.js',
@@ -216,14 +392,34 @@ self.addEventListener('install', event => {
   // nothing anywhere said so. Files are now cached individually: one bad fetch
   // costs that one file, not the whole shell, and whatever failed is named in
   // the console.
+  // appfiles (2026-12-12): a file whose stamped address is already in an older
+  // saved set is COPIED from it, not downloaded again — same stamp, same bytes
+  // (see STAMPS). Only changed files touch the network. caches.match looks in
+  // every saved set this site has; the old one is still there until activate.
+  // A copy that fails for any reason falls back to the download, as before.
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache =>
-      Promise.all(SHELL_FILES.map(_stamped).map(url =>
-        cache.add(url).catch(err => {
-          console.warn('[sw] precache miss:', url, err && err.message);
-          return url;   // resolve, so one miss can't sink the rest
-        })
-      )).then(results => {
+      Promise.all(SHELL_FILES.map(_stamped).map(url => {
+        // appfiles review: the page and the manifest skip the browser's own
+        // cache (cache:'reload' — GitHub Pages says max-age=600, so a plain
+        // fetch could precache the PREVIOUS index.html); every download and
+        // every copy is checked against its stamp before it is saved.
+        const fresh = () => fetch(new Request(url, _copyable(url) ? {} : { cache: 'reload' }))
+          .then(resp => {
+            if (!resp || !resp.ok) throw new Error('HTTP ' + (resp && resp.status));
+            return _putChecked(cache, url, resp).then(saved => saved === null ? url : null);
+          })
+          .catch(err => {
+            console.warn('[sw] precache miss:', url, err && err.message);
+            return url;   // resolve, so one miss can't sink the rest
+          });
+        if (!_copyable(url)) return fresh();
+        return caches.match(url)
+          .then(hit => (hit && hit.ok)
+            ? _bytesMatch(hit, _stampFor(url)).then(same => same ? cache.put(url, hit).then(() => null) : fresh())
+            : fresh())
+          .catch(fresh);
+      })).then(results => {
         const missed = results.filter(Boolean);
         if (missed.length) {
           console.warn('[sw] ' + missed.length + ' of ' + SHELL_FILES.length
@@ -251,10 +447,16 @@ self.addEventListener('install', event => {
 });
 
 // Activate: clean up old caches
+// appfiles review (2026-12-12): activate deletes OLDER saved sets only. When
+// Update now hands release N over while N+1 is still installing, deleting
+// "every set that is not mine" also deleted N+1's half-built set, and N+1
+// later took over with nothing saved. A set with no release number in its
+// name is an older kind and goes, as before.
+function _cacheNum(k) { const m = /^mca-v(\d+)$/.exec(k); return m ? parseInt(m[1], 10) : -1; }
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && _cacheNum(k) < _cacheNum(CACHE_NAME)).map(k => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -350,12 +552,17 @@ self.addEventListener('fetch', event => {
   // writes per deploy — and on a phone near its storage quota, those writes
   // are what make the NEW worker's precache fail. A ?v= stamp that is not
   // this worker's own belongs to a different deploy; serve it from the
-  // network as always, just skip the burial-plot write. Unstamped files and
-  // workers registered without a ?v= (ASSET_V '') are unaffected.
+  // network as always, just skip the burial-plot write. Unstamped files are
+  // unaffected. appfiles (2026-12-12): "this worker's own" is now per file —
+  // the stamp STAMPS holds for that address — not one version for all.
   const _reqV = (function () {
     try { return new URL(url).searchParams.get('v'); } catch (e) { return null; }
   })();
-  const _foreignV = !!(ASSET_V && _reqV !== null && _reqV !== ASSET_V);
+  const _myV = (function () {
+    const k = _keyOf(url);
+    return (k && Object.prototype.hasOwnProperty.call(STAMPS, k)) ? STAMPS[k] : null;
+  })();
+  const _foreignV = !!(_reqV !== null && _reqV !== _myV);
   const isNav = event.request.mode === 'navigate' ||
                 (event.request.destination === 'document');
 
@@ -394,7 +601,7 @@ self.addEventListener('fetch', event => {
   // and stay off the network. Navigations (network-first, v1259/1262) and
   // unstamped files (manifest, icons — genuinely mutable) keep the
   // stale-while-revalidate refresh exactly as before. §210 pins both halves.
-  const _ownStamped = !!(ASSET_V && _reqV === ASSET_V);
+  const _ownStamped = !!(_reqV !== null && _myV !== null && _reqV === _myV);
 
   event.respondWith(
     caches.open(CACHE_NAME).then(cache =>
@@ -402,7 +609,7 @@ self.addEventListener('fetch', event => {
         if (cached && _ownStamped && !isNav) return cached;   // immutable hit — no radio
         const networkFetch = fetch(event.request, netOpts).then(response => {
           if (response && response.ok && !_foreignV) {   // R17: see above
-            cache.put(cacheKey, response.clone());
+            _putChecked(cache, cacheKey, response.clone());   // appfiles review: only bytes that ARE their stamp
           }
           return response;
         });

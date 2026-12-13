@@ -3,7 +3,9 @@
 // If more than one file needs a constant, it goes HERE.
 // ═══════════════════════════════════════════════════════════════
 
-const APP_VERSION = 'v0.9.2222';
+// APP_VERSION lives in app/version.js since appfiles (2026-12-12), loaded
+// just before this file. It sat on this line until then, so this 580 KB file
+// changed in every release and every phone downloaded all of it again.
 
 // v0.9.1148 (Session 185): Appearance editor visibility. TRUE = the
 // "Appearance" row shows in Preferences (Brad's skin-building tool).
@@ -5799,7 +5801,8 @@ const _RSV_PLACEHOLDER_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgA
 
 // ── v0.9.918 (Brad): deploy lockstep self-check ────────────────────────────
 // The deploy version lives in 3 places that must move together: APP_VERSION
-// (here), CACHE_NAME (sw.js), and the ?v= marks in index.html. Deploys are
+// (version.js since appfiles 2026-12-12 — these checks read that small file,
+// not this 580 KB one), CACHE_NAME (sw.js), and the ?v= marks in index.html. Deploys are
 // scripted, but if a hand edit ever bumps one without the others, this quietly
 // detects it and warns (console + toast) instead of users silently getting
 // stale code. Runs once, 8s after load, never blocks anything.
@@ -5827,7 +5830,7 @@ if (typeof window !== 'undefined') setTimeout(function () {
     // mismatch. The tag has to match the one in sw.js; §221 asserts it does
     // by running these URLs through the real worker code.
     Promise.all([
-      fetch('./config.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+      fetch('./version.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); }),
       fetch('./sw.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); })
     ]).then(function (res) {
       var am = res[0].match(/APP_VERSION\s*=\s*'([^']+)'/);
@@ -5860,7 +5863,7 @@ if (typeof window !== 'undefined') setTimeout(function () {
       // race resolves in seconds, a real forgotten bump persists forever.
       setTimeout(function () {
         Promise.all([
-          fetch('./config.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+          fetch('./version.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); }),
           fetch('./sw.js?rr_selfcheck=1', { cache: 'no-store' }).then(function (r) { return r.text(); })
         ]).then(function (r2) {
           var a2 = r2[0].match(/APP_VERSION\s*=\s*'([^']+)'/);
@@ -6028,7 +6031,7 @@ window._rrCheckForUpdate = function (force) {
     // Cache Storage — no-store switches off the browser's HTTP cache, not the
     // worker in front of it — and the app compares its own version against
     // itself and can never detect anything. (The v0.9.1271 lesson, R12.)
-    fetch('./config.js?rr_selfcheck=1', { cache: 'no-store' })
+    fetch('./version.js?rr_selfcheck=1', { cache: 'no-store' })
       .then(function (r) { return r.text(); })
       .then(function (txt) {
         var m = txt.match(/APP_VERSION\s*=\s*'([^']+)'/);

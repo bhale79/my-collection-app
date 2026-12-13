@@ -197,10 +197,12 @@ section('The trio check can catch every way the trio drifts');
   // 2 — ONE stamp in index.html is missed. The old check only compared
   //     against N-1, so a stamp stranded at any OTHER version sailed through.
   //     This is the case the old block could not see.
+  // appfiles (2026-12-12): stamps are each file's fingerprint now, so the
+  //     drift to catch is ONE stamp that no longer matches its file's bytes.
   const t2 = probe('stranded stamp', { cfg: cfg, sw: swSrc,
-    ix: ix.replace(/\?v=(\d+)/, '?v=1502') });
-  ok('ONE stamp stranded at an OLD, NON-ADJACENT version is caught',
-     !(t2.distinctStamps.length === 1), t2.distinctStamps.join(', '));
+    ix: ix.replace(/(\.\/app\.js\?v=)[0-9a-f]+/, '$11502') });
+  ok('ONE stamp stranded at an OLD value is caught (it no longer matches the bytes)',
+     t2.problems.some(p => /\.\/app\.js is stamped 1502/.test(p)), t2.problems.join('; '));
 
   // 3 — a new script is added and nobody stamps it. It carries no ?v= at
   //     all, so counting stamps could never find it; this is new coverage.
@@ -211,9 +213,9 @@ section('The trio check can catch every way the trio drifts');
 
   // 4 — config.js stops declaring a version. Everything is derived from it,
   //     so the derivation must not quietly pass on nothing.
-  const t4 = probe('no version', { sw: swSrc, ix: ix,
-    cfg: cfg.replace(/const APP_VERSION = 'v0\.9\.\d+';/, "const APP_VERSION = 'dev';") });
-  ok('config.js with no real version is caught', !t4.version, String(t4.version));
+  // appfiles: the version lives in version.js now
+  const t4 = probe('no version', { sw: swSrc, ix: ix, cfg: cfg, ver: "const APP_VERSION = 'dev';\n" });
+  ok('version.js with no real version is caught', !t4.version, String(t4.version));
 
   // 5 — and the opposite guard: an index.html with nothing in it must not
   //     pass just because "all zero stamps agree".
@@ -426,10 +428,11 @@ section('The offer ARRIVES: the app asks again, and does not forget the answer')
     // "failed" while the code was correct. Scope the surgery to the function
     // under test, always.
     const checkSrc = liftFn(cfg, 'window._rrCheckForUpdate = function') || '';
-    const hasTag = s => /fetch\('\.\/config\.js\?rr_selfcheck=1'/.test(s);
+    // appfiles (2026-12-12): the check reads the tiny version.js now, not the 580 KB config.js
+    const hasTag = s => /fetch\('\.\/version\.js\?rr_selfcheck=1'/.test(s);
     ok('the re-check itself really does carry ?rr_selfcheck=1', hasTag(checkSrc));
     ok('…and dropping it is caught — without the tag the worker answers from its own cache',
-       !hasTag(checkSrc.replace('./config.js?rr_selfcheck=1', './config.js')));
+       !hasTag(checkSrc.replace('./version.js?rr_selfcheck=1', './version.js')));
 
     const unbounded = cfg.replace('window._rrPendingUpdateTries < 60', 'true');
     ok('an UNBOUNDED retry loop is caught',

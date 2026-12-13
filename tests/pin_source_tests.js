@@ -68,7 +68,7 @@ const cut = banners.length ? banners.reduce((b, i) => Math.abs(i - real.length /
 const partA = real.slice(0, cut), partB = real.slice(cut + 1);
 const movedFn = (partB.match(/\n  (?:async )?function (\w+)\(/) || [])[1];
 const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-const tagRe = /(<script src="\.\/photo-inbox\.js\?v=\d+"><\/script>[^\n]*)/;
+const tagRe = /(<script src="\.\/photo-inbox\.js\?v=[0-9a-z]+"><\/script>[^\n]*)/;
 const htmlSplit = html.replace(tagRe, '$1\n<script src="./photo-inbox-sim.js?v=1"></script>');
 fs.writeFileSync(path.join(TMP, 'index.html'), htmlSplit);
 fs.writeFileSync(path.join(TMP, names[0]), partA);

@@ -62,7 +62,7 @@ ok('zero hardcoded hex — theme vars only (the color ratchet stays flat)',
 // ── wiring ───────────────────────────────────────────────────────
 const html = src('index.html');
 ok('index.html loads yardmaster.js with a ?v= like every other file',
-   /<script src="\.\/yardmaster\.js\?v=\d+"><\/script>/.test(html));
+   /<script src="\.\/yardmaster\.js\?v=[0-9a-z]+"><\/script>/.test(html));
 ok('…as a delete-one-line feature beside the Dispatch Board',
    html.indexOf('yardmaster.js') > html.indexOf('dispatch-board.js'));
 const sw = src('sw.js');

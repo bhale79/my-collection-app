@@ -184,9 +184,10 @@ section('Page pins (the trio agrees with itself)');
 const cfg = fs.readFileSync(path.join(APP, 'config.js'), 'utf8');
 const sw = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8');
 const idx = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-const ver = (cfg.match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
+// appfiles (2026-12-12): the version lives in app/version.js
+const ver = (fs.readFileSync(path.join(APP, 'version.js'), 'utf8').match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
 const cache = (sw.match(/CACHE_NAME = 'mca-v(\d+)'/) || [])[1];
-ok('config.js carries a version', !!ver, ver);
+ok('version.js carries a version', !!ver, ver);
 ok('sw.js CACHE_NAME is the app version + 10 (the house convention)', ver && cache && (+cache === +ver + 10), ver + ' / ' + cache);
 // v0.9.1864: the stamp COUNT is no longer typed here (80 → 81 when a script is
 // added is the version-pin tax of v0.9.1784 in another costume). The RULE —

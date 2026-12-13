@@ -120,7 +120,9 @@ const TESTS = __dirname;
 
 const QUICK_EXTRA = ['syntax-check.js', 'color-count.js', 'no-drill-residue.js', 'lookup_canary.js',
                      'layout-check.js', 'help-hub.js', 'help-surfaces.js'];
-const BROWSER = ['photo-viewer.js', 'sw-nav-cache.js', 'safari-walk.js'];   // plus guide-*.js
+const BROWSER = ['photo-viewer.js', 'sw-nav-cache.js', 'safari-walk.js', 'appfiles-walk.js'];   // plus guide-*.js
+// appfiles-walk.js (2026-12-12): the whole upgrade in a real Chromium with the real offline helper —
+// the old way → appfiles → the next release → offline → a rollback, judged on the SERVER's byte log.
 // safari-walk.js (2026-10-31): the real app at iPhone size in Safari's engine AND
 // Chrome's, screen by screen — nightly and --all, never --fast (~3-4 min).
 const AUDITS = ['button-audit.js', 'phone-audit.js', 'silent-audit.js', 'press-audit.js', 'update-color-budget.js'];
@@ -191,7 +193,9 @@ function writeReceipt(file, o) {
   let head = '';
   try { head = execSync('git rev-parse HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) {}
   let version = '';
-  try { const m = fs.readFileSync(path.join(ROOT, 'app', 'config.js'), 'utf8').match(/const APP_VERSION = '([^']+)'/); version = m ? m[1] : ''; } catch (e) {}
+  // appfiles (2026-12-12): the version lives in app/version.js (config.js before that — a tree that old still reads)
+  try { const m = fs.readFileSync(path.join(ROOT, 'app', 'version.js'), 'utf8').match(/const APP_VERSION = '([^']+)'/); version = m ? m[1] : ''; } catch (e) {}
+  if (!version) { try { const m = fs.readFileSync(path.join(ROOT, 'app', 'config.js'), 'utf8').match(/const APP_VERSION = '([^']+)'/); version = m ? m[1] : ''; } catch (e) {} }
   const changed = Object.keys(Object.assign({}, o.before, o.after)).filter(k => o.before[k] !== o.after[k]).sort();
   const cl = coreList();
   const receipt = {
@@ -269,7 +273,9 @@ function changedForRecheck() {
              app, versionOnly: app.filter(p => versionOnlyTrio(p, opt)) };
   } catch (e) { return null; }
 }
-const TRIO = ['app/config.js', 'app/sw.js', 'app/index.html'];
+// appfiles (2026-12-12): version.js joined (the version moved there); config.js stays listed so a tree
+// from before the move is still read the old way.
+const TRIO = ['app/version.js', 'app/config.js', 'app/sw.js', 'app/index.html'];
 // Review round 2: a trio file is exempt from the name rule ONLY when the version
 // number is all that changed against origin/main — config.js usually changes by
 // far more in a release, and index.html's script tags decide load order. Both
@@ -279,7 +285,10 @@ const TRIO = ['app/config.js', 'app/sw.js', 'app/index.html'];
 function stripVersion(s) {
   return s.replace(/const APP_VERSION = '[^']*';/g, "const APP_VERSION = '';")
           .replace(/const CACHE_NAME = '[^']*';/g, "const CACHE_NAME = '';")
-          .replace(/\?v=\d+/g, '?v=');
+          // appfiles (2026-12-12): stamps are fingerprints now (derived from the other files,
+          // which are listed under their own names), and sw.js's STAMPS lines carry them too
+          .replace(/\?v=[0-9A-Za-z]+/g, '?v=')
+          .replace(/^(  '\.\/[^']+': ')[^']*(',)$/gm, '$1$2');
 }
 function versionOnlyTrio(p, opt) {
   if (TRIO.indexOf(p) < 0) return false;

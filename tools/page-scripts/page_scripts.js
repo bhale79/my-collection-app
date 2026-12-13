@@ -22,6 +22,12 @@
 //
 // The tag is placed after its neighbour by NAME, with the stamp the page
 // carries at that moment. The trio bump then moves every stamp together.
+// appfiles (2026-12-12): stamps are per-file fingerprints now. The new tag
+// borrows its neighbour's stamp for a moment; the bump
+// (node tools/stamps.js --version v0.9.N) gives it its own. And lint-patch
+// reads a patch AFTER the stamp-only line changes are cleaned out of it
+// (tests/lib/stamps-lib.js stripPatch) — a builder's re-stamped neighbours
+// are not "a script added to the page".
 //
 // COMMANDS
 //   apply <file.scripts> [more…]   place every line of each file (in order)
@@ -92,10 +98,13 @@ function place(html, want, appDir) {
 }
 
 // A patch that adds a local script tag to app/index.html by itself.
+// appfiles: stamp-only changes (a re-stamped tag) are cleaned out first.
 function lintPatch(text) {
   const bad = [];
   let inPage = false;
-  String(text).split('\n').forEach((ln, i) => {
+  let clean = String(text);
+  try { clean = require('../../tests/lib/stamps-lib').stripPatch(clean); } catch (e) { /* no lib — read as written */ }
+  clean.split('\n').forEach((ln, i) => {
     if (/^diff --git /.test(ln)) inPage = / b\/app\/index\.html\s*$/.test(ln);
     else if (inPage && /^\+(?!\+\+)/.test(ln)) {
       const m = TAG.exec(ln.slice(1));

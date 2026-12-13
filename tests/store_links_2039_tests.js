@@ -211,7 +211,9 @@ ok('D10 pressing again never adds it twice', R.pressTwice === true);
 section('E  loaded first, cached for offline');
 {
   const srcs = [...INDEX.matchAll(/<script[^>]*\ssrc="\.\/([^"?]+)/g)].map(m => m[1]);
-  ok('E1 index.html loads config.js first and store-links.js second', srcs[0] === 'config.js' && srcs[1] === 'store-links.js', srcs.slice(0, 3).join(', '));
+  // appfiles (2026-12-12): version.js (the version, alone) loads before everything, config.js right after it
+  ok('E1 index.html loads config.js first (after version.js, which holds only the version) and store-links.js second',
+     srcs[0] === 'version.js' && srcs[1] === 'config.js' && srcs[2] === 'store-links.js', srcs.slice(0, 4).join(', '));
   ok('E2 store-links.js is loaded exactly once', srcs.filter(s => s === 'store-links.js').length === 1);
   ok('E3 the service worker caches store-links.js', /'\.\/store-links\.js'/.test(SW));
   ok('E4 store-links.js installs itself on load', /\n\s*rrStoreLinksInstall\(window\);/.test(STORE));

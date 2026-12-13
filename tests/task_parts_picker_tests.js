@@ -130,8 +130,9 @@ section('Page pins');
 // v0.9.1753: these read the version from config.js instead of hard-coding it,
 // so the suite stays green across bumps and still catches a half-bumped trio.
 const _cfg = fs.readFileSync(path.join(__dirname, '..', 'app', 'config.js'), 'utf8');
-const _ver = (_cfg.match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
-ok('config.js is v0.9.1752 or later', _ver && +_ver >= 1752, _ver);
+// appfiles (2026-12-12): the version lives in app/version.js
+const _ver = (require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'version.js'), 'utf8').match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
+ok('version.js is v0.9.1752 or later', _ver && +_ver >= 1752, _ver);
 const _cache = (fs.readFileSync(path.join(__dirname, '..', 'app', 'sw.js'), 'utf8').match(/CACHE_NAME = 'mca-v(\d+)'/) || [])[1];
 ok('sw.js CACHE_NAME is the app version + 10', _ver && _cache && +_cache === +_ver + 10, _ver + ' / ' + _cache);
 const idx = fs.readFileSync(path.join(__dirname, '..', 'app', 'index.html'), 'utf8');

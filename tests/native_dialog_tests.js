@@ -65,7 +65,7 @@ section('B · the app\'s own boxes are real and loaded');
 const WU = fs.readFileSync(path.join(APP, 'wizard-utils.js'), 'utf8');
 ok('B1  appConfirm and appPrompt are top-level functions in wizard-utils.js', /^function appConfirm\(message, opts\)/m.test(WU) && /^function appPrompt\(message, defaultValue, opts\)/m.test(WU));
 ok('B2  …and put on window', /window\.appConfirm = appConfirm/.test(WU) && /window\.appPrompt = appPrompt/.test(WU));
-ok('B3  wizard-utils.js is loaded by index.html', /<script src="\.\/wizard-utils\.js\?v=\d+"><\/script>/.test(html));
+ok('B3  wizard-utils.js is loaded by index.html', /<script src="\.\/wizard-utils\.js\?v=[0-9a-z]+"><\/script>/.test(html));
 // lift _appDialogText and run it
 const iT = WU.indexOf('function _appDialogText(');
 const bodyT = WU.slice(iT, WU.indexOf('\n}', iT) + 2);

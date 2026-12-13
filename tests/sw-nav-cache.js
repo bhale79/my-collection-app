@@ -54,11 +54,15 @@ fs.cpSync(path.join(REPO, 'app'), APP, { recursive: true });
 // reading the app's own version banner (which is itself cache-sensitive).
 const INDEX = path.join(APP, 'index.html');
 const ORIGINAL = fs.readFileSync(INDEX, 'utf8');
-const STAMP = (ORIGINAL.match(/\?v=(\d+)/) || [])[1];
-if (!STAMP) { console.error('could not find a ?v= stamp in app/index.html'); process.exit(2); }
+// appfiles (2026-12-12): the script stamps are per-file fingerprints now, so a
+// release no longer moves them all — it moves the version: sw.js's registration
+// and version.js's stamp. A "deploy" here moves exactly those (as a real one does).
+const STAMP = (ORIGINAL.match(/register\('\.\/sw\.js\?v=(\d+)'\)/) || [])[1];
+if (!STAMP) { console.error('could not find sw.js?v=<version> in app/index.html'); process.exit(2); }
 
 function setBuild(marker, stamp) {
-  let h = ORIGINAL.replace(new RegExp('\\?v=' + STAMP, 'g'), '?v=' + stamp);
+  let h = ORIGINAL.split("sw.js?v=" + STAMP + "'").join("sw.js?v=" + stamp + "'")
+                  .split('./version.js?v=' + STAMP + '"').join('./version.js?v=' + stamp + '"');
   h = h.replace('<head>', '<head>\n<meta name="build-marker" content="' + marker + '">');
   fs.writeFileSync(INDEX, h);
 }

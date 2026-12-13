@@ -27,59 +27,66 @@
 //
 // A version bump now touches app/config.js, app/sw.js and app/index.html. No
 // test file. And the checks got stronger, not weaker.
+//
+// ── appfiles (2026-12-12): the version moved to app/version.js and every other
+// stamp became the file's own fingerprint (tests/lib/stamps-lib.js). The rule
+// above still holds — the version is typed in ONE place — and the checks got
+// stronger again: every stamp is checked against the real BYTES of its file,
+// not against "the version". A version bump now touches app/version.js,
+// app/sw.js and app/index.html, all written by `node tools/stamps.js --version`.
+
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const S = require('./stamps-lib');
 
 const APPDIR = path.join(__dirname, '..', '..', 'app');
 const rd = f => fs.readFileSync(path.join(APPDIR, f), 'utf8');
 
-// Read the ONE declared version. Everything below is derived from it.
+// Read the ONE declared version (version.js). Everything below is derived from it.
+// src may carry { ver, cfg, sw, ix } to check other text than the files on disk;
+// the bytes each stamp is checked against are always the real app files.
 function trioFacts(src) {
-  const cfg = (src && src.cfg) || rd('config.js');
-  const sw  = (src && src.sw)  || rd('sw.js');
-  const ix  = (src && src.ix)  || rd('index.html');
-
-  const mV = /const APP_VERSION = '(v0\.9\.(\d+))';/.exec(cfg);
+  src = src || {};
+  const ver = src.ver !== undefined ? src.ver : rd('version.js');
+  const cfg = src.cfg !== undefined ? src.cfg : rd('config.js');
+  const sw  = src.sw  !== undefined ? src.sw  : rd('sw.js');
+  const ix  = src.ix  !== undefined ? src.ix  : rd('index.html');
+  const mV = /const APP_VERSION = '(v0\.9\.(\d+))';/.exec(ver);
   const mC = /const CACHE_NAME = '(mca-v(\d+))';/.exec(sw);
-
-  const stamps = ix.match(/\?v=(\d+)/g) || [];
-  const distinct = Array.from(new Set(stamps.map(s => s.slice(3))));
-
-  // every local .js / .css index.html pulls in, stamped or not
-  const assets = [];
-  const rx = /(?:src|href)="(?!https?:|\/\/)([^"?#]+\.(?:js|css))(\?v=(\d+))?"/g;
-  let m;
-  while ((m = rx.exec(ix))) assets.push({ file: m[1], stamped: !!m[2], at: m[3] || null });
-
+  const assets = S.assetsOf(ix).map(a => ({ file: a.file.replace(/^\.\//, ''), stamped: a.stamp !== null, at: a.stamp }));
   return {
     version: mV && mV[1],
     n: mV ? parseInt(mV[2], 10) : null,
     cacheName: mC && mC[1],
     cacheN: mC ? parseInt(mC[2], 10) : null,
-    stampCount: stamps.length,
-    distinctStamps: distinct,
+    stampCount: assets.filter(a => a.stamped).length,
     assets,
     unstamped: assets.filter(a => !a.stamped).map(a => a.file),
+    cfgDeclares: /const APP_VERSION\s*=/.test(cfg),
+    problems: S.problems(APPDIR, { ver, cfg, sw, ix }),
   };
 }
 
 // `ok` is the caller's own assert, so a failure reads in that suite's voice.
 function checkTrio(ok, src) {
   const t = trioFacts(src);
-
-  ok('config.js declares ONE version, and it is the only place it is typed',
-     !!t.version, String(t.version));
+  const p = t.problems;
+  const about = rx => p.filter(x => rx.test(x));
+  ok('version.js declares ONE version, and it is the only place it is typed',
+     !!t.version && !about(/version\.js (has no|must declare)/).length, String(t.version));
+  ok('…config.js no longer declares it (it moved to version.js, appfiles)',
+     !t.cfgDeclares, 'config.js still has const APP_VERSION');
   ok('sw.js CACHE_NAME is that version + 10 — derived, never typed here',
      t.cacheN === t.n + 10, t.cacheName + ' vs mca-v' + (t.n + 10));
-  ok('index.html stamps every asset at the SAME version as config.js',
-     t.distinctStamps.length === 1 && t.distinctStamps[0] === String(t.n),
-     'stamps found: ' + t.distinctStamps.join(', '));
-  ok('…and every local .js/.css it loads actually carries a stamp',
-     t.unstamped.length === 0, t.unstamped.join(', '));
+  ok('index.html registers sw.js at the version, and loads version.js first',
+     !about(/registers|register \.\/sw\.js|FIRST script/).length, about(/registers|register \.\/sw\.js|FIRST script/).join('; '));
+  ok('every local .js/.css index.html loads carries a stamp, and each stamp is its file\'s own fingerprint',
+     !about(/stamped|no \?v= stamp|does not exist/).length, about(/stamped|no \?v= stamp|does not exist/).slice(0, 4).join('; '));
+  ok('sw.js STAMPS precaches exactly the addresses index.html asks for',
+     !about(/STAMPS/).length, about(/STAMPS/).slice(0, 4).join('; '));
   ok('…on a real number of assets, so an emptied index.html cannot pass',
      t.stampCount >= 50, String(t.stampCount));
-
   return t;
 }
 

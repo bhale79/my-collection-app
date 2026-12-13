@@ -42,6 +42,7 @@ function run(tool) {
   const last = tags[tags.length - 1];
   R.count = tags.length;
   R.oneStamp = stampOf(PAGE).length;
+  R.allStamped = tags.every(t => t.stamp != null);   // appfiles 2026-12-12: each file its own fingerprint, so many stamps
 
   // A
   const a = tool.place(PAGE, { file: 'brand-new.js', after: mid.file, note: 'a new screen' }, null);
@@ -52,14 +53,14 @@ function run(tool) {
   R.A_rest = aLines.slice(0, mid.line + 1).join('\n') === pLines.slice(0, mid.line + 1).join('\n')
     && aLines.slice(mid.line + 2).join('\n') === pLines.slice(mid.line + 1).join('\n');
   R.A_order = (function () { const n = tool.tagsOf(a.html).map(t => t.file); const i = n.indexOf(mid.file); return [n.length - names.length, n[i + 1]]; })();
-  R.A_stamps = stampOf(a.html).length;
+  R.A_stamps = stampOf(a.html).length - stampOf(PAGE).length;   // 0 = no new stamp brought in (it borrows its neighbour's until tools/stamps.js)
   const a2 = tool.place(a.html, { file: 'brand-new.js', after: mid.file, note: 'a new screen' }, null);
   R.A_again = [a2.did, a2.html === a.html];
   const aEnd = tool.place(PAGE, { file: 'brand-new.js', after: last.file, note: '' }, null);
   R.A_end = [tool.tagsOf(aEnd.html).slice(-1)[0].file, /<!--/.test(aEnd.html.split('\n')[last.line + 1])];
 
   // B — another release landed first: every stamp on the page is a different number
-  const moved = PAGE.replace(/\?v=\d+/g, '?v=987654');
+  const moved = PAGE.replace(/\?v=[0-9A-Za-z]+/g, '?v=987654');
   const b = tool.place(moved, { file: 'brand-new.js', after: mid.file, note: '' }, null);
   R.B = [b.did, /brand-new\.js\?v=987654/.test(b.html), stampOf(b.html)];
   const crlf = tool.place(PAGE.replace(/\n/g, '\r\n'), { file: 'brand-new.js', after: mid.file, note: '' }, null);
@@ -118,7 +119,7 @@ function walkCli(mid) {
   r = cli(['apply', s1, s2, '--page', page], dir);
   const after = T0.tagsOf(fs.readFileSync(page, 'utf8')).map(t => t.file);
   const i = after.indexOf(mid.file);
-  F.applied = [r.code, after.slice(i, i + 3), stampOf(fs.readFileSync(page, 'utf8')).length];
+  F.applied = [r.code, after.slice(i, i + 3), stampOf(fs.readFileSync(page, 'utf8')).length - stampOf(PAGE).length];
   const once = fs.readFileSync(page, 'utf8');
   r = cli(['apply', s1, s2, '--page', page], dir);
   F.again = [r.code, /Nothing to change/.test(r.out), fs.readFileSync(page, 'utf8') === once];
@@ -151,10 +152,12 @@ function planted(from, to, what) {
 
 try {
   const { R, mid } = run(T0);
-  T('the real page lists its local scripts, all on ONE stamp', [R.count > 50, R.oneStamp], [true, 1]);
+  // appfiles (2026-12-12): stamps are per-file fingerprints now (tools/stamps.js), so the page carries many —
+  // the rule here is only that every local script HAS one.
+  T('the real page lists its local scripts, every one stamped', [R.count > 50, R.allStamped], [true, true]);
   T('A1 a new script is placed right after its neighbour, in the page\'s own spelling, with the page\'s stamp and its note', [R.A_did, R.A_line], ['added', R.A_wantLine]);
   T('A2 not one other line of the page moved', R.A_rest, true);
-  T('A3 the page loads one more script, right after the neighbour, still on ONE stamp', [R.A_order, R.A_stamps], [[1, 'brand-new.js'], 1]);
+  T('A3 the page loads one more script, right after the neighbour, bringing no stamp of its own (tools/stamps.js gives it one)', [R.A_order, R.A_stamps], [[1, 'brand-new.js'], 0]);
   T('A4 run again: nothing changes', R.A_again, ['already there', true]);
   T('A5 after the LAST script on the page works too, and no note means no comment', R.A_end, ['brand-new.js', false]);
   T('B1 another release landed first (every stamp a different number): the same line still fits and takes THAT number', R.B, ['added', true, ['987654']]);
@@ -173,7 +176,7 @@ try {
   const F = walkCli(mid);
   T('F1 the command: refused while the new file is missing — exit 2, says nothing was written, the page untouched', F.missingFile, [2, true, true]);
   T('F2 --dry: says so and writes nothing', F.dry, [0, true, true]);
-  T('F3 two hand-overs in queue order (the second rides on the first): both placed, in order, one stamp', F.applied, [0, [mid.file, 'one.js', 'two.js'], 1]);
+  T('F3 two hand-overs in queue order (the second rides on the first): both placed, in order, no new stamp', F.applied, [0, [mid.file, 'one.js', 'two.js'], 0]);
   T('F4 run again: nothing to change', F.again, [0, true, true]);
   T('F5 one line that does not fit among good ones: NOTHING is written', F.allOrNothing, [2, true]);
   T('F6 lint-patch exits 1 and names the script; a clean patch exits 0', [F.lint, F.lintClean], [[1, true], [0, true]]);

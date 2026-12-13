@@ -3157,10 +3157,11 @@ META_WRITES.length = 0; TOASTS.length = 0;
     ok('the flag is exported to window so late scripts can read it',
        /window\.APPEARANCE_ENABLED = APPEARANCE_ENABLED/.test(cfg8));
 
-    // Trio-lockstep: the script tag must ride the same ?v as everything else.
-    const appVerNum = (cfg8.match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
-    const scriptVer = (idx8.match(/appearance\.js\?v=(\d+)/) || [])[1];
-    ok('index.html loads appearance.js at the SAME ?v as APP_VERSION',
+    // Trio-lockstep: the script tag carries its stamp. appfiles (2026-12-12): the stamp is the file's
+    // own fingerprint now (tests/lib/stamps-lib.js), not the version.
+    const appVerNum = require('./lib/stamps-lib').fingerprint(require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'appearance.js')));
+    const scriptVer = (idx8.match(/appearance\.js\?v=([0-9a-z]+)/) || [])[1];
+    ok('index.html loads appearance.js at its own fingerprint stamp',
        !!appVerNum && scriptVer === appVerNum, 'app=' + appVerNum + ' script=' + scriptVer);
 
     // Preferences row: present, gated on the flag, opens the editor.
@@ -3847,8 +3848,8 @@ META_WRITES.length = 0; TOASTS.length = 0;
     const idx = rd('app/index.html');
     const cfg = rd('app/config.js');
 
-    ok('the module is registered, at the current ?v',
-       new RegExp('detail-nav\\.js\\?v=' + (cfg.match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1]).test(idx));
+    ok('the module is registered, at its own fingerprint stamp (appfiles)',
+       new RegExp('detail-nav\\.js\\?v=' + require('./lib/stamps-lib').fingerprint(require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'detail-nav.js')))).test(idx));
     ok('BOTH detail pages render the nav row (items, and sets/catalogs/paper)',
        (coll.match(/id="rr-detail-nav"/g) || []).length === 2 &&
        (coll.match(/rrDetailNavHtml === 'function' \? rrDetailNavHtml\(\)/g) || []).length === 2);
@@ -6222,7 +6223,8 @@ META_WRITES.length = 0; TOASTS.length = 0;
   (function () {
     const pH = require('path');
     const helpSrc = fs.readFileSync(pH.join(__dirname, '..', 'app', 'help-photo-id.js'), 'utf8');
-    const cfgV = (fs.readFileSync(pH.join(__dirname, '..', 'app', 'config.js'), 'utf8')
+    // appfiles (2026-12-12): the version lives in version.js
+    const cfgV = (fs.readFileSync(pH.join(__dirname, '..', 'app', 'version.js'), 'utf8')
                     .match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
     window.APP_VERSION = 'v0.9.' + cfgV;
     eval(helpSrc);                                   // the real file, not a copy
@@ -6279,8 +6281,8 @@ META_WRITES.length = 0; TOASTS.length = 0;
        /_PIN_SHEET_OV\.replace\('z-index:10050', 'z-index:10060'\)/.test(pinCode));
     ok('the arrow keys do not walk the group behind the open help sheet',
        /getElementById\('pin-help-sheet'\)/.test(pinCode));
-    ok('index.html actually loads the copy, at the SAME ?v as APP_VERSION',
-       new RegExp('help-photo-id\\.js\\?v=' + cfgV).test(
+    ok('index.html actually loads the copy, at its own fingerprint stamp (appfiles)',
+       new RegExp('help-photo-id\\.js\\?v=' + require('./lib/stamps-lib').fingerprint(require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'help-photo-id.js')))).test(
          fs.readFileSync(pH.join(__dirname, '..', 'app', 'index.html'), 'utf8')));
 
     // ── first-run behaviour, run for real ───────────────────────────────────
@@ -8817,9 +8819,8 @@ META_WRITES.length = 0; TOASTS.length = 0;
        /\.stat-card\.rr-lc-wide \{ grid-column: span 2/.test(css));
     ok('the composer scrim reuses the theme’s own, adding no new colour',
        /#rrlc-pop \{[^}]*background: var\(--scrim\)/.test(css));
-    ok('the file is actually loaded, at the same version as everything else',
-       /logo-cards\.js\?v=(\d+)/.test(idx) &&
-       (idx.match(/logo-cards\.js\?v=(\d+)/) || [])[1] === (idx.match(/dashboard\.js\?v=(\d+)/) || [])[1]);
+    ok('the file is actually loaded, stamped by its own bytes like everything else (appfiles)',
+       (idx.match(/logo-cards\.js\?v=([0-9a-z]+)/) || [])[1] === require('./lib/stamps-lib').fingerprint(require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'logo-cards.js'))));
     // Saving from a slot should land the card in that slot, not dump the user
     // back on a list wondering whether anything happened.
     ok('saving a card from a dashboard slot fills that slot',
@@ -8886,11 +8887,12 @@ META_WRITES.length = 0; TOASTS.length = 0;
     ok('the worker caches a file under the URL it was actually asked for',
        /const cacheKey = event\.request;/.test(sw) &&
        !/u\.search = '';/.test(sw));
-    ok('…and precaches .js and .css at that same stamped URL',
-       /function _stamped\(url\)[\s\S]{0,220}\\\.\(js\|css\)\$/.test(sw) &&
+    ok('…and precaches .js and .css at that same stamped URL (from STAMPS, appfiles)',
+       /function _stamped\(url\)[\s\S]{0,220}STAMPS\[url\]/.test(sw) &&
        /SHELL_FILES\.map\(_stamped\)/.test(sw));
-    ok('the stamp comes from the worker’s own URL — no fourth number to keep in step',
-       /searchParams\.get\('v'\)/.test(sw));
+    ok('the stamps come from ONE generated block (tools/stamps.js) — no number kept in step by hand',
+       /\/\/ ── STAMPS — written by tools\/stamps\.js, never by hand ──\nconst STAMPS = \{/.test(sw) &&
+       require('./lib/stamps-lib').problems().length === 0);
     ok('the worker itself is registered WITH a version, so the browser sees it at once',
        /serviceWorker\.register\('\.\/sw\.js\?v=(\d+)'\)/.test(idx));
     // Everything the page asks for bare must stay bare, or it is filed
@@ -8899,11 +8901,13 @@ META_WRITES.length = 0; TOASTS.length = 0;
     // get stamped is exactly the kind of thing that reads right and behaves
     // wrong. (The stamp itself is blank here; only the decision matters.)
     (function () {
-      const fn = new Function('var _vq = "?v=9";'
-        + sw.slice(sw.indexOf('function _stamped(url)'), sw.indexOf('// Install: pre-cache'))
+      const _map = (require('./lib/stamps-lib').stampsBlock(sw) || { map: {} }).map;
+      const fn = new Function('var STAMPS = ' + JSON.stringify(_map) + ';'
+        + sw.slice(sw.indexOf('function _stamped(url)'), sw.indexOf('function _copyable(url)'))
         + '; return _stamped;')();
-      ok('our own scripts and styles are stamped',
-         fn('./app.js') === './app.js?v=9' && fn('./app.css') === './app.css?v=9');
+      ok('our own scripts and styles are stamped (each with its own fingerprint)',
+         fn('./app.js') === './app.js?v=' + _map['./app.js'] && fn('./app.css') === './app.css?v=' + _map['./app.css'] &&
+         /^[0-9a-f]{12}$/.test(_map['./app.js']) && _map['./app.js'] !== _map['./app.css']);
       ok('…and the page, the manifest and the icons are left bare',
          fn('./index.html') === './index.html' &&
          fn('./manifest.json') === './manifest.json' &&
@@ -8917,7 +8921,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
        /if \(isNav\)[\s\S]{0,200}cache\.match\('\.\/index\.html'\)/.test(sw));
 
     // The version trio, checked on the new file too.
-    const appVer = (rd('app/config.js').match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
+    const appVer = (rd('app/version.js').match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];   // appfiles: version.js
     ok('the service-worker registration rides the same version as everything else',
        (idx.match(/sw\.js\?v=(\d+)/) || [])[1] === appVer,
        'sw=' + (idx.match(/sw\.js\?v=(\d+)/) || [])[1] + ' app=' + appVer);
@@ -8928,10 +8932,13 @@ META_WRITES.length = 0; TOASTS.length = 0;
     // back — a stamped root registration is the exact shape of finding 4.
     ok('the landing page no longer registers a worker of its own',
        !/serviceWorker\.register\(/.test(rd('index.html')));
-    const marks = [...idx.matchAll(/\.js\?v=(\d+)/g)].map(m => m[1]);
-    ok('every script tag rides the same ?v as APP_VERSION',
-       !!appVer && marks.length > 50 && marks.every(v => v === appVer),
-       'app=' + appVer + ' distinct=' + [...new Set(marks)].join(','));
+    // appfiles (2026-12-12): every script tag carries ITS OWN fingerprint (version.js: the version) —
+    // checked against the real bytes by the one shared checker
+    const marks = [...idx.matchAll(/\.js\?v=([0-9a-z]+)/g)].map(m => m[1]);
+    const _probs = require('./lib/stamps-lib').problems();
+    ok('every script tag carries the stamp of its own bytes (version.js: the version)',
+       !!appVer && marks.length > 50 && _probs.length === 0 && marks.indexOf(appVer) >= 0,
+       'app=' + appVer + ' problems=' + _probs.slice(0, 3).join('; '));
   })();
 
   section('179. A dialog nobody sees, answering nobody');
@@ -9224,7 +9231,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
        snap.stamp === 1700);
 
     ok('the file is loaded and precached like everything else',
-       /look-sync\.js\?v=(\d+)/.test(rd('index.html')) &&
+       /look-sync\.js\?v=([0-9a-z]+)/.test(rd('index.html')) &&
        /'\.\/look-sync\.js'/.test(rd('sw.js')));
   })();
 
@@ -11082,10 +11089,11 @@ META_WRITES.length = 0; TOASTS.length = 0;
     // Drift in ANY of the three still fails — the assertions compare the
     // three real files against each other, not against a test-file literal.
     {
-      const _vm = cfg.match(/const APP_VERSION = 'v0\.9\.(\d+)';/);
-      ok('APP_VERSION exists and is the source of truth', !!_vm, 'config.js APP_VERSION not found');
+      // appfiles (2026-12-12): APP_VERSION lives in version.js; every other stamp is its file's fingerprint
+      const _vm = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'version.js'), 'utf8').match(/const APP_VERSION = 'v0\.9\.(\d+)';/);
+      ok('APP_VERSION exists and is the source of truth (version.js)', !!_vm && !/const APP_VERSION\s*=/.test(cfg), 'version.js APP_VERSION not found, or config.js declares it again');
       const build = _vm ? parseInt(_vm[1], 10) : 0;
-      const stamps = idx.match(/\?v=(\d+)/g) || [];
+      const stamps = idx.match(/\?v=([0-9a-z]+)/g) || [];
       // Pinned on purpose: an unstamped script never busts its cache, so the
       // count moving must be a deliberate edit. History: v1416 69→70
       // (error-report), S85 70→74 (import-core/-ui, help-guides,
@@ -11103,9 +11111,12 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // 2026-10-31 99→100 (command-ids.js — Command IDs).
       // TRR Pro Release 9 Step 1 101→102 (drive-picker.js — Google's file picker, ONE door); staff PINs 102→103 (staff.js).
       // swaponce 2026-11-30 103→104 (swap-once.js — the one-time Item # / MFR # swap for one member).
-      ok('every ?v= mark in app/index.html matches it — all 104, none stale',
-         stamps.length === 104 && stamps.every(t => t === '?v=' + build),
-         stamps.length + ' stamps; strays: ' + stamps.filter(t => t !== '?v=' + build).slice(0, 3).join(','));
+      // appfiles 104→105 (version.js — the version, alone). Each mark is the version (sw.js, version.js)
+      // or its own file's fingerprint — checked against the bytes by tests/lib/stamps-lib.js.
+      const _sp = require('./lib/stamps-lib').problems();
+      ok('every ?v= mark in app/index.html is right — all 105, none stale (the version, or its file\'s fingerprint)',
+         stamps.length === 105 && stamps.filter(t => t === '?v=' + build).length === 2 && _sp.length === 0,
+         stamps.length + ' stamps; ' + _sp.slice(0, 3).join('; '));
       ok('the service worker cache name moved too (build + 10, the fixed offset)',
          new RegExp("const CACHE_NAME = 'mca-v" + (build + 10) + "';").test(rd('app/sw.js')),
          'expected mca-v' + (build + 10));
@@ -12260,7 +12271,9 @@ META_WRITES.length = 0; TOASTS.length = 0;
 
     const NAV = { url: 'http://example.test/app/', method: 'GET',
                   mode: 'navigate', destination: 'document' };
-    const SUB = { url: 'http://example.test/app/app.js?v=1262', method: 'GET',
+    // appfiles (2026-12-12): "own" = the stamp sw.js's STAMPS block holds for that file
+    const _ownAppStamp = (require('./lib/stamps-lib').stampsBlock(swSrc) || { map: {} }).map['./app.js'];
+    const SUB = { url: 'http://example.test/app/app.js?v=' + _ownAppStamp, method: 'GET',
                   mode: 'no-cors', destination: 'script' };
 
     const navSeen = await swFetchCall(NAV, null);
@@ -14330,8 +14343,8 @@ META_WRITES.length = 0; TOASTS.length = 0;
       ok('221a the self-check makes two requests on a first run',
          A.fetched.length === 2,
          JSON.stringify(A.fetched.map(f => f.url)));
-      ok('221a …one for config.js and one for sw.js',
-         /config\.js/.test(A.fetched[0].url) && /sw\.js/.test(A.fetched[1].url),
+      ok('221a …one for version.js and one for sw.js (appfiles: the tiny version file, not all of config.js)',
+         /version\.js/.test(A.fetched[0].url) && /sw\.js/.test(A.fetched[1].url),
          JSON.stringify(A.fetched.map(f => f.url)));
       ok('221a …both tagged rr_selfcheck=1',
          A.fetched.every(f => f.url.indexOf('rr_selfcheck=1') !== -1),
@@ -14361,8 +14374,16 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // The cross-file assertion. sw.js cannot import config.js, so the tag
       // is written out twice by hand. Rather than compare the two strings,
       // run the real handler against the real URLs.
-      const fhSrc = sw21.slice(sw21.indexOf("self.addEventListener('fetch', event => {"),
+      // appfiles (2026-12-12): the handler reads STAMPS and its helpers (_keyOf, _putChecked …), which sit
+      // above SHELL_FILES in sw.js — they ride along, so the REAL rule is what runs.
+      const fhSrc = sw21.slice(sw21.indexOf('// ── STAMPS — written by tools/stamps.js'), sw21.indexOf('const SHELL_FILES = ['))
+                  + sw21.slice(sw21.indexOf("self.addEventListener('fetch', event => {"),
                                sw21.indexOf('// Listen for SKIP_WAITING message'));
+      const _appStamp21 = (require('./lib/stamps-lib').stampsBlock(sw21) || { map: {} }).map['./app.js'];
+      const _appBytes21 = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'app.js'));
+      const _resp21 = () => { const r = { ok: true, _from: 'net',
+        arrayBuffer: () => Promise.resolve(_appBytes21.buffer.slice(_appBytes21.byteOffset, _appBytes21.byteOffset + _appBytes21.length)) };
+        r.clone = () => r; return r; };
 
       function swFetch(url, opts) {
         opts = opts || {};
@@ -14379,15 +14400,15 @@ META_WRITES.length = 0; TOASTS.length = 0;
         // ?v= stamp) and URL. Default to '' — the legacy no-stamp case, where
         // the foreign-version guard stays off — and let a test opt into a
         // stamped worker with opts.assetV.
-        new Function('self', 'CACHE_NAME', 'ASSET_V', 'URL', 'caches', 'fetch', 'Response', fhSrc)(
-          { addEventListener: function (n, fn) { listeners[n] = fn; } },
+        new Function('self', 'CACHE_NAME', 'URL', 'caches', 'fetch', 'Response', fhSrc)(
+          { addEventListener: function (n, fn) { listeners[n] = fn; },
+            location: { href: 'https://bhale79.github.io/my-collection-app/app/sw.js?v=1' } },
           'mca-test',
-          opts.assetV || '',
           URL,
           { open: function () { return Promise.resolve(cache); } },
           function (req) {
             st.netFetched.push(req.url);
-            return Promise.resolve({ ok: true, clone: function () { return {}; }, _from: 'net' });
+            return Promise.resolve(_resp21());
           },
           { error: function () { return {}; } }
         );
@@ -14419,11 +14440,11 @@ META_WRITES.length = 0; TOASTS.length = 0;
          'a tagged URL that got cached would be stale from the second load onwards');
 
       // Positive controls: the skip is narrow.
-      const norm = swFetch(ORIGIN + 'app.js?v=1271');
+      const norm = swFetch(ORIGIN + 'app.js?v=' + _appStamp21);
       const nav = swFetch(ORIGIN, { mode: 'navigate', destination: 'document' });
       const goog = swFetch('https://sheets.googleapis.com/v4/spreadsheets/x');
       const post = swFetch(ORIGIN + 'app.js?v=1271', { method: 'POST' });
-      await new Promise(function (r) { setTimeout(r, 0); });
+      await new Promise(function (r) { setTimeout(r, 50); });   // the stamp check hashes the bytes first
       ok('221b a normal stamped app file is still intercepted and still cached',
          norm.responded === true && norm.put.length === 1,
          JSON.stringify({ responded: norm.responded, put: norm.put }));
@@ -15066,27 +15087,34 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // network and NOT cache.put it; its own v1275 files must cache as ever.
       {
         const sw25 = rd25('sw.js');
-        const fh25 = sw25.slice(sw25.indexOf("self.addEventListener('fetch', event => {"),
+        // appfiles (2026-12-12): "its own version" is now per file — the stamp STAMPS holds for it — and the
+        // helpers above SHELL_FILES ride along so the REAL rule runs; the response carries app.js's real bytes,
+        // because nothing is saved under a fingerprint its bytes are not.
+        const fh25 = sw25.slice(sw25.indexOf('// ── STAMPS — written by tools/stamps.js'), sw25.indexOf('const SHELL_FILES = ['))
+                   + sw25.slice(sw25.indexOf("self.addEventListener('fetch', event => {"),
                                 sw25.indexOf('// Listen for SKIP_WAITING message'));
+        const own25 = (require('./lib/stamps-lib').stampsBlock(sw25) || { map: {} }).map['./app.js'];
+        const b25 = require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'app.js'));
         const run25 = function (url) {
           const st = { put: [], responded: false };
           const cache = { match: () => Promise.resolve(undefined),
                           put: (k) => { st.put.push(k.url); } };
           const listeners = {};
-          new Function('self', 'CACHE_NAME', 'ASSET_V', 'URL', 'caches', 'fetch', 'Response', fh25)(
-            { addEventListener: (n, fn) => { listeners[n] = fn; } },
-            'mca-v1285', '1275', URL,
+          const r25 = () => { const r = { ok: true, arrayBuffer: () => Promise.resolve(b25.buffer.slice(b25.byteOffset, b25.byteOffset + b25.length)) }; r.clone = () => r; return r; };
+          new Function('self', 'CACHE_NAME', 'URL', 'caches', 'fetch', 'Response', fh25)(
+            { addEventListener: (n, fn) => { listeners[n] = fn; }, location: { href: 'https://x.test/app/sw.js?v=1' } },
+            'mca-v1285', URL,
             { open: () => Promise.resolve(cache) },
-            () => Promise.resolve({ ok: true, clone: () => ({}) }),
+            () => Promise.resolve(r25()),
             { error: () => ({}) });
           listeners.fetch({ request: { url: url, method: 'GET', mode: 'no-cors', destination: 'script' },
                             respondWith: (p) => { st.responded = true; } });
           return st;
         };
-        const ownV = run25('https://x.test/app/app.js?v=1275');
-        const nextV = run25('https://x.test/app/app.js?v=1276');
+        const ownV = run25('https://x.test/app/app.js?v=' + own25);
+        const nextV = run25('https://x.test/app/app.js?v=ffffffffffff');
         const bare = run25('https://x.test/app/icon-192.png');
-        await new Promise(r => setTimeout(r, 0));
+        await new Promise(r => setTimeout(r, 50));   // the stamp check hashes the bytes first
         ok('225 the worker still caches its own version and bare files',
            ownV.put.length === 1 && bare.put.length === 1,
            JSON.stringify({ own: ownV.put, bare: bare.put }));
@@ -15830,7 +15858,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
       {
         const self = fs.readFileSync(p35.join(__dirname, 'photo-inbox-tests.js'), 'utf8');
         const h = self.indexOf("section('199h. The version trio moved together')");
-        const seg = self.slice(h, h + 3000);   // v2007/v2071 (and R9 Step 1, 2600→2800; swaponce 2026-11-30, 2800→3000): the section grows by a history line per new file
+        const seg = self.slice(h, h + 3800);   // v2007/v2071 (and R9 Step 1, 2600→2800; swaponce 2026-11-30, 2800→3000; appfiles 2026-12-12, 3000→3800 — version.js moved the version): the section grows by a history line per new file
         ok('235 §199h derives the trio — no hardcoded build number to hand-edit',
            h > 0 && !/\?v=\d{4}/.test(seg) && !/mca-v\d{4}/.test(seg) &&
            /parseInt\(_vm\[1\], 10\)/.test(seg) && /build \+ 10/.test(seg),

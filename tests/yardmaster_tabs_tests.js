@@ -136,7 +136,8 @@ ok('the held rules are untouched: a blank number is still held, a tab outside th
 section('Page pins (the trio agrees with itself)');
 const sw = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8');
 const idx = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
-const ver = (cfg.match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
+// appfiles (2026-12-12): the version lives in app/version.js
+const ver = (require('fs').readFileSync(require('path').join(__dirname, '..', 'app', 'version.js'), 'utf8').match(/APP_VERSION = 'v0\.9\.(\d+)'/) || [])[1];
 const cache = (sw.match(/CACHE_NAME = 'mca-v(\d+)'/) || [])[1];
 ok('sw.js CACHE_NAME is the app version + 10', ver && cache && +cache === +ver + 10, ver + ' / ' + cache);
 // v0.9.1864: the stamp count is the shared checker's business (see parts_consistency_tests).
