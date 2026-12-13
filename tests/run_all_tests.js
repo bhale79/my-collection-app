@@ -48,6 +48,9 @@ ok('a suite is green when it exits 0, red otherwise — no parsing of pass count
 ok('a "N SKIPPED" verdict is surfaced, not swallowed', /\(\\d\+\) SKIPPED/.test(runnerSrc) && /skipped in ' \+ r\.name/.test(runnerSrc), '');
 ok('an unclassified file turns the run red', /process\.exit\(red\.length \|\| tiers\.unclassified\.length \? 1 : 0\)/.test(runnerSrc), '');
 ok('a hung suite is killed, not waited on forever', /child\.kill\('SIGKILL'\)/.test(runnerSrc) && /TIMEOUT_MS = \{ quick: \d+, browser: \d+ \}/.test(runnerSrc), '');
+// suitetime (2026-12-13, [stated] Brad "Yes"): slow real-Chromium suites (up to 2:45 alone) were killed at 3 min under
+// four-abreast load; the quick tier gives each suite 5 minutes. Pinned so it is not quietly cut back.
+ok('the quick tier gives each suite 5 minutes (suites up to 2:45 alone were killed at 3 under load)', /TIMEOUT_MS = \{ quick: 300000, browser: 1800000 \}/.test(runnerSrc), '');
 ok('the browser tier runs one Chromium at a time (four abreast starved each other into false reds) with half an hour each',
    /runPool\(browserItems, 1\)/.test(runnerSrc) && /browser: 1800000/.test(runnerSrc), '');
 ok('the runner is importable without running (this file imports it)', /if \(require\.main === module\) main\(\);/.test(runnerSrc), '');
@@ -69,7 +72,7 @@ function plantedBattery(mutateRunner) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rr-runall-'));
   const dir = path.join(tmp, 'tests');
   fs.mkdirSync(dir);
-  let src = runnerSrc.replace('const TIMEOUT_MS = { quick: 180000, browser: 1800000 };', 'const TIMEOUT_MS = { quick: 1500, browser: 1800000 };');
+  let src = runnerSrc.replace('const TIMEOUT_MS = { quick: 300000, browser: 1800000 };', 'const TIMEOUT_MS = { quick: 1500, browser: 1800000 };');
   if (src === runnerSrc) throw new Error('TIMEOUT_MS anchor not found in run-all.js');
   if (mutateRunner) src = mutateRunner(src);
   fs.writeFileSync(path.join(dir, 'run-all.js'), src);
@@ -283,7 +286,7 @@ function gitBattery(suites, opts, mutateRunner) {
   fs.writeFileSync(path.join(repo, 'tests', 'lib', 'helper.js'), (opts.helperNames ? '// loads ../../app/' + opts.helperNames + '\n' : '') +
     (opts.helperUsageLine ? "// usage: require('./lib/helper.js')\n" : '') + 'module.exports = 1;\n');
   if (opts.topHelper) fs.writeFileSync(path.join(repo, 'tests', 'silent-audit.js'), 'module.exports = 2;\n');
-  let src = runnerSrc.replace('const TIMEOUT_MS = { quick: 180000, browser: 1800000 };', 'const TIMEOUT_MS = { quick: 15000, browser: 1800000 };');
+  let src = runnerSrc.replace('const TIMEOUT_MS = { quick: 300000, browser: 1800000 };', 'const TIMEOUT_MS = { quick: 15000, browser: 1800000 };');
   if (src === runnerSrc) throw new Error('TIMEOUT_MS anchor not found in run-all.js');
   if (mutateRunner) src = mutateRunner(src);
   fs.writeFileSync(path.join(repo, 'tests', 'run-all.js'), src);

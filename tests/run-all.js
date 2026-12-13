@@ -131,7 +131,12 @@ const AUDITS = ['button-audit.js', 'phone-audit.js', 'silent-audit.js', 'press-a
 // an hour each and is run ONE AT A TIME — four Chromiums abreast starve each
 // other and turn timing waits into false reds (two were killed that way on
 // the tier's first run).
-const TIMEOUT_MS = { quick: 180000, browser: 1800000 };
+// The quick tier: 5 minutes a suite (2026-12-13, suitetime; [stated] Brad 14:29 CT "Yes"). It was 3 minutes;
+// seven real-Chromium suites take 1:50–2:45 ALONE (howmany 137 s, is_yes_no 150 s, photo_words 151 s, swap_once
+// 164 s, tour_layout 159 s, picture_box_1955 110 s, backtruth_review 117 s — the same on live and on the build
+// being gated) and were killed at 180 s with four abreast on the 2-core cloud box: two full runs in a row went
+// 550/557 and 553/557 on nothing but that. A truly hung suite still dies — two minutes later.
+const TIMEOUT_MS = { quick: 300000, browser: 1800000 };
 const RECHECK = { maxRed: 2, aloneRuns: 3 };   // see RE-CHECK ALONE at the top
 
 function classify(name) {
