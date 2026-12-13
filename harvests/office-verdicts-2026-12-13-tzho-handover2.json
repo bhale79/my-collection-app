@@ -1,0 +1,228 @@
+{
+ "title": "Office verdicts — Trainz HO hand-over of 2026-12-13 (Chat 3), part 2: \"which type?\" 22, \"same kind of thing as another maker\" 20",
+ "batches": [
+  "CB-TZHOTYOTHERBRANDS-20261213",
+  "CB-TZHOTYBACHMANN-20261213",
+  "CB-TZHOTYCONCOR-20261213",
+  "CB-TZHOTYRAPIDO-20261213",
+  "CB-TZHOTYWALTHERS-20261213",
+  "CB-TZHOSMOTHERBRANDS-20261213",
+  "CB-TZHOSMATHEARN-20261213",
+  "CB-TZHOSMROUNDHOUSE-20261213",
+  "CB-TZHOSMBROADWAYLIMITED-20261213"
+ ],
+ "said": "[stated] Brad 2026-12-13 08:22 CT \"yes\" (add the 22 \"which type?\" rows), 08:35 CT \"Yes\" (add the 20 \"same kind of thing\" rows); 11:45 CT \"Yes\" (load and add the 42).",
+ "rule": "status approved + decided date in P:Q; every row read by hand by Chat 3 (HANDOVER_2026-12-13_HO_PART_OR_WHOLE_READY.md) and re-checked by the crawl chat against Master Version 3.54: none already on its tab under the same maker; no edits, no rejects.",
+ "rows": [
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00001",
+   "item_num": "3079-C2",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00002",
+   "item_num": "116352",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00003",
+   "item_num": "4553",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00004",
+   "item_num": "96-113",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00005",
+   "item_num": "TS-2",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00006",
+   "item_num": "015-460000",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00007",
+   "item_num": "6330",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00008",
+   "item_num": "3500",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00009",
+   "item_num": "710",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00010",
+   "item_num": "200",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00011",
+   "item_num": "713",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00012",
+   "item_num": "17515",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00013",
+   "item_num": "114133",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYOTHERBRANDS-20261213-00014",
+   "item_num": "RS-609",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYBACHMANN-20261213-00001",
+   "item_num": "60542",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYBACHMANN-20261213-00002",
+   "item_num": "41-0605-G2",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYBACHMANN-20261213-00003",
+   "item_num": "60541",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYBACHMANN-20261213-00004",
+   "item_num": "60537",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYCONCOR-20261213-00001",
+   "item_num": "0004-008203",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYCONCOR-20261213-00002",
+   "item_num": "0001-940701",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYRAPIDO-20261213-00001",
+   "item_num": "10032",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOTYWALTHERS-20261213-00001",
+   "item_num": "932-9318",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00001",
+   "item_num": "8090",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00002",
+   "item_num": "23509",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00003",
+   "item_num": "2200",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00004",
+   "item_num": "31160",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00005",
+   "item_num": "2091",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00006",
+   "item_num": "2008",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00007",
+   "item_num": "4326",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00008",
+   "item_num": "2002",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00009",
+   "item_num": "8038",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00010",
+   "item_num": "30352",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00011",
+   "item_num": "30351",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMOTHERBRANDS-20261213-00012",
+   "item_num": "30354",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMATHEARN-20261213-00001",
+   "item_num": "5005",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMATHEARN-20261213-00002",
+   "item_num": "5235",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMATHEARN-20261213-00003",
+   "item_num": "2430",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMATHEARN-20261213-00004",
+   "item_num": "2429",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMATHEARN-20261213-00005",
+   "item_num": "4208",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMROUNDHOUSE-20261213-00001",
+   "item_num": "1157",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMROUNDHOUSE-20261213-00002",
+   "item_num": "1981",
+   "verdict": "approved"
+  },
+  {
+   "delta_id": "CB-TZHOSMBROADWAYLIMITED-20261213-00001",
+   "item_num": "4839",
+   "verdict": "approved"
+  }
+ ]
+}
