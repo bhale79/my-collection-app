@@ -106,6 +106,8 @@ function loadApp() {
     constLine(cfg, 'REAL_ERA_IDS') +
     constLine(cfg, 'LOOKUP_ONLY_ERAS') +
     constBlock(cfg, 'ERA_TABS') +
+    constBlock(cfg, 'ERA_SCALE') +                        // masterreview (2026-12-13): each tab's own scale, for scale-word
+    constLine(cfg, 'SERVICE_MANUAL_TAB') +                // masterreview: the one paper tab not in ERA_TABS
     constLine(cfg, 'MASTER_TAB_KEYS') +
     constLine(cfg, 'RR_ROW_ID_ALPHABET') + constLine(cfg, 'RR_ROW_ID_LENGTH') +   // v0.9.1880: the Row ID's one definition
     grab(cfg, 'rrIsRowId') + '\n' + grab(cfg, 'rrNewRowId') + '\n' +
@@ -116,7 +118,7 @@ function loadApp() {
     multiBlock(cfg) +                                     // gargauge: "All Gauges" counts the tab's scales
     grab(app, '_scalesOfGauge') + '\n' +
     dedupeKeyFn(ad) + '\n' +
-    'return { MASTER_SHEET_ID, ERAS, REAL_ERA_IDS, LOOKUP_ONLY_ERAS, ERA_TABS, MASTER_TAB_KEYS, ' +
+    'return { MASTER_SHEET_ID, ERAS, REAL_ERA_IDS, LOOKUP_ONLY_ERAS, ERA_TABS, MASTER_TAB_KEYS, ERA_SCALE, SERVICE_MANUAL_TAB, ' +
     'buildMasterColMap, parseMasterRow, _mvPickLatest, _scalesOfGauge, masterDedupeKey, rrIsRowId, rrNewRowId, RR_ROW_ID_ALPHABET, RR_ROW_ID_LENGTH };'
   )();
   lifted.getTypeBucket = w.getTypeBucket;
@@ -282,6 +284,58 @@ function yearsOf(raw) {
   return out;
 }
 
+// ── masterreview (2026-12-13, PLAN_2026-12-13_MASTER_REVIEW step 1) ──────
+// [stated] Brad: "a master list review where we regularly review the list and
+// make sure we don't have errors" — every row checked against its source ONCE,
+// only new or edited rows again. These rules are the cheap first pass: what
+// the hand-reading of the Trainz HO lists (Chat 3, 2026-12-13) kept finding.
+// Each was tried on the whole master (MV 3.56) before it went in; the counts
+// are in the plan. Every one has a planted offender in tests/master_list_tests.js.
+//
+// scale-word: the description names ANOTHER scale ("N Scale PRR Caboose" on an
+// HO tab). Quiet when the description also names the tab's own scale ("HO/N
+// Scale Power Pack"), when the row's own Gauge cell names the other scale (the
+// app then files it there), and when the description starts cut off ("/ N
+// Scale …" — that is desc-cut's to report). Letter scales only: a ratio
+// ("1:32 diecast truck") is the size of a toy, not the track it runs on.
+const SCALE_SAY = { HO: /(?<![&\w])H[O0][\s-]?(scale|gauge)\b/i, N: /(?<![&\w])N[\s-]?(scale|gauge)\b/i, O: /(?<![&\w])O[\s-]?(scale|gauge)\b/,
+                    S: /(?<![&\w])S[\s-]?(scale|gauge)\b/, G: /(?<![&\w])G[\s-]?(scale|gauge)\b/i, Z: /(?<![&\w])Z[\s-]?(scale|gauge)\b/i };
+const SCALE_OWN = { HO: /\bH[O0]\b|1:87/i, N: /\bN\b|1:160/, O: /\bO\b|O-?27|O-?31|1:48/, S: /\bS\b|1:64/, G: /\bG\b|1:29|1:22\.5|1:32|gauge 1|large scale/i, Z: /\bZ\b|1:220/ };
+function tabScaleOf(A, era) { const s = String((A.ERA_SCALE || {})[era] || '').toUpperCase(); return SCALE_SAY[s] ? s : ''; }
+// desc-cut: a description that starts part-way through a phrase — the front of
+// "HO / N Scale …", "HO & O Scale …", "1:150 Road Crossing" was cut off when
+// the row was made. One shape, so one rule (Other HO Brands had 389 on MV 3.56).
+const DESC_CUT = /^\s*(&|\/|\+|,|;|:|\)|\.(?!\.)|and\b|or\b|-)/i;   // "....discontinued" (Ross's own dots) is not a cut
+const DESC_PLACEHOLDER = /^\s*(item\s*#?\s*description|item\s*description|description|n\/?a|tbd|tba|none|unknown|\?+|lorem ipsum.*|test)\s*$/i;
+// type-words: the type says one thing, the words plainly another. Each kind
+// fires only when NO rolling-stock word is in the description ("Gondola w/
+// Ballast Load", "SD45T-2 Tunnel Motor", "Figure 8 Track Pack" stay quiet).
+const TW_ROLLING = { 'Boxcar': 1, 'Caboose': 1, 'Flatcar': 1, 'Gondola': 1, 'Hopper': 1, 'Intermodal': 1, 'Operating Freight': 1, 'Passenger Car': 1, 'Stock Car': 1,
+                     'Tank Car': 1, 'Reefer': 1, 'Vat Car': 1, 'Tender': 1, 'Motorized Unit': 1, 'Diesel Locomotive': 1, 'Electric Locomotive': 1, 'Steam Locomotive': 1 };
+const TW_LOCO = { 'Diesel Locomotive': 1, 'Electric Locomotive': 1, 'Steam Locomotive': 1 };
+const TW_CARWORD = /\b((car|boxcar|box car|hopper|gondola|flat|flatcar|caboose|tank|tanker|reefer|refrigerator|locomotive|loco|engine|diesel|steam|tender|coach|sleeper|diner|observation|baggage|combine|switcher|motor|rdc|handcar|tamper|regulator|vehicle|load|carrier|transporter|trailer|crane|rpo|pullman|vista|dome|unit|set|consist|plow|snowplow|wedge|hauler|lot|rectifier)s?|loaded|carrying|w\/|with|stock|ice ?breaker|heritage|alco|emd|baldwin|fa|fb|pa|pb|geep|(sd|gp|f|e|u|c|ac|es|rs|dash)-?\d+\w*)\b/i;
+const _twPlain = m => String(m.description || '').replace(/\([^)]*\)|"[^"]*"/g, ' ').replace(new RegExp((m.roadName || '').trim() ? (m.roadName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) : '(?!)', 'ig'), ' ');
+const TYPE_WORDS = [
+  { kind: 'decals',  words: /\bdecals?\b|\bdry transfers?\b/i, bad: b => TW_ROLLING[b] },
+  { kind: 'scenery', words: /\b(trees?|grass|foliage|shrubs?|bushes|hedges?|ground ?cover|turf|ballast|talus|flowers?|landscap\w*)\b/i, bad: b => TW_ROLLING[b] },
+  { kind: 'tunnel',  words: /\b(tunnel|portal)s?\b/i, bad: b => b === 'Track' || TW_ROLLING[b], plainOf: d => d.replace(/\btunnels?\b|\bportals?\b/ig, ' '), skip: /tunnel motor|ice ?breaker|tunnel car|figure.?8/i },
+  { kind: 'tender, typed as an engine', words: /\btender\s*(only|\(only\))?\s*$/i, bad: b => TW_LOCO[b], noCarWord: false,
+    skip: /\b(with|w\/|and|&|mit|plus|in)\s*(\S+\s+){0,3}tender\b|\b(loco|locomotive|engine)\b|\d-\d-\d/i },
+  { kind: 'engine, typed as a tender', words: /\b(locomotive|engine)\b/i, bad: b => b === 'Tender', noCarWord: false,
+    skip: /tender\s+(for|from|to|only)|\bfor\s+(\S+\s+){0,3}(locomotive|engine)/i },
+];
+function typeWords(m, A) {
+  if (!m.itemType.trim()) return '';
+  const b = A.getTypeBucket(m); const d = String(m.description || '');
+  for (const t of TYPE_WORDS) {
+    if (!t.words.test(d) || !t.bad(b)) continue;
+    if (t.skip && t.skip.test(d)) continue;
+    if (t.noCarWord !== false) { let plain = _twPlain(m); if (t.plainOf) plain = t.plainOf(plain); if (!t.words.test(_twPlain(m)) || TW_CARWORD.test(plain)) continue; }
+    return t.kind + ': typed "' + m.itemType + '"';
+  }
+  return '';
+}
+
 const RULES = [
   // ── the item number ──
   { id: 'num-missing', sev: 'check', field: 'itemNum', title: 'no item number, but a description',
@@ -332,7 +386,29 @@ const RULES = [
     test: m => { for (const f of ['marketVal', 'msrp']) { const v = String(m[f] || '').trim(); if (!v) continue;
       const nums = (v.replace(/,(?=\d{3})/g, '').match(/\d+(\.\d+)?/g) || []).map(Number);
       if (!nums.length) return f + ': ' + JSON.stringify(v.slice(0, 40));
-      if (nums.some(n => n > 50000)) return f + ': ' + v.slice(0, 40); } return ''; } },
+      if (nums.some(n => n > 50000)) return f + ': ' + v.slice(0, 40); } return ''; } },  // ── masterreview (2026-12-13) ──
+  { id: 'scale-word', sev: 'check', field: 'description', title: 'the description names another scale than the tab\'s ("N Scale caboose" on an HO tab) — wrong tab, or a gauge to fill in',
+    test: (m, ctx) => {
+      const S = tabScaleOf(ctx.A, ctx.era); if (!S) return '';
+      const d = String(m.description || ''); if (DESC_CUT.test(d)) return '';
+      const txt = [d, m.varDesc, m.subType].join(' | ');
+      for (const X of Object.keys(SCALE_SAY)) {
+        if (X === S) continue; const hit = txt.match(SCALE_SAY[X]); if (!hit) continue;
+        if (SCALE_OWN[S].test(txt.replace(hit[0], ' '))) continue;
+        if (ctx.A._scalesOfGauge(m.gauge, ctx.era).map(g => String(g).toUpperCase()).indexOf(X) >= 0) continue;
+        return '"' + hit[0] + '" on a ' + S + ' tab';
+      }
+      return '';
+    } },
+  { id: 'desc-cut', sev: 'check', field: 'description', title: 'description starts part-way through a phrase ("/ N Scale …", "& …", "-72 …") — its front was cut off',
+    test: m => { const d = String(m.description || ''); return (d.trim() && DESC_CUT.test(d)) ? '"' + d.trim().slice(0, 30) + '…"' : ''; } },
+  { id: 'desc-placeholder', sev: 'check', field: 'description', title: 'description is a stand-in, not a description ("Item # Description", "Unknown", "N/A")',
+    test: m => DESC_PLACEHOLDER.test(String(m.description || '')) ? JSON.stringify(m.description.trim()) : '' },
+  { id: 'type-words', sev: 'look', field: 'itemType', title: 'the type says one thing, the words plainly another (decals or scenery typed as a car, a tunnel portal typed as Track, a tender typed as an engine)',
+    test: (m, ctx) => typeWords(m, ctx.A) },
+  { id: 'num-is-road', sev: 'look', field: 'itemNum', title: 'the item number is the car\'s road number ("…Boxcar #45492") on a Trainz-listed row — the catalog number may be missing',
+    test: m => { const n = m.itemNum.trim(); if (!/^\d{2,7}$/.test(n) || !/trainz\.com/i.test(m.refLink || '')) return ''; const d = String(m.description || '').trim();
+      if (d.startsWith(n)) return ''; return new RegExp('#\\s?' + n + '\\b').test(d) ? '"#' + n + '" in the description' : ''; } },
 ];
 function _fmtYear(raw) {
   // the app's own display rule reduces '1957-01-01' → '1957'; reuse it
@@ -404,12 +480,18 @@ const TAB_RULES = [
   { id: 'row-id-missing', sev: 'check', field: 'rowId', title: 'a row with no Row ID (every row on an item tab gets one — the Office and the master edits mint them)' },
   { id: 'row-id-bad', sev: 'check', field: 'rowId', title: 'a Row ID that is not one (10 characters from the Row ID alphabet, config.js)' },
   { id: 'row-id-dup', sev: 'check', field: 'rowId', title: 'the same Row ID on two rows — anywhere in the master; an ID must name ONE row' },
+  // masterreview (2026-12-13)
+  { id: 'two-makers', sev: 'look', field: 'manufacturer', title: 'one item under two makers\' names — same number, same scale, same words, one row on an "Other … Brands" tab (a re-badge to note in Also Sold As, or the extra row to remove)' },
 ];
-const ALL_RULES = RULES.concat(TAB_RULES);
+const ALL_RULES = RULES.concat(TAB_RULES);   // masterreview: SHAPE_RULES joins it below, where it is defined
 
 // ── checking one tab ─────────────────────────────────────────────────────
-function checkTab(A, t, csvRows) {
-  const res = { tab: t.tab, era: t.era, rowsChecked: 0, flags: [], header: null, headerOk: true };
+// opts.only (masterreview 2026-12-13): a Set of rule ids — the parts catalogs
+// are walked with the few rules that fit any row (PARTS_RULE_IDS), not the
+// rolling-stock ones (a part has no road, no era years, no scale word).
+function checkTab(A, t, csvRows, opts) {
+  opts = opts || {};
+  const res = { tab: t.tab, era: t.era, rowsChecked: 0, flags: [], header: null, headerOk: true, kind: t.kind || 'items' };
   if (!csvRows || !csvRows.length) { res.headerOk = false; return res; }
   const cm = A.buildMasterColMap(csvRows[0]);
   res.header = csvRows[0];
@@ -420,7 +502,7 @@ function checkTab(A, t, csvRows) {
   for (let n = 1; n < csvRows.length; n++) {
     const r = csvRows[n];
     if (!r || !r.some(c => String(c || '').trim())) continue;   // a blank row — skipped, but it keeps its row number
-    const m = A.parseMasterRow(r, t.tab, cm); m._era = t.era; m._sheetRow = n + 1;
+    const m = A.parseMasterRow(r, t.tab, cm); m._era = t.era; m._sheetRow = n + 1; m._tab = t.tab;
     parsed.push(m);
   }
   res.rowsChecked = parsed.length;
@@ -437,13 +519,15 @@ function checkTab(A, t, csvRows) {
     if (ROAD_BUCKETS[b] && !/undecorated|unlettered|unpainted|undec\b/i.test(m.description + ' ' + m.varDesc + ' ' + m.subType)) { cov.roadOf++; if (m.roadName.trim()) cov.road++; }
   });
   res.coverage = cov;
+  res._parsed = parsed;   // kept for the whole-catalog checks and the rows file; never written out
+  const rules = opts.only ? RULES.filter(r => opts.only.has(r.id)) : RULES;
   parsed.forEach(m => {
-    RULES.forEach(rule => {
+    rules.forEach(rule => {
       let note = ''; try { note = rule.test(m, ctx); } catch (e) { note = 'rule threw: ' + e.message; }
       if (note) res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: rule.id, field: rule.field, value: String(m[rule.field] == null ? '' : m[rule.field]), note: String(note) });
     });
   });
-  tabRules(parsed, A).forEach(f => { const m = parsed[f.i]; res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: f.id, field: f.field, value: String(m[f.field] == null ? '' : m[f.field]), note: f.note }); });   // the cell of the rule's own field (review finding 2: a maker gap shows the maker cell)
+  tabRules(parsed, A).filter(f => !opts.only || opts.only.has(f.id)).forEach(f => { const m = parsed[f.i]; res.flags.push({ tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation, rule: f.id, field: f.field, value: String(m[f.field] == null ? '' : m[f.field]), note: f.note }); });   // the cell of the rule's own field (review finding 2: a maker gap shows the maker cell)
   // v0.9.1880: Row IDs — only where the tab has the column. Duplicates are
   // judged across the WHOLE master afterwards (rowIdDuplicates), so this keeps
   // every ID it saw.
@@ -458,8 +542,175 @@ function checkTab(A, t, csvRows) {
       res.rowIds.push({ id, tab: t.tab, row: m._sheetRow, itemNum: m.itemNum, variation: m.variation });
     });
   }
+  // masterreview: every flag carries its row's key (Row ID, or tab + number +
+  // variation) so a row checked against its source can quiet it (--checked)
+  const byRow = {}; parsed.forEach(m => { byRow[m._sheetRow] = m; });
+  res.flags.forEach(f => { if (f.k === undefined && byRow[f.row]) f.k = rowKey(A, byRow[f.row]); });
   return res;
 }
+// ── masterreview: the row's key and fingerprint — ONE definition ──────────
+// The record of rows checked against their source (CHECKED.jsonl on Brad's
+// PC) is keyed by these and nothing else: the PC tools read them from the
+// rows file this audit writes (--rows-out), they never work them out again.
+// Key: the Row ID; a tab with no Row ID column → tab + number + variation.
+// Fingerprint: the cells a source check looks at — when any of them changes,
+// the row is "edited" and goes back on the to-check list.
+const crypto = require('crypto');
+const FP_FIELDS = ['itemNum', 'description', 'itemType', 'roadName', 'gauge', 'manufacturer', 'variation', 'refLink'];
+function rowKey(A, m) {
+  const id = String(m.rowId || '').trim();
+  if (id && A.rrIsRowId(id)) return id;
+  return m._tab + '|' + String(m.itemNum || '').trim() + '|' + String(m.variation || '').trim();
+}
+function rowFingerprint(m) {
+  return crypto.createHash('sha1').update(FP_FIELDS.map(f => String(m[f] == null ? '' : m[f]).trim()).join('\u001f')).digest('hex').slice(0, 16);
+}
+const PARTS_RULE_IDS = new Set(['num-missing', 'num-header', 'num-date', 'num-space', 'desc-missing', 'desc-placeholder', 'text-entity', 'text-markup', 'link-bad', 'dup-exact']);
+// the parts catalogs — lookup-only eras, walked with PARTS_RULE_IDS
+function partsTabs(A, only) {
+  const out = A.LOOKUP_ONLY_ERAS.map(era => ({ era, key: 'items', tab: (A.ERA_TABS[era] || {}).items, kind: 'parts' })).filter(t => t.tab);
+  return (only && only.length) ? out.filter(t => only.indexOf(t.tab) >= 0) : out;
+}
+// masterreview (2026-12-13): one item sold under two makers' names. The same
+// number (or the number without a 3-digit dealer prefix: Walthers 933-1263 =
+// 1263), the same scale, the same words (at least 2 shared and 60% of the
+// shorter description), two makers — and one of the rows on an "Other …
+// Brands" tab, where loaded lists land (Coca-Cola / Athearn billboards,
+// Heljan / Con-Cor kits, Scene Master / Walthers). Across the whole catalog,
+// so it runs once after every tab is read, like the Row ID check. Quiet when
+// either row's "Also Sold As" names the other maker (the app already knows).
+// Measured on MV 3.56 before it went in: 240 pairs over all tabs would have
+// been 516 (K-Line-by-Lionel, Williams reissues — known, by design).
+const TWO_MAKER_STOP = new Set('the a an and or of with for in on to kit set pack ho n o s g scale gauge car built up ready run rtr assembled plastic model building pcs pc piece pieces x'.split(' '));
+function _tmWords(s) { return new Set(String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !TWO_MAKER_STOP.has(w))); }
+function rowMaker(A, m) { const mk = String(m.manufacturer || '').trim(); if (mk) return mk; const e = (A.ERAS[m._era] || {}).manufacturer; return e || m._tab; }
+const _isOtherTab = t => /^Other (HO|N|O) Brands$/.test(t);
+function twoMakerFlags(results, A) {
+  const g = {};
+  results.forEach(r => (r._parsed || []).forEach(m => {
+    const sc = tabScaleOf(A, m._era); if (!sc || / - (Boxes|Paper)$/.test(m._tab)) return;
+    const n = m.itemNum.trim().toUpperCase().replace(/\s+/g, ''); if (n.length < 3) return;
+    const ks = [n]; const bare = n.replace(/^\d{3}-/, ''); if (bare !== n && bare.length >= 3) ks.push(bare);
+    ks.forEach(k => { (g[sc + '|' + k] = g[sc + '|' + k] || []).push(m); });
+  }));
+  const out = [], seen = new Set();
+  Object.keys(g).forEach(k => {
+    const L = g[k]; if (L.length < 2) return;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const x = L[i], y = L[j];
+      if (!_isOtherTab(x._tab) && !_isOtherTab(y._tab)) continue;
+      const mx = rowMaker(A, x), my = rowMaker(A, y); if (mx.toLowerCase() === my.toLowerCase()) continue;
+      if (String(x.alsoSoldAs || '').toLowerCase().indexOf(my.toLowerCase()) >= 0 || String(y.alsoSoldAs || '').toLowerCase().indexOf(mx.toLowerCase()) >= 0) continue;
+      const wx = _tmWords(x.description), wy = _tmWords(y.description); if (!wx.size || !wy.size) continue;
+      let inter = 0; wx.forEach(w => { if (wy.has(w)) inter++; });
+      if (inter < 2 || inter / Math.min(wx.size, wy.size) < 0.6) continue;
+      const flagRow = _isOtherTab(y._tab) ? y : x, other = flagRow === y ? x : y;
+      const id = flagRow._tab + '|' + flagRow._sheetRow + '|' + other._tab + '|' + other._sheetRow; if (seen.has(id)) continue; seen.add(id);
+      out.push({ tab: flagRow._tab, row: flagRow._sheetRow, itemNum: flagRow.itemNum, variation: flagRow.variation, rule: 'two-makers', field: 'manufacturer',
+                 value: rowMaker(A, flagRow), note: 'also ' + other._tab + ' ' + other.itemNum + ' under ' + rowMaker(A, other) + ' ("' + String(other.description).slice(0, 50) + '")', k: rowKey(A, flagRow) });
+    }
+  });
+  return out;
+}
+
+// ── masterreview: the tabs with their own shape — ONE table ───────────────
+// Sets, Companions, Catalogs, Instruction Sheets and the Service Manual are
+// not item tabs (no Item Number / Description header), so they are read by
+// header NAME here. Each kind names the columns that make a row ONE row (its
+// key), and — for Sets and Companions — which columns must name an item that
+// is on the era's item tab (refs). The tab names come from ERA_TABS and
+// SERVICE_MANUAL_TAB (config.js), never typed here.
+const SHAPES = {
+  sets:          { key: ['Set Number', 'Year', 'Set Name'], refCols: /^(steam engine|tender|diesel|car \d+|accessor)/i },
+  companions:    { key: ['Engine Item #', 'Engine Variation', 'Companion Item #'], refCols: /^(engine item #|companion item #)$/i },
+  catalogs:      { key: ['Catalog ID'] },
+  instrSheets:   { key: ['Instruction Sheet ID'] },
+  serviceManual: { key: ['Sheet ID'] },
+};
+const SHAPE_RULES = [
+  { id: 'key-missing', sev: 'check', field: 'key', title: 'a row with words in it but nothing in its first (key) column — Sets, Companions, Catalogs, Instruction Sheets, Service Manual' },
+  { id: 'key-dup', sev: 'check', field: 'key', title: 'two rows with the same key (Catalog ID, Sheet ID; a set\'s number + year + name; an engine + its companion)' },
+  { id: 'key-space', sev: 'check', field: 'key', title: 'a key with stray spaces (breaks exact matches)' },
+  { id: 'key-date', sev: 'check', field: 'key', title: 'a key stored as a date (the S103 bug, on a paper tab)' },
+  { id: 'ref-missing', sev: 'look', field: 'ref', title: 'a set piece or companion that names an item number the era\'s item tab does not have (no row, no dashed variation of it)' },
+];
+SHAPE_RULES.forEach(r => ALL_RULES.push(r));
+function shapeTabs(A, only) {
+  const out = [];
+  A.REAL_ERA_IDS.forEach(era => {
+    const et = A.ERA_TABS[era] || {};
+    ['sets', 'companions', 'catalogs', 'instrSheets'].forEach(k => { if (et[k]) out.push({ era, key: k, tab: et[k], kind: 'shape' }); });
+  });
+  if (A.SERVICE_MANUAL_TAB) out.push({ era: 'pw', key: 'serviceManual', tab: A.SERVICE_MANUAL_TAB, kind: 'shape' });
+  return (only && only.length) ? out.filter(t => only.indexOf(t.tab) >= 0) : out;
+}
+function _yearCellOk(v) {
+  if (yearsOf(v) !== null || looksLikeDate(v)) return true;
+  if (/^(no date|undated|n\/?a|unknown|\?)$/i.test(v)) return true;
+  let m = v.match(/^(\d{1,2})-(\d{2})$/); if (m) return +m[1] >= 1 && +m[1] <= 12;   // the Service Manual's own "9-49" (month-year printed)
+  return /\b(19|20)\d\d\b/.test(v);   // "Oct. 1, 1948", "Fall 1955 (reprint)"
+}
+// itemSet: the era's item numbers, upper-cased — a reference is good when the
+// number is there, its base (no P/T/C, no dashes — baseItemNum's bridge) is,
+// or a dashed variation of it is (6454 has only 6454-1, 6454-25 … rows).
+function _refFound(num, itemSet, baseSet, prefixSet) {
+  const n = String(num || '').trim().toUpperCase(); if (!n) return true;
+  const b = n.replace(/-?[PTC]$/, '').replace(/-/g, '');
+  return itemSet.has(n) || baseSet.has(b) || prefixSet.has(n);
+}
+function checkShapeTab(A, t, csvRows, itemNums) {
+  const res = { tab: t.tab, era: t.era, rowsChecked: 0, flags: [], header: null, headerOk: true, kind: 'shape', _shapeRows: [] };
+  if (!csvRows || !csvRows.length) { res.headerOk = false; return res; }
+  const H = csvRows[0].map(h => String(h || '').trim()); res.header = H;
+  const sh = SHAPES[t.key]; const col = name => H.findIndex(h => h.toLowerCase() === name.toLowerCase());
+  const keyCols = sh.key.map(col);
+  if (keyCols[0] < 0) { res.headerOk = false; res.flags.push({ tab: t.tab, row: 1, itemNum: '', variation: '', rule: 'tab-header', field: '', note: 'no "' + sh.key[0] + '" column in row 1' }); return res; }
+  const yearCols = H.map((h, i) => /^year\b|^date printed$/i.test(h) ? i : -1).filter(i => i >= 0);
+  const linkCols = H.map((h, i) => /link|url/i.test(h) ? i : -1).filter(i => i >= 0);
+  const refCols = sh.refCols ? H.map((h, i) => sh.refCols.test(h) ? i : -1).filter(i => i >= 0) : [];
+  const seen = {};
+  const flag = (n, key, rule, field, value, note) => res.flags.push({ tab: t.tab, row: n + 1, itemNum: key, variation: '', rule, field, value: String(value == null ? '' : value), note, k: t.tab + '|' + key });
+  for (let n = 1; n < csvRows.length; n++) {
+    const r = csvRows[n]; if (!r || !r.some(c => String(c || '').trim())) continue;
+    res.rowsChecked++;
+    const raw0 = String(r[keyCols[0]] == null ? '' : r[keyCols[0]]);
+    const key = keyCols.map(i => i < 0 ? '' : String(r[i] == null ? '' : r[i]).trim()).join(' · ').replace(/( · )+$/, '');
+    res._shapeRows.push({ k: t.tab + '|' + key, fp: crypto.createHash('sha1').update(r.map(c => String(c == null ? '' : c).trim()).join('\u001f')).digest('hex').slice(0, 16), tab: t.tab, n: raw0.trim(), row: n + 1, link: linkCols.map(i => String(r[i] || '').trim()).filter(Boolean)[0] || '' });
+    if (!raw0.trim()) { flag(n, '', 'key-missing', 'key', '', 'no ' + sh.key[0]); continue; }
+    if (raw0 !== raw0.trim() || /\s{2,}/.test(raw0)) flag(n, key, 'key-space', 'key', raw0, JSON.stringify(raw0));
+    if (looksLikeDate(raw0.trim())) flag(n, key, 'key-date', 'key', raw0, 'reads as a date: ' + raw0.trim());
+    (seen[key] = seen[key] || []).push(n);
+    r.forEach((v, i) => {
+      v = String(v == null ? '' : v);
+      if (ENTITY.test(v)) flag(n, key, 'text-entity', 'key', v.slice(0, 40), H[i] + ': ' + v.match(ENTITY)[0]);
+      const hit = markupIn(v); if (hit) flag(n, key, 'text-markup', 'key', v.slice(0, 40), H[i] + ': ' + hit.slice(0, 40));
+    });
+    yearCols.forEach(i => { const v = String(r[i] || '').trim(); if (v && !_yearCellOk(v)) flag(n, key, 'year-unreadable', 'key', v, H[i] + ': ' + JSON.stringify(v)); });
+    linkCols.forEach(i => { const v = String(r[i] || '').trim(); if (v && !/^https?:\/\/\S+$/i.test(v)) flag(n, key, 'link-bad', 'key', v, H[i] + ': ' + JSON.stringify(v.slice(0, 60))); });
+    if (itemNums && refCols.length) refCols.forEach(i => {
+      const v = String(r[i] || '').trim(); if (!v) return;
+      const num = v.split(/[\s,(]/)[0];
+      if (_refFound(num, itemNums.all, itemNums.base, itemNums.prefix)) return;
+      // the near spellings the item tab DOES have — Lionel's X boxcars (3464 / X3464), a trailing X, a "-100" component number
+      const U = num.toUpperCase(), near = ['X' + U, U.replace(/^X/, ''), U.replace(/X$/, ''), U.replace(/-\d+X?$/, ''), U.replace(/X(-\d+)$/, '$1')]
+        .filter((x, j, a) => x && x !== U && a.indexOf(x) === j && itemNums.all.has(x));
+      flag(n, key, 'ref-missing', 'ref', v, H[i] + ' "' + v.slice(0, 40) + '" is not on ' + itemNums.tab + (near.length ? ' (it has ' + near.map(x => '"' + x + '"').join(', ') + ')' : ''));
+    });
+  }
+  Object.keys(seen).forEach(key => { const g = seen[key]; if (g.length > 1) g.forEach(n => flag(n, key, 'key-dup', 'key', key, 'also on sheet row ' + g.filter(x => x !== n).map(x => x + 1).join(', '))); });
+  return res;
+}
+// The item numbers of an era's item tab, for the Sets / Companions references.
+function itemNumsOf(result) {
+  const all = new Set(), base = new Set(), prefix = new Set();
+  (result._parsed || []).forEach(m => {
+    const n = m.itemNum.trim().toUpperCase(); if (!n) return;
+    all.add(n); base.add(n.replace(/-?[PTC]$/, '').replace(/-/g, ''));
+    const d = n.indexOf('-'); if (d > 0) prefix.add(n.slice(0, d));
+  });
+  return { all, base, prefix, tab: result.tab };
+}
+
 // The same Row ID twice — within a tab or across tabs — is one flag per row
 // that carries it, each naming where else the ID sits.
 function rowIdDuplicates(results) {
@@ -470,7 +721,7 @@ function rowIdDuplicates(results) {
     const g = by[id]; if (g.length < 2) return;
     g.forEach(x => {
       const others = g.filter(y => y !== x).map(y => y.tab + ' row ' + y.row).join(', ');
-      out.push({ tab: x.tab, row: x.row, itemNum: x.itemNum, variation: x.variation, rule: 'row-id-dup', field: 'rowId', value: id, note: 'Row ID ' + id + ' is also on ' + others });
+      out.push({ tab: x.tab, row: x.row, itemNum: x.itemNum, variation: x.variation, rule: 'row-id-dup', field: 'rowId', value: id, note: 'Row ID ' + id + ' is also on ' + others, k: id });
     });
   });
   return out;
@@ -504,7 +755,8 @@ function md(S) {
          S.tabs.reduce((a, t) => a + t.rowsChecked, 0).toLocaleString() + ' rows checked, ' + S.flags.length.toLocaleString() + ' flags**' +
          (m.prevDate ? (' — **' + S.fresh.length.toLocaleString() + ' new** since ' + m.prevDate + ', **' + S.cleared.length.toLocaleString() + ' cleared**.') : ' (first run — every flag counts as new).'));
   L.push('');
-  L.push('Not walked (their own shapes): the parts catalogs (' + m.skippedParts.join(', ') + ') and the Catalogs / Sets / Companions / Instruction Sheets tabs.');
+  L.push('Walked by their own shape (masterreview, 2026-12-13): the parts catalogs (' + m.skippedParts.join(', ') + ') with the rules that fit any row, and the Catalogs / Sets / Companions / Instruction Sheets / Service Manual tabs by their key columns.' +
+         (m.checkedFile ? (' **' + (m.quieted || 0).toLocaleString() + ' flags quieted** by rows checked against their source (' + m.checkedFile + ', fingerprint unchanged).') : ''));
   L.push('');
   L.push('**check** = almost certainly wrong, fix it · **look** = worth an eye, may be fine (a road-less flatcar, a year the era does not cover).');
   L.push('');
@@ -565,6 +817,23 @@ function flagsCsv(S) {
   return L.join('\n') + '\n';
 }
 
+// ── masterreview: the record of rows checked against their source ──────────
+// CHECKED.jsonl (Brad's PC, _Claude_Work_Files\master_review\) — one line per
+// check, appended, never rewritten: {"k": row key, "fp": fingerprint when
+// checked, "ok": "*" or [rule ids the checker cleared], "date", "by", "src"}.
+// Web-page code and Row ID faults are never quieted: those are never "fine".
+const NEVER_QUIET = new Set(['text-markup', 'row-id-missing', 'row-id-bad', 'row-id-dup', 'tab-header', 'tab-unreadable']);
+function loadChecked(file) {
+  const by = {};
+  String(fs.readFileSync(file, 'utf8')).split(/\r?\n/).forEach(line => {
+    line = line.trim(); if (!line) return;
+    let e; try { e = JSON.parse(line); } catch (err) { throw new Error(file + ': a line that is not JSON: ' + line.slice(0, 80)); }
+    if (!e.k || !e.fp) throw new Error(file + ': a line with no k or fp: ' + line.slice(0, 80));
+    (by[e.k] = by[e.k] || []).push(e);
+  });
+  return by;
+}
+
 // ── main ─────────────────────────────────────────────────────────────────
 async function run(opts) {
   const A = loadApp();
@@ -585,17 +854,64 @@ async function run(opts) {
     results.push(checkTab(A, t, rows));
     if (opts.log) opts.log(t.tab + ': ' + results[results.length - 1].rowsChecked + ' rows, ' + results[results.length - 1].flags.length + ' flags');
   }
+  // masterreview (2026-12-13): the parts catalogs (the rules that fit any row)
+  // and the tabs with their own shape — walked, no longer skipped
+  for (const t of partsTabs(A, opts.tabs)) {
+    let rows = null;
+    try { rows = await readTab(A, t.tab, opts.fixture); }
+    catch (e) { results.push({ tab: t.tab, era: t.era, kind: 'parts', rowsChecked: 0, flags: [{ tab: t.tab, row: 0, itemNum: '', variation: '', rule: 'tab-unreadable', field: '', note: e.message }], headerOk: false }); continue; }
+    if (rows === null) continue;
+    t.kind = 'parts'; results.push(checkTab(A, t, rows, { only: PARTS_RULE_IDS }));
+    if (opts.log) opts.log(t.tab + ' (parts): ' + results[results.length - 1].rowsChecked + ' rows, ' + results[results.length - 1].flags.length + ' flags');
+  }
+  for (const t of shapeTabs(A, opts.tabs)) {
+    let rows = null;
+    try { rows = await readTab(A, t.tab, opts.fixture); }
+    catch (e) { results.push({ tab: t.tab, era: t.era, kind: 'shape', rowsChecked: 0, flags: [{ tab: t.tab, row: 0, itemNum: '', variation: '', rule: 'tab-unreadable', field: '', note: e.message }], headerOk: false }); continue; }
+    if (rows === null) continue;
+    const itemTab = (A.ERA_TABS[t.era] || {}).items, itemRes = results.find(r => r.tab === itemTab && r._parsed);
+    results.push(checkShapeTab(A, t, rows, itemRes ? itemNumsOf(itemRes) : null));
+    if (opts.log) opts.log(t.tab + ' (own shape): ' + results[results.length - 1].rowsChecked + ' rows, ' + results[results.length - 1].flags.length + ' flags');
+  }
   // v0.9.1880: one Row ID, one row — across every tab read this run
   const _dups = rowIdDuplicates(results);
   if (_dups.length) _dups.forEach(f => { const r = results.find(x => x.tab === f.tab); if (r) r.flags.push(f); });
+  // masterreview: one item under two makers — across every item tab read this run
+  twoMakerFlags(results, A).forEach(f => { const r = results.find(x => x.tab === f.tab); if (r) r.flags.push(f); });
+  // masterreview: the rows (key + fingerprint) — for the rows file and the record
+  const rowList = [];
+  results.forEach(r => {
+    (r._parsed || []).forEach(m => rowList.push({ k: rowKey(A, m), fp: rowFingerprint(m), tab: r.tab, n: m.itemNum.trim(), v: String(m.variation || '').trim(), row: m._sheetRow, link: String(m.refLink || '').trim() }));
+    (r._shapeRows || []).forEach(x => rowList.push(x));
+  });
+  // --checked: a row checked against its source quiets the flags the checker
+  // cleared — only while its fingerprint is unchanged (an edit brings them back)
+  let quieted = 0;
+  if (opts.checked) {
+    const fpOf = {}; rowList.forEach(x => { (fpOf[x.k] = fpOf[x.k] || new Set()).add(x.fp); });
+    const ok = loadChecked(opts.checked);
+    results.forEach(r => {
+      r.flags = r.flags.filter(f => {
+        if (!f.k || NEVER_QUIET.has(f.rule)) return true;
+        const es = ok[f.k]; if (!es) return true;
+        const live = fpOf[f.k] || new Set();
+        const hit = es.some(e => live.has(e.fp) && (e.ok === '*' || (Array.isArray(e.ok) && e.ok.indexOf(f.rule) >= 0)));
+        if (hit) { quieted++; return false; }
+        return true;
+      });
+    });
+  }
   const prev = opts.prev ? JSON.parse(fs.readFileSync(opts.prev, 'utf8')) : null;
   const date = opts.date || new Date().toISOString().slice(0, 10);
-  const meta = { date, masterVersion, prevDate: prev ? prev.date : '', skippedParts: A.LOOKUP_ONLY_ERAS.map(e => (A.ERA_TABS[e] || {}).items).filter(Boolean) };
+  const meta = { date, masterVersion, prevDate: prev ? prev.date : '', skippedParts: A.LOOKUP_ONLY_ERAS.map(e => (A.ERA_TABS[e] || {}).items).filter(Boolean),
+                 quieted, checkedFile: opts.checked ? path.basename(opts.checked) : '' };
   const S = summarize(results, prev, meta);
+  S.rows = rowList;
   if (opts.out) {
     fs.mkdirSync(opts.out, { recursive: true });
     fs.writeFileSync(path.join(opts.out, 'MASTER_AUDIT_' + date + '.md'), md(S));
     fs.writeFileSync(path.join(opts.out, 'MASTER_AUDIT_' + date + '_flags.csv'), flagsCsv(S));
+    if (opts.rowsOut) fs.writeFileSync(opts.rowsOut, require('zlib').gzipSync(rowList.map(x => JSON.stringify(x)).join('\n') + '\n'));
     fs.writeFileSync(path.join(opts.out, 'STATE.json'), JSON.stringify({ date, masterVersion, keys: S.keys, counts: Object.fromEntries(Object.keys(S.perRule).map(k => [k, S.perRule[k].total])) }, null, 1));
   }
   return S;
@@ -604,12 +920,12 @@ async function run(opts) {
 if (require.main === module) {
   const a = process.argv.slice(2);
   const get = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
-  const opts = { out: get('--out'), prev: get('--prev'), fixture: get('--fixture'), date: get('--date'),
+  const opts = { out: get('--out'), prev: get('--prev'), fixture: get('--fixture'), date: get('--date'), checked: get('--checked'), rowsOut: get('--rows-out'),
                  tabs: get('--tabs') ? get('--tabs').split(',').map(s => s.trim()).filter(Boolean) : null, log: s => console.log('  ' + s) };
-  if (!opts.out) { console.log('usage: node tools/master-audit/audit.js --out <dir> [--prev STATE.json] [--tabs "A,B"] [--fixture <dir>] [--date YYYY-MM-DD]'); process.exit(2); }
+  if (!opts.out) { console.log('usage: node tools/master-audit/audit.js --out <dir> [--prev STATE.json] [--tabs "A,B"] [--fixture <dir>] [--date YYYY-MM-DD] [--checked CHECKED.jsonl] [--rows-out ROWS.jsonl.gz]'); process.exit(2); }
   run(opts).then(S => {
     console.log('\n' + S.tabs.length + ' tabs, ' + S.tabs.reduce((x, t) => x + t.rowsChecked, 0) + ' rows, ' + S.flags.length + ' flags (' + S.fresh.length + ' new, ' + S.cleared.length + ' cleared) → ' + opts.out);
   }).catch(e => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });
 }
 
-module.exports = { markupIn, loadApp, auditTabs, parseCsv, checkTab, rowIdDuplicates, summarize, md, flagsCsv, flagKey, run, RULES, TAB_RULES, ALL_RULES, yearsOf, looksLikeDate, readTab, loadGids, gidMapFromHtml, exportUrl, htmlviewUrl, jsUnescape };
+module.exports = { partsTabs, shapeTabs, checkShapeTab, twoMakerFlags, rowKey, rowFingerprint, loadChecked, SHAPES, SHAPE_RULES, PARTS_RULE_IDS, FP_FIELDS, NEVER_QUIET, typeWords, markupIn, loadApp, auditTabs, parseCsv, checkTab, rowIdDuplicates, summarize, md, flagsCsv, flagKey, run, RULES, TAB_RULES, ALL_RULES, yearsOf, looksLikeDate, readTab, loadGids, gidMapFromHtml, exportUrl, htmlviewUrl, jsUnescape };

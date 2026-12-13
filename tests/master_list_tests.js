@@ -80,7 +80,28 @@ const BAD = {
   'dup-exact-2':        row({ itemNum: '9015', itemType: 'Boxcar', roadName: 'Erie', description: 'the same row twice', yearProd: '1957' }),
   'dup-key-1':          row({ itemNum: '9016', itemType: 'Boxcar', roadName: 'Erie', description: 'one product, one story', yearProd: '1957' }),
   'dup-key-2':          row({ itemNum: '9016', itemType: 'Boxcar', roadName: 'Lackawanna', description: 'one product, another story', yearProd: '1957' }),
+  // masterreview (2026-12-13) — one planted row per new rule
+  'scale-word':         row({ itemNum: '9030', itemType: 'Boxcar', roadName: 'Erie', description: 'HO Scale Erie Boxcar' }),               // HO words on an O tab
+  'desc-cut':           row({ itemNum: '9031', itemType: 'Accessory', description: '/ N Scale Under-Table Switch Machine' }),           // the front of "HO / N Scale …" cut off
+  'desc-cut-dash':      row({ itemNum: '9032', itemType: 'Track', description: '-72 Half Curved Track' }),                               // "O-72" cut
+  'desc-placeholder':   row({ itemNum: '9033', itemType: 'Accessory', description: 'Item # Description' }),
+  'type-words-tunnel':  row({ itemNum: '9034', itemType: 'Track', description: 'Double Track Random Stone Tunnel Portal' }),
+  'type-words-tender':  row({ itemNum: '9035', itemType: 'Steam Locomotive', roadName: 'Pennsylvania', description: 'PRR Long Distance Coal Tender' }),
+  'type-words-decal':   row({ itemNum: '9036', itemType: 'Boxcar', roadName: 'Erie', description: 'Erie Railroad Lettering Decals' }),
+  'num-is-road':        row({ itemNum: '45492', itemType: 'Boxcar', roadName: 'Soo Line', description: 'Soo Line Billboard Boxcar #45492', refLink: 'https://www.trainz.com/products/x' }),
 };
+// …and the look-alikes that must stay QUIET (they join GOOD, so C3 proves it)
+const QUIET_NEW = [
+  row({ itemNum: '9040', itemType: 'Accessory', description: 'HO/O Scale Signal Bridge' }),                                         // names the tab's own scale too
+  row({ itemNum: '9041', itemType: 'Accessory', description: '1:87 Scale Diecast Delivery Truck' }),                                // a ratio is a toy's size, not the track
+  row({ itemNum: '9042', itemType: 'Boxcar', roadName: 'L&N', description: 'L&N Scale Test Boxcar' }),                               // "L&N Scale" is not N scale
+  row({ itemNum: '9043', itemType: 'Gondola', roadName: 'New York Central', description: 'NYC Gondola w/Ballast Load' }),             // a load, not scenery
+  row({ itemNum: '9044', itemType: 'Diesel Locomotive', roadName: 'Santa Fe', description: 'SD45T-2 Tunnel Motor Diesel' }),          // a tunnel motor, not a tunnel
+  row({ itemNum: '9045', itemType: 'Steam Locomotive', roadName: 'Pennsylvania', description: '4-6-2 Pacific with Tender' }),          // an engine with its tender
+  row({ itemNum: '9046', itemType: 'Accessory', description: '....discontinued..... Semaphore Lower Quadrant' }),                   // Ross's own dots, not a cut
+  row({ itemNum: '45493', itemType: 'Boxcar', roadName: 'Soo Line', description: '45493 Soo Line Boxcar #45493', refLink: 'https://www.trainz.com/products/y' }),   // starts with its own number
+  row({ itemNum: '45494', itemType: 'Boxcar', roadName: 'Soo Line', description: 'Soo Line Boxcar #45494', refLink: 'https://example.org/45494' }),               // not a Trainz row
+];
 // a legit Atlas-style pair: same number, 3-rail and 2-rail — NOT a duplicate
 const RAIL_PAIR = [
   row({ itemNum: '9017', itemType: 'Boxcar', roadName: 'Erie', description: 'two rails or three', yearProd: '2010' }).concat(['Master', '3-Rail', '79.95']),
@@ -107,6 +128,42 @@ const PREWAR = [
   row({ itemNum: '9022', itemType: 'Boxcar', roadName: 'Lionel Lines', description: 'one Row ID on two rows, the first', gauge: 'O', yearProd: '1935' }),         // row-id-dup
   row({ itemNum: '9023', itemType: 'Boxcar', roadName: 'Lionel Lines', description: 'one Row ID on two rows, the second', gauge: 'O', yearProd: '1936' }),        // row-id-dup
 ];
+// masterreview (2026-12-13): the whole-catalog two-makers check, a parts tab, the own-shape tabs
+const HO_HEADER = HEADER.concat(['Also Sold As']);
+const hoRow = (num, desc, maker, also) => { const r = row({ itemNum: num, itemType: 'Accessory', description: desc, gauge: 'HO', yearProd: '' }); return r.concat(['', '', '', maker || '', also || '']); };
+const OTHER_HO = [
+  hoRow('8261', 'Things Go Better With Coke Billboard', 'Coca-Cola'),                       // two-makers: Athearn HO 8261, the same words
+  hoRow('8265', 'They Knew Holliday Billboard Collection', 'Coca-Cola', 'Athearn'),         // …quiet: Also Sold As names Athearn
+  hoRow('8270', 'Grain Elevator Building Kit', 'Coca-Cola'),                                // …quiet: same number as Athearn 8270, other words
+];
+const ATHEARN_HO = [
+  hoRow('8261', '"Things Go Better With Coke" Coca-Cola Brand Billboard', ''),
+  hoRow('8265', 'They Knew Holliday Coca-Cola Brand Billboard', ''),
+  hoRow('8270', 'Woodside Freight Depot', ''),
+];
+const PARTS = [
+  ['Item Number', 'Item Type', 'Sub Type', 'Unit', 'Powered/Dummy', 'Control', 'Road Name', 'Description', 'Gauge', 'Year Produced', 'Variation', 'Variation Description', 'Reference Link'],
+  ['2023-10-11', 'Part', '', '', '', '', '', 'a part number stored as a date', '', '', '', '', ''],        // num-date fires on a parts tab
+  ['2343-50', '', '', '', '', '', '', 'Truck side frame', '', '1938', '', '', ''],                           // no type, a prewar year: rolling-stock rules must stay quiet here
+];
+const SETS = [
+  ['Set Number', 'Set Name', 'Year', 'Gauge', 'Retail Price', 'Steam Engine', 'Tender', 'Car 1', 'Car 2'],
+  ['1464W', 'Diesel Passenger', '1950', 'O', '', '', '', '6464-425', '6017'],     // pieces that are there (one only as a dashed variation's base: 6464)
+  ['1464W', 'Diesel Passenger', '1950', 'O', '', '', '', '6464', '6017'],         // key-dup with the row above; 6464 found through 6464-425
+  ['2103W', 'Freight', '1946', 'O', '', '', '', '9050', ''],                      // ref-missing — the item tab has X9050, said in the note
+];
+const COMPANIONS = [['Engine Item #', 'Engine Variation', 'Companion Item #', 'Companion Type', 'Notes'], ['2343', '', '6017', 'Caboose', ''], ['224*', 'A', '6017', 'Caboose', '']];
+const CATALOGS = [['Catalog ID', 'Year', 'Type', 'Title'], ['CAT-1950-001', '1950', 'Consumer', 'ok'], ['', '1951', 'Consumer', 'a row with no ID'], [' CAT-1952-001', '1952', 'Dealer', 'a spaced ID'], ['2005-01-02', '1953', 'Dealer', 'an ID stored as a date']];
+const SERVICE = [['Sheet ID', 'Category', 'Date printed', 'Scan link'], ['SM-0001', 'Locos', '9-49', 'https://example.org/a'], ['SM-0002', 'Locos', 'sometime', 'see binder']];
+function writeExtra(dir) {
+  const put = (tab, rows) => fs.writeFileSync(path.join(dir, tab + '.csv'), rows.map(csvLine).join('\n') + '\n');
+  const pad = (r, n) => r.concat(Array(Math.max(0, n - r.length)).fill(''));
+  put('Other HO Brands', [HO_HEADER].concat(OTHER_HO.map(r => pad(r, HO_HEADER.length))));
+  put('Athearn HO', [HO_HEADER].concat(ATHEARN_HO.map(r => pad(r, HO_HEADER.length))));
+  put('Lionel Parts', PARTS); put('Lionel PW - Sets', SETS); put('Lionel PW - Companions', COMPANIONS);
+  put('Lionel PW - Catalogs', CATALOGS); put('Lionel PW - Service Manual', SERVICE);
+}
+const EXTRA_TABS = ['Other HO Brands', 'Athearn HO', 'Lionel Parts', 'Lionel PW - Sets', 'Lionel PW - Companions', 'Lionel PW - Catalogs', 'Lionel PW - Service Manual'];
 function writeFixture(dir, rows, header) {
   fs.mkdirSync(dir, { recursive: true });
   const H = header || HEADER;
@@ -125,6 +182,9 @@ function writeFixture(dir, rows, header) {
   T('A1  the tab list is built from ERA_TABS × MASTER_TAB_KEYS of the real eras (config.js), not typed here',
     audit.auditTabs(A).length > 40 && audit.auditTabs(A).every(t => A.ERA_TABS[t.era] && A.ERA_TABS[t.era][t.key] === t.tab));
   T('A2  …and the parts catalogs (lookup-only eras) are not on it', audit.auditTabs(A).every(t => A.LOOKUP_ONLY_ERAS.indexOf(t.era) < 0));
+  T('A2b the parts catalogs are walked on their own list — the lookup-only eras\' tabs, from config.js', audit.partsTabs(A).length === A.LOOKUP_ONLY_ERAS.length && audit.partsTabs(A).every(t => A.ERA_TABS[t.era].items === t.tab));
+  T('A2c the own-shape tabs come from ERA_TABS (sets / companions / catalogs / instruction sheets) and SERVICE_MANUAL_TAB — none typed in the audit',
+    audit.shapeTabs(A).some(t => t.tab === A.SERVICE_MANUAL_TAB) && audit.shapeTabs(A).filter(t => t.key !== 'serviceManual').every(t => A.ERA_TABS[t.era][t.key] === t.tab) && audit.shapeTabs(A).every(t => audit.SHAPES[t.key]));
   T('A3  …and it can be narrowed to named tabs', audit.auditTabs(A, ['MTH O', 'Atlas O']).map(t => t.tab).sort().join() === 'Atlas O,MTH O');
   T('A4  types are judged by the real getTypeBucket; gauges by the real _scalesOfGauge',
     A.getTypeBucket({ itemType: 'Boxcar' }) === 'Boxcar' && A._scalesOfGauge('O Gauge').join() === 'o' && A._scalesOfGauge('Toy').length === 0);
@@ -166,10 +226,14 @@ function writeFixture(dir, rows, header) {
 
   // ── C ───────────────────────────────────────────────────────────────────
   section('C · the real audit on the planted tab');
-  const fx1 = path.join(tmp, 'fx1'); writeFixture(fx1, GOOD.concat(Object.values(BAD), RAIL_PAIR, MAKER_ROWS));
+  const X9050 = row({ itemNum: 'X9050', itemType: 'Boxcar', roadName: 'Erie', description: 'an X boxcar the set below names without its X' });
+  GOOD.push.apply(GOOD, QUIET_NEW.concat([X9050]));
+  const fx1 = path.join(tmp, 'fx1'); writeFixture(fx1, GOOD.concat(Object.values(BAD), RAIL_PAIR, MAKER_ROWS)); writeExtra(fx1);
   const out1 = path.join(tmp, 'out1');
-  const S1 = await audit.run({ out: out1, fixture: fx1, tabs: ['Lionel PW - Items', 'Lionel Pre-War'], date: '2026-09-30' });
-  T('C1  two tabs walked, every row counted', S1.tabs.length === 2 && S1.tabs[0].rowsChecked === GOOD.length + Object.keys(BAD).length + RAIL_PAIR.length + MAKER_ROWS.length && S1.tabs[1].rowsChecked === PREWAR.length, S1.tabs);
+  const S1 = await audit.run({ out: out1, fixture: fx1, tabs: ['Lionel PW - Items', 'Lionel Pre-War'].concat(EXTRA_TABS), date: '2026-09-30', rowsOut: path.join(tmp, 'ROWS1.jsonl.gz') });
+  const tabOf = n => S1.tabs.find(t => t.tab === n) || {};
+  T('C1  every tab walked, every row counted', S1.tabs.length === 2 + EXTRA_TABS.length && tabOf('Lionel PW - Items').rowsChecked === GOOD.length + Object.keys(BAD).length + RAIL_PAIR.length + MAKER_ROWS.length && tabOf('Lionel Pre-War').rowsChecked === PREWAR.length
+    && tabOf('Lionel Parts').rowsChecked === PARTS.length - 1 && tabOf('Lionel PW - Sets').rowsChecked === SETS.length - 1 && tabOf('Lionel PW - Service Manual').rowsChecked === SERVICE.length - 1, S1.tabs.map(t => t.tab + ':' + t.rowsChecked));
   T('C2  the Master Version came through the app\'s picker', S1.meta.masterVersion === '1.86', S1.meta);
   const byNum = {}; S1.flags.forEach(f => { (byNum[f.itemNum.trim() + '|' + f.rule] = byNum[f.itemNum.trim() + '|' + f.rule] || []).push(f); });
   const has = (num, rule) => !!byNum[num + '|' + rule];
@@ -215,6 +279,26 @@ function writeFixture(dir, rows, header) {
   T('C29 two makers, one number, the same words — two products: no dup-exact, no dup-key, no maker gap (makerdedupe)',
     !has('9028', 'dup-exact') && !has('9028', 'dup-key') && !has('9028', 'dup-maker-gap'));
   T('C30 a maker on one row and none on its twin — dup-maker-gap on both rows', (byNum['9029|dup-maker-gap'] || []).length === 2 && !has('9029', 'dup-exact'));
+  // masterreview (2026-12-13)
+  T('C31 scale-word: "HO Scale" on an O tab — and quiet on "HO/O Scale", a 1:87 diecast and "L&N Scale"', has('9030', 'scale-word') && !has('9040', 'scale-word') && !has('9041', 'scale-word') && !has('9042', 'scale-word'));
+  T('C32 desc-cut: "/ N Scale …" and "-72 …" — and quiet on Ross\'s "....discontinued"; the cut row is NOT also scale-word', has('9031', 'desc-cut') && has('9032', 'desc-cut') && !has('9046', 'desc-cut') && !has('9031', 'scale-word'));
+  T('C33 desc-placeholder: "Item # Description"', has('9033', 'desc-placeholder'));
+  T('C34 type-words: a tunnel portal typed Track, a tender typed as an engine, decals typed as a boxcar — and quiet on a ballast load, a tunnel motor, an engine with its tender',
+    has('9034', 'type-words') && has('9035', 'type-words') && has('9036', 'type-words') && !has('9043', 'type-words') && !has('9044', 'type-words') && !has('9045', 'type-words'));
+  T('C35 num-is-road: a Trainz row whose number is the "#45492" in its words — quiet when the words start with the number or the row is not from Trainz',
+    has('45492', 'num-is-road') && !has('45493', 'num-is-road') && !has('45494', 'num-is-road'));
+  const tm = S1.flags.filter(f => f.rule === 'two-makers');
+  T('C36 two-makers: Coca-Cola 8261 on Other HO Brands is also Athearn HO 8261 — flagged once, on the Other tab; quiet when Also Sold As names the maker, or the words differ',
+    tm.length === 1 && tm[0].tab === 'Other HO Brands' && tm[0].itemNum === '8261' && /Athearn HO 8261/.test(tm[0].note), tm);
+  const parts = S1.flags.filter(f => f.tab === 'Lionel Parts');
+  T('C37 the parts tab is walked with the rules that fit any row — num-date fires; type-missing / year-off-era do not', parts.some(f => f.rule === 'num-date') && !parts.some(f => f.rule === 'type-missing' || f.rule === 'year-off-era'), parts);
+  const sf = (tab, rule) => S1.flags.filter(f => f.tab === tab && f.rule === rule);
+  T('C38 Sets: the repeated set is key-dup on both rows; a piece found only through a dashed variation (6464 → 6464-425) is fine; 9050 is ref-missing and the note names X9050',
+    sf('Lionel PW - Sets', 'key-dup').length === 2 && sf('Lionel PW - Sets', 'ref-missing').length === 1 && /it has "X9050"/.test(sf('Lionel PW - Sets', 'ref-missing')[0].note), S1.flags.filter(f => f.tab === 'Lionel PW - Sets'));
+  T('C39 Companions: "224*" is ref-missing; 2343 and 6017 are found', sf('Lionel PW - Companions', 'ref-missing').length === 1 && /224\*/.test(sf('Lionel PW - Companions', 'ref-missing')[0].note));
+  T('C40 Catalogs: key-missing, key-space, key-date', sf('Lionel PW - Catalogs', 'key-missing').length === 1 && sf('Lionel PW - Catalogs', 'key-space').length === 1 && sf('Lionel PW - Catalogs', 'key-date').length === 1);
+  T('C41 Service Manual: "9-49" (its own month-year) is a year, "sometime" is not; "see binder" is link-bad', sf('Lionel PW - Service Manual', 'year-unreadable').length === 1 && /sometime/.test(sf('Lionel PW - Service Manual', 'year-unreadable')[0].note) && sf('Lionel PW - Service Manual', 'link-bad').length === 1);
+  T('C42 every flag carries its row key (Row ID, or tab + number + variation) — what the record is keyed by', S1.flags.filter(f => f.rule !== 'tab-header').every(f => typeof f.k === 'string' && f.k.length > 0), S1.flags.filter(f => !f.k).slice(0, 3));
   T('C25 every rule in the table fired at least once (the fixture covers the table)',
     audit.ALL_RULES.every(r => S1.flags.some(f => f.rule === r.id)), audit.ALL_RULES.filter(r => !S1.flags.some(f => f.rule === r.id)).map(r => r.id));
   T('C26 every flag carries the cell as it stands', S1.flags.every(f => typeof f.value === 'string'));
@@ -230,7 +314,7 @@ function writeFixture(dir, rows, header) {
   const state1 = JSON.parse(fs.readFileSync(path.join(out1, 'STATE.json'), 'utf8'));
   T('D1  the report names the date, the Master Version, rows checked and flags',
     /Master-list audit — 2026-09-30 — Master Version 1\.86/.test(mdText) && /\*\*[\d,]+ rows checked, [\d,]+ flags\*\*/.test(mdText));
-  T('D2  …says which tabs were NOT walked and why', /Not walked/.test(mdText) && /parts catalogs/.test(mdText));
+  T('D2  …says the parts catalogs and the own-shape tabs are walked, and how (masterreview — they were skipped before)', /Walked by their own shape/.test(mdText) && /parts catalogs/.test(mdText) && /Service Manual/.test(mdText));
   T('D3  …has the by-rule table with every firing rule', audit.ALL_RULES.every(r => mdText.indexOf('`' + r.id + '`') >= 0));
   T('D4  …lists the words the app cannot read, counted', /## Words the app cannot read/.test(mdText) && /Premiums \| 1/.test(mdText) && /Toy \| 1/.test(mdText));
   T('D4b …and the coverage table per tab (road / type / gauge / year / description / link)', /\| tab \| era \| rows \| flags \| road \| type \| gauge \| year \| description \| link \|/.test(mdText) && /\| Lionel PW - Items \| pw \| \d+ \| \d+ \| \d+% \| \d+% \| \d+% \| \d+% \| \d+% \| \d+% \|/.test(mdText));
@@ -243,9 +327,9 @@ function writeFixture(dir, rows, header) {
   const fx2 = path.join(tmp, 'fx2');
   const bad2 = Object.assign({}, BAD); delete bad2['link-bad'];                                   // one flag fixed
   const rows2 = GOOD.concat(Object.values(bad2), RAIL_PAIR, MAKER_ROWS, [row({ itemNum: '9099', itemType: 'Boxcar', roadName: 'Erie', description: 'Baltimore &quot;Ohio&quot;' })]);   // one new
-  writeFixture(fx2, rows2);
+  writeFixture(fx2, rows2); writeExtra(fx2);
   const out2 = path.join(tmp, 'out2');
-  const S2 = await audit.run({ out: out2, fixture: fx2, tabs: ['Lionel PW - Items', 'Lionel Pre-War'], prev: path.join(out1, 'STATE.json'), date: '2026-10-01' });
+  const S2 = await audit.run({ out: out2, fixture: fx2, tabs: ['Lionel PW - Items', 'Lionel Pre-War'].concat(EXTRA_TABS), prev: path.join(out1, 'STATE.json'), date: '2026-10-01' });
   T('E1  the fixed flag is CLEARED', S2.cleared.length === 1 && /9013\|.*\|link-bad/.test(S2.cleared[0]), S2.cleared);
   T('E2  the new flag is NEW — and only it', S2.fresh.length === 1 && S2.fresh[0].itemNum === '9099' && S2.fresh[0].rule === 'text-entity', S2.fresh);
   const md2 = fs.readFileSync(path.join(out2, 'MASTER_AUDIT_2026-10-01.md'), 'utf8');
@@ -301,6 +385,50 @@ function writeFixture(dir, rows, header) {
   const readerOk = code => /export\?format=csv&gid=/.test(code) && !/gviz\/tq/.test(code);
   const offender = auditCode.replace("'/export?format=csv&gid=' + gid", "'/gviz/tq?tqx=out:csv&gid=' + gid");
   T('H6  the reader asks the export endpoint and never gviz — and a reader switched back to gviz fails this check', readerOk(auditCode) && !readerOk(offender) && offender !== auditCode);
+
+  // H7–H9 (masterreview): the guards that keep the new rules quiet are load-bearing
+  const scaleRule = audit.RULES.find(r => r.id === 'scale-word');
+  const pwCtx = { era: 'pw', tab: 'Lionel PW - Items', A };
+  const mk = d => ({ itemNum: '1', itemType: 'Accessory', description: d, varDesc: '', subType: '', gauge: '', roadName: '' });
+  T('H7  scale-word: the own-scale guard is what keeps "HO/O Scale Signal" quiet — the same words without the O are flagged',
+    !scaleRule.test(mk('HO/O Scale Signal Bridge'), pwCtx) && !!scaleRule.test(mk('HO Scale Signal Bridge'), pwCtx));
+  T('H7b …and the gauge guard: "N Scale" words on a row whose own Gauge cell says N stay quiet — the same row with no gauge is flagged',
+    !scaleRule.test(Object.assign(mk('N Scale Bridge'), { gauge: 'N' }), pwCtx) && !!scaleRule.test(mk('N Scale Bridge'), pwCtx));
+  T('H8  type-words: the rolling-stock-word guard is what keeps "Gondola w/Ballast Load" quiet — "Ballast, Fine Gray" typed Gondola is flagged',
+    !audit.typeWords({ itemType: 'Gondola', description: 'NYC Gondola w/Ballast Load', roadName: '' }, A) && !!audit.typeWords({ itemType: 'Gondola', description: 'Ballast, Fine Gray', roadName: '' }, A));
+  const A9 = Object.assign({}, A, { ERA_SCALE: Object.assign({}, A.ERA_SCALE, { pw: '' }) });
+  T('H9  scale-word reads the tab\'s scale from config.js\'s ERA_SCALE — with pw\'s scale blanked the planted row goes quiet (C31 would go red)',
+    !!scaleRule.test(mk('HO Scale Boxcar'), pwCtx) && !scaleRule.test(mk('HO Scale Boxcar'), { era: 'pw', tab: 'Lionel PW - Items', A: A9 }));
+
+  // ── I ───────────────────────────────────────────────────────────────────
+  section('I · the record of rows checked against their source (masterreview)');
+  const zlib = require('zlib');
+  const rowsFile = zlib.gunzipSync(fs.readFileSync(path.join(tmp, 'ROWS1.jsonl.gz'))).toString('utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  const walked = S1.tabs.reduce((a, t) => a + t.rowsChecked, 0);
+  T('I1  the rows file has one line per row walked, each with a key and a 16-character fingerprint', rowsFile.length === walked && rowsFile.every(x => x.k && /^[0-9a-f]{16}$/.test(x.fp)), { lines: rowsFile.length, walked });
+  T('I2  …keyed by the Row ID where the tab has one (Pre-War 400E → ABCDEFGH23), else tab + number + variation', rowsFile.some(x => x.k === 'ABCDEFGH23' && x.n === '400E') && rowsFile.some(x => x.k === 'Lionel PW - Items|9030|'));
+  const fpA = audit.rowFingerprint({ itemNum: '1', description: 'D', itemType: 'Boxcar', notes: 'n1' });
+  T('I3  the fingerprint follows the checked cells (FP_FIELDS) and nothing else — a note changes nothing, a description changes it',
+    fpA === audit.rowFingerprint({ itemNum: '1', description: 'D', itemType: 'Boxcar', notes: 'n2' }) && fpA !== audit.rowFingerprint({ itemNum: '1', description: 'D2', itemType: 'Boxcar' }) && audit.FP_FIELDS.indexOf('refLink') >= 0);
+  const fpOf = k => (rowsFile.find(x => x.k === k) || {}).fp;
+  const rec = path.join(tmp, 'CHECKED.jsonl');
+  fs.writeFileSync(rec, [
+    { k: 'Lionel PW - Items|9030|', fp: fpOf('Lionel PW - Items|9030|'), ok: ['scale-word'], date: '2026-12-13', by: 'test', src: 'the maker\'s page' },
+    { k: 'Lionel PW - Items|9034|', fp: '0000000000000000', ok: '*', date: '2026-12-13', by: 'test' },                       // checked, but the row has changed since
+    { k: 'Lionel PW - Items|9024|', fp: fpOf('Lionel PW - Items|9024|'), ok: '*', date: '2026-12-13', by: 'test' },          // web-page code is never quieted
+  ].map(e => JSON.stringify(e)).join('\n') + '\n');
+  const S5 = await audit.run({ out: path.join(tmp, 'out5'), fixture: fx1, tabs: ['Lionel PW - Items', 'Lionel Pre-War'].concat(EXTRA_TABS), date: '2026-09-30', checked: rec });
+  const has5 = (n, r) => S5.flags.some(f => f.itemNum === n && f.rule === r);
+  T('I4  a row checked against its source, unchanged since, quiets the rule the checker cleared — and only that one', !has5('9030', 'scale-word') && S5.meta.quieted >= 1);
+  T('I5  a row edited since its check (fingerprint changed) is flagged again', has5('9034', 'type-words'));
+  T('I6  web-page code is never quieted, whatever the record says', has5('9024', 'text-markup'));
+  T('I7  the report says how many flags the record quieted, and from which file', /\*\*\d+ flags quieted\*\* by rows checked against their source \(CHECKED\.jsonl/.test(fs.readFileSync(path.join(tmp, 'out5', 'MASTER_AUDIT_2026-09-30.md'), 'utf8')));
+  T('I8  (offender) the same record against a row whose words changed quiets nothing — the planted edit brings the flag back',
+    (() => { const fx6 = path.join(tmp, 'fx6'); fs.mkdirSync(fx6, { recursive: true }); fs.readdirSync(fx1).forEach(f => fs.copyFileSync(path.join(fx1, f), path.join(fx6, f)));
+      const p6 = path.join(fx6, 'Lionel PW - Items.csv'); fs.writeFileSync(p6, fs.readFileSync(p6, 'utf8').replace('HO Scale Erie Boxcar', 'HO Scale Erie Boxcar, red')); return true; })()
+    && (await audit.run({ out: path.join(tmp, 'out6'), fixture: path.join(tmp, 'fx6'), tabs: ['Lionel PW - Items'], date: '2026-09-30', checked: rec })).flags.some(f => f.itemNum === '9030' && f.rule === 'scale-word'));
+  let badRec = null; fs.writeFileSync(path.join(tmp, 'BAD.jsonl'), '{"k":"x"}\n'); try { audit.loadChecked(path.join(tmp, 'BAD.jsonl')); } catch (e) { badRec = e.message; }
+  T('I9  a record line with no fingerprint stops the run, loudly — never a silent pass', /no k or fp/.test(badRec || ''));
 
   console.log('\n' + (fail ? 'FAILED' : 'ALL PASS') + '  —  ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
