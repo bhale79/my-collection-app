@@ -325,6 +325,8 @@ try {
   .quotes { display: none; }
   .quotes.on { display: block; }
   .qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
+  .qgrid.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1060px; margin: 0 auto; }
+  @media (max-width: 700px) { .qgrid.pairs { grid-template-columns: 1fr; } }
   .q { background: var(--paper); border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; padding: 1.2rem 1.4rem; }
   .q p { font-style: italic; color: var(--ink2); }
   .q b { display: block; margin-top: .6rem; font-size: .9rem; }
@@ -808,6 +810,7 @@ try {
     var rv = (s.reviews || []).filter(function (r) { return r.text && link(r.href); });
     function out(u) { return /^https:\/\//.test(u) ? ' target="_blank" rel="noopener"' : ''; }
     if (qs.length || rv.length) {
+      document.getElementById('qgrid').classList.toggle('pairs', qs.length >= 4 && qs.length % 2 === 0);
       document.getElementById('qgrid').innerHTML = qs.map(function (q) {
         var l = q.link && link(q.link.href);
         return '<div class="q"><p>“' + esc(q.text) + '”</p><b>' + esc(q.who || '') + '</b>' +
