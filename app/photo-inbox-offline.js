@@ -135,10 +135,16 @@
   }
   function _inboxCacheLoad() { return _idbGet(_CACHE_STORE, 'listing'); }
   var _thumbPutCount = 0;
+  // phonepics (2026-12-13, PLAN_2026-12-12_PHONE_SPEED.md Part 1): the bank is now shown FIRST, online
+  // too (drive.js _rrBankFirst), so each saved copy also remembers which version of the photo it was made
+  // from — `mt`, Drive's modifiedTime when known — and `rec` / `del` let drive.js see that and drop a copy
+  // that a crop on another device has made stale (rrBankCheckFresh, called by every folder read).
   window._rrThumbCache = {
     get: function (fileId) { return _idbGet(_THUMB_STORE, fileId).then(function (r) { return r && r.blob ? r.blob : null; }); },
-    put: function (fileId, blob) {
-      var pr = _idbPut(_THUMB_STORE, { id: fileId, blob: blob, at: Date.now() }).catch(function () {});
+    rec: function (fileId) { return _idbGet(_THUMB_STORE, fileId).then(function (r) { return r && r.blob ? r : null; }); },
+    del: function (fileId) { return _idbDel(_THUMB_STORE, fileId); },
+    put: function (fileId, blob, mt) {
+      var pr = _idbPut(_THUMB_STORE, { id: fileId, blob: blob, at: Date.now(), mt: mt || '' }).catch(function () {});
       // a light prune every 25 puts: keep the newest ~600 thumbnails
       if ((++_thumbPutCount % 25) === 0) {
         _idbAll(_THUMB_STORE).then(function (list) {

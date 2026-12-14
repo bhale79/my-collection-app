@@ -55,8 +55,9 @@ async function run(browser, planted) {
       pds['inv' + i] = { inventoryId: 'inv' + i, itemNum: '646' + i, variation: '', owned: true, photoItem: 'https://drive.google.com/drive/folders/f' + i, era: 'pw', condition: '7', hasBox: 'Yes', allOriginal: 'Yes', userEstWorth: '10', dateAdded: '2026-09-0' + i, row: i + 1 };
       fids['inv' + i] = 'fid' + i;
       _thumbLinkCache['fid' + i] = PNG;
+      _rrBankMiss['fid' + i] = 1;   // phonepics: after a first draw the phone has ALSO checked for a saved copy (none here)
     }
-    ['p1', 'p2', 'p3', 'p4', 'p9'].forEach(id => { _thumbLinkCache[id] = PNG; });
+    ['p1', 'p2', 'p3', 'p4', 'p9'].forEach(id => { _thumbLinkCache[id] = PNG; _rrBankMiss[id] = 1; });
     localStorage.setItem('lv_thumb_fids', JSON.stringify(fids)); window._thumbFidCache = null;
     state.personalData = pds;
     state.masterData = Object.values(pds).map(p => ({ itemNum: p.itemNum, variation: '', description: 'Boxcar ' + p.itemNum, _era: 'pw', manufacturer: 'Lionel', itemType: 'Boxcar', roadName: 'GN' }));

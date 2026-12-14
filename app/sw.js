@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2234';
+const CACHE_NAME = 'mca-v2235';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,7 +43,7 @@ const STAMPS = {
   './app.css': 'fe6f74efe06f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2224',
+  './version.js': '2225',
   './config.js': 'a9d0b8a2e3bf',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': 'f2e4eca294eb',
@@ -57,7 +57,7 @@ const STAMPS = {
   './collections.js': '5909caa57010',
   './write-outbox.js': '74b4a5886114',
   './sheets.js': '9de80d730369',
-  './drive.js': '8d3efd0cbb8f',
+  './drive.js': 'ace96a17e855',
   './backup.js': '5204d11c2a58',
   './table-columns.js': '4349e09d1b6a',
   './browse.js': '0a3e1bbea882',
@@ -133,7 +133,7 @@ const STAMPS = {
   './photo-inbox-tools.js': 'f4479412fd72',
   './photo-inbox-grid.js': '3cdbf4af2d9d',
   './photo-inbox-identify.js': '9609a16768c4',
-  './photo-inbox-offline.js': 'cb8d8b31c795',
+  './photo-inbox-offline.js': '2c1d2fe196d0',
   './collections-inbox.js': '87821baa40d3',
   './dispatch-board.js': '7e9a784988fd',
   './yardmaster.js': '8e52121705c4',

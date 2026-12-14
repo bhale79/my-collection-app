@@ -722,7 +722,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <!-- identify-modal is built dynamically by wizard.js -->
 </div>
 
-<script src="./version.js?v=2224"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
+<script src="./version.js?v=2225"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
 <script src="./config.js?v=a9d0b8a2e3bf"></script>
 <script src="./store-links.js?v=f440841321ad"></script>   <!-- v0.9.2039: the last stop for every outgoing link (store codes) -->
 <script src="./cott-anchors.js?v=f2e4eca294eb"></script>
@@ -736,7 +736,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./collections.js?v=5909caa57010"></script>
 <script src="./write-outbox.js?v=74b4a5886114"></script>
     <script src="./sheets.js?v=9de80d730369"></script>
-<script src="./drive.js?v=8d3efd0cbb8f"></script>
+<script src="./drive.js?v=ace96a17e855"></script>
 <script src="./backup.js?v=5204d11c2a58"></script>
 <script src="./table-columns.js?v=4349e09d1b6a"></script>
 <script src="./browse.js?v=0a3e1bbea882"></script>
@@ -815,7 +815,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./photo-inbox-tools.js?v=f4479412fd72"></script>  <!-- Photo Inbox: the tools (split step 5) -->
 <script src="./photo-inbox-grid.js?v=3cdbf4af2d9d"></script>  <!-- Photo Inbox: the grid (split step 6) -->
 <script src="./photo-inbox-identify.js?v=9609a16768c4"></script>  <!-- Photo Inbox: identify, Google Photos, badges, Dashboard card, Quick Capture (split step 7) -->
-<script src="./photo-inbox-offline.js?v=cb8d8b31c795"></script>  <!-- Photo Inbox: offline staging, show-mode filing, upload (split step 8) -->
+<script src="./photo-inbox-offline.js?v=2c1d2fe196d0"></script>  <!-- Photo Inbox: offline staging, show-mode filing, upload (split step 8) -->
 <script src="./collections-inbox.js?v=87821baa40d3"></script>  <!-- v0.9.2077: TRR Pro — the Photo Inbox's collection tag (after the inbox pieces: it guards their add doors) -->
 <script src="./dispatch-board.js?v=7e9a784988fd"></script>  <!-- The Dispatch Board (announcements) — delete this ONE line to remove the feature -->
 <script src="./yardmaster.js?v=8e52121705c4"></script>
@@ -838,7 +838,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 // The _swReloaded flag prevents reload loops.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2224').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=2225').then((reg) => {
       // ── v0.9.1758: a waiting worker is OFFERED, never forced ────────────
       // This block used to post SKIP_WAITING the moment a new worker reached
       // "installed", and sw.js called skipWaiting() in its own install on top

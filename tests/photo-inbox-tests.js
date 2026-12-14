@@ -22484,7 +22484,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // The bank fills through the AUTHENTICATED alt=media fetch downscaled
       // in-browser (measured 2.75MB → 28KB), lo-priority, session-capped.
       ok('307 …and banks thumbs as they paint through the AUTHENTICATED path',
-         /_rrThumbBank\(fileId\)/.test(dr7) && /alt=media/.test(dr7)
+         /_rrThumbBank\(fileId, imgEl\)/.test(dr7)   /* phonepics: the picture rides along so the slow lane saves what is on screen first */ && /alt=media/.test(dr7)
          && !/crossOrigin = 'anonymous'/.test(dr7), '');
       ok('307 the bank prunes itself (newest ~600 kept)', /list\.length <= 600/.test(pi7), '');
     })();
@@ -22528,16 +22528,18 @@ META_WRITES.length = 0; TOASTS.length = 0;
       ok('309 banking fetches the AUTHENTICATED bytes, never the refusing signed link',
          /alt=media/.test(bankSeg) && /Authorization: 'Bearer ' \+ accessToken/.test(bankSeg)
          && !/new Image\(\)/.test(bankSeg), '');
-      ok('309 …in a lo-priority queue slot, one try per file, session-capped',
-         /_thumbEnqueue\(/.test(bankSeg) && /'lo'\)/.test(bankSeg)
+      // phonepics (2026-12-13): the bank moved OUT of the screen's six slots into its own slow
+      // lane (one at a time, only once the screen's pictures are in) — tests/phonepics_tests.js E/P2.
+      ok('309 …in the slow lane (never the screen\'s slots), one try per file, session-capped',
+         /_bankEnqueue\(/.test(bankSeg) && !/_thumbEnqueue\(/.test(bankSeg)
          && /_rrThumbTried\[fileId\]/.test(bankSeg) && /_RR_THUMB_BANK_CAP/.test(dr9), '');
       ok('309 …and never burns data while offline',
          /navigator\.onLine === false\)\) return;/.test(bankSeg), '');
       ok('309 the downscaler is shared and honest (falls back to the big blob)',
          /async function _rrThumbShrink/.test(dr9) && /return bigBlob;/.test(dr9), '');
-      const fullSeg9 = dr9.slice(dr9.indexOf('async function _loadDriveThumbFull'), dr9.indexOf('async function _loadDriveThumbFull') + 2200);
+      const fullSeg9 = dr9.slice(dr9.indexOf('async function _loadDriveThumbFull'), dr9.indexOf('async function _loadDriveThumbFull') + 3200);   // phonepics: +1000 for the download time limit
       ok('309 the full loader banks its blob for FREE — bytes it already paid for',
-         /_rrThumbShrink\(blob\)/.test(fullSeg9) && /_rrThumbCache\.put\(fileId, sm\)/.test(fullSeg9), '');
+         /_rrThumbShrink\(blob\)/.test(fullSeg9) && /_rrThumbCache\.put\(fileId, sm, _rrFileMt\[fileId\] \|\| ''\)/.test(fullSeg9), '');
     })();
 
     // ═══════════════════════════════════════════════════════════

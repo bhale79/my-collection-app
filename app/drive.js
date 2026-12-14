@@ -1329,17 +1329,24 @@ async function driveGetFolderPhotos(folderLink) {
   const _dayGen = (typeof _rrPhotoGen === 'number') ? _rrPhotoGen : undefined;   // 2026-12-02 (photocard)
   try {
     const q = encodeURIComponent(`'${folderId}' in parents and mimeType contains 'image/' and trashed=false`);
-    const res = await driveRequest('GET', `/files?q=${q}&fields=files(id,name,thumbnailLink)&orderBy=name`);
+    // phonepics (2026-12-13): + modifiedTime — the saved small copies are shown first now, and this is how a
+    // copy made before a crop on another device is found and replaced (rrBankCheckFresh below).
+    const res = await driveRequest('GET', `/files?q=${q}&fields=files(id,name,thumbnailLink,modifiedTime)&orderBy=name`);
     // v0.9.1261: the `if (res.error)` check is gone — driveRequest raises, and
     // the catch below already returns null, which is what this did anyway.
     // 2026-12-02 (photocard): every successful read refreshes the day memory (the item page's
     // own reads too — a deleted last picture is seen there), unless Drive changed meanwhile
     if (typeof rrPhotoDayKeep === 'function') rrPhotoDayKeep(folderLink, res.files || [], _dayGen);
+    // phonepics (2026-12-13): what this read already knows is KEPT — each picture's address (the phone list
+    // used to throw it away and ask Drive for it again, once per picture, every open) and when it last
+    // changed (so a saved copy that is now out of date is dropped and saved again).
+    try { _rrFolderReadKnows(res.files || []); } catch (eK) {}
     return (res.files || []).map(function(f) {
       return {
         id: f.id,
         name: f.name,
         thumbnailLink: f.thumbnailLink || '',
+        modifiedTime: f.modifiedTime || '',
         // Use authenticated media download URL — fetch as blob in loadThumb()
         mediaUrl: 'https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media',
         view: 'https://drive.google.com/file/d/' + f.id + '/view',
@@ -1591,10 +1598,155 @@ function _thumbPump() {
     var task = _thumbQ.hi.shift() || _thumbQ.lo.shift();
     if (!task) return;
     _thumbQ.active++;
-    Promise.resolve().then(task).catch(function(){}).then(function(){ _thumbQ.active--; _thumbPump(); });
+    Promise.resolve().then(task).catch(function(){}).then(function(){ _thumbQ.active--; _thumbQ.lastDone = Date.now(); _thumbPump(); if (!_thumbQBusy()) _bankPump(); });
   }
 }
 if (typeof window !== 'undefined') window._thumbEnqueue = _thumbEnqueue;
+
+// ── phonepics (2026-12-13, [stated] Brad 2026-12-12 07:31 CT "the pictures are horendous for load times" →
+// 2026-12-13 07:33 CT "yes" to PLAN_2026-12-12_PHONE_SPEED.md Part 1) ─────────────────────────────────────
+// Timed at phone speed: the phone kept a small saved copy of every picture it had shown (the "bank",
+// v0.9.1601) but used it only OFFLINE — online every picture went back to Drive on every open (an address
+// ask, then the picture), and the background job that fills the bank downloaded each FULL photo (2–3 MB) in
+// the same six slots the on-screen pictures were waiting for. Now:
+//   1. THE SAVED COPY FIRST, online too (_rrBankFirst). Drive is asked only for pictures the phone does not
+//      hold yet. A copy the phone cannot read (an iPhone can lose a stored blob) falls back to Drive at once
+//      and is not tried again this visit.
+//   2. NEVER STALE: a crop on another device keeps the same Drive file, so every folder read compares each
+//      photo's modifiedTime with the copy (rrBankCheckFresh) and drops a copy that is older; the next draw
+//      fetches the new one. A crop on THIS device overwrites the copy at once, as before (v0.9.1631).
+//   3. THE ADDRESS IS KEPT from the folder read (_rrFolderReadKnows) — no second ask per picture.
+//   4. THE SLOW LANE: filling the bank waits until the screen's pictures are done (the queue idle for
+//      RR_PHOTO_BANK.settleMs) and runs ONE at a time, never in the screen's six slots.
+// waitMs: how long a picture waits on the phone's saved-copy store before going to Drive anyway (a stuck
+// store on an iPhone must never leave a blank picture). fetchMs: the longest a saving download may take.
+var RR_PHOTO_BANK = { settleMs: 1500, lanes: 1, waitMs: 800, fetchMs: 45000 };
+var _bankUrl = {};      // fileId → object URL of the saved copy, this visit (a re-draw shows it at once)
+var _rrBankBad = {};    // fileId → the saved copy would not show; Drive only, this visit
+var _rrBankMiss = {};   // fileId → the phone holds no saved copy (asked this visit) — a known address may be used at once
+var _rrFileMt = {};     // fileId → Drive's modifiedTime, from this visit's folder reads (saved with the copy)
+var _rrBankHold = {};   // fileId → cropped on this phone this visit: no download may overwrite the crop's saved copy
+var _bankLook = {};     // fileId → the one saved-copy lookup in flight (several draws share it — one object URL)
+function _rrFolderReadKnows(files) {
+  (files || []).forEach(function (f) {
+    if (!f || !f.id) return;
+    if (f.thumbnailLink) _thumbLinkCache[f.id] = f.thumbnailLink;
+    if (f.modifiedTime) _rrFileMt[f.id] = f.modifiedTime;
+  });
+  rrBankCheckFresh(files);
+}
+// A saved copy is out of date when the photo changed after it was made: compared with the version it was
+// made from when that is known (mt), else with when it was saved (at — copies saved before phonepics).
+function _rrBankStale(rec, mt) {
+  var m = Date.parse(mt || '');
+  if (!rec || !isFinite(m)) return false;
+  var made = Date.parse(rec.mt || '');
+  if (isFinite(made)) return m > made;
+  return m > (Number(rec.at) || 0);
+}
+function rrBankCheckFresh(files) {
+  try {
+    var bank = (typeof window !== 'undefined') && window._rrThumbCache;
+    if (!bank || typeof bank.rec !== 'function') return Promise.resolve(0);
+    var dropped = 0;
+    return Promise.all((files || []).filter(function (f) { return f && f.id && f.modifiedTime; }).map(function (f) {
+      return bank.rec(f.id).then(function (rec) {
+        if (_rrBankHold[f.id] || !_rrBankStale(rec, f.modifiedTime)) return;   // a crop made on this phone this visit stays
+        dropped++;
+        try { if (_bankUrl[f.id]) URL.revokeObjectURL(_bankUrl[f.id]); } catch (e) {}
+        delete _bankUrl[f.id]; delete _rrThumbTried[f.id]; _rrBankMiss[f.id] = 1;
+        return bank.del(f.id);
+      }).catch(function () {});
+    })).then(function () { return dropped; });
+  } catch (e) { return Promise.resolve(0); }
+}
+// ONE lookup per picture: the saved copy, checked against the version this visit's folder read saw
+// (_rrFileMt is set before anyone draws, so a copy the read found stale is never shown, whichever of
+// the store's answers comes first). Resolves to an object URL, or null (no usable copy → Drive).
+function _bankLookup(fileId) {
+  if (_bankLook[fileId]) return _bankLook[fileId];
+  var bank = window._rrThumbCache, p;
+  try { p = (typeof bank.rec === 'function') ? bank.rec(fileId) : Promise.resolve(bank.get(fileId)).then(function (b) { return b ? { blob: b } : null; }); }
+  catch (e) { return Promise.resolve(null); }
+  _bankLook[fileId] = Promise.resolve(p).then(function (rec) {
+    if (_bankUrl[fileId]) return _bankUrl[fileId];
+    if (!rec || !rec.blob) { _rrBankMiss[fileId] = 1; return null; }
+    if (!_rrBankHold[fileId] && _rrBankStale(rec, _rrFileMt[fileId])) {
+      _rrBankMiss[fileId] = 1;
+      try { if (typeof bank.del === 'function') bank.del(fileId); } catch (e) {}
+      return null;
+    }
+    if (_rrBankBad[fileId]) return null;
+    delete _rrBankMiss[fileId];
+    var url = URL.createObjectURL(rec.blob);
+    _bankUrl[fileId] = url;
+    return url;
+  }).catch(function () { return null; }).then(function (u) { delete _bankLook[fileId]; return u; });
+  return _bankLook[fileId];
+}
+// Show a saved copy; if it will not show, mark it bad and go to Drive (`fallback`) — every path that shows one.
+function _bankShow(fileId, imgEl, url, fallback) {
+  imgEl.onerror = function () {
+    imgEl.onerror = null;
+    _rrBankBad[fileId] = 1;
+    if (_bankUrl[fileId] === url) { try { delete _bankUrl[fileId]; URL.revokeObjectURL(url); } catch (e2) {} }
+    fallback();
+  };
+  imgEl.src = url;
+}
+function _rrBankFirst(fileId, imgEl, containerEl, thumbLink, priority) {
+  var net = function () {
+    _thumbEnqueue(function () { return _loadDriveThumbSmall(fileId, imgEl, containerEl, thumbLink); }, priority === 'hi' ? 'hi' : 'lo');
+  };
+  var bank = (typeof window !== 'undefined') && window._rrThumbCache;
+  if (!bank || (typeof bank.get !== 'function' && typeof bank.rec !== 'function') || _rrBankBad[fileId]) return net();
+  var done = false;
+  var t = setTimeout(function () { if (done) return; done = true; net(); }, RR_PHOTO_BANK.waitMs);   // a stuck store → Drive
+  _bankLookup(fileId).then(function (url) {
+    if (done) return;
+    done = true; clearTimeout(t);
+    if (!url) return net();
+    _bankShow(fileId, imgEl, url, net);
+  });
+}
+// The slow lane. A job waits until the screen's queue has been idle for settleMs, then runs alone.
+var _bankQ = { q: [], active: 0, timer: null };
+// Each job carries the picture it saves (el). The lane takes the pictures ON SCREEN first, then ones still
+// on the page, then the rest (timed 2026-12-13: in the order they finished loading, only 2 of the 6 pictures
+// on screen were saved by the next open).
+function _bankEnqueue(task, el, key) { _bankQ.q.push({ task: task, el: el || null, key: key || '' }); _bankPump(); }
+// a re-drawn list makes a new <img> for the same picture — its waiting job follows the newest one
+var _bankEls = {};
+function _bankFollow(key, el) { if (key && el) _bankEls[key] = el; }
+function _bankPick() {
+  var q = _bankQ.q, onPage = -1, h = (typeof window !== 'undefined' && window.innerHeight) || 0;
+  for (var i = 0; i < q.length; i++) {
+    var el = (q[i].key && _bankEls[q[i].key]) || q[i].el;
+    if (!el || !el.isConnected) continue;
+    if (onPage < 0) onPage = i;
+    try { var r = el.getBoundingClientRect(); if (h && r.bottom > 0 && r.top < h) return i; } catch (e) {}
+  }
+  return onPage >= 0 ? onPage : 0;
+}
+function _thumbQBusy() { return !!(_thumbQ.active || _thumbQ.hi.length || _thumbQ.lo.length); }
+function _bankPump() {
+  if (_bankQ.active >= RR_PHOTO_BANK.lanes || !_bankQ.q.length || _bankQ.timer) return;
+  // wait until the screen has been quiet for settleMs — once, not before every picture
+  var quiet = _thumbQ.lastDone ? Date.now() - _thumbQ.lastDone : 0;
+  _bankQ.timer = setTimeout(function () {
+    _bankQ.timer = null;
+    if (_bankQ.active >= RR_PHOTO_BANK.lanes || !_bankQ.q.length) return;
+    if (_thumbQBusy()) return;   // the screen came back to work; its pump calls us again when done
+    var job = _bankQ.q.splice(_bankPick(), 1)[0], task = job.task;
+    if (job.key) delete _bankEls[job.key];
+    _bankQ.active++;
+    Promise.resolve().then(task).catch(function () {}).then(function () { _bankQ.active--; _bankPump(); });
+  }, Math.max(0, RR_PHOTO_BANK.settleMs - quiet));
+}
+if (typeof window !== 'undefined') {
+  window._rrBankFirst = _rrBankFirst; window.rrBankCheckFresh = rrBankCheckFresh; window._rrBankStale = _rrBankStale;
+  window._rrFolderReadKnows = _rrFolderReadKnows; window._bankQ = _bankQ; window.RR_PHOTO_BANK = RR_PHOTO_BANK;
+}
 
 // v0.9.929: prefer Drive's built-in thumbnail (a few KB) over the full original
 // (often 2+ MB) for on-screen thumbnails. A small queue avoids flooding Drive;
@@ -1610,9 +1762,7 @@ if (typeof window !== 'undefined') window._thumbEnqueue = _thumbEnqueue;
 function loadDriveThumb(fileId, imgEl, containerEl, thumbLink, priority) {
   if (!fileId || !imgEl) return false;
   if (_rrThumbKnown(fileId, imgEl, containerEl, thumbLink)) return true;
-  _thumbEnqueue(function() {
-    return _loadDriveThumbSmall(fileId, imgEl, containerEl, thumbLink);
-  }, priority === 'hi' ? 'hi' : 'lo');
+  _rrBankFirst(fileId, imgEl, containerEl, thumbLink, priority);   // phonepics: the saved copy first
   return false;
 }
 // The part of _loadDriveThumbSmall that needs no waiting, in the same order
@@ -1622,14 +1772,22 @@ function loadDriveThumb(fileId, imgEl, containerEl, thumbLink, priority) {
 // fallback to the full file on error and the same fire-and-forget bank.
 function _rrThumbKnown(fileId, imgEl, containerEl, thumbLink) {
   try {
-    if (window._offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
     if (_blobCache[fileId]) { imgEl.src = _blobCache[fileId]; return true; }
+    // phonepics: the saved copy this visit already opened — at once, online or off
+    if (_bankUrl[fileId] && !_rrBankBad[fileId]) {   // the saved copy at once — and Drive if it will not show
+      _bankShow(fileId, imgEl, _bankUrl[fileId], function () { _thumbEnqueue(function () { return _loadDriveThumbSmall(fileId, imgEl, containerEl, thumbLink); }, 'lo'); });
+      return true;
+    }
+    if (window._offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
     if (typeof window !== 'undefined' && window._rrForceFreshBytes && window._rrForceFreshBytes[fileId]) return false;
     var link = thumbLink || (Object.prototype.hasOwnProperty.call(_thumbLinkCache, fileId) ? _thumbLinkCache[fileId] : '');
     if (!link) return false;
+    // phonepics: a known address is used at once only when the phone holds no saved copy of the picture
+    // (asked this visit) — otherwise the saved copy goes first (_rrBankFirst), without touching the network.
+    if (window._rrThumbCache && typeof window._rrThumbCache.get === 'function' && !_rrBankMiss[fileId] && !_rrBankBad[fileId]) return false;
     imgEl.onerror = function() { imgEl.onerror = null; _loadDriveThumbFull(fileId, imgEl, containerEl); };
     imgEl.src = link.replace(/=s\d+(-c)?$/, '=s400');
-    _rrThumbBank(fileId);
+    _rrThumbBank(fileId, imgEl);
     return true;
   } catch (e) { return false; }
 }
@@ -1664,6 +1822,8 @@ if (typeof window !== 'undefined') window.rrPhotoBytesChanged = function (fileId
     try { _blobCache[fileId] = URL.createObjectURL(blob); } catch (e) {}
     try { delete _thumbLinkCache[fileId]; } catch (e) {}
     try { delete _rrThumbTried[fileId]; } catch (e) {}
+    try { if (_bankUrl[fileId]) URL.revokeObjectURL(_bankUrl[fileId]); delete _bankUrl[fileId]; delete _rrBankBad[fileId]; delete _rrBankMiss[fileId]; } catch (e) {}   // phonepics: the crop wins over an older saved copy
+    try { _rrBankHold[fileId] = 1; _bankQ.q = _bankQ.q.filter(function (j) { return j.key !== fileId; }); delete _bankEls[fileId]; } catch (e) {}   // …and no waiting or running download overwrites it
     try { if (window._rrThumbCache) window._rrThumbCache.put(fileId, blob); } catch (e) {}
     try { if (typeof window._rrMarkCropped === 'function') window._rrMarkCropped(fileId); } catch (e) {}
   } catch (e) {}
@@ -1688,23 +1848,29 @@ async function _rrShrinkImage(bigBlob, maxSide, quality) {
   } catch (e) { return bigBlob; }
 }
 async function _rrThumbShrink(bigBlob) { return _rrShrinkImage(bigBlob, 400, 0.8); }
-function _rrThumbBank(fileId) {
+function _rrThumbBank(fileId, imgEl) {
   try {
-    if (!window._rrThumbCache || _rrThumbTried[fileId]) return;
+    if (_rrThumbTried[fileId]) { if (_bankEls[fileId]) _bankFollow(fileId, imgEl); return; }
+    if (!window._rrThumbCache) return;
     if (_rrThumbBanked >= _RR_THUMB_BANK_CAP) return;
     if (window._offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
-    _rrThumbTried[fileId] = 1;
+    _rrThumbTried[fileId] = 1; _bankFollow(fileId, imgEl);   // remembered only while its saving job waits
     window._rrThumbCache.get(fileId).then(function (have) {
-      if (have) return;
-      _thumbEnqueue(async function () {
+      if (have) { delete _bankEls[fileId]; return; }
+      // phonepics: the slow lane (after the screen, one at a time), never the screen's own slots
+      _bankEnqueue(async function () {
         try {
           if (_rrThumbBanked >= _RR_THUMB_BANK_CAP) return;
-          var res = await fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken } });
+          var ac = (typeof AbortController === 'function') ? new AbortController() : null;
+          var to = ac ? setTimeout(function () { try { ac.abort(); } catch (e) {} }, RR_PHOTO_BANK.fetchMs) : null;   // a stalled download never blocks the lane
+          var res;
+          try { res = await fetch('https://www.googleapis.com/drive/v3/files/' + fileId + '?alt=media', { headers: { Authorization: 'Bearer ' + accessToken }, signal: ac ? ac.signal : undefined }); }
+          finally { if (to) clearTimeout(to); }
           if (!res.ok) return;
           var small = await _rrThumbShrink(await res.blob());
-          if (small && small.size) { window._rrThumbCache.put(fileId, small); _rrThumbBanked++; }
+          if (small && small.size && !_rrBankHold[fileId]) { window._rrThumbCache.put(fileId, small, _rrFileMt[fileId] || ''); _rrThumbBanked++; }
         } catch (e) {}
-      }, 'lo');
+      }, imgEl, fileId);
     }).catch(function () {});
   } catch (e) {}
 }
@@ -1755,7 +1921,7 @@ async function _loadDriveThumbSmall(fileId, imgEl, containerEl, thumbLink) {
       imgEl.onerror = function() { imgEl.onerror = null; _loadDriveThumbFull(fileId, imgEl, containerEl); };
       var _sized = link.replace(/=s\d+(-c)?$/, '=s400');
       imgEl.src = _sized;
-      _rrThumbBank(fileId);   // v0.9.1603: fire-and-forget into the bank (authenticated path)
+      _rrThumbBank(fileId, imgEl);   // v0.9.1603: fire-and-forget into the bank (authenticated path)
       return;
     }
   } catch (e) {}
@@ -1778,9 +1944,12 @@ async function _loadDriveThumbFull(fileId, imgEl, containerEl) {
   try {
     // Use thumbnail endpoint with size parameter (requires auth)
     const thumbUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&acknowledgeAbuse=true`;
-    const res = await fetch(thumbUrl, {
-      headers: { Authorization: 'Bearer ' + accessToken }
-    });
+    // phonepics: a stalled download frees its screen slot (and so the saving lane) after RR_PHOTO_BANK.fetchMs
+    const _ac = (typeof AbortController === 'function') ? new AbortController() : null;
+    const _to = _ac ? setTimeout(function () { try { _ac.abort(); } catch (e) {} }, RR_PHOTO_BANK.fetchMs) : null;
+    let res;
+    try { res = await fetch(thumbUrl, { headers: { Authorization: 'Bearer ' + accessToken }, signal: _ac ? _ac.signal : undefined }); }
+    finally { if (_to) clearTimeout(_to); }
     if (!res.ok) {
       // v0.9.1921: a file Drive cannot find for this account is forgotten from
       // the remembered photo list (dashboard.js), so the tile heals next pass.
@@ -1796,7 +1965,7 @@ async function _loadDriveThumbFull(fileId, imgEl, containerEl) {
     try {
       if (window._rrThumbCache && !_rrThumbTried[fileId]) {
         _rrThumbTried[fileId] = 1;
-        _rrThumbShrink(blob).then(function (sm) { if (sm && sm.size) window._rrThumbCache.put(fileId, sm); }).catch(function () {});
+        _rrThumbShrink(blob).then(function (sm) { if (sm && sm.size && !_rrBankHold[fileId]) window._rrThumbCache.put(fileId, sm, _rrFileMt[fileId] || ''); }).catch(function () {});
       }
     } catch (eBk) {}
   } catch(e) {
