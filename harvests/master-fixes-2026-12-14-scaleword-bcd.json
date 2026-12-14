@@ -1,0 +1,99 @@
+{
+ "what": "master review — scale-word B/C/D: GCLaser 1101 moved Other N Brands → Other HO Brands; Bar Mills 99031 description + gauge; The N Scale Architect 1-60512 gauge Z",
+ "approved": "[stated] Brad 2026-12-14 07:31 CT \"yes\" to doing the three together",
+ "note": "MASTER_EDIT_2026-12-13_SCALE_WORD.md",
+ "row_ids_kept": true,
+ "moves": [
+  {
+   "row_id": "8V2C6EGYFK",
+   "number": "1101",
+   "from_tab": "Other N Brands",
+   "from_row": 139,
+   "from_cells": {
+    "Item Number": "1101",
+    "Item Type": "Accessory",
+    "Sub Type": "",
+    "Unit": "",
+    "Powered/Dummy": "",
+    "Control": "",
+    "Road Name": "",
+    "Description": "Ladders HO Scale Plywood Kit Builds 22 Various Items",
+    "Gauge": "N",
+    "Year Produced": "",
+    "Variation": "",
+    "Variation Description": "",
+    "Reference Link": "https://www.trainz.com/products/gclaser-1101-n-ladders-kit-builds-22-various-items",
+    "Notes": "one source: Trainz ([stated] Brad 2026-12-02 14:31 CT \"lets get these in our catalog\", 14:34 CT \"yes\" — PLAN_2026-12-02_TRAINZ_REST.md)",
+    "Market Value": "",
+    "Source": "trainz.com — approved 2026-12-10 (Yardmaster cockpit)",
+    "COTT Code": "",
+    "Original Description": "",
+    "Category": "",
+    "Track Power": "",
+    "MSRP": "",
+    "UPC / Barcode": "",
+    "Stamped Markings": "",
+    "Row ID": "8V2C6EGYFK",
+    "Image URL": "",
+    "Manufacturer": "GCLaser"
+   },
+   "to_tab": "Other HO Brands",
+   "to_row": 24213,
+   "to_cells": {
+    "Item Number": "1101",
+    "Item Type": "Accessory",
+    "Sub Type": "",
+    "Unit": "",
+    "Powered/Dummy": "",
+    "Control": "",
+    "Road Name": "",
+    "Description": "Ladders HO Scale Plywood Kit Builds 22 Various Items",
+    "Gauge": "HO",
+    "Year Produced": "",
+    "Variation": "",
+    "Variation Description": "",
+    "Reference Link": "https://www.trainz.com/products/gclaser-1101-n-ladders-kit-builds-22-various-items",
+    "Notes": "one source: Trainz ([stated] Brad 2026-12-02 14:31 CT \"lets get these in our catalog\", 14:34 CT \"yes\" — PLAN_2026-12-02_TRAINZ_REST.md) | Moved 2026-12-14 from Other N Brands (row 139): the Trainz title and description say HO Scale twice (\"1101 N Ladders HO Scale Plywood Kit\"); only the spec line and web address say N; GCLaser's other 4-digit numbers (1201, 1292, 1293) are HO kits. Master review, MASTER_EDIT_2026-12-13_SCALE_WORD.md.",
+    "Market Value": "",
+    "Source": "trainz.com — approved 2026-12-10 (Yardmaster cockpit)",
+    "COTT Code": "",
+    "Original Description": "",
+    "Category": "",
+    "Track Power": "",
+    "MSRP": "",
+    "UPC / Barcode": "",
+    "Stamped Markings": "",
+    "Row ID": "8V2C6EGYFK",
+    "Image URL": "",
+    "Manufacturer": "GCLaser"
+   }
+  }
+ ],
+ "cells": [
+  {
+   "tab": "Other N Brands",
+   "row_id": "YFPHKQ5DY9",
+   "header": "Description",
+   "before": "through HO Scale D&H, MEC, B&M Billboard",
+   "after": "N Scale through HO Scale D&H, MEC, B&M Billboard",
+   "why": "Trainz title \"Bar mills 99031 N Scale through HO Scale D&H, MEC, B&M Billboard\" — the leading \"N Scale\" was cut off"
+  },
+  {
+   "tab": "Other N Brands",
+   "row_id": "YFPHKQ5DY9",
+   "header": "Gauge",
+   "before": "N",
+   "after": "N & HO",
+   "why": "one billboard kit for N through HO scale (Trainz title)"
+  },
+  {
+   "tab": "Other N Brands",
+   "row_id": "AZJB9GS7ZE",
+   "header": "Gauge",
+   "before": "N",
+   "after": "Z",
+   "why": "The trees are Z scale; \"The N Scale Architect\" is the maker's name (Trainz title + description)"
+  }
+ ],
+ "undo": "delete the to_tab row (by Row ID) and put from_cells back on Other N Brands; write each cell's before back by Row ID"
+}
