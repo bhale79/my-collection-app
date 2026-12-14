@@ -494,6 +494,9 @@ function _valueBreakdownLines(buckets) {
 function _eraOf(pd) {
   // Returns era key for a personal data item. Handles various era formats.
   var e = (pd.era || '').toLowerCase().trim();
+  // dashmakers (review): 'all' is the All view, never a line — Quick Entry saved the era on
+  // screen, which is 'all' for a new member; such a copy falls through to its catalog row / maker
+  if (e === 'all') e = '';
   if (e && ERAS[e]) return e;
   // noroundhouse (2026-11-16): a piece saved from a catalog that is now on hold
   // (RETIRED_ERA_IDS, config.js) keeps its own era. Without this line it fell through
@@ -502,31 +505,129 @@ function _eraOf(pd) {
   if (e && typeof RETIRED_ERA_IDS !== 'undefined' && RETIRED_ERA_IDS.indexOf(e) >= 0) return e;
   // Map full names and variants to era keys
   if (e === 'postwar' || e === 'post-war') return 'pw';
-  if (e === 'modern' || e === 'mod') return 'mod';
+  if (e === 'modern' || e === 'mod') return 'mpc';   // dashmakers (review): there is no 'mod' catalog — Lionel MPC/Modern is 'mpc'
   if (e === 'mpc') return 'mpc';
   // Check label matches (e.g. 'Postwar' from ERAS.pw.label)
   var keys = Object.keys(ERAS);
   for (var i = 0; i < keys.length; i++) {
     if (ERAS[keys[i]].label.toLowerCase() === e) return keys[i];
   }
-  // Push 1 (Session 154): when era is unknown/'manual', infer from the saved
-  // manufacturer so MTH/Atlas/etc. items don't all fall into Postwar.
-  var _mfr = (pd.manufacturer || '').toLowerCase().trim();
-  if (_mfr.indexOf('mth') === 0)    return 'mth_o';
-  if (_mfr.indexOf('atlas') === 0)  return 'atlas';
-  if (_mfr.indexOf('weaver') === 0) return 'weaver';
-  if (_mfr.indexOf('kato') === 0) return 'kato_n';   // v0.9.1693 — scale decides the tab; N is Kato USA's main line
-  if (_mfr.indexOf('marklin') === 0 || _mfr.indexOf('m\u00e4rklin') === 0) return 'marklin_h0';   // v0.9.1690 — gauge decides the tab; H0 is the default guess
-  if (_mfr.indexOf('a.c. gilbert') === 0 || _mfr.indexOf('gilbert') === 0) return 'af_gilbert';   // v0.9.1686
-  if (_mfr.indexOf('american models') === 0) return 'am_s';
-  if (_mfr.indexOf('s-helper') === 0) return 'shelper';
-  if (_mfr.indexOf('rmt') === 0)    return 'rmt';
-  if (_mfr.indexOf('menards') === 0) return 'menards';
-  if (_mfr.indexOf('3rd rail') === 0 || _mfr.indexOf('sunset') === 0) return 'thirdrail';
-  if (_mfr.indexOf('usa trains') === 0 || _mfr.indexOf('usatrains') === 0) return 'usatrains';
-  if (_mfr.indexOf('lgb') === 0) return 'lgb';
-  return 'pw';
+  // dashmakers (2026-12-13; customer Jeffrey: his hand-typed Williams trains were
+  // counted as Lionel Postwar; [stated] Brad 16:44 CT "Yes" to
+  // PLAN_2026-12-13_DASHBOARD_MAKERS_ROADS.md). A copy with no era of its own:
+  // first its own catalog row's era (found by Row ID / key — never the bare
+  // number), else the maker it was saved with, looked up in ERAS' own maker
+  // names (_rrEraOfMaker). A maker no catalog carries — or no maker at all —
+  // is "Other makers", never Lionel Postwar (no quiet fill-ins, 2026-11-03).
+  // (The old hand-kept list of a dozen makers ended `return 'pw'`.)
+  try {
+    var _row = (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow(pd) : null;
+    if (_row && _row._era && ERAS[_row._era] && _row._era !== 'all') return _row._era;
+  } catch (eRow) {}
+  return _rrEraOfMaker(pd.manufacturer, pd.gauge);
 }
+
+// dashmakers: THE maker → line rule. ERAS names each catalog's maker; one maker
+// with several catalogs is settled by the copy's own Scale/Gauge (ERA_SCALE /
+// ERA_SCALES_MULTI — the app's own scale words), else RR_DASH_MAKERS.defaults
+// (the answers the old list gave), else the maker's first catalog.
+function _rrMakerKey(s) {
+  var t = String(s == null ? '' : s).toLowerCase();
+  try { t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) {}
+  return t.replace(/[^a-z0-9]/g, '');
+}
+var _rrMakerIndexMemo = null;
+function _rrMakerIndex() {
+  var n = Object.keys(ERAS).length;
+  if (_rrMakerIndexMemo && _rrMakerIndexMemo.n === n) return _rrMakerIndexMemo.list;
+  var cfg = (typeof RR_DASH_MAKERS !== 'undefined') ? RR_DASH_MAKERS : { notALine: [] };
+  var skip = (cfg.notALine || []).concat(typeof RETIRED_ERA_IDS !== 'undefined' ? RETIRED_ERA_IDS : []);
+  var by = {}, order = [];
+  Object.keys(ERAS).forEach(function (ek) {
+    if (skip.indexOf(ek) >= 0) return;
+    var mk = _rrMakerKey(ERAS[ek] && ERAS[ek].manufacturer);
+    if (!mk) return;
+    if (!by[mk]) { by[mk] = []; order.push(mk); }
+    by[mk].push(ek);
+  });
+  var list = order.map(function (mk) { return { key: mk, eras: by[mk] }; });
+  _rrMakerIndexMemo = { n: n, list: list };
+  return list;
+}
+function _rrEraScales(ek) {
+  var multi = (typeof ERA_SCALES_MULTI !== 'undefined' && ERA_SCALES_MULTI[ek]) || null;
+  if (Array.isArray(multi)) return multi.map(function (x) { return String(x).toLowerCase(); });
+  var one = (typeof ERA_SCALE !== 'undefined') ? ERA_SCALE[ek] : '';
+  return one ? [String(one).toLowerCase()] : [];
+}
+function _rrEraOfMaker(maker, gauge) {
+  var cfg = (typeof RR_DASH_MAKERS !== 'undefined') ? RR_DASH_MAKERS : { defaults: {}, aliases: {}, otherKey: 'other_makers' };
+  var other = cfg.otherKey || 'other_makers';
+  var mk = _rrMakerKey(maker);
+  // a typed name that STARTS with an alias ("Sunset 3rd Rail", "RailKing by MTH", "AF") → that
+  // catalog maker's own name; the longest alias wins
+  var al = cfg.aliases || {}, alHit = '';
+  Object.keys(al).forEach(function (a) { if (mk.indexOf(a) === 0 && a.length > alHit.length) alHit = a; });
+  if (alHit) mk = al[alHit];
+  if (mk.length < 3) return other;
+  var defs = cfg.defaults || {};
+  // the catalog maker whose name the typed one starts with ("MTH Electric Trains" → MTH,
+  // "K-Line by Lionel" → K-Line), or the other way round ("S-Helper" → S-Helper Service);
+  // the longest catalog name wins
+  var best = null;
+  _rrMakerIndex().forEach(function (e) {
+    if (mk.indexOf(e.key) === 0 || e.key.indexOf(mk) === 0) {
+      if (!best || e.key.length > best.key.length) best = e;
+    }
+  });
+  if (!best) return (defs[mk] && ERAS[defs[mk]]) ? defs[mk] : other;
+  var cands = best.eras;
+  if (cands.length === 1) return cands[0];
+  var def = defs[best.key];
+  var want = (typeof _scalesOfGauge === 'function') ? _scalesOfGauge(gauge) : [];
+  if (want.length) {
+    var fit = cands.filter(function (ek) { return _rrEraScales(ek).some(function (s) { return want.indexOf(s) >= 0; }); });
+    if (fit.length === 1) return fit[0];
+    if (fit.length > 1) return (def && fit.indexOf(def) >= 0) ? def : fit[0];
+  }
+  return (def && cands.indexOf(def) >= 0) ? def : cands[0];
+}
+if (typeof window !== 'undefined') { window._rrEraOfMaker = _rrEraOfMaker; window._rrMakerKey = _rrMakerKey; }
+
+// dashmakers: the "Other makers" line of Items I Own (app card and sheet tab alike)
+function _rrOtherMakersCount(byEra) {
+  var k = (typeof RR_DASH_MAKERS !== 'undefined' && RR_DASH_MAKERS.otherKey) || 'other_makers';
+  return byEra[k] || 0;
+}
+function _rrOtherMakersLabel() {
+  return (typeof RR_DASH_MAKERS !== 'undefined' && RR_DASH_MAKERS.otherLabel) || 'Other makers';
+}
+if (typeof window !== 'undefined') { window._rrOtherMakersCount = _rrOtherMakersCount; window._rrOtherMakersLabel = _rrOtherMakersLabel; }
+
+// dashmakers: THE Top Road Names count — the app card and the sheet's Dashboard
+// tab both call it. Each owned copy counts the road it SHOWS (rrRoadNameShown,
+// table-columns.js: what the collector typed first, else its own catalog row's),
+// so a hand-typed Williams "Delaware & Hudson" counts. One road whatever the
+// case or spacing; shown in the spelling most copies use. Ties by name.
+function rrTopRoads(state, n) {
+  var max = (n > 0) ? n : ((typeof RR_DASH_TOP_ROADS !== 'undefined' && RR_DASH_TOP_ROADS > 0) ? RR_DASH_TOP_ROADS : 5);
+  var counts = {}, spell = {};
+  _ownedNonBox(state).forEach(function (pd) {
+    var road = (typeof rrRoadNameShown === 'function') ? rrRoadNameShown(pd) : '';
+    road = String(road || '').replace(/\s+/g, ' ').trim();
+    if (!road || road === '\u2014' || road === '-' || /^n\/?a$/i.test(road)) return;
+    var k = road.toLowerCase();
+    counts[k] = (counts[k] || 0) + 1;
+    (spell[k] = spell[k] || {})[road] = (spell[k][road] || 0) + 1;
+  });
+  var out = Object.keys(counts).map(function (k) {
+    var sp = spell[k], name = Object.keys(sp).sort(function (a, b) { return (sp[b] - sp[a]) || (a < b ? -1 : a > b ? 1 : 0); })[0];
+    return [name, counts[k]];
+  });
+  out.sort(function (a, b) { return (b[1] - a[1]) || (a[0].toLowerCase() < b[0].toLowerCase() ? -1 : a[0].toLowerCase() > b[0].toLowerCase() ? 1 : 0); });
+  return out.slice(0, max);
+}
+if (typeof window !== 'undefined') window.rrTopRoads = rrTopRoads;
 
 // v0.9.1429 (Brad): "don't include boxes, just items and their variations".
 // Postwar master data spans seven tabs — Items, Boxes, Science, Paper, Service
@@ -667,6 +768,12 @@ var CARD_CATALOG = [
             + '<span>' + ERAS[ek].label + '</span><span style="color:var(--text);font-weight:600">' + byEra[ek].toLocaleString() + '</span></div>';
         }
       });
+      // dashmakers: a maker no catalog carries has its own line — the lines still add up to the total
+      var _oth = _rrOtherMakersCount(byEra);
+      if (_oth > 0) {
+        lines += '<div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-mid);margin-top:2px">'
+          + '<span>' + _rrOtherMakersLabel() + '</span><span style="color:var(--text);font-weight:600">' + _oth.toLocaleString() + '</span></div>';
+      }
       // Show extras (paper/IS/science/construction) on their own line so users still see them
       if (extraCount > 0) {
         lines += '<div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-mid);margin-top:2px">'
@@ -860,19 +967,13 @@ var CARD_CATALOG = [
   {
     id: 'topRoads', label: 'Top Road Names', color: '#d4a843',
     compute: function(state) {
-      var roads = {};
-      // Session 121: respect Preferences "What I Collect" in 'all' mode.
-      Object.values(state.personalData).filter(function(pd){return pd.owned;}).forEach(function(pd) {
-        var master = findMaster(pd.itemNum, pd.variation, pd);   // v0.9.648
-        var road = master ? (master.roadName||'').trim() : '';
-        if (road && road !== '—' && road !== 'N/A') roads[road] = (roads[road]||0) + 1;
-      });
-      var sorted = Object.entries(roads).sort(function(a,b){return b[1]-a[1];}).slice(0,5);
+      // dashmakers: THE count (rrTopRoads) — the road each copy shows, typed or from its catalog row
+      var sorted = rrTopRoads(state);
       if (sorted.length === 0) return { html: '<div style="font-size:0.72rem;color:var(--text-dim);margin-top:4px">No road names yet</div>' };
       var html = '';
       sorted.forEach(function(r) {
         html += '<div style="display:flex;justify-content:space-between;font-size:0.72rem;margin-top:3px">'
-          + '<span style="color:var(--text-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px">' + r[0] + '</span>'
+          + '<span style="color:var(--text-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:6px">' + (typeof rrEsc === 'function' ? rrEsc(r[0]) : String(r[0]).replace(/[&<>"']/g, '')) + '</span>'   // dashmakers: a typed road is the collector's own words
           + '<span style="color:var(--text);font-weight:600;flex-shrink:0">' + r[1] + '</span></div>';
       });
       return { html: html };
@@ -1110,7 +1211,7 @@ var _CARD_HELP = {
   catalog: 'How many DIFFERENT catalog numbers you own from the current era\'s master catalog, and what percent of that catalog it is. Works per-era — switch off the All view to see it. Multiple copies of the same number count once.',
   activity: 'Your want list, for-sale list, and sold counts at a glance. Respects Preferences → What I Collect.',
   eraProgress: 'Per-era ownership progress bars: unique catalog numbers you own vs the size of each era\'s catalog. Only enabled eras appear.',
-  topRoads: 'Your five most-collected road names, counted from each owned item\'s catalog entry.',
+  topRoads: 'Your most-collected road names — the road each item shows: the one you typed, else its catalog entry\'s.',
   collectionByType: 'Owned items grouped by their catalog item type (engines, freight, cabooses…). Items whose type is blank in the catalog land in Other.',
   engines: 'Count of owned items whose catalog type is a locomotive (steam, diesel, electric, motorized).',
   cabooses: 'Count of owned items whose catalog type is Caboose.',

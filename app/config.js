@@ -2628,6 +2628,34 @@ const ERA_SCALES_MULTI = { prewar: ['O', 'Standard'], mth_tinplate: ['O', 'Stand
   gargraves: ['O', 'S', 'G', 'HO', 'N', 'Standard'] };   // rosstab: the scales GarGraves sells ([stated] Brad 2026-11-05 "Under all six scales"); its OO rows read as Standard (_scalesOfGauge)
 if (typeof window !== 'undefined') window.ERA_SCALES_MULTI = ERA_SCALES_MULTI;
 
+// ── 2026-12-13 (dashmakers; customer Jeffrey, [stated] Brad 16:44 CT "Yes" to
+// PLAN_2026-12-13_DASHBOARD_MAKERS_ROADS.md) ─────────────────────────────────
+// Which Dashboard line a copy with NO era of its own (typed in by hand) is counted
+// on. The maker the collector picked is looked up in ERAS' own `manufacturer`
+// names (THE list of makers — no second list here); this table only says what
+// to do when ONE maker has several catalogs and the copy's own Scale/Gauge does
+// not choose between them (today's answers, kept), which catalogs are never a
+// copy's line (parts catalogs), the few names collectors type that are not a
+// catalog's maker name, and the line for a maker no catalog carries — never
+// Lionel Postwar ("no quiet fill-ins", 2026-11-03).
+// Keys are maker names squeezed to letters and digits, lower case ("K-Line" → kline).
+const RR_DASH_MAKERS = {
+  defaults: { lionel: 'pw', mth: 'mth_o', atlas: 'atlas', kato: 'kato_n', marklin: 'marklin_h0',
+              bachmann: 'bachmann_all', americanflyer: 'af_gilbert' },
+  // a typed name that STARTS with one of these → the catalog maker's own name (squeezed); longest wins
+  aliases:  { gilbert: 'acgilbert', sunset: '3rdrail', sunsetmodels: '3rdrail', goldengatedepot: '3rdrail',
+              railking: 'mth', mikestrainhouse: 'mth', maerklin: 'marklin', bli: 'broadwaylimited', mtl: 'microtrains',
+              lti: 'lionel', af: 'americanflyer', americanflyerbylionel: 'lionel' },
+  notALine: ['all', 'lionel_parts', 'mth_parts', 'traintender_parts', 'atlas_parts', 'kato_parts'],
+  otherKey: 'other_makers',
+  otherLabel: 'Other makers',
+};
+if (typeof window !== 'undefined') window.RR_DASH_MAKERS = RR_DASH_MAKERS;
+// How many road names the Dashboard's "Top Road Names" shows — the app card and
+// the sheet's Dashboard tab alike (dashmakers: the sheet used to show six, the card five).
+const RR_DASH_TOP_ROADS = 5;
+if (typeof window !== 'undefined') window.RR_DASH_TOP_ROADS = RR_DASH_TOP_ROADS;
+
 // stdmodern (2026-11-08, [stated] Brad: "there are many standard guage lionel
 // modern trains, they have mth badge. see whats going on" -> "yes" to
 // PLAN_2026-11-08_LIONEL_STANDARD_MODERN, Part C): the OTHER scales a few rows

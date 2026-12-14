@@ -27,7 +27,7 @@ function load(src) {
     setTimeout() {}, setInterval() {}, addEventListener() {} };
   ctx.window.addEventListener = function () {};
   vm.createContext(ctx);
-  vm.runInContext(src + '\n;window.__c = { ERAS, REAL_ERA_IDS, ERA_TABS, RETIRED_ERA_IDS };', ctx);
+  vm.runInContext(src + '\n;window.__c = { ERAS, REAL_ERA_IDS, ERA_TABS, RETIRED_ERA_IDS, ERA_SCALE, ERA_SCALES_MULTI, RR_DASH_MAKERS };', ctx);
   return ctx.window.__c;
 }
 function checks(C) {
@@ -55,12 +55,16 @@ console.log('\n== the dashboard keeps a held catalog\'s piece under its own era 
 const DASH_SRC = fs.readFileSync(path.join(__dirname, '..', 'app', 'dashboard.js'), 'utf8');
 function eraOfWith(dashSrc) {
   const C = load(CFG_SRC);
+  // dashmakers (2026-12-13): _eraOf now hands a copy with no era to _rrEraOfMaker
+  // (the maker → line rule beside it), so the slice runs through that rule too.
   const a = dashSrc.indexOf('function _eraOf(pd)');
-  const b = dashSrc.indexOf('\n}\n', a);
-  if (a < 0 || b < 0) return { err: '_eraOf not found in dashboard.js' };
-  const ctx = { ERAS: C.ERAS, RETIRED_ERA_IDS: C.RETIRED_ERA_IDS };
+  const endMark = "window._rrEraOfMaker = _rrEraOfMaker;";
+  const b = dashSrc.indexOf(endMark, a);
+  if (a < 0 || b < 0) return { err: '_eraOf / _rrEraOfMaker not found in dashboard.js' };
+  const ctx = { ERAS: C.ERAS, RETIRED_ERA_IDS: C.RETIRED_ERA_IDS, ERA_SCALE: C.ERA_SCALE, ERA_SCALES_MULTI: C.ERA_SCALES_MULTI, RR_DASH_MAKERS: C.RR_DASH_MAKERS };
   vm.createContext(ctx);
-  vm.runInContext(dashSrc.slice(a, b + 2) + '\n;this.__f = _eraOf;', ctx);
+  const body = dashSrc.slice(a, dashSrc.lastIndexOf('\n', b));
+  vm.runInContext(body + '\n;this.__f = _eraOf;', ctx);
   return { held: C.RETIRED_ERA_IDS[0], heldInEras: !!C.ERAS[C.RETIRED_ERA_IDS[0]], got: ctx.__f({ era: C.RETIRED_ERA_IDS[0], manufacturer: 'Lionel' }), pw: ctx.__f({ era: 'Postwar', manufacturer: 'Lionel' }) };
 }
 const D = eraOfWith(DASH_SRC);

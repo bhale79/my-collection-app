@@ -628,6 +628,9 @@ function _sheetCardModel(card, state) {
           if (!_eraShownOnCards(ek, byEra[ek] || 0)) return;   // v0.9.1795
           if (byEra[ek]) rows.push([ERAS[ek].label, byEra[ek].toLocaleString()]);
         });
+        // dashmakers: the same "Other makers" line as the app card (dashboard.js)
+        var _othS = (typeof _rrOtherMakersCount === 'function') ? _rrOtherMakersCount(byEra) : 0;
+        if (_othS > 0) rows.push([_rrOtherMakersLabel(), _othS.toLocaleString()]);
         if (extra > 0) rows.push(['Paper / Sets', extra.toLocaleString()]);
         out.rows = rows; return out;
       }
@@ -657,13 +660,8 @@ function _sheetCardModel(card, state) {
         out.rows = rows2; return out;
       }
       case 'topRoads': {
-        var roads = {};
-        Object.values(state.personalData).filter(function (pd) { return pd.owned; }).forEach(function (pd) {
-          var master = (typeof findMaster==='function') ? findMaster(pd.itemNum, pd.variation, pd) : null;
-          var road = master ? (master.roadName || '').trim() : '';
-          if (road && road !== '—' && road !== 'N/A') roads[road] = (roads[road] || 0) + 1;
-        });
-        var sorted = Object.entries(roads).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+        // dashmakers: THE count the app card shows (dashboard.js rrTopRoads) — same roads, same length
+        var sorted = (typeof rrTopRoads === 'function') ? rrTopRoads(state) : [];
         out.rows = sorted.map(function (e) { return [e[0], e[1]]; });
         if (!out.rows.length) out.sub = 'No road names yet';
         return out;

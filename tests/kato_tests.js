@@ -60,7 +60,9 @@ ok('1693 each era has a badge and each tab maps back to its era',
    /kato_n:\s*'KN'/.test(badges) && /kato_ho:\s*'KHO'/.test(badges) && /kato_parts:\s*'KP'/.test(badges) &&
    Object.keys(TABS).every(id => new RegExp("'" + TABS[id] + "': '" + id + "'").test(badges)));
 ok('1693 the dashboard can infer the era from a Kato manufacturer string',
-   /indexOf\('kato'\) === 0/.test(src('dashboard.js')));
+   // dashmakers (2026-12-13): the maker → line rule is ONE function (_rrEraOfMaker) reading ERAS'
+   // own maker names; a maker with several catalogs falls back to RR_DASH_MAKERS.defaults (config.js).
+   /return _rrEraOfMaker\(pd\.manufacturer, pd\.gauge\)/.test(src('dashboard.js')) && /kato:\s*'kato_n'/.test(src('config.js')));
 ok('1693 Kato and Marklin items can be barcode-scanned (both makers print EAN/UPC)',
    /'kato_n','kato_ho','kato_parts'/.test(src('barcode.js')) && /'marklin_h0','marklin_z','marklin_1'/.test(src('barcode.js')));
 ok('1693 the research page groups Kato AND Marklin as modern (Marklin was missed in v1690)',
