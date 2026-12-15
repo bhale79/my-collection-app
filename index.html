@@ -304,6 +304,7 @@ try {
   .pcard .ptitle { font-family: var(--head); text-transform: uppercase; letter-spacing: .12em; color: var(--ink3); font-size: .95rem; }
   .pcard .pbig { font-family: var(--head); font-weight: 700; font-size: 2.4rem; line-height: 1.1; margin: .4rem 0; }
   .pcard .ptax { font-family: var(--head); font-size: 1.15rem; letter-spacing: .04em; color: var(--ink2); margin-top: -.2rem; }
+  .pcard .pthen { font-family: var(--head); font-weight: 700; font-size: 1.3rem; color: var(--orange); margin-top: .45rem; }
   .pcard .psub { color: var(--ink); font-weight: 700; font-size: 1.08rem; margin: .7rem 0 1.2rem; }
   .pcard ul { list-style: none; text-align: left; margin: 0 0 1.4rem; }
   .pcard li { padding: .3rem 0 .3rem 1.6rem; position: relative; color: var(--ink2); font-size: .97rem; }
@@ -429,7 +430,7 @@ try {
       <p class="lead"><b>Your collection, your way.</b> Add your trains from a catalog of <b data-cfg="count">239,000+</b> items on your phone or computer, identify the mystery pieces from a photo, and always know what you have, where it is, and what it’s worth.</p>
       <p class="works-on">Works on <b>Android, iPhone, Windows and Mac</b> — right in your web browser, no app store needed.</p>
       <div class="price-line not-show"><b data-cfg="price"></b> <span class="pl-trial">— try it free for 3 weeks</span></div>
-      <div class="price-line only-show">Show special: <b data-cfg="showprice"></b>, then <span data-cfg="price"></span></div>
+      <div class="price-line only-show">Show special: <b data-cfg="showprice"></b>, then <span data-cfg="member"></span></div>
       <div class="ctas">
         <a class="btn btn-go" href="/app/"><span class="not-show">Start your free trial</span><span class="only-show">Join for the show price</span></a>
         <a class="btn btn-line" href="#reasons">See what it does</a>
@@ -613,7 +614,7 @@ try {
         <div class="ptitle" id="show-card-title">York show special</div>
         <div class="pbig" data-cfg="showprice-main"></div>
         <div class="ptax" data-cfg="showprice-tax"></div>
-        <div class="psub">then <span data-cfg="price"></span></div>
+        <div class="psub">then <span data-cfg="member"></span></div>
         <ul>
           <li>Only during the show</li>
           <li>7 days to change your mind</li>
@@ -624,6 +625,7 @@ try {
         <div class="ptitle">The Rail Roster</div>
         <div class="pbig" data-cfg="price-main"></div>
         <div class="ptax" data-cfg="price-tax"></div>
+        <div class="pthen" data-cfg="then"></div>
         <div class="psub not-show">Try it free for 3 weeks before you buy!</div>
         <ul>
           <li>The whole <span data-cfg="count">239,000+</span> item catalog</li>
@@ -757,11 +759,21 @@ try {
   /* Prices and the item count: ONE place — the app's own config.js. */
   fetch('/app/config.js', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (src) {
     function grab(name) { var m = new RegExp('const\\s+' + name + "\\s*=\\s*'([^']*)'").exec(src); return m ? m[1] : ''; }
-    var v = { price: grab('RR_PRICE_TEXT'), showprice: grab('RR_SHOW_PRICE_TEXT'), count: grab('BRAND_CATALOG_COUNT') };
-    if (v.price) v.price = v.price.replace('/year', ' a year');
-    /* the price box: the amount big, the 'plus tax' part on its own smaller line */
+    /* pricewords (2026-12-14): the AMOUNTS come from config.js ($75 the first year, $40 a year after);
+       only the joining words are here. */
+    var first = grab('RR_PRICE_FIRST_TEXT'), member = grab('RR_PRICE_MEMBER_TEXT'), tax = grab('RR_PRICE_TAX_TEXT');
+    var v = { showprice: grab('RR_SHOW_PRICE_TEXT'), count: grab('BRAND_CATALOG_COUNT') };
+    if (first && member) {
+      v.price = first + ' your first year, then ' + member + ' a year' + (tax ? ' ' + tax : '');
+      v.member = member + ' a year';
+      v.then = 'then ' + member + ' a year';
+      /* the price box: the first-year amount big, "first year, plus tax" under it, then the yearly price */
+      v['price-main'] = first;
+      v['price-tax'] = 'your first year' + (tax ? ', ' + tax : '');
+    }
+    /* the show price box: the amount big, the 'plus tax' part on its own smaller line */
     function split(t, k) { var m = /^(.*?)\s+(plus .*)$/i.exec(t || ''); v[k + '-main'] = m ? m[1] : t; v[k + '-tax'] = m ? m[2] : ''; }
-    split(v.price, 'price'); split(v.showprice, 'showprice');
+    split(v.showprice, 'showprice');
     Array.prototype.forEach.call(document.querySelectorAll('[data-cfg]'), function (el) {
       var k = el.getAttribute('data-cfg'); if (v[k]) el.textContent = v[k];
     });

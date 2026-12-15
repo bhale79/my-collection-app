@@ -467,13 +467,80 @@ function rrIsPartSale(sd) { return String((sd && sd.notes) || '').indexOf(RR_PAR
 if (typeof window !== 'undefined') { window.RR_PART_SALE_NOTE = RR_PART_SALE_NOTE; window.rrIsPartSale = rrIsPartSale; }
 
 // ── PRICE WORDING — ONE place (Brad 2026-10-06: "75 plus tax") ─────────────
-// Every user-facing mention of the price reads these. The checkout links
-// themselves live in the backend's config tab (relay v4.1), not here.
-const RR_PRICE_TEXT      = '$75/year plus tax';
-const RR_SHOW_PRICE_TEXT = '$60 first year plus tax';
+// pricewords (2026-12-14, PLAN_2026-11-30_PRICING_40.md; [stated] Brad 14:03 CT
+// "yes"): $75 the first year, $40 a year after; a past member coming back pays
+// $50 for that year; one who renews within 30 days keeps $40.
+// The AMOUNTS are typed here and nowhere else. The app's screens ask
+// rrPriceWords() below for their sentence; the website (index.html) reads the
+// amounts straight out of this file (each one a plain one-line const, so its
+// reader can find it). The checkout links live in the backend's config tab, and
+// WHICH renew price a lapsed member gets is the backend's answer (renewKind,
+// renewUntil, yearCents — relay v5.11), never worked out here.
+const RR_PRICE_FIRST_TEXT  = '$75';        // the first year
+const RR_PRICE_MEMBER_TEXT = '$40';        // every year after the first
+const RR_PRICE_BACK_TEXT   = '$50';        // a past member coming back, for that one year
+const RR_PRICE_TAX_TEXT    = 'plus tax';
+const RR_SHOW_PRICE_TEXT   = '$60 first year plus tax';   // a train-show special (show dates only)
+// The one-line summary ("$75 your first year, then $40/year plus tax").
+const RR_PRICE_TEXT = RR_PRICE_FIRST_TEXT + ' your first year, then ' + RR_PRICE_MEMBER_TEXT + '/year ' + RR_PRICE_TAX_TEXT;
+
+// "$40.00" / 4000 cents → "$40"; 7950 → "$79.50". '' when there is no amount.
+function rrPriceFromCents(cents) {
+  var c = Number(cents);
+  if (!isFinite(c) || c <= 0) return '';
+  return '$' + (c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2));
+}
+// …and back: "$40" → 4000 (0 when it is not an amount).
+function rrPriceCents(text) {
+  var n = parseFloat(String(text == null ? '' : text).replace(/[^0-9.]/g, ''));
+  return isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
+}
+
+// THE sentence for each place the price is said. r = the membership answer
+// (window._subState) where the words depend on it.
+//   join       welcome screen      "$75 for your first year and $40 a year after that, plus tax"
+//   show       train-show summary  "$60 first year plus tax, then $40 a year"
+//   after      what follows a first year: "$40 a year"
+//   trialbar   last-week trial bar "$75 for your first year, plus tax"
+//   trialrow   Preferences, trial  "$75 for your first year, $40 a year after, plus tax"
+//   yearly     Preferences, paying "$40/year plus tax" — what Stripe will REALLY charge
+//                                   next (r.yearCents); '' when not known (never a guess)
+//   lock       lock screen         by r.renewKind: 'member' → keep $40 (renew by r.renewUntil),
+//                                   'welcome_back' → $50 this year, then $40; none → $75, then $40
+function rrPriceWords(kind, r) {
+  var first = RR_PRICE_FIRST_TEXT, member = RR_PRICE_MEMBER_TEXT, back = RR_PRICE_BACK_TEXT, tax = RR_PRICE_TAX_TEXT;
+  r = r || {};
+  switch (kind) {
+    case 'join':     return first + ' for your first year and ' + member + ' a year after that, ' + tax;
+    case 'show':     return RR_SHOW_PRICE_TEXT + ', then ' + member + ' a year';
+    case 'after':    return member + ' a year';
+    case 'trialbar': return first + ' for your first year, ' + tax;
+    case 'trialrow': return first + ' for your first year, ' + member + ' a year after, ' + tax;
+    case 'yearly': {
+      var amt = rrPriceFromCents(r.yearCents);
+      return amt ? amt + '/year ' + tax : '';
+    }
+    case 'lock': {
+      if (r.renewKind === 'member') {
+        var until = r.renewUntil ? (typeof _formatDateLong === 'function' ? _formatDateLong(r.renewUntil) : r.renewUntil) : '';
+        return (until ? 'Renew by ' + until + ' to keep' : 'Renew now to keep') + ' your ' + member + '-a-year member price, ' + tax + '.';
+      }
+      if (r.renewKind === 'welcome_back') return 'Welcome back: ' + back + ' for this year, then ' + member + ' a year, ' + tax + '.';
+      return first + ' for your first year, then ' + member + ' a year, ' + tax + '.';
+    }
+  }
+  return '';
+}
 if (typeof window !== 'undefined') {
   window.RR_PRICE_TEXT = RR_PRICE_TEXT;
   window.RR_SHOW_PRICE_TEXT = RR_SHOW_PRICE_TEXT;
+  window.RR_PRICE_FIRST_TEXT = RR_PRICE_FIRST_TEXT;
+  window.RR_PRICE_MEMBER_TEXT = RR_PRICE_MEMBER_TEXT;
+  window.RR_PRICE_BACK_TEXT = RR_PRICE_BACK_TEXT;
+  window.RR_PRICE_TAX_TEXT = RR_PRICE_TAX_TEXT;
+  window.rrPriceFromCents = rrPriceFromCents;
+  window.rrPriceCents = rrPriceCents;
+  window.rrPriceWords = rrPriceWords;
 }
 // v0.9.1900: what the app says when someone tries to add or edit while their
 // account is read-only (no subscription yet, or it has ended). ONE place —

@@ -117,8 +117,10 @@ ok('v0.9.1904: a bad answer goes to the grace period (_subNoAnswer) and returns 
 console.log('4. Preferences — My Subscription');
 const rowSrc = sliceFn(prefs, '_prefsSubRowHtml');
 function row(s) {
-  const ctx = { window: { _subState: s }, state: { user: { email: 'Pat.Doe@gmail.com' } }, String, encodeURIComponent,
-                RR_PRICE_TEXT: '$75/year plus tax', _formatDate: iso => 'D(' + iso + ')', _formatDateLong: iso => 'D(' + iso + ')' };
+  // pricewords (2026-12-14): the REAL price section of config.js, never a typed copy (tests/lib/price-words.js)
+  const ctx = Object.assign({ window: { _subState: s }, state: { user: { email: 'Pat.Doe@gmail.com' } }, String, encodeURIComponent,
+                _formatDate: iso => 'D(' + iso + ')', _formatDateLong: iso => 'D(' + iso + ')' },
+                require('./lib/price-words').priceGlobals({ _formatDateLong: iso => 'D(' + iso + ')' }));
   vm.createContext(ctx);
   vm.runInContext(rowSrc + '\nwindow.f = _prefsSubRowHtml;', ctx);
   return ctx.window.f();
@@ -132,20 +134,22 @@ ok('never-subscribed shows nothing here', row({ sub: 'none', portalLink: PORTAL 
 }
 {
   const h = row({ sub: 'trial', trialEnds: '2026-10-28', portalLink: PORTAL });
-  ok('trial: end date and the price', /Free trial — ends D\(2026-10-28\)\. Then \$75\/year plus tax\./.test(h), h);
+  ok('trial: end date and the price (first year, then the member price)', /Free trial — ends D\(2026-10-28\)\. Then \$75 for your first year, \$40 a year after, plus tax\./.test(h), h);
   ok('trial: Manage links to Stripe with the email filled in', h.indexOf(PORTAL + '?prefilled_email=Pat.Doe%40gmail.com') >= 0, h);
 }
 ok('trial cancelled: says they will not be charged', /will not be charged/.test(row({ sub: 'trial', trialEnds: '2026-10-28', cancelAtPeriodEnd: true, portalLink: PORTAL })));
-ok('paid: renews date and price', /Renews D\(2027-10-06\) — \$75\/year plus tax\./.test(row({ sub: 'active', paidThrough: '2027-10-06', portalLink: PORTAL })));
+ok('paid: renews date and the price Stripe will charge (yearCents)', /Renews D\(2027-10-06\) — \$75\/year plus tax\./.test(row({ sub: 'active', paidThrough: '2027-10-06', yearCents: 7500, portalLink: PORTAL })));
+ok('paid, moved to the member price: says $40', /Renews D\(2027-10-06\) — \$40\/year plus tax\./.test(row({ sub: 'active', paidThrough: '2027-10-06', yearCents: 4000, portalLink: PORTAL })));
+ok('paid, price not known (no yearCents): no price at all, never a guess', /Renews D\(2027-10-06\)\.</.test(row({ sub: 'active', paidThrough: '2027-10-06', portalLink: PORTAL })));
 ok('paid but cancelled: paid through, will not renew', /Paid through D\(2027-10-06\)\. You cancelled, so it will not renew\./.test(row({ sub: 'active', paidThrough: '2027-10-06', cancelAtPeriodEnd: true, portalLink: PORTAL })));
 ok('ended: says so, still offers Manage', /has ended/.test(row({ sub: 'expired', portalLink: PORTAL })) && /Manage/.test(row({ sub: 'expired', portalLink: PORTAL })));
 ok('no portal link from the backend → no button, no broken link', !/Manage/.test(row({ sub: 'active', paidThrough: '2027-10-06' })));
 ok('HTML in a value is escaped', !/<script>/.test(row({ sub: 'active', paidThrough: '<script>', portalLink: PORTAL })));
 ok('the row sits in the Account section and fills in when the answer arrives',
   /id="pref-sub-row"/.test(prefs) && /addEventListener\('rr:substate'[\s\S]{0,200}pref-sub-row/.test(prefs));
-const priceTyped = s => /\$75|\$60/.test(s);
-ok('prefs.js never types the price (RR_PRICE_TEXT in config.js is the one place)', !priceTyped(prefs));
-ok('config.js holds the price wording', /const RR_PRICE_TEXT\s*=\s*'\$75\/year plus tax'/.test(cfg) && /const RR_SHOW_PRICE_TEXT\s*=\s*'\$60 first year plus tax'/.test(cfg));
+const priceTyped = s => /\$75|\$60|\$40|\$50/.test(s);
+ok('prefs.js never types the price (config.js is the one place)', !priceTyped(prefs));
+ok('config.js holds the price amounts', /const RR_PRICE_FIRST_TEXT\s*=\s*'\$75'/.test(cfg) && /const RR_PRICE_MEMBER_TEXT\s*=\s*'\$40'/.test(cfg) && /const RR_SHOW_PRICE_TEXT\s*=\s*'\$60 first year plus tax'/.test(cfg));
 
 // ── 5. the remembered list is account data — cleared at sign-out ─────────
 console.log('5. sign-out');

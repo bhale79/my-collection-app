@@ -179,11 +179,11 @@ async function sees(pg, features, opts) {
       window.rrCollectionsData = undefined;
       const row = s => { window._subState = s; return (_prefsSubRowHtml() || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); };
       const r = {};
-      r.liteActive = row({ sub: 'active', plan: 'lite', paidThrough: '2027-08-01', portalLink: 'https://billing.example/p', features: ['collections'] });
+      r.liteActive = row({ sub: 'active', plan: 'lite', paidThrough: '2027-08-01', portalLink: 'https://billing.example/p', features: ['collections'], yearCents: 7500 });
       r.liteBeta = row({ sub: 'beta', plan: 'lite', freeUntil: '2027-06-30', features: ['collections'] });
       r.proActive = row({ sub: 'active', plan: 'pro', paidThrough: '2027-08-01', portalLink: 'https://billing.example/p', features: [] });
-      r.oddPlan = row({ sub: 'active', plan: 'gold', paidThrough: '2027-08-01', portalLink: 'https://billing.example/p', features: [] });
-      r.price = RR_PRICE_TEXT;
+      r.oddPlan = row({ sub: 'active', plan: 'gold', paidThrough: '2027-08-01', portalLink: 'https://billing.example/p', features: [], yearCents: 7500 });
+      r.price = rrPriceWords('yearly', { yearCents: 7500 });   // pricewords: what Stripe will charge (yearCents)
       // remembered per account: an outage keeps the plan
       rrFeaturesRemember({ features: ['collections'], plan: 'lite' });
       window._subState = null; r.kept = rrPlan();
@@ -198,7 +198,7 @@ async function sees(pg, features, opts) {
     T('F2 ...and is NOT quoted the regular price', !has(f.liteActive, f.price), f.liteActive);
     T('F3 a Lite account made by hand: "Pro Lite — free until …", not "Beta tester"', has(f.liteBeta, 'Pro Lite — free until') && !has(f.liteBeta, 'Beta tester'), f.liteBeta);
     T('F4 a full Pro member still sees "Pro — Renews …" (not "Pro Lite")', /^My Subscription Pro — Renews /.test(f.proActive) && !has(f.proActive, 'Lite'), f.proActive);
-    T('F5 an unknown plan word is a regular member (price shown, no "Pro")', has(f.oddPlan, f.price) && !has(f.oddPlan, 'Pro'), f.oddPlan);
+    T('F5 an unknown plan word is a regular member (price shown, no "Pro")', f.price === '$75/year plus tax' && has(f.oddPlan, f.price) && !has(f.oddPlan, 'Pro'), f.oddPlan);
     T('F6 the Lite plan is remembered for THIS account through an outage', f.kept === 'lite', f);
     T('F7 an unknown remembered plan reads regular; another account never inherits it', f.keptOdd === 'regular' && f.otherAccount === 'regular', f);
     T('F8 no script error in the page', errs.length === 0, errs);

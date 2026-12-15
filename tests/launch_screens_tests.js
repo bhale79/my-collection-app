@@ -54,7 +54,7 @@ function page(opts) {
     setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; },
     showToast: (m) => toasts.push(m),
     state: { user: { email: opts.email || 'pat.doe@gmail.com', name: 'Pat' }, personalSheetId: opts.sheetId === undefined ? 'SHEET123' : opts.sheetId },
-    RR_PRICE_TEXT: '$75/year plus tax', RR_SHOW_PRICE_TEXT: '$60 first year plus tax', ADMIN_EMAIL: 'support@therailroster.com',
+    ADMIN_EMAIL: 'support@therailroster.com',
     ONBOARD_UI: { bodyFontPx: 18, headingFontPx: 28, buttonMinHeightPx: 52 },
     APP_VERSION: 'v0.9.1892',
     _formatDate: iso => 'D(' + iso + ')', _formatDateLong: iso => 'D(' + iso + ')',
@@ -62,6 +62,8 @@ function page(opts) {
     vaultPost: async (p) => { posts.push(p); return opts.answer || { status: 200, sub: 'beta' }; },
     CustomEvent: function (n, d) { this.type = n; this.detail = d && d.detail; },
   };
+  // pricewords (2026-12-14): the REAL price section of config.js, never a typed copy
+  Object.assign(ctx, require('./lib/price-words').priceGlobals({ _formatDateLong: iso => 'D(' + iso + ')' }));
   ctx.window = ctx;
   ctx.dispatchEvent = () => {};
   vm.createContext(ctx);
@@ -96,7 +98,7 @@ console.log('2. trial');
   ok('trial with 12 days left: no bar', !p.bar() && !p.screen()); }
 { const p = page(); p.apply(base({ sub: 'trial', daysLeft: 5, trialEnds: '2026-10-28' }));
   const b = p.bar();
-  ok('trial in the last 7 days: a bar with the date and the price', b && /ends D\(2026-10-28\) — then your card is charged \$75\/year plus tax\./.test(b.text), b && b.text);
+  ok('trial in the last 7 days: a bar with the date and the first-year price', b && /ends D\(2026-10-28\) — then your card is charged \$75 for your first year, plus tax\./.test(b.text), b && b.text);
   ok('…the bar has a Manage link with the email filled in', b && b.children.some(c => c.href === PORTAL + '?prefilled_email=pat.doe%40gmail.com'));
   const close = b && b.children.find(c => c.textContent === 'Close');
   ok('…and a Close button that keeps it closed for this visit', !!close);
@@ -113,13 +115,13 @@ console.log('3. welcome');
   ok('"none" shows the welcome screen', !!s && /Welcome to The Rail Roster/.test(h));
   ok('…the button is the 3-week trial', /Start your 3-week free trial/.test(h));
   ok('…its link is the trial checkout with the Google email LOCKED', h.indexOf(LINK + '?locked_prefilled_email=pat.doe%40gmail.com') >= 0, h);
-  ok('…says the price and that nothing is charged for 3 weeks', /\$75\/year plus tax/.test(h) && /not charged until/.test(h));
+  ok('…says the price ($75 the first year, $40 a year after) and that nothing is charged for 3 weeks', /\$75 for your first year and \$40 a year after that, plus tax/.test(h) && /not charged until/.test(h), h);
   ok('…offers a different Google account (sign out)', /handleSignOut\(\)/.test(h));
   ok('…and the app behind it is read-only', p.ctx._readOnlyMode === true);
   ok('…not dismissible: no backdrop close, no ✕', !/onclick="[^"]*_subScreenClose/.test(h) && !/✕/.test(h)); }
 { const p = page(); p.apply(base({ sub: 'none', showMode: true, payLink: SHOW }));
   const h = p.screen().innerHTML;
-  ok('show dates: York special wording and price', /York show special/.test(h) && /\$60 first year plus tax/.test(h));
+  ok('show dates: York special wording and price, then the member price', /York show special/.test(h) && /\$60 first year plus tax<\/strong>, then \$40 a year\./.test(h), h);
   ok('…the show link keeps its code AND gets the locked email (&, not a second ?)', h.indexOf(SHOW + '&amp;locked_prefilled_email=pat.doe%40gmail.com') >= 0, h);
   ok('…tells them about the 7 days', /7 days/.test(h));
   // v0.9.1981 (Brad 2026-10-17, "remove the 3 week free trial stuff as that is gone for the special"):
@@ -132,11 +134,19 @@ console.log('4. lock screen');
 { const p = page(); p.apply(base({ sub: 'expired' }));
   const h = p.screen().innerHTML;
   ok('"expired" shows the lock screen', /Your subscription has ended/.test(h));
+  ok('…pricewords: no renewKind from the backend → "$75 for your first year, then $40 a year, plus tax."', /\$75 for your first year, then \$40 a year, plus tax\./.test(h), h);
   ok('…Renew goes to the NO-TRIAL checkout with the email locked', h.indexOf(RENEW + '?locked_prefilled_email=pat.doe%40gmail.com') >= 0, h);
   ok('…"Your collection is still yours" with their sheet', /Your collection is still yours/.test(h) && /docs\.google\.com\/spreadsheets\/d\/SHEET123/.test(h));
   ok('…and their photos folder', /_prefsOpenPhotosFolder\(\)/.test(h));
   ok('…and sign out', /handleSignOut\(\)/.test(h));
   ok('…read-only behind it', p.ctx._readOnlyMode === true); }
+{ const p = page(); p.apply(base({ sub: 'expired', renewKind: 'member', renewUntil: '2027-01-13' }));
+  const h = p.screen().innerHTML;
+  ok('pricewords: ended within the 30 days (renewKind member) → keep the $40 member price, renew by the date', /Renew by D\(2027-01-13\) to keep your \$40-a-year member price, plus tax\./.test(h), h);
+  ok('…and NOT the $75 words', !/\$75/.test(h), h); }
+{ const p = page(); p.apply(base({ sub: 'expired', renewKind: 'welcome_back' }));
+  const h = p.screen().innerHTML;
+  ok('pricewords: ended longer ago (renewKind welcome_back) → $50 this year, then $40', /Welcome back: \$50 for this year, then \$40 a year, plus tax\./.test(h), h); }
 { const p = page({ sheetId: '' }); p.apply(base({ sub: 'expired' }));
   ok('no sheet id: no broken sheet link', !/spreadsheets\/d\/"/.test(p.screen().innerHTML)); }
 { const p = page({ email: 'a"b<c>@x.com' }); p.apply(base({ sub: 'expired' }));
@@ -198,8 +208,8 @@ ok('the subscription check starts at once through rrSubGateStart (was 600 ms)', 
 
 // ── 7. source rules, each with a planted offender ─────────────────────────
 console.log('7. source rules + planted offenders');
-const typesPrice = s => /\$75|\$60/.test(s.replace(/\/\/.*$/gm, ''));
-ok('vault.js never types the price (RR_PRICE_TEXT is the one place)', !typesPrice(SUB));
+const typesPrice = s => /\$75|\$60|\$40|\$50/.test(s.replace(/\/\/.*$/gm, ''));
+ok('vault.js never types the price (config.js is the one place)', !typesPrice(SUB));
 ok('PLANTED: a typed price is caught', typesPrice("msg = 'charged $75';"));
 const unlockedCheckout = s => /payLink\s*\+|href="'\s*\+\s*(r\.payLink|r\.renewLink)/.test(s);
 ok('every checkout link goes through _subCheckoutUrl (email locked) — no raw payLink in an href', !unlockedCheckout(SUB));

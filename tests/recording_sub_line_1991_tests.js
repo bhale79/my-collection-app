@@ -9,12 +9,12 @@
 // date, just when it would end for someone that lets say signed up 3 months
 // ago." Brad: "yes".
 //
-// So with recording mode on, the line reads "Renews <date> — $75/year plus
-// tax." where <date> is one year after a sign-up RR_RECORDING_MEMBER_MONTHS
+// So with recording mode on, the line reads "Renews <date> — $40/year plus
+// tax." (pricewords 2026-12-14: was $75 — a member renews at the member price) where <date> is one year after a sign-up RR_RECORDING_MEMBER_MONTHS
 // (config.js, ONE value) ago. No "Beta", no "trial".
 //
 //   R1  Brad's account (owner + beta tester), recording on → the Preferences
-//       row reads "Renews <today + 9 months> — $75/year plus tax."
+//       row reads "Renews <today + 9 months> — $40/year plus tax."
 //   R2  …even before the backend has answered (no _subState yet)
 //   R3  the Manage button shows when there is a manage link; none without one
 //   D*  the date: signed up 3 months ago, renews a year later; a 31st the
@@ -75,7 +75,8 @@ async function boot(browser, recording, sub, files) {
       text: row ? row.textContent.replace(/\s+/g, ' ').trim() : '',
       manage: a ? a.getAttribute('href') : '',
       months: typeof RR_RECORDING_MEMBER_MONTHS !== 'undefined' ? RR_RECORDING_MEMBER_MONTHS : null,
-      price: typeof RR_PRICE_TEXT !== 'undefined' ? RR_PRICE_TEXT : null,
+      // pricewords (2026-12-14): a member signed up months ago renews at the member price ($40)
+      price: typeof rrPriceWords === 'function' ? rrPriceWords('yearly', { yearCents: rrPriceCents(RR_PRICE_MEMBER_TEXT) }) : null,
       dates: typeof rrRecordingRenewsIso === 'function' ? [
         rrRecordingRenewsIso(new Date(2026, 9, 19)),   // Oct 19 2026 → Jul 19 2027
         rrRecordingRenewsIso(new Date(2026, 4, 31)),   // May 31 2026 → Feb 28 2027 (no Feb 31)
@@ -100,7 +101,7 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
 
   console.log('== R · recording mode shows a paying member ==');
   let r = await boot(browser, true, BETA);
-  const want = 'Renews ' + exp.words + ' — $75/year plus tax.';
+  const want = 'Renews ' + exp.words + ' — $40/year plus tax.';   // pricewords: the member price after the first year
   T('R1 Brad (owner + beta), recording on → "' + want + '"', r.shown && r.text.indexOf(want) >= 0, r.text);
   T('R1 …no "Beta" and no "trial" anywhere on the line', !/beta|trial/i.test(r.text), r.text);
   T('R3 a manage link → the Manage button shows, with his email filled in', /^https:\/\/billing\.stripe\.com\/p\/login\/test123\?prefilled_email=support%40therailroster\.com$/.test(r.manage), r.manage);
@@ -119,14 +120,14 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
   T('D4 Nov 30 2027 → Aug 30 2028 (year rolls over)', dates && dates[2] === '2028-08-30', dates);
   T('D5 Mar 31 2027 → Dec 31 2027', dates && dates[3] === '2027-12-31', dates);
   T('D6 May 31 2027 → Feb 29 2028 (leap year)', dates && dates[4] === '2028-02-29', dates);
-  T('D7 the price on the line is RR_PRICE_TEXT', price === '$75/year plus tax' && want.indexOf(price) >= 0, price);
+  T('D7 the price on the line is the member price from config.js (rrPriceWords)', price === '$40/year plus tax' && want.indexOf(price) >= 0, price);
 
   console.log('== O · recording off: the real line ==');
   r = await boot(browser, false, BETA);
   T('O1 recording off → his real "Beta tester — free until January 1, 2027"', /Beta tester — free until January 1, 2027/.test(r.text) && !/Renews/.test(r.text), r.text);
   T('O1 …and no Manage button for a beta tester', !r.manage, r.manage);
   r = await boot(browser, false, TRIAL);
-  T('O2 a real trial member → "Free trial — ends November 9, 2026. Then $75/year plus tax."', r.text.indexOf('Free trial — ends November 9, 2026. Then $75/year plus tax.') >= 0, r.text);
+  T('O2 a real trial member → "Free trial — ends November 9, 2026. Then $75 for your first year, $40 a year after, plus tax."', r.text.indexOf('Free trial — ends November 9, 2026. Then $75 for your first year, $40 a year after, plus tax.') >= 0, r.text);
   r = await boot(browser, false, null);
   T('O3 recording off, no answer yet → the row stays hidden, as before', !r.shown, r);
 
@@ -134,7 +135,7 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
   const cfgDefs = (CONFIG.match(/const RR_RECORDING_MEMBER_MONTHS\s*=/g) || []).length;
   T('S1 RR_RECORDING_MEMBER_MONTHS is defined once, in config.js', cfgDefs === 1, cfgDefs);
   const subFn = PREFS.slice(PREFS.indexOf('function _prefsSubRowHtml()'), PREFS.indexOf('window._prefsSubRowHtml = _prefsSubRowHtml'));
-  const s2ok = src => src.length > 200 && !/\$75|\b(3|9)\s*\*|setMonth|getMonth|864e5/.test(src);
+  const s2ok = src => src.length > 200 && !/\$75|\$40|\$50|\b(3|9)\s*\*|setMonth|getMonth|864e5/.test(src);
   T('S2 prefs.js types no months, no price and no date arithmetic in the subscription line', s2ok(subFn), subFn.length);
 
   if (plantsOn()) {
@@ -147,7 +148,8 @@ const TRIAL = { sub: 'trial', trialEnds: '2026-11-09', portalLink: 'https://bill
   T('X-D3 PLANTED: no day fallback → May 31 runs into March (caught)', r.dates && r.dates[1] !== '2027-02-28', r.dates);
   // the planted S2 offender: a typed price inside the line
   // v0.9.2040: the line now also leaves the regular price out for a Pro account (isPro)
-  const TYPED = subFn.replace("var price = isPro ? '' : ((typeof RR_PRICE_TEXT !== 'undefined') ? RR_PRICE_TEXT : '');", "var price = '$75/year plus tax';");
+  // pricewords: the sentences come from rrPriceWords — plant a typed price in their place
+  const TYPED = subFn.replace("var pw = function (k) { return (!isPro && typeof rrPriceWords === 'function') ? rrPriceWords(k, s) : ''; };", "var pw = function (k) { return '$40/year plus tax'; };");
   T('X-S2 PLANTED: the price typed into prefs.js → the S2 check fails on it (caught)', TYPED !== subFn && !s2ok(TYPED), TYPED === subFn);
 
   } else plantsSkipped(3);   // 2026-11-29 gate: planted proofs run nightly (tests/lib/plants.js)

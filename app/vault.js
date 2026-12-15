@@ -1259,7 +1259,8 @@ function _subRememberAnswer(r) {
   var keep = {};
   ['sub', 'enforce', 'level', 'features', 'plan', 'payLink',   // v0.9.2040: plan kept, so an outage never drops a business to regular
    'renewLink', 'portalLink', 'showMode', 'trialEnds',
-   'daysLeft', 'paidThrough', 'cancelAtPeriodEnd', 'freeUntil', 'betaEnded', 'endedOn'].forEach(function (k) {
+   'daysLeft', 'paidThrough', 'cancelAtPeriodEnd', 'freeUntil', 'betaEnded', 'endedOn',
+   'yearCents', 'renewKind', 'renewUntil'].forEach(function (k) {         // pricewords: the price words survive an outage too
     if (r[k] !== undefined) keep[k] = r[k];
   });
   var map = _subLastMap();
@@ -1345,7 +1346,7 @@ if (typeof window !== 'undefined') {
 // Both screens cover the app and the app is read-only behind them. Every
 // checkout link carries the signed-in Google email, LOCKED, so a payment can
 // never land under a different address ("we need to make sure no one can get
-// locked out"). Wording reads RR_PRICE_TEXT / RR_SHOW_PRICE_TEXT (config.js).
+// locked out"). Wording reads rrPriceWords / RR_SHOW_PRICE_TEXT (config.js).
 // v0.9.1893: ONE answer to "does this answer put a screen over the app?" —
 // _subApply below and the first-run setup (app-setup.js, which waits until
 // the app is open to them) both ask it, so they can never disagree.
@@ -1427,7 +1428,7 @@ function _subCheckoutUrl(base) {
 const SUB_TRIALBAR_KEY = 'rr_trialbar_closed';
 function _subTrialBarClosed() { try { return sessionStorage.getItem(SUB_TRIALBAR_KEY) === '1'; } catch (e) { return false; } }
 function _subTrialBar(r) {
-  var price = (typeof RR_PRICE_TEXT !== 'undefined') ? RR_PRICE_TEXT : '';
+  var price = (typeof rrPriceWords === 'function') ? rrPriceWords('trialbar', r) : '';   // pricewords: config.js says it
   var when = r.trialEnds ? _subDate(r.trialEnds) : (r.daysLeft + ' day' + (r.daysLeft === 1 ? '' : 's'));
   var msg = r.cancelAtPeriodEnd
     ? 'Your free trial ends ' + when + '. You cancelled, so you will not be charged.'
@@ -1469,7 +1470,8 @@ function _subScreen(kind, r) {
   var u = window.ONBOARD_UI || {};
   var body = (u.bodyFontPx || 18) + 'px', head = (u.headingFontPx || 28) + 'px';
   var btnH = (u.buttonMinHeightPx || 52) + 'px', btnR = (u.buttonRadiusPx || 12) + 'px';
-  var price = (typeof RR_PRICE_TEXT !== 'undefined') ? RR_PRICE_TEXT : '';
+  // pricewords (2026-12-14): every price sentence comes from rrPriceWords (config.js).
+  var words = function (k) { return (typeof rrPriceWords === 'function') ? rrPriceWords(k, r) : ''; };
   var showPrice = (typeof RR_SHOW_PRICE_TEXT !== 'undefined') ? RR_SHOW_PRICE_TEXT : '';
   var email = String((state.user && state.user.email) || '');
   var big = 'display:block;width:100%;min-height:' + btnH + ';border-radius:' + btnR + ';border:none;background:var(--accent);color:var(--on-accent);font-size:' + body + ';font-weight:700;text-align:center;text-decoration:none;line-height:' + btnH + ';cursor:pointer;margin:1.1rem 0 0.4rem';
@@ -1488,17 +1490,18 @@ function _subScreen(kind, r) {
     var trialIso = trialEnd.getFullYear() + '-' + String(trialEnd.getMonth() + 1).padStart(2, '0') + '-' + String(trialEnd.getDate()).padStart(2, '0');
     if (r.showMode) {
       h = '<h1 style="font-size:' + head + ';margin:0;color:var(--text)">Welcome to The Rail Roster</h1>' +
-          '<p style="' + p + '">York show special: <strong style="color:var(--text)">' + _subEsc(showPrice) + '</strong>, then ' + _subEsc(price) + '. Show-only price, with 7 days to change your mind.</p>' +
+          '<p style="' + p + '">York show special: <strong style="color:var(--text)">' + _subEsc(showPrice) + '</strong>, then ' + _subEsc(words('after')) + '. Show-only price, with 7 days to change your mind.</p>' +
           '<a id="sub-go" href="' + _subEsc(_subCheckoutUrl(r.payLink)) + '" style="' + big + '">Join for the show price</a>';
     } else {
       h = '<h1 style="font-size:' + head + ';margin:0;color:var(--text)">Welcome to The Rail Roster</h1>' +
-          '<p style="' + p + '">Try everything free for 3 weeks. Your card is not charged until <strong style="color:var(--text)">' + _subEsc(_subDate(trialIso)) + '</strong>, then ' + _subEsc(price) + '. Cancel any time before then and you pay nothing.</p>' +
+          '<p style="' + p + '">Try everything free for 3 weeks. Your card is not charged until <strong style="color:var(--text)">' + _subEsc(_subDate(trialIso)) + '</strong>, then ' + _subEsc(words('join')) + '. Cancel any time before then and you pay nothing.</p>' +
           '<a id="sub-go" href="' + _subEsc(_subCheckoutUrl(r.payLink)) + '" style="' + big + '">Start your 3-week free trial</a>';
     }
     h += '<p style="font-size:' + (u.smallFontPx || 15) + 'px;color:var(--text-dim);margin:0.3rem 0 0">Checkout is handled by Stripe. Your Google email (' + _subEsc(email) + ') is filled in for you.</p>';
   } else if (kind === 'lock') {
     h = '<h1 style="font-size:' + head + ';margin:0;color:var(--text)">Your subscription has ended</h1>' +
-        '<p style="' + p + '">Renew to keep building your collection — ' + _subEsc(price) + '.</p>' +
+        '<p style="' + p + '">Renew to keep building your collection.</p>' +
+        '<p style="' + p + '"><strong style="color:var(--text)">' + _subEsc(words('lock')) + '</strong></p>' +
         '<a id="sub-go" href="' + _subEsc(_subCheckoutUrl(r.renewLink || r.payLink)) + '" style="' + big + '">Renew</a>' +
         yours;
   } else if (kind === 'nocheck') {

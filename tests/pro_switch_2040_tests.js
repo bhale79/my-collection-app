@@ -78,7 +78,8 @@ async function boot(browser, planted) {
 }
 
 const PRO_ANSWER = { status: 200, sub: 'active', plan: 'pro', enforce: true, level: '', features: ['shelf_pro', 'maintenance'],
-                     paidThrough: '2027-08-01', portalLink: 'https://billing.example/p' };
+                     paidThrough: '2027-08-01', portalLink: 'https://billing.example/p',
+                     yearCents: 7500 };   // pricewords: Stripe's real yearly price rides the answer (relay v5.11)
 
 (async () => {
   console.log('== D · scan: nothing asks "is this Pro?" except My Subscription ==');
@@ -165,7 +166,9 @@ const PRO_ANSWER = { status: 200, sub: 'active', plan: 'pro', enforce: true, lev
       r.proExpired = row({ sub: 'expired', plan: 'pro' });
       r.proCancel = row(Object.assign({}, PRO, { cancelAtPeriodEnd: true }));
       localStorage.setItem(RR_RECORDING_MODE_KEY, '1'); r.recording = row(Object.assign({}, PRO)); localStorage.removeItem(RR_RECORDING_MODE_KEY);
-      r.price = RR_PRICE_TEXT; r.word = RR_PLAN_WORDS.pro;
+      // pricewords (2026-12-14): the price a paying member's line quotes is what Stripe will charge (yearCents)
+      r.price = rrPriceWords('yearly', { yearCents: 7500 }); r.word = RR_PLAN_WORDS.pro;
+      r.recPrice = rrPriceWords('yearly', { yearCents: rrPriceCents(RR_PRICE_MEMBER_TEXT) });
       return r;
     }, PRO_ANSWER);
     const has = (s, w) => String(s).indexOf(w) >= 0;
@@ -178,7 +181,8 @@ const PRO_ANSWER = { status: 200, sub: 'active', plan: 'pro', enforce: true, lev
     T('C6 a regular beta tester: unchanged', has(c.regBeta, 'Beta tester — free'), c.regBeta);
     T('C7 an ended subscription says nothing about Pro', has(c.proExpired, 'Your subscription has ended.') && !has(c.proExpired, 'Pro'), c.proExpired);
     T('C8 a Pro member who cancelled: "Pro — Paid through …"', has(c.proCancel, 'Pro — Paid through'), c.proCancel);
-    T('C9 recording mode never shows Pro (a regular paying member)', !has(c.recording, 'Pro') && has(c.recording, c.price), c.recording);
+    T('C2b (the price checked is a real one: "$75/year plus tax")', c.price === '$75/year plus tax', c.price);
+    T('C9 recording mode never shows Pro (a regular paying member, at the member price)', !has(c.recording, 'Pro') && has(c.recording, c.recPrice) && c.recPrice === '$40/year plus tax', c.recording);
     await pg.close();
   }
 

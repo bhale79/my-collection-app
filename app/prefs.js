@@ -70,13 +70,15 @@ if (typeof window !== 'undefined') window._prefsOpenPhotosFolder = _prefsOpenPho
 // promises that link "in the app". Beta testers see their free-until date
 // and no button (they have no Stripe subscription). Nothing is shown until
 // the answer is in; the row fills in when it arrives (rr:substate).
-// Price wording comes from RR_PRICE_TEXT (config.js) — never typed here.
+// Price wording comes from rrPriceWords (config.js) — never typed here.
 function _prefsSubRowHtml() {
   try {
     if (typeof rrStaffCan === 'function' && !rrStaffCan('billing')) return '';   // TRR Pro staff PINs: billing is the owner's
     var s = window._subState;
     var rec = (typeof rrRecordingMode === 'function' && rrRecordingMode() && typeof rrRecordingRenewsIso === 'function');
-    if (rec) s = { sub: 'active', paidThrough: rrRecordingRenewsIso(), portalLink: (s && s.portalLink) || '' };   // v0.9.1991: a paying member, signed up RR_RECORDING_MEMBER_MONTHS ago
+    // pricewords: the recording member renews at the member price, like every paying member after the first year.
+    if (rec) s = { sub: 'active', paidThrough: rrRecordingRenewsIso(), portalLink: (s && s.portalLink) || '',
+                   yearCents: (typeof rrPriceCents === 'function' && typeof RR_PRICE_MEMBER_TEXT !== 'undefined') ? rrPriceCents(RR_PRICE_MEMBER_TEXT) : 0 };   // v0.9.1991: a paying member, signed up RR_RECORDING_MEMBER_MONTHS ago
     if (!s || !s.sub) return '';
     var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
     var d = function (iso) { return iso ? (typeof _formatDateLong === 'function' ? _formatDateLong(iso) : iso) : ''; };   // v0.9.1893: money dates in words
@@ -87,7 +89,9 @@ function _prefsSubRowHtml() {
     var _plan = (typeof rrPlan === 'function' && !rec) ? rrPlan() : 'regular';
     var isPro = (typeof RR_PLAN_PRO !== 'undefined' && _plan === RR_PLAN_PRO) || (typeof RR_PLAN_LITE !== 'undefined' && _plan === RR_PLAN_LITE);
     var proWord = isPro ? ((typeof RR_PLAN_WORDS !== 'undefined' && RR_PLAN_WORDS[_plan]) || '') : '';
-    var price = isPro ? '' : ((typeof RR_PRICE_TEXT !== 'undefined') ? RR_PRICE_TEXT : '');
+    // pricewords (2026-12-14): the sentences come from rrPriceWords (config.js). A paying
+    // member's line says what Stripe will REALLY charge next (yearCents) — '' when unknown.
+    var pw = function (k) { return (!isPro && typeof rrPriceWords === 'function') ? rrPriceWords(k, s) : ''; };
     var line = '', btn = '';
     var email = String((state.user && state.user.email) || '');
     var portal = s.portalLink ? s.portalLink + (s.portalLink.indexOf('?') < 0 ? '?' : '&') + 'prefilled_email=' + encodeURIComponent(email) : '';
@@ -95,12 +99,13 @@ function _prefsSubRowHtml() {
       line = s.freeUntil ? 'Beta tester \u2014 free until ' + d(s.freeUntil) : 'Beta tester \u2014 free';
       if (proWord) line = proWord + line.slice('Beta tester'.length);   // v0.9.2040: a business made Pro by hand
     } else if (s.sub === 'trial') {
-      line = 'Free trial' + (s.trialEnds ? ' \u2014 ends ' + d(s.trialEnds) : '') + (price ? '. Then ' + price + '.' : '.');
+      var tp = pw('trialrow');
+      line = 'Free trial' + (s.trialEnds ? ' \u2014 ends ' + d(s.trialEnds) : '') + (tp ? '. Then ' + tp + '.' : '.');
       if (s.cancelAtPeriodEnd) line = 'Free trial' + (s.trialEnds ? ' \u2014 ends ' + d(s.trialEnds) : '') + '. You cancelled, so you will not be charged.';
     } else if (s.sub === 'active') {
       line = s.cancelAtPeriodEnd
         ? 'Paid through ' + d(s.paidThrough) + '. You cancelled, so it will not renew.'
-        : 'Renews ' + d(s.paidThrough) + (price ? ' \u2014 ' + price : '') + '.';
+        : 'Renews ' + d(s.paidThrough) + (pw('yearly') ? ' \u2014 ' + pw('yearly') : '') + '.';
     } else if (s.sub === 'expired') {
       line = 'Your subscription has ended.';
     } else {
