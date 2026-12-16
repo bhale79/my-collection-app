@@ -255,7 +255,7 @@ window.rrVideoGroups = rrVideoGroups;
 var RR_MANUAL_FOLDER = './manual/';
 var RR_MANUALS = [
   { id: 'main', file: 'The_Rail_Roster_Manual.pdf', icon: '📘', title: 'The Rail Roster Manual',
-    desc: 'Every feature, step by step — December 2026 edition', size: '7.2 MB' },
+    desc: 'Every feature, step by step — December 2026 edition', size: '7.1 MB' },
   { id: 'beta', file: 'The_Rail_Roster_Beta_Manual.pdf', icon: '📙', title: 'Beta Manual',
     desc: 'The features our beta testers are trying', size: '0.3 MB',
     features: ['appearance', 'stockphotos'] },   // 2026-12-11 toolboxgo: the Toolbox's pages moved into the main manual; Find Stock Photos (owners) stays here
