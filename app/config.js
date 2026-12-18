@@ -8514,7 +8514,17 @@ const RR_CATALOG_NOW = {
   noMaker: '{n} hand-typed {items} no maker, so the catalog cannot be checked for {them}. Set the maker in Check Makers first.',
   nudge: '{n} of your hand-typed items {are} in the catalog now',
   nudgeGo: 'Take a look',
-  maxNote: 500                                // the notes line is cut to this many characters
+  maxNote: 500,                               // the notes line is cut to this many characters
+  // 2026-12-17 (catnowgroup, PLAN_2026-12-08_UNTIED_ITEM_OFFERED_BACK.md + its
+  // addendum — [stated] Brad 2026-12-17 20:13 CT "yes"; customer Bob's MTH
+  // 30-1906-1): an item grouped ONLY with its own pieces (its -BOX / -IS / -MBOX)
+  // and the one tender paired to it is offered too. A tender is told by the
+  // catalog's tender list, a Type with "tender" in it, or the words the app
+  // itself writes on a tender's notes when it saves an engine + tender (the
+  // Add screen: "Set price on item …", Quick Entry: "paired with …").
+  tenderNote: /paired with|set price on item/i,
+  piecesLeft: 'Its {what} could not be updated this time. Press “Put it back”, then update it again to bring {it} along.',
+  piecesNotBack: 'Its {what} could not be put back this time. Press “Put it back” again to bring {it} back too.'
 };
 // Is the tool on for the person signed in? Like every owner-only feature it is
 // hidden while recording mode is on. ONE place: the section, the scan and every

@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2238';
+const CACHE_NAME = 'mca-v2239';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,8 +43,8 @@ const STAMPS = {
   './app.css': 'fe6f74efe06f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2228',
-  './config.js': '3f9c9b7e9be9',
+  './version.js': '2229',
+  './config.js': 'bfbe385efc59',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': 'f2e4eca294eb',
   './type-groups.js': 'fb5684d7a356',
@@ -109,7 +109,7 @@ const STAMPS = {
   './logo-cards.js': 'cde83b79e6a8',
   './look-sync.js': '1f13603041d3',
   './detail-nav.js': 'c1c91b5da9e7',
-  './tools.js': 'c445296b7562',
+  './tools.js': '830d09dd62ed',
   './contacts.js': '6bebf17b0314',
   './collections-ui.js': '21b609d17c55',
   './collections-move.js': '8f7a185852c5',

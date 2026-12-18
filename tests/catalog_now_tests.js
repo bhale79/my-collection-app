@@ -14,7 +14,7 @@
 //   h2  30-7001, by hand, MTH                   -> TWO variations fit (a pick)
 //   h3  6464, by hand, Atlas                    -> Atlas's 6464, NEVER Lionel's
 //   h4  6464, by hand, NO maker                 -> not checked; counted
-//   h5  9999, by hand, Lionel, in a group       -> left out
+//   h5  9999, by hand, Lionel, in a SET (h9 9998 in its group) -> left out
 //   h6  1000, by hand, Lionel                   -> only a Sets-tab row: left out
 //   h7  7777, by hand, K-Line                   -> the catalog lacks it: silent
 //   l1  K6349, a catalog entry already          -> not listed
@@ -51,7 +51,16 @@ const PLANTS = {
   tickedDefault: () => plant('tools.js', "(one ? '' : ' disabled') + ' style=\"width:1.15rem", "' checked' + ' style=\"width:1.15rem"),
   notesReplaced: () => plant('tools.js', "  return old ? old + ' | ' + line : line;\n", '  return line;\n'),
   doubleRun: () => plant('tools.js', '  if (window._cnwBusy) return;\n', ''),
-  groupOffered: () => plant('tools.js', "  if (String(pd.groupId || '').trim() || String(pd.setId || '').trim()) return 'group';\n", ''),
+  groupOffered: () => plant('tools.js', "  if ((String(pd.groupId || '').trim() || String(pd.setId || '').trim()) && !rrCatalogNowFamily(pd).ok) return 'group';\n", ''),
+  // catnowgroup (2026-12-17): the old rule back (any group skipped) / a real set offered / a tender offered alone /
+  // the box left behind / Put it back leaving the box tied
+  anyGroupSkipped: () => plant('tools.js', "  if ((String(pd.groupId || '').trim() || String(pd.setId || '').trim()) && !rrCatalogNowFamily(pd).ok) return 'group';\n", "  if (String(pd.groupId || '').trim() || String(pd.setId || '').trim()) return 'group';\n"),
+  realSetOffered: () => plant('tools.js', '    if (up(p.matchedTo) === num && _cnwTenderOf(p, pd)) tenders.push(k); else other = true;\n', '    if (up(p.matchedTo) === num && _cnwTenderOf(p, pd)) tenders.push(k);\n'),
+  tenderAlone: () => plant('tools.js', '  if (_cnwIsTender(pd)) return out;   // a tender is never offered on its own\n', ''),
+  boxLeft: () => plant('tools.js', '  var left = await _cnwPiecesFollow(live, base, fam.ok ? fam.pieces : [], _cnwUndo[key].pieces);\n', '  var left = [];\n'),
+  dieselAsTender: () => plant('tools.js', "  if (unitRe.test(_cnwBare(p.itemNum)) || unitRe.test(_cnwBare(item.itemNum))) return false;\n  if (dieselRe.test(String(p.itemType || '')) || dieselRe.test(String(item.itemType || ''))) return false;\n  if (_cnwTenderSigns(p)) return true;\n  return _cnwTenderNote(p) && /steam/i.test(String(item.itemType || ''));\n", "  return _cnwTenderSigns(p) || _cnwTenderNote(p);\n"),
+  sharedBoxTied: () => plant('tools.js', '  if (tNum && tNum === num) pieces = [];\n', ''),
+  boxNotPutBack: () => plant('tools.js', '      for (var q = 0; q < (u.pieces || []).length; q++) {\n', '      for (var q = 0; q < 0; q++) {\n'),
   varDefault: () => plant('tools.js', "  if (notSure) { f.variation = ''; f.variationDescription = ''; }\n", ''),
   noMakerQuiet: () => plant('tools.js', "    if (why === 'no-maker') { noMaker++; return; }\n", "    if (why === 'no-maker') { return; }\n"),
   invIgnored: () => plant('tools.js', "  if (!live || String(live.inventoryId || '') !== String(inv || '')) return { ok: false, why: C.gone };\n  var fits", "  if (!live) return { ok: false, why: C.gone };\n  var fits"),
@@ -60,7 +69,7 @@ const PLANTS = {
   onButton: () => plant('tools.js', "  return { n: n, button: String(C.button || ''), beside: line, note: line };\n", "  return { n: n, button: line, beside: '', note: line };\n"),
   everyone: () => plant('config.js', "  if (w !== 'owners') return false;\n", "  if (w === 'owners') return true;\n"),
   writeUngated: () => plant('tools.js', "  if (typeof rrCatalogNowOn !== 'function' || !rrCatalogNowOn()) return { ok: false, why: '' };   // not switched on for this person: nothing is written\n", ''),
-  linkedListed: () => plant('tools.js', "  if (typeof rrCopyIsUnlinked !== 'function' || !rrCopyIsUnlinked(pd)) return 'linked';\n", ''),
+  linkedListed: () => plant('tools.js', "  if (typeof rrCopyIsUnlinked !== 'function' || !rrCopyIsUnlinked(pd)) return 'linked';   // review: before the family walk (hand-typed copies only)\n", ''),
 };
 
 const SIZES = {
@@ -114,6 +123,7 @@ async function boot(browser, size, planted, member) {
       h7: pd('7777', '307', 9, 'K-Line', { description: 'not in the catalog' }),
       l1: Object.assign(pd('K6349', '308', 10, 'K-Line', {}), { era: 'kline', masterRowId: 'KL63490001', variation: '1' }),
       h8: pd('K6349-BOX', '309', 11, 'K-Line', { itemType: 'Box' }),
+      h9: pd('9998', '310', 12, 'Lionel', { groupId: 'G9', description: 'the other piece of the set' }),   // catnowgroup: G9 is a real set (two different items)
     };
     state.soldData = {}; state.wantData = {}; state.forSaleData = {}; state.upgradeData = {}; state.isData = {}; state.partsData = {};
     const T = window.__tabs = { 'My Collection': {} };
@@ -233,6 +243,64 @@ const UNDO = async (pg, key) => pg.evaluate(async (key) => {
 }, key);
 
 const NOTE = 'from Bob | Entered by hand 2026-11-20 as: K6349 my tank Route Rock tank car Tank Car (K-Line)';
+
+
+// catnowgroup (2026-12-17) — the family world, added on top of the nine copies:
+//   k1  K7000 + k2 K7000-BOX, one group, both typed by hand     -> k1 offered; the box comes back with it
+//   e1  30-1906-01 (Bob's MTH GN K-4s, the extra zero) + t1 its paired tender (same number,
+//       "Quick Entry — paired with …"), one group AND one Set ID   -> e1 offered; t1 never; t1 left alone
+//   s1  K8000 + s2 K8001, one group (a real set)                 -> neither
+//   d1  K9000 + d2 K9100-BOX (another item's box), one group     -> no
+//   x1  30-2000-1 + x2 its tender + x3 30-2001-1, one group      -> no (a second engine)
+//   t9  30-1906-01, a tender alone in its group                  -> no (never the engine's entry)
+//   b1  30-1906-01-BOX in Bob's group: the tender shares the number, so the box could be either's -> left alone
+//   a1  2343-P (Diesel) + a2 2343C its B unit ("Set price on item 2343-P"), one group -> no (an AB pair is a set)
+const FAM = async (pg) => pg.evaluate(() => {
+  const mk = (n, id, era, tab, maker, x) => Object.assign({ itemNum: n, variation: '', itemType: 'Boxcar', description: '', _era: era, _tab: tab, rowId: id,
+    yearProd: '', roadName: '', manufacturer: maker }, x || {});
+  state.masterData.push(
+    mk('K7000', 'KL70000001', 'kline', 'K-Line O', 'K-Line', { itemType: 'Caboose', roadName: 'Reading', description: 'Reading Bay Window Caboose', variation: '1' }),
+    mk('30-1906-1', 'MT19060001', 'mth_o', 'MTH O', 'MTH', { itemType: 'Steam Locomotive', roadName: 'Great Northern', description: '4-6-2 Imperial K-4s Pacific Steam Engine w/Proto-Sound 3.0' }),
+    mk('K8000', 'KL80000001', 'kline', 'K-Line O', 'K-Line', { description: 'Set car one' }),
+    mk('K8001', 'KL80010001', 'kline', 'K-Line O', 'K-Line', { description: 'Set car two' }),
+    mk('K9000', 'KL90000001', 'kline', 'K-Line O', 'K-Line', { description: 'A K-Line boxcar' }),
+    mk('30-2000-1', 'MT20000001', 'mth_o', 'MTH O', 'MTH', { itemType: 'Steam Locomotive', description: 'Another steam engine' }),
+    mk('2343', 'PW23430001', 'pw', 'Lionel PW - Items', 'Lionel', { itemType: 'Diesel Locomotive', roadName: 'Santa Fe', description: 'F3 A unit' }));
+  _rebuildMasterIndex();
+  state.masterByItemAll = state.masterByItem; state.masterAllRows = state.masterData.slice(); state.masterByRowIdAll = state.masterByRowId;
+  const pd = (n, inv, row, maker, x) => Object.assign({ owned: true, itemNum: n, variation: '', era: 'Manual', manufacturer: maker, inventoryId: inv, row: row }, x || {});
+  const QE = 'Quick Entry \u2014 paired with 30-1906-01';
+  Object.assign(state.personalData, {
+    k1: pd('K7000', '401', 20, 'K-Line', { groupId: 'GK1', description: 'my Reading caboose', itemType: 'Caboose', condition: '8' }),
+    k2: pd('K7000-BOX', '402', 21, 'K-Line', { groupId: 'GK1', itemType: 'Box', boxCond: '7' }),
+    e1: pd('30-1906-01', '403', 22, 'MTH', { groupId: 'GRP-E1', setId: 'SET-E1', matchedTo: '30-1906-01', itemType: 'Steam Locomotive', yearMade: '1990', description: 'steam engine', condition: '9' }),
+    t1: pd('30-1906-01', '404', 23, 'MTH', { groupId: 'GRP-E1', setId: 'SET-E1', matchedTo: '30-1906-01', itemType: 'Steam Locomotive', notes: QE, condition: '9' }),
+    s1: pd('K8000', '405', 24, 'K-Line', { groupId: 'GS' }),
+    s2: pd('K8001', '406', 25, 'K-Line', { groupId: 'GS' }),
+    d1: pd('K9000', '407', 26, 'K-Line', { groupId: 'GD' }),
+    d2: pd('K9100-BOX', '408', 27, 'K-Line', { groupId: 'GD', itemType: 'Box' }),
+    x1: pd('30-2000-1', '409', 28, 'MTH', { groupId: 'GX', itemType: 'Steam Locomotive' }),
+    x2: pd('30-2000-1', '410', 29, 'MTH', { groupId: 'GX', matchedTo: '30-2000-1', notes: 'Set price on item 30-2000-1' }),
+    x3: pd('30-2001-1', '411', 30, 'MTH', { groupId: 'GX', itemType: 'Steam Locomotive' }),
+    t9: pd('30-1906-01', '412', 31, 'MTH', { groupId: 'GT9', matchedTo: '30-1906-01', notes: QE }),
+    b1: pd('30-1906-01-BOX', '413', 32, 'MTH', { groupId: 'GRP-E1', setId: 'SET-E1', itemType: 'Box' }),
+    a1: pd('2343-P', '414', 33, 'Lionel', { groupId: 'GAB', itemType: 'Diesel', matchedTo: '2343C' }),
+    a2: pd('2343C', '415', 34, 'Lionel', { groupId: 'GAB', matchedTo: '2343-P', notes: 'Set price on item 2343-P' }),
+  });
+  const T = window.__tabs;
+  ['k1', 'k2', 'e1', 't1', 's1', 's2', 'd1', 'd2', 'x1', 'x2', 'x3', 't9', 'b1', 'a1', 'a2'].forEach(k => { const p = state.personalData[k]; T['My Collection'][p.row] = rrRecordRow(p); });
+  window.__before = JSON.parse(JSON.stringify(T['My Collection']));
+});
+const FREAD = async (pg) => pg.evaluate(() => {
+  const F = PERSONAL_FIELD_INDEX, T = window.__tabs, bare = v => String(v == null ? '' : v).replace(/^'/, '');
+  const pr = n => { const c = T['My Collection'][n] || []; return { num: bare(c[F.itemNum]), rowId: bare(c[F.masterRowId]), era: bare(c[F.era]), mfr: bare(c[F.manufacturer]),
+    vr: bare(c[F.variation]), road: bare(c[F.roadName]), mt: bare(c[F.matchedTo]), grp: bare(c[F.groupId]), set: bare(c[F.setId]), cond: bare(c[F.condition]), boxc: bare(c[F.boxCond]) }; };
+  const same = n => JSON.stringify((T['My Collection'][n] || []).map(bare)) === JSON.stringify((window.__before[n] || []).map(bare));
+  const rows = {}; for (let n = 3; n <= 34; n++) if (T['My Collection'][n]) rows[n] = same(n);
+  return { k1: pr(20), k2: pr(21), e1: pr(22), t1: pr(23), same: rows, putRows: Array.from(new Set(window.__puts.map(x => (/!([A-Z]+)(\d+)/.exec(x.range) || [])[2]))),
+    mem: { k2: state.personalData.k2.era, e1: state.personalData.e1.masterRowId, t1: state.personalData.t1.era },
+    rescan: rrCatalogNowList().list.map(e => e.key) };
+});
 
 // every check as one list of named answers, so a planted run can be compared
 // `only` (a planted run): the ONE group of checks the planted line must turn red — the same checks, read the same
@@ -375,6 +443,30 @@ async function runAll(browser, planted, only) {
     R['J2 an owner sees it; with the switch on owners, recording mode hides it like every owner-only tool'] = [o.owner === true && o.own === true && o.rec.on === false && o.rec.section === false, o];
     await rec.ctx.close();
   }
+  // K — catnowgroup: an item with only its own pieces (and an engine with its own tender) is offered
+  if (want('K')) {
+    const { ctx, pg, errs } = await boot(browser, 'laptop', planted);
+    await FAM(pg);
+    await OPEN(pg); const l = await LOOK(pg);
+    R['K0 the family world ran without a script error'] = [errs.length === 0, errs];
+    R['K1 offered: the item with its own box (K7000) and Bob\'s engine with its own tender (30-1906-01) — never a real set, another item\'s box, a second engine, a diesel A + B pair, a tender, or a box'] =
+      [['h1', 'h2', 'h3', 'k1', 'e1'].every(k => l.keys.indexOf(k) >= 0) && ['h5', 'h9', 'k2', 't1', 's1', 's2', 'd1', 'd2', 'x1', 'x2', 'x3', 't9', 'b1', 'a1', 'a2'].every(k => l.keys.indexOf(k) < 0) && l.keys.length === 5, l.keys];
+    const ie = l.keys.indexOf('e1');
+    R['K1b Bob\'s 30-1906-01 is shown the MTH Great Northern K-4s (the extra zero finds 30-1906-1)'] = [ie >= 0 && /Great Northern/.test(l.text[ie]) && /K-4s/.test(l.text[ie]) && /MTH O/.test(l.text[ie]), l.text[ie]];
+    await GO(pg, { k1: true }); const r = await FREAD(pg);
+    R['K2 updating K7000 ties it AND its own box: the box takes the item\'s catalog, maker and variation; its own cells stay'] =
+      [r.k1.rowId === 'KL70000001' && r.k1.era === 'kline' && r.k2.era === 'kline' && r.k2.mfr === 'K-Line' && r.k2.vr === '1' && r.k2.num === 'K7000-BOX' && r.k2.grp === 'GK1' && r.k2.boxc === '7' && r.mem.k2 === 'kline'
+        && r.putRows.slice().sort().join(',') === '20,21' && Object.keys(r.same).filter(n => n !== '20' && n !== '21').every(n => r.same[n]), { k1: r.k1, k2: r.k2, rows: r.putRows }];
+    const u = await UNDO(pg, 'k1'); const r2 = await FREAD(pg);
+    R['K3 "Put it back" returns the item AND its box exactly as they were'] = [u.button && r2.same[20] === true && r2.same[21] === true && r2.rescan.indexOf('k1') >= 0, { u, same: [r2.same[20], r2.same[21]], k2: r2.k2 }];
+    await GO(pg, { e1: true }); const r3 = await FREAD(pg);
+    R['K4 updating Bob\'s engine ties it to the GN K-4s; it keeps its number, group and Set ID; the tender is not touched and still names it; the box both share is left alone'] =
+      [r3.e1.rowId === 'MT19060001' && r3.e1.era === 'mth_o' && r3.e1.road === 'Great Northern' && r3.e1.num === '30-1906-01' && r3.e1.grp === 'GRP-E1' && r3.e1.set === 'SET-E1'
+        && r3.same[23] === true && r3.same[32] === true && r3.t1.mt === r3.e1.num && r3.mem.t1 === 'Manual' && r3.rescan.indexOf('e1') < 0 && r3.rescan.indexOf('t1') < 0, { e1: r3.e1, t1: r3.t1, same: r3.same[23] }];
+    const u2 = await UNDO(pg, 'e1'); const r4 = await FREAD(pg);
+    R['K5 "Put it back" returns the engine exactly as it was; the tender never changed'] = [u2.button && r4.same[22] === true && r4.same[23] === true, { same: [r4.same[22], r4.same[23]] }];
+    await ctx.close();
+  }
   // H — identity
   if (want('H')) {
     const { ctx, pg } = await boot(browser, 'laptop', planted);
@@ -400,11 +492,12 @@ async function runAll(browser, planted, only) {
   console.log('\n== P · planted offenders ==');
   const CATCH = {
     numberOnly: /A5 \[laptop\]/, tickedDefault: /A3 \[laptop\]/, notesReplaced: /^B4 /, doubleRun: /^E1 /, groupOffered: /A2 \[laptop\]/,
+    anyGroupSkipped: /^K1 /, realSetOffered: /^K1 /, tenderAlone: /^K1 /, boxLeft: /^K2 /, dieselAsTender: /^K1 /, sharedBoxTied: /^K4 /, boxNotPutBack: /^K3 /,
     varDefault: /^D1 /, noMakerQuiet: /A7 \[laptop\]/, invIgnored: /^H1 /, setsOffered: /A2 \[laptop\]/, linkedListed: /A2 \[laptop\]/, noCount: /A1b \[laptop\]/, onButton: /A1b \[laptop\]/, everyone: /^J1 /, writeUngated: /^J1 /,
   };
   // the group each planted line's check lives in (the first letter of its check's name)
   const GROUP = name => CATCH[name].source.replace(/^\^/, '').charAt(0);
-  T('P0 every planted line names a check and a group', Object.keys(PLANTS).every(n => CATCH[n] && /^[ABDEHJ]$/.test(GROUP(n))) && Object.keys(CATCH).every(n => PLANTS[n]), Object.keys(PLANTS).map(n => [n, CATCH[n] && GROUP(n)]));
+  T('P0 every planted line names a check and a group', Object.keys(PLANTS).every(n => CATCH[n] && /^[ABDEHJK]$/.test(GROUP(n))) && Object.keys(CATCH).every(n => PLANTS[n]), Object.keys(PLANTS).map(n => [n, CATCH[n] && GROUP(n)]));
   let k = 0;
   for (const name of Object.keys(PLANTS)) {
     k++;

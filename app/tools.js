@@ -555,14 +555,85 @@ if (typeof window !== 'undefined') { window.runCheckMakers = runCheckMakers; win
 // time, each found again by its Inventory ID. What the member typed is ADDED
 // to the notes. The copy keeps its number: an entry from the copy's own list
 // is never a number move (rrNumberMovePlan says so, and is asked).
+// 2026-12-17 (catnowgroup — PLAN_2026-12-08_UNTIED_ITEM_OFFERED_BACK.md + addendum;
+// [stated] Brad 2026-12-08 "yes", 2026-12-17 20:13 CT "yes"; customer Bob's MTH
+// 30-1906-1): a group (or Set ID) is NOT a set when it holds only the item's OWN
+// pieces — its -BOX / -IS / -MBOX — and at most ONE tender paired to it (the
+// tender names the engine in Matched To and looks like a tender: _cnwIsTender).
+// The tender's own pieces may be there too. Anything else (another item, a
+// second tender, a piece of some other number) = a real set, skipped as before.
+// { ok, pieces: [keys of the item's own pieces], tender: key | '' }.
+// Review 2026-12-17: the app writes the SAME note ("paired with" / "Set price on
+// item") on a diesel's B unit or dummy A — so the note alone counts only beside a
+// STEAM engine, and a row with a diesel unit's number (-P / -D / -C, 2343C) or a
+// diesel / electric Type is never a tender. An AA / AB pair stays a set.
+function _cnwBare(v) { return String(v == null ? '' : v).trim().replace(/^'/, ''); }
+function _cnwTenderNote(p) {
+  var re = (typeof RR_CATALOG_NOW !== 'undefined' && RR_CATALOG_NOW && RR_CATALOG_NOW.tenderNote) || /paired with|set price on item/i;
+  return re.test(String(p.notes || ''));
+}
+function _cnwTenderSigns(p) {   // the row itself says tender (the catalog's tender list, or its Type)
+  var n = _cnwBare(p.itemNum);
+  try { if (n && typeof isTender === 'function' && isTender(n)) return true; } catch (e) {}
+  return /tender/i.test(String(p.itemType || ''));
+}
+// Could this row BE a tender? (a copy that could is never offered on its own — the safe side)
+function _cnwIsTender(p) { return !!p && (_cnwTenderSigns(p) || _cnwTenderNote(p)); }
+// Is p the tender paired to THIS engine? (a partner that is not = a real set)
+function _cnwTenderOf(p, item) {
+  if (!p || !item) return false;
+  var unitRe = /(-[PDC]|\dC)$/i, dieselRe = /diesel|electric/i;
+  if (unitRe.test(_cnwBare(p.itemNum)) || unitRe.test(_cnwBare(item.itemNum))) return false;
+  if (dieselRe.test(String(p.itemType || '')) || dieselRe.test(String(item.itemType || ''))) return false;
+  if (_cnwTenderSigns(p)) return true;
+  return _cnwTenderNote(p) && /steam/i.test(String(item.itemType || ''));
+}
+function rrCatalogNowFamily(pd) {
+  var out = { ok: false, pieces: [], tender: '' };
+  if (!pd) return out;
+  var up = function (v) { return _cnwBare(v).toUpperCase(); };
+  var pieceRe = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i;
+  var gid = _cnwBare(pd.groupId), sid = _cnwBare(pd.setId), num = up(pd.itemNum), inv = _cnwBare(pd.inventoryId);
+  if (!num || pieceRe.test(num) || (!gid && !sid)) return out;
+  if (_cnwIsTender(pd)) return out;   // a tender is never offered on its own
+  var all = (typeof state !== 'undefined' && state && state.personalData) || {};
+  var members = [];
+  Object.keys(all).forEach(function (k) {
+    var p = all[k];
+    if (!p || !p.owned || p === pd || (inv && _cnwBare(p.inventoryId) === inv)) return;
+    if ((gid && _cnwBare(p.groupId) === gid) || (sid && _cnwBare(p.setId) === sid)) members.push(k);
+  });
+  var tenders = [], other = false;
+  members.forEach(function (k) {
+    var p = all[k];
+    if (pieceRe.test(_cnwBare(p.itemNum))) return;
+    if (up(p.matchedTo) === num && _cnwTenderOf(p, pd)) tenders.push(k); else other = true;
+  });
+  if (other || tenders.length > 1) return out;
+  var tNum = tenders.length ? up(all[tenders[0]].itemNum) : '';
+  var pieces = [];
+  members.forEach(function (k) {
+    var n = _cnwBare(all[k].itemNum);
+    if (!pieceRe.test(n)) return;
+    var stem = up(n.replace(pieceRe, ''));
+    if (stem === num) { if (gid && _cnwBare(all[k].groupId) === gid) pieces.push(k); }   // review: pieces from its OWN group only (Set IDs repeat)
+    else if (!(tNum && stem === tNum)) other = true;   // a piece of some other item: a set
+  });
+  if (other) return out;
+  // review: a tender with the item's OWN number (MTH) — its box could be either's;
+  // the pieces stay as they are (the rule rrOwnPiecesPlan / rrNumberMovePlan keep)
+  if (tNum && tNum === num) pieces = [];
+  out.ok = true; out.pieces = pieces; out.tender = tenders[0] || '';
+  return out;
+}
 function rrCatalogNowSkips(pd) {
   if (!pd || !pd.owned || !pd.itemNum) return 'not-owned';
   var n = String(pd.itemNum).trim();
   if (typeof rrIsAppMadeNumber === 'function' && rrIsAppMadeNumber(n)) return 'app-made';
   var pieceRe = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i;
   if (pieceRe.test(n)) return 'piece';
-  if (String(pd.groupId || '').trim() || String(pd.setId || '').trim()) return 'group';
-  if (typeof rrCopyIsUnlinked !== 'function' || !rrCopyIsUnlinked(pd)) return 'linked';
+  if (typeof rrCopyIsUnlinked !== 'function' || !rrCopyIsUnlinked(pd)) return 'linked';   // review: before the family walk (hand-typed copies only)
+  if ((String(pd.groupId || '').trim() || String(pd.setId || '').trim()) && !rrCatalogNowFamily(pd).ok) return 'group';
   if (!String(pd.manufacturer || '').trim()) return 'no-maker';
   return '';
 }
@@ -762,6 +833,7 @@ async function rrCatalogNowUpdateOne(key, inv, entry, notSure) {
   var mv = (typeof rrNumberMovePlan === 'function') ? rrNumberMovePlan(live, entry, null, '') : null;
   if (mv && mv.change) return { ok: false, why: '' };
   var base = Object.assign({}, live);
+  var fam = rrCatalogNowFamily(live);   // catnowgroup: its own pieces, decided BEFORE the item changes
   var fields = rrCatalogNowFields(live, entry, !!notSure);
   var pd = Object.assign({}, live, fields);
   var newRow = rrPersonalUpdateRow(pd, Object.assign({ dateAdded: live.dateAdded || '' }, fields));
@@ -771,8 +843,43 @@ async function rrCatalogNowUpdateOne(key, inv, entry, notSure) {
   Object.keys(fields).forEach(function (k) { old[k] = base[k] == null ? '' : base[k]; });
   var _now = (_out.row && typeof rrSavedRecord === 'function') ? rrSavedRecord(_out.row, pd.row, {}) : {};
   Object.assign(live, fields, _now);
-  _cnwUndo[key] = { inv: String(inv || ''), old: old };
-  return { ok: true };
+  _cnwUndo[key] = { inv: String(inv || ''), old: old, pieces: [] };
+  // catnowgroup: its own box / sheet / carton come back with it — the reverse of
+  // rrApplyOwnPieces (app-collection.js): the item's catalog, maker and (when the
+  // piece has none) variation, the way Add a Piece saves a catalog item's box.
+  // A paired tender is left exactly as it is (the copy keeps its number, so the
+  // tender's Matched To still names it). One identity-checked write each.
+  var left = await _cnwPiecesFollow(live, base, fam.ok ? fam.pieces : [], _cnwUndo[key].pieces);
+  return { ok: true, left: left };
+}
+async function _cnwPiecesFollow(item, itemBase, keys, undoList) {
+  var left = [];
+  var P = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieces) || [];
+  for (var q = 0; q < keys.length; q++) {
+    var k = keys[q], live = (state.personalData || {})[k];
+    if (!live) continue;
+    if (String(live.era || '') !== 'Manual') continue;   // only a piece still saved as typed by hand
+    var end = String(live.itemNum || '').replace(/^.*(-[A-Z]+)$/i, '$1').toUpperCase();
+    var kind = P.find(function (x) { return String(x.ending).toUpperCase() === end; });
+    var word = kind ? String(kind.label).toLowerCase() : end.slice(1).toLowerCase();
+    try {
+      var pBase = Object.assign({}, live), p = Object.assign({}, live);
+      var f = { era: String(item.era || ''), manufacturer: String(item.manufacturer || p.manufacturer || '') };
+      if (!_cnwBare(p.variation)) f.variation = String(item.variation || '');
+      var was = {};
+      Object.keys(f).concat(['masterKey', 'masterRowId', 'masterDescription', 'variationDescription']).forEach(function (fk) { was[fk] = pBase[fk] == null ? '' : pBase[fk]; });
+      Object.assign(p, f);
+      var keep = {};
+      ['itemType', 'subType', 'roadName', 'roadNumber'].forEach(function (fk) { keep[fk] = String(p[fk] == null ? '' : p[fk]); });
+      var row = rrPersonalUpdateRow(p, Object.assign(keep, f, { variation: p.variation || '', inventoryId: p.inventoryId || '', groupId: p.groupId || '' }));
+      var o = {};
+      if (!(await rrPersonalSafeWrite(p, row, pBase, { out: o, user: true, quiet: true }))) { left.push(word); continue; }
+      var now = (o.row && typeof rrSavedRecord === 'function') ? rrSavedRecord(o.row, p.row, {}) : {};
+      Object.assign(live, p, now);
+      undoList.push({ key: k, inv: _cnwBare(live.inventoryId), old: was });
+    } catch (e) { console.warn('[now in the catalog] piece', live && live.itemNum, e && e.message); left.push(word); }
+  }
+  return left;
 }
 // The line beside the button follows what is left to update (the list on screen stays put).
 function _cnwRecount() {
@@ -809,7 +916,9 @@ async function rrCatalogNowApply(btn) {
         if (tick) { tick.checked = false; tick.disabled = true; }
         if (sel) sel.disabled = true;
         if (msg) msg.innerHTML = '<span style="color:#4dc880;font-weight:700">' + rrEsc(C.done) + '</span> '
-          + '<button onclick="rrCatalogNowUndo(' + j.i + ', this)" style="margin-left:0.4rem;padding:0.3rem 0.7rem;border-radius:7px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-family:var(--font-body);font-size:0.8rem;cursor:pointer">' + rrEsc(C.undo) + '</button>';
+          + '<button onclick="rrCatalogNowUndo(' + j.i + ', this)" style="margin-left:0.4rem;padding:0.3rem 0.7rem;border-radius:7px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-family:var(--font-body);font-size:0.8rem;cursor:pointer">' + rrEsc(C.undo) + '</button>'
+          + ((res.left && res.left.length) ? '<div class="cnw-left" style="color:var(--t-accent);margin-top:0.3rem">'   // catnowgroup: a piece that did not follow
+            + rrEsc(String(C.piecesLeft || '').replace('{what}', res.left.join(', ')).replace('{it}', res.left.length === 1 ? 'it' : 'them')) + '</div>' : '');
       } else {
         bad++;
         if (msg) msg.innerHTML = '<span style="color:var(--t-accent)">' + rrEsc(String(C.failed || '').replace('{why}', res.why || '')) + '</span>';
@@ -844,12 +953,30 @@ function rrCatalogNowUndo(i, btn) {
       if (!(await rrPersonalSafeWrite(pd, newRow, base, { out: _out, user: true }))) return false;   // STALEPAGE: the person's own save
       var _now = (_out.row && typeof rrSavedRecord === 'function') ? rrSavedRecord(_out.row, pd.row, {}) : {};
       Object.assign(live, u.old, _now);
-      delete _cnwUndo[e.key];
+      // catnowgroup: its pieces go back to exactly what they were (typed by hand)
+      var _pcLeft = [];
+      for (var q = 0; q < (u.pieces || []).length; q++) {
+        var pu = u.pieces[q], pl = state.personalData[pu.key];
+        if (!pl || _cnwBare(pl.inventoryId) !== pu.inv) { _pcLeft.push(pu); continue; }
+        try {
+          var pB = Object.assign({}, pl), pp = Object.assign({}, pl, pu.old);
+          var pRow = rrPersonalUpdateRow(pp, Object.assign({ _noCatalogRow: true, inventoryId: pp.inventoryId || '', groupId: pp.groupId || '' }, pu.old));
+          var po = {};
+          if (!(await rrPersonalSafeWrite(pp, pRow, pB, { out: po, user: true, quiet: true }))) { _pcLeft.push(pu); continue; }
+          var pNow = (po.row && typeof rrSavedRecord === 'function') ? rrSavedRecord(po.row, pp.row, {}) : {};
+          Object.assign(pl, pu.old, pNow);
+        } catch (ePc) { console.warn('[now in the catalog] put back piece', pl && pl.itemNum, ePc && ePc.message); _pcLeft.push(pu); }
+      }
+      // review: a piece that could not go back is SAID, and kept for another press of "Put it back"
+      var _pcWords = _pcLeft.map(function (pu) { var pl = state.personalData[pu.key]; return String((pl && pl.itemNum) || '').replace(/^.*-([A-Z]+)$/i, '$1').toLowerCase(); });
+      if (_pcLeft.length) _cnwUndo[e.key] = { inv: u.inv, old: u.old, pieces: _pcLeft }; else delete _cnwUndo[e.key];
       e._done = false;
       if (typeof _rebuildPdIndex === 'function') { try { _rebuildPdIndex(); } catch (eIx) {} }
       if (typeof _cachePersonalData === 'function') _cachePersonalData();
       var msg = document.getElementById('cnw-msg-' + i), tick = document.getElementById('cnw-tick-' + i), sel = document.getElementById('cnw-pick-' + i);
-      if (msg) msg.innerHTML = '<span style="color:#4dc880">' + rrEsc(C.undone) + '</span>';
+      if (msg) msg.innerHTML = '<span style="color:#4dc880">' + rrEsc(C.undone) + '</span>'
+        + (_pcLeft.length ? '<div class="cnw-left" style="color:var(--t-accent);margin-top:0.3rem">' + rrEsc(String(C.piecesNotBack || '').replace('{what}', _pcWords.join(', ')).replace('{it}', _pcLeft.length === 1 ? 'it' : 'them'))
+          + ' <button onclick="rrCatalogNowUndo(' + i + ', this)" style="margin-left:0.4rem;padding:0.3rem 0.7rem;border-radius:7px;border:1px solid var(--border);background:var(--bg-card);color:var(--text);font-family:var(--font-body);font-size:0.8rem;cursor:pointer">' + rrEsc(C.undo) + '</button></div>' : '');
       _cnwRecount();
       if (sel) sel.disabled = false;
       if (tick) tick.disabled = !!(sel && sel.value === '');
@@ -862,7 +989,7 @@ function rrCatalogNowUndo(i, btn) {
   return (typeof rrOnce === 'function') ? rrOnce('catalog-now-undo:' + e.key, run, btn || null) : run();
 }
 if (typeof window !== 'undefined') {
-  window.rrCatalogNowSkips = rrCatalogNowSkips; window.rrCatalogNowFits = rrCatalogNowFits; window.rrCatalogNowList = rrCatalogNowList;
+  window.rrCatalogNowSkips = rrCatalogNowSkips; window.rrCatalogNowFamily = rrCatalogNowFamily; window.rrCatalogNowFits = rrCatalogNowFits; window.rrCatalogNowList = rrCatalogNowList;
   window.rrCatalogNowTyped = rrCatalogNowTyped; window.rrCatalogNowNotes = rrCatalogNowNotes; window.rrCatalogNowFields = rrCatalogNowFields;
   window.runCatalogNow = runCatalogNow; window.rrCatalogNowPick = rrCatalogNowPick; window.rrCatalogNowUpdateOne = rrCatalogNowUpdateOne;
   window.rrCatalogNowApply = rrCatalogNowApply; window.rrCatalogNowUndo = rrCatalogNowUndo;
