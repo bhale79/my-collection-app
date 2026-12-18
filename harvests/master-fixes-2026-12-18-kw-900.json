@@ -1,0 +1,138 @@
+{
+ "what": "6464-900 rows fix (KW numbers chat): Year Produced, Reference Link, COTT Code and Original COTT Desc had slipped one row against the (correct) Variation Details; put back in COTT's page order (KW2 Noday, KW6 B0144 1959, KW7 B0143 1963, KW6(2) B0145 1966); KW # filled KW2/KW6/KW7 from COTT; Var 4 KW # left blank (KW6(2) not in Volume Three)",
+ "approved": "[stated] Brad 2026-12-18 13:56 CT \"Fix -900 issue now\"; 14:09 CT \"Approve inserting the master version\"",
+ "note": "MASTER_EDIT_2026-12-18_KW_900.md",
+ "tab": "Lionel PW - Items",
+ "locator": "Row ID (row number for reference only)",
+ "source": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/ (read 2026-12-18)",
+ "cells": [
+  {
+   "row_id": "3KT2KUYU4Y",
+   "row": 2393,
+   "column": "Year Produced",
+   "col_letter": "J",
+   "old": "1959",
+   "new": ""
+  },
+  {
+   "row_id": "3KT2KUYU4Y",
+   "row": 2393,
+   "column": "Reference Link",
+   "col_letter": "M",
+   "old": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW6",
+   "new": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW2"
+  },
+  {
+   "row_id": "3KT2KUYU4Y",
+   "row": 2393,
+   "column": "COTT Code",
+   "col_letter": "Q",
+   "old": "B0144",
+   "new": ""
+  },
+  {
+   "row_id": "3KT2KUYU4Y",
+   "row": 2393,
+   "column": "Original COTT Desc",
+   "col_letter": "R",
+   "old": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH PAINTED JADE MULTI BLOCK DOORS, WITH TWO OPERATING EARLY AAR TRUCKS\nB0144   (No. 6464 – 900-var. KW6)\n\nTOP VIEW PLAIN ROOF \n\nperforated box flap # 6464 – 288\n over stamped 6464 – 900",
+   "new": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH PAINTED JADE MULTI BLOCK DOORS, WITH TWO OPERATING EARLY AAR TRUCKS  Courtesy of “The Noday Collection” (No. 6464 – 900-var. KW2)\n\nTOP VIEW PLAIN ROOF\n\norange picture box flap # 6464 – 930\nCourtesy of ”  THE NODAY COLLECTION ”  "
+  },
+  {
+   "row_id": "3KT2KUYU4Y",
+   "row": 2393,
+   "column": "KW #",
+   "col_letter": "Y",
+   "old": "",
+   "new": "KW2"
+  },
+  {
+   "row_id": "CEKCF7EBKR",
+   "row": 2394,
+   "column": "Year Produced",
+   "col_letter": "J",
+   "old": "1963",
+   "new": "1959"
+  },
+  {
+   "row_id": "CEKCF7EBKR",
+   "row": 2394,
+   "column": "Reference Link",
+   "col_letter": "M",
+   "old": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW7",
+   "new": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW6"
+  },
+  {
+   "row_id": "CEKCF7EBKR",
+   "row": 2394,
+   "column": "COTT Code",
+   "col_letter": "Q",
+   "old": "B0143",
+   "new": "B0144"
+  },
+  {
+   "row_id": "CEKCF7EBKR",
+   "row": 2394,
+   "column": "Original COTT Desc",
+   "col_letter": "R",
+   "old": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH UNPAINTED BLACK MULTI BLOCK DOORS, WITH TWO OPERATING LATE AAR TRUCKS  B0143 (No. 6464 – 900-var. KW7)\n\n.\n\nTOP VIEW PLAIN ROOF\n\npicture box # 6464 – 930",
+   "new": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH PAINTED JADE MULTI BLOCK DOORS, WITH TWO OPERATING EARLY AAR TRUCKS\nB0144   (No. 6464 – 900-var. KW6)\n\nTOP VIEW PLAIN ROOF \n\nperforated box flap # 6464 – 288\n over stamped 6464 – 900"
+  },
+  {
+   "row_id": "CEKCF7EBKR",
+   "row": 2394,
+   "column": "KW #",
+   "col_letter": "Y",
+   "old": "",
+   "new": "KW6"
+  },
+  {
+   "row_id": "XNH7695VXV",
+   "row": 2395,
+   "column": "Year Produced",
+   "col_letter": "J",
+   "old": "1966",
+   "new": "1963"
+  },
+  {
+   "row_id": "XNH7695VXV",
+   "row": 2395,
+   "column": "Reference Link",
+   "col_letter": "M",
+   "old": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW6B",
+   "new": "https://cornucopiaoftoytrains.com/boxcars-6464-page-2a/#900KW7"
+  },
+  {
+   "row_id": "XNH7695VXV",
+   "row": 2395,
+   "column": "COTT Code",
+   "col_letter": "Q",
+   "old": "B0145",
+   "new": "B0143"
+  },
+  {
+   "row_id": "XNH7695VXV",
+   "row": 2395,
+   "column": "Original COTT Desc",
+   "col_letter": "R",
+   "old": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH PAINTED JADE MULTI BLOCK DOORS, WITH TWO OPERATING LATE AAR TRUCKS  \nB0145 (No. 6464 – 900-var. KW6(2))\n\nTOP VIEW PLAIN ROOF  \n\ncellophane box # 12-224 with sticker \n\nSame box cars as above shown for comparison",
+   "new": "GRAY SHELL PAINTED JADE, WITH WHITE, RED AND BLACK HEAT STAMPED LETTERING, WITH ” BUILT BY / LIONEL”,  WITH UNPAINTED BLACK MULTI BLOCK DOORS, WITH TWO OPERATING LATE AAR TRUCKS  B0143 (No. 6464 – 900-var. KW7)\n\n.\n\nTOP VIEW PLAIN ROOF\n\npicture box # 6464 – 930"
+  },
+  {
+   "row_id": "XNH7695VXV",
+   "row": 2395,
+   "column": "KW #",
+   "col_letter": "Y",
+   "old": "",
+   "new": "KW7"
+  },
+  {
+   "row_id": "PAHF8ZPJ7Q",
+   "row": 2396,
+   "column": "Year Produced",
+   "col_letter": "J",
+   "old": "",
+   "new": "1966"
+  }
+ ]
+}
