@@ -2080,8 +2080,13 @@ function rrCopyRowView(row, pd) {
   if (!row || !pd || !pd.itemNum) return row;   // no copy in hand ({} from a missed key) — the row as it is
   var cv = String(pd.variation == null ? '' : pd.variation).trim();
   var rv = String(row.variation == null ? '' : row.variation).trim();
-  if (typeof rrSameVar === 'function' ? rrSameVar(cv, rv) : cv.toUpperCase() === rv.toUpperCase()) return row;
-  return Object.assign({}, row, { variation: cv, varDesc: '', kwNum: '' });   // kwnumbers: and not the row's KW number either
+  var out = (typeof rrSameVar === 'function' ? rrSameVar(cv, rv) : cv.toUpperCase() === rv.toUpperCase()) ? row
+    : Object.assign({}, row, { variation: cv, varDesc: '', kwNum: '', _kwNoBook: true });   // kwnumbers: and not the row's KW number either (kwbook: nor the book's)
+  // 2026-12-18 (kwbook): with KW numbers on, a 6464 is shown in the book's words —
+  // a car COTT also has keeps its row and variation; a car only in the book was
+  // saved with its KW number as the variation (kw-book.js, rrKwBookView).
+  if (typeof rrKwBookView === 'function') { var kv = rrKwBookView(out, pd); if (kv) return kv; }
+  return out;
 }
 function rrCopyTypeWord(pd, row) {
   var m = (row === undefined) ? rrCopyRow(pd) : row;

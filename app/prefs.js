@@ -484,7 +484,7 @@ function buildPrefsPage() {
       ${(typeof rrFeatureOn === 'function' && rrFeatureOn(RR_KW_SHOW.feature)) ? `
       <div class="pref-row" id="pref-row-kwshow">
         <div class="pref-row-label"><strong>${RR_KW_SHOW.label} ${typeof rrBetaBadge === 'function' ? rrBetaBadge() : ''}</strong><span>${RR_KW_SHOW.help}</span></div>
-        ${toggle('kwshow', RR_KW_SHOW.pref, RR_KW_SHOW.def)}
+        ${toggle('kwshow', RR_KW_SHOW.pref, RR_KW_SHOW.def, { checked: rrKwShown() })}
       </div>` : ''}
       <div class="pref-row">
         <div class="pref-row-label"><strong>Compact Mode</strong><span>Denser table rows, smaller fonts, hide the icon key. Maximizes the rows you see.</span></div>
@@ -791,6 +791,10 @@ function _onPrefChange(id, val) {
   if (id === 'compact') {
     if (typeof _applyCompactMode === 'function') _applyCompactMode();
   }
+  // 2026-12-18 (kwbook): KW numbers turn on only for an account that answered the
+  // book question (kw-book.js asks; the Vault keeps the answer). The switch flips
+  // back until then — the question box turns it on when the answer is right.
+  if (id === 'kwshow' && typeof rrKwSwitchChanged === 'function') rrKwSwitchChanged(!!val);
 }
 
 function _clearCacheOnly() {
@@ -807,7 +811,8 @@ function _clearCacheOnly() {
     'lv_companion_cache',
     'lv_set_cache',
     'lv_is_ref_cache',
-    'lv_era_total'
+    'lv_era_total',
+    RR_KW_BOOK.cacheKey   // 2026-12-18 (kwbook): the KW book tab's saved copy (config.js)
   ];
   var removed = 0;
   var keys = [];

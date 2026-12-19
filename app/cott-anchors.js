@@ -493,7 +493,8 @@
 if (typeof window !== 'undefined') {
   window.cottRowWords = function (m) {
     if (!m) return '';
-    var words = [m.roadName, m.itemType, m.varDesc].filter(Boolean).join(' ');
+    // 2026-12-18 (kwbook): a 6464 shown in the book's words keeps COTT's own words for the COTT link
+    var words = [m.roadName, m.itemType, (m._cottVarDesc != null ? m._cottVarDesc : m.varDesc)].filter(Boolean).join(' ');
     return {
       words: words,
       road: m.roadName || '',

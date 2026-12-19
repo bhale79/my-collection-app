@@ -79,6 +79,7 @@ const LINK_ONLY = [
   'www.youtube.com', 'www.atlasrr.com', 'shop.atlasrr.com', 'download.atlasrr.com', 'www.lionelsupport.com',
   'www.lionelstore.com', 'www.lionel.com', 'www.lgb.com', 'www.get3rparts.com', 'static.maerklin.de',
   'reindeerpass.com', 'mthpartsandsales.com', 'estore.bachmanntrains.com', 'd2frr7198pxftr.cloudfront.net',
+  'www.klaassentrainsandhobbies.com',   // 2026-12-18 (kwbook): "What is it?" links to the book's seller (config.js RR_KW_BOOK.bookLink) — a link only
   'greenberg-books.example', 'www.findmylionel.com',   // v0.9.1922: tests-onboarding label cases (real COTT replaced cott.somewhere)
 ];
 function hostsIn(files) {

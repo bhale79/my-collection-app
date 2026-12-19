@@ -39,7 +39,7 @@ for (const fn of ['rrKwShown', 'rrKwTag', 'rrKwForCopy', 'rrKwSuffix', 'rrKwChip
 }
 const PREFS = code(rd('prefs.js'));
 T('A3 the Preferences row takes its words and key from RR_KW_SHOW (no second copy of the words)',
-  /toggle\('kwshow', RR_KW_SHOW\.pref, RR_KW_SHOW\.def\)/.test(PREFS) && /RR_KW_SHOW\.label/.test(PREFS) && /RR_KW_SHOW\.help/.test(PREFS)
+  /toggle\('kwshow', RR_KW_SHOW\.pref, RR_KW_SHOW\.def, \{ checked: rrKwShown\(\) \}\)/.test(PREFS)   /* 2026-12-18 (kwbook): drawn as it reads — on only with the book's pass */ && /RR_KW_SHOW\.label/.test(PREFS) && /RR_KW_SHOW\.help/.test(PREFS)
   && PREFS.indexOf('Show KW numbers') < 0, null);
 T('A4 no other file spells the switch key — every reader goes through rrKwShown',
   JS.filter(f => f !== 'config.js').filter(f => code(rd(f)).indexOf('lv_show_kw') >= 0), []);
@@ -66,7 +66,7 @@ function readers(files) {
   return files.filter(([f]) => f !== 'config.js').filter(([, src]) => READ.test(code(src))).map(([f]) => f);
 }
 const ALL = JS.map(f => [f, rd(f)]);
-T('B1 no file but config.js reads a row\'s kwNum', readers(ALL), []);
+T('B1 no file but config.js reads a row\'s kwNum', readers(ALL).length === 0, readers(ALL));   // 2026-12-18 (kwbook): was readers(ALL) itself — an array is always truthy, so B1 could never fail
 T('B2 PLANTED: a screen that reads row.kwNum itself is caught',
   readers(ALL.map(([f, s]) => [f, f === 'browse.js' ? s + '\nvar _x = item.kwNum;\n' : s])).join(',') === 'browse.js', null);
 // Every place the app builds "Var. <n>" / "Var <n>" from a variation must ask
@@ -152,6 +152,11 @@ catch (e) { console.log('FAILED  —  kw_numbers_tests needs playwright and it i
     localStorage.removeItem('lv_show_kw'); localStorage.removeItem('lv_show_kw__at');
     // a beta tester (the Vault features row kw_numbers reaches them)
     window._subState = { sub: 'beta', features: ['kw_numbers'] };
+    // 2026-12-18 (kwbook): KW numbers read ON only for an account that answered the
+    // book question (the Vault keeps it; this device keeps a note naming the account).
+    // This page plays a member who already answered it — kw_book_tests.js tests the question.
+    state.user = Object.assign({}, state.user || {}, { email: 'kwtester@example.org' });
+    localStorage.setItem(RR_KW_SHOW.passKey, JSON.stringify({ email: 'kwtester@example.org', at: 1 }));
 
     // ── C · switch off (the default) ──
     out.defaultOff = !rrKwShown();

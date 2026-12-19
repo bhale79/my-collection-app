@@ -2052,12 +2052,33 @@ async function _saveScienceConstructionItem(sheetTabName, stateKey) {
 // stored item number is clean and can match the catalog. Only normalizes when
 // there's whitespace AND the extracted token has digits (so a legit
 // multi-word manual name like "Custom Caboose" is left alone).
+// 2026-12-19 (numsave — hand-test T-2026-12-01-06 FAILED, HOLD nonumspace;
+// [stated] Brad 2026-12-19 07:35 CT "Yes" → 07:39 CT "Yes" to building it):
+// ONLY words IN FRONT of the number are a prefix. When the FIRST word already
+// holds a digit, the value IS the number and is kept exactly as typed — real
+// maker numbers carry a space ("12345 (Ser A1)", "21362 (Ser A1499)",
+// "AC100 (Ser 1441)", "R36 *") and so do ~28,700 catalog numbers (Atlas
+// "10 004 627", Micro-Trains "020 00 000"), which this used to cut to their
+// first word ("12345", "10", "020"). A maker typed in front comes off and the
+// number keeps everything after it ("Atlas 10 004 627" → "10 004 627"). A KW
+// word ("KW15", Show KW numbers on) is a search word, never part of the number
+// — such a value keeps the old answer, the number alone ("425 KW4" → "425").
+// tests/numsave_tests.js.
 function _normalizeEnteredItemNum(raw) {
   raw = (raw == null ? '' : raw).toString().trim();
   if (!raw || !/\s/.test(raw)) return raw;
+  var words = raw.split(/\s+/);
+  var hasKw = (typeof rrKwFromQuery === 'function') && words.some(function (w) { return !!rrKwFromQuery(w); });
+  if (!hasKw && /\d/.test(words[0])) return raw;
   var tok = (typeof _extractSearchItemNum === 'function') ? _extractSearchItemNum(raw) : '';
-  if (tok && /\d/.test(tok)) return tok;
-  return raw;
+  if (!tok || !/\d/.test(tok)) return raw;
+  if (hasKw) return tok;
+  for (var i = 1; i < words.length; i++) {
+    if (words[i] === tok || (typeof rrNumBare === 'function' && rrNumBare(words[i]) === tok)) {
+      return [tok].concat(words.slice(i + 1)).join(' ');
+    }
+  }
+  return tok;
 }
 
 async function saveWizardItem() {

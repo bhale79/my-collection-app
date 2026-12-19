@@ -495,7 +495,7 @@ function updateItemSuggestions(query) {
       // test (_wizRowFitsFilters, wizard.js). No copy of it lives here.
       if (_fits && !_fits(m, _fset)) return;
 
-      const haystack = ((m.roadName || '') + ' ' + (m.description || '') + ' ' + (m.varDesc || '') + ' ' + (m.itemType || '') + ' ' + (typeof rrKwSearchWords === 'function' ? rrKwSearchWords(m) : '')).toLowerCase();   // kwnumbers: "425 KW4" (switch on)
+      const haystack = ((m.roadName || '') + ' ' + (m.description || '') + ' ' + (m.varDesc || '') + ' ' + (m.itemType || '') + ' ' + (typeof rrKwSearchWords === 'function' ? rrKwSearchWords(m, true) : '')).toLowerCase();   // kwnumbers: "425 KW4" (switch on)
 
       let matches = false, _isZeroTwin = false, _isDashTwin = false;
       if (startsWithDigit) {
@@ -1965,6 +1965,8 @@ function lookupItem(num) {
   // 2026-11-01: THE one row picker for this number (_wizResolveAddRow above).
   let match = _wizResolveAddRow(_searchNum);
   wizard.matchedItem = match || null;
+  // 2026-12-18 (kwbook): a 6464 found while adding asks "Do you use the KW numbering system?" (once; kw-book.js decides)
+  if (match && typeof rrKwOffer === 'function') rrKwOffer(match.itemNum, match);
   const el = document.getElementById('wiz-match');
   if (!el) return;
   const trimmed = _searchNum.trim();

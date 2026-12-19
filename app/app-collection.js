@@ -1133,6 +1133,8 @@ function showItemDetailPage(idx, copyInvId, opts) {
     };
   }
   const item = idx >= 0 ? state.masterData[idx] : null;
+  // 2026-12-18 (kwbook): the first 6464 a member opens asks "Do you use the KW numbering system?" (once; kw-book.js decides)
+  if (item && typeof rrKwOffer === 'function') rrKwOffer(item.itemNum, item);
   let pd = null, pdKey = null;
   if (item) {
     pdKey = findPDKey(item.itemNum, item.variation);
@@ -5978,7 +5980,7 @@ function showItemPanel(idx, pdKey, mode) {
         // under this copy's number and the ones under a number the collector types.
         const _entryCard = function (r, fromDoor) {
           // 2026-11-08 (notsure): a copy with no variation is not "current" on a variation's card
-          const isSaved = cur && (r === cur || (curId && String(r.rowId || '').trim() === curId)) && (typeof rrCopyRowView !== 'function' || !!pd._newEntry || rrCopyRowView(r, pd) === r);
+          const isSaved = cur && (r === cur || (curId && String(r.rowId || '').trim() === curId)) && (typeof rrCopyRowView !== 'function' || !!pd._newEntry || (function (_v) { return _v === r || !!(_v && _v._kwOver === r); })(rrCopyRowView(r, pd)));   // kwbook: the book's words laid over the copy's OWN row still count as that row
           const isCur = isSaved && !pd._toOwn;   // scaleunlink: not marked "current" while "keep it as my own" is staged
           const card = document.createElement('div');
           card.setAttribute('data-rr-entry', String(r.rowId || ''));

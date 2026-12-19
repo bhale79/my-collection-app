@@ -722,10 +722,10 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <!-- identify-modal is built dynamically by wizard.js -->
 </div>
 
-<script src="./version.js?v=2230"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
-<script src="./config.js?v=1c6cc30c80cf"></script>
+<script src="./version.js?v=2231"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
+<script src="./config.js?v=9b4c2d92527d"></script>
 <script src="./store-links.js?v=f440841321ad"></script>   <!-- v0.9.2039: the last stop for every outgoing link (store codes) -->
-<script src="./cott-anchors.js?v=f2e4eca294eb"></script>
+<script src="./cott-anchors.js?v=4f5139ad71e2"></script>
 <script src="./type-groups.js?v=fb5684d7a356"></script>
 <script src="./back-stack.js?v=c8670e54c989"></script>
 <script src="./road-typeahead.js?v=2173ca8d0dd9"></script>
@@ -745,22 +745,22 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./sheet-builder.js?v=c9b707633409"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="./wizard-pdlookup.js?v=278032c12c37"></script>
-<script src="./wizard-suggestions.js?v=bba6584c415c"></script>
+<script src="./wizard-suggestions.js?v=e03271a7da93"></script>
 <script src="./wizard-steps.js?v=2e062334ad58"></script>
-<script src="./wizard.js?v=1101087bd56e"></script>
+<script src="./wizard.js?v=8353307c7039"></script>
 <script src="./wizard-photos.js?v=ca8de11c981d"></script>
 <script src="./photo-crop.js?v=5e441f0abe87"></script>
 <script src="./variation-picker.js?v=84d1ef742fd9"></script>
 <script src="./wizard-pickers.js?v=7c4f3065cf31"></script>
 <script src="./wizard-handlers.js?v=0e2d63de843f"></script>
 <script src="./wizard-quickentry.js?v=d1d944d36219"></script>
-<script src="./wizard-save.js?v=f022addef637"></script>
+<script src="./wizard-save.js?v=68e4a5ac5795"></script>
 <script src="./app-misc.js?v=4f915edbe47d"></script>
 <script src="./app-auth.js?v=c586ecb9e046"></script>
 <script src="./app-setup.js?v=f265c8886201"></script>
-<script src="./app-data.js?v=dac50bcc0735"></script>
+<script src="./app-data.js?v=740d61c90abe"></script>
 <script src="./app-pages.js?v=5a67ab768510"></script>
-<script src="./app-collection.js?v=08b4ae2ef2dc"></script>
+<script src="./app-collection.js?v=666c9fc7d5d7"></script>
 <script src="./command-ids.js?v=e0f8ce6201c6"></script>   <!-- 2026-10-31: Command IDs — the item page card, the Add button, search, the report -->
 <script src="./barcode.js?v=c83ee3397649"></script>
 <script src="./tutorial.js?v=ca49b302b79d"></script>
@@ -770,7 +770,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./onboarding-config.js?v=f4d8c808a0b7"></script>
 <script src="./gmail-help.js?v=bcfdafd3ec36"></script>
 <script src="./onboarding.js?v=f7192bc21931"></script>
-<script src="./vault.js?v=694684dd9b88"></script>
+<script src="./vault.js?v=daf6ee4431fc"></script>
 <script src="./research.js?v=9799a8a568b8"></script>
 <script src="./ai-id.js?v=6017e0708fd6"></script>
 <script src="./era-badges-config.js?v=9902ddd338c1"></script>
@@ -782,7 +782,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./reports.js?v=aa319cfabac8"></script>
 <script src="./report-export.js?v=14dd0a57047b"></script>
 <script src="./report-library.js?v=e9d9c0b2d43e"></script>
-<script src="./prefs.js?v=d55d1f2b7623"></script>
+<script src="./prefs.js?v=8607308f8a7c"></script>
 <script src="./import-core.js?v=7dc1665f2b8b"></script>
 <script src="./import-ui.js?v=4f77ac27bdf6"></script>
 <script src="./appearance.js?v=cd78ba77ef3f"></script>
@@ -818,6 +818,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./photo-inbox-offline.js?v=2c1d2fe196d0"></script>  <!-- Photo Inbox: offline staging, show-mode filing, upload (split step 8) -->
 <script src="./collections-inbox.js?v=87821baa40d3"></script>  <!-- v0.9.2077: TRR Pro — the Photo Inbox's collection tag (after the inbox pieces: it guards their add doors) -->
 <script src="./dispatch-board.js?v=7e9a784988fd"></script>  <!-- The Dispatch Board (announcements) — delete this ONE line to remove the feature -->
+<script src="./kw-book.js?v=8785916ea4c8"></script>   <!-- KW numbers from the book — the book question, the first-6464 pop-up, the dashboard card, the combined list (kwbook) -->
 <script src="./yardmaster.js?v=8e52121705c4"></script>
 <script src="./trainz-diagrams-config.js?v=53e35770425c"></script>
 <script src="./marklin-parts-config.js?v=dd6974c31db3"></script>  <!-- v0.9.1690: Maerklin exploded diagrams + parts lists, links only -->  <!-- Trainz exploded-diagram index (links only) -->
@@ -838,7 +839,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 // The _swReloaded flag prevents reload loops.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2230').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=2231').then((reg) => {
       // ── v0.9.1758: a waiting worker is OFFERED, never forced ────────────
       // This block used to post SKIP_WAITING the moment a new worker reached
       // "installed", and sw.js called skipWaiting() in its own install on top

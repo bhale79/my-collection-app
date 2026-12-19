@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2240';
+const CACHE_NAME = 'mca-v2241';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,10 +43,10 @@ const STAMPS = {
   './app.css': 'fe6f74efe06f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2230',
-  './config.js': '1c6cc30c80cf',
+  './version.js': '2231',
+  './config.js': '9b4c2d92527d',
   './store-links.js': 'f440841321ad',
-  './cott-anchors.js': 'f2e4eca294eb',
+  './cott-anchors.js': '4f5139ad71e2',
   './type-groups.js': 'fb5684d7a356',
   './back-stack.js': 'c8670e54c989',
   './road-typeahead.js': '2173ca8d0dd9',
@@ -65,22 +65,22 @@ const STAMPS = {
   './dashboard.js': '69a56f9c6f6c',
   './sheet-builder.js': 'c9b707633409',
   './wizard-pdlookup.js': '278032c12c37',
-  './wizard-suggestions.js': 'bba6584c415c',
+  './wizard-suggestions.js': 'e03271a7da93',
   './wizard-steps.js': '2e062334ad58',
-  './wizard.js': '1101087bd56e',
+  './wizard.js': '8353307c7039',
   './wizard-photos.js': 'ca8de11c981d',
   './photo-crop.js': '5e441f0abe87',
   './variation-picker.js': '84d1ef742fd9',
   './wizard-pickers.js': '7c4f3065cf31',
   './wizard-handlers.js': '0e2d63de843f',
   './wizard-quickentry.js': 'd1d944d36219',
-  './wizard-save.js': 'f022addef637',
+  './wizard-save.js': '68e4a5ac5795',
   './app-misc.js': '4f915edbe47d',
   './app-auth.js': 'c586ecb9e046',
   './app-setup.js': 'f265c8886201',
-  './app-data.js': 'dac50bcc0735',
+  './app-data.js': '740d61c90abe',
   './app-pages.js': '5a67ab768510',
-  './app-collection.js': '08b4ae2ef2dc',
+  './app-collection.js': '666c9fc7d5d7',
   './command-ids.js': 'e0f8ce6201c6',
   './barcode.js': 'c83ee3397649',
   './tutorial.js': 'ca49b302b79d',
@@ -90,7 +90,7 @@ const STAMPS = {
   './onboarding-config.js': 'f4d8c808a0b7',
   './gmail-help.js': 'bcfdafd3ec36',
   './onboarding.js': 'f7192bc21931',
-  './vault.js': '694684dd9b88',
+  './vault.js': 'daf6ee4431fc',
   './research.js': '9799a8a568b8',
   './ai-id.js': '6017e0708fd6',
   './era-badges-config.js': '9902ddd338c1',
@@ -102,7 +102,7 @@ const STAMPS = {
   './reports.js': 'aa319cfabac8',
   './report-export.js': '14dd0a57047b',
   './report-library.js': 'e9d9c0b2d43e',
-  './prefs.js': 'd55d1f2b7623',
+  './prefs.js': '8607308f8a7c',
   './import-core.js': '7dc1665f2b8b',
   './import-ui.js': '4f77ac27bdf6',
   './appearance.js': 'cd78ba77ef3f',
@@ -136,6 +136,7 @@ const STAMPS = {
   './photo-inbox-offline.js': '2c1d2fe196d0',
   './collections-inbox.js': '87821baa40d3',
   './dispatch-board.js': '7e9a784988fd',
+  './kw-book.js': '8785916ea4c8',
   './yardmaster.js': '8e52121705c4',
   './trainz-diagrams-config.js': '53e35770425c',
   './marklin-parts-config.js': 'dd6974c31db3',
@@ -343,6 +344,7 @@ const SHELL_FILES = [
   './img/sample-6464-1.jpg',
   './img/sample-6457.jpg',
   './dispatch-board.js',
+  './kw-book.js',   // v0.9.2231 (kwbook): KW numbers from the book — kept for offline, and copied (not downloaded again) at each release
   './yardmaster.js',   // v0.9.1580: the owner-only Office (the S85 precache lesson)
   './maintenance.js',   // v0.9.1672: Maintenance panel (owner-only preview, Session 90)
   './stock-photos.js',   // v0.9.1682: stock photos by link (owner + beta, Session 90)

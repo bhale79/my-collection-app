@@ -87,7 +87,8 @@ const VAULT = {
                      'referral_report',   // 2026-11-24 relay v5.7: the Office's partner report (owners only — the relay checks)
                      'gift_publish', 'gift_link', 'gift_stop',   // 2026-11-05 relay v5.0: the family gift page (never gift_marks — the collector does not see what was bought)
                      'staff_list', 'staff_check', 'staff_save', 'staff_switch', 'staff_settings',
-                     'staff_who', 'staff_reset_code', 'staff_reset_pin'],   // 2026-11-11 relay v5.1: TRR Pro staff PINs (signed in as the business account; staff.js)
+                     'staff_who', 'staff_reset_code', 'staff_reset_pin',   // 2026-11-11 relay v5.1: TRR Pro staff PINs (signed in as the business account; staff.js)
+                     'kw_status', 'kw_ask', 'kw_answer'],   // 2026-12-18 relay v5.14: the KW book question (kw-book.js)
   ANONYMOUS_ACTIONS: ['heartbeat', 'submit', 'get_market', 'get_counts',
                       'delete_token', 'barcode_pair', 'image_wanted'],
   // v0.9.1924 — the quiet renewal (relay v4.6). These carry their OWN key and

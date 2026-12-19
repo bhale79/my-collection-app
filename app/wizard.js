@@ -692,7 +692,7 @@ function _wizVariationRows(itemNum) {
     var _oneT = String(d._idOneThingType || '');   // set when the tab + number holds two types sharing letters (Pre-War No. 8)
     var _one = _all.filter(function (m) { return m && m.itemNum === num && m.variation && String(m._tab || '') === String(mi._tab || '') && (!_oneT || String(m.itemType || '').trim() === _oneT); });
     _one.sort(function (a, b) { return String(a.variation).localeCompare(String(b.variation), undefined, { numeric: true }); });
-    if (_one.length) return _one;
+    if (_one.length) return (typeof rrKwCombined === 'function') ? rrKwCombined(num, _one, mi) : _one;   // kwbook
   }
   var wantPeriod = mi ? _wizPeriodOfRow(mi) : '';
   if (!wantPeriod) {
@@ -742,7 +742,11 @@ function _wizVariationRows(itemNum) {
     });
     if (_hit.length && _rest.length) rows = _hit.concat(_rest);
   }
-  return rows;
+  // 2026-12-18 (kwbook, PLAN_2026-12-18_KW_APP_BUILD.md): KW numbers on → for a
+  // 6464, the combined list — the book's cars in the book's words (COTT's row and
+  // picture where COTT has the car), then COTT's cars the book does not have.
+  // KW off → exactly the rows above (rrKwCombined hands them back untouched).
+  return (typeof rrKwCombined === 'function') ? rrKwCombined(num, rows, mi) : rows;
 }
 if (typeof window !== 'undefined') window._wizVariationRows = _wizVariationRows;
 // 2026-11-08 (notsure, T-2026-11-05-01): WILL THE ADD ASK "Which variation is it?" — the
@@ -3761,7 +3765,7 @@ function renderWizardStep() {
     if (!wizard.data.variation && wizard.data._typedKw && wizard.data._typedKwFor !== itemNum
         && typeof rrKwTag === 'function') {
       wizard.data._typedKwFor = itemNum;   // once per number: going back to "not sure" stays not sure
-      const _kwHits = variations.filter((v) => rrKwTag(v) === wizard.data._typedKw);
+      const _kwHits = variations.filter((v) => (typeof rrKwOf === 'function' ? rrKwOf(v) : rrKwTag(v)) === wizard.data._typedKw);   // kwbook: a book-only card's variation IS its KW
       if (_kwHits.length === 1 && _kwHits[0].variation) {
         wizard.data.variation = _kwHits[0].variation;
         if (wizard.matchedItem && typeof rrRowForVariation === 'function') {

@@ -284,7 +284,9 @@ ok('every guarded overlay offers Cancel / Done / Close / ✕', trapped.length ==
 // rrNoWorthOpen): ✕, Escape, picking a row and Back close it, an outside tap does not.
 // 2026-12-10 (prefstidy): 79 — "Starting values for new items" (pref-defaults-overlay, prefs.js
 // _openDefaultsModal): ✕, Done and Back close it, an outside tap does not.
-ok('79 guarded call sites, and ONE helper behind them', sites === 79, String(sites));
+// 2026-12-18 (kwbook): 80 — the KW boxes (rr-kw-offer / rr-kw-ask, kw-book.js _kwBox — ONE call site for both):
+// ✕, No / Yes / OK and Back close them, an outside tap does not.
+ok('80 guarded call sites, and ONE helper behind them', sites === 80, String(sites));
 
 // nobody double-wires BackStack any more — the guard does it, once
 let dbl = 0;

@@ -401,25 +401,126 @@ const RR_KW_SHOW = {
   // the owners always). Read ONLY through rrFeatureOn. Without it the switch row
   // is not drawn and the switch reads OFF, whatever was saved.
   feature: 'kw_numbers',
+  // 2026-12-18 (kwbook, PLAN_2026-12-18_KW_APP_BUILD.md Part 2; [stated] Brad
+  // 2026-12-18 "Vault", "Yes"): the switch reads ON only for an account that
+  // answered the book question. The pass itself lives in the Vault (relay v5.14,
+  // kw_status / kw_ask / kw_answer); this device keeps only a note of it, per
+  // account (passKey). askNoKey: the member said No to "Do you use the KW
+  // numbering system?" — never asked again (follows the account). cardKey: the
+  // dashboard card was closed (follows the account).
+  passKey: 'lv_kw_pass',
+  askNoKey: 'lv_kw_ask_no',
+  cardKey: 'lv_kw_card_closed',
+  // the Vault said this account is locked out (3 wrong): noted per account on
+  // this device so the pop-up and the card stop asking until support unlocks it
+  lockKey: 'lv_kw_locked',
+};
+// THE book: its tab on the master, its link, and every word the KW screens say
+// (kw-book.js draws them; tests/kw_book_tests.js reads them from here).
+// [stated] Brad 2026-12-18: the book's own words for the cars ("No use the books
+// words. We have permission"); Volume Three only (Gerry Worner 2026-12-18);
+// the link is the one on the book's copyright page.
+const RR_KW_BOOK = {
+  tab: 'Lionel PW - KW Book',
+  cacheKey: 'lv_kwbook_cache',
+  cacheDays: 7,
+  bookName: 'Everyone Loves Box Cars, Volume Three',
+  bookLink: 'https://www.klaassentrainsandhobbies.com',
+  support: 'support@therailroster.com',
+  // [stated] Brad 2026-12-18 19:21 CT "Use his" — Gerry Worner's labels for the
+  // two 6464-100 lists: the silver cars "-100 Sil KW1", the orange "-100 Ora KW1".
+  // Until the tab carries those words, its "KW S1" (silver) and plain "KW1"
+  // (orange) on 6464-100 are SHOWN that way (rrKwLabel). A tab that already says
+  // "Sil KW1" is shown as it is.
+  twoLists: { itemNum: '6464-100', silver: 'Sil', orange: 'Ora' },
+  words: {
+    offerTitle: 'Do you use the KW numbering system?',
+    offerBody: 'KW numbers are the variation numbers in the book Everyone Loves Box Cars.',
+    yes: 'Yes', no: 'No', what: 'What is it?',
+    whatBody: 'KW numbers come from Everyone Loves Box Cars, Volume Three, by Terral Klaassen and Gerry Worner. The book gives every version of the Lionel 6464 boxcars its own number, from the body and door colors to the lettering. If you own the book, The Rail Roster can show its KW numbers and descriptions on your 6464 boxcars.',
+    buy: 'Get the book from Klaassen Trains and Hobbies',
+    noNote: 'You can always turn this on in Preferences.',
+    qTitle: 'Do you have the book?',
+    qBody: 'Open Everyone Loves Box Cars, Volume Three, to page {page}. What is the number of the 6464 boxcar shown there?',
+    qPrefix: '6464-',
+    qButton: 'Check',
+    wrong: 'That isn’t the car on that page. Here is another page to try.',
+    triesLeft: '{n} tries left.',
+    oneTryLeft: '1 try left.',
+    right: 'Thank you — KW numbers are on.',
+    locked: 'KW numbers are locked for your account after 3 tries. Please email support@therailroster.com and we will help.',
+    notNow: 'The book question can’t be reached right now. Please try again later.',
+    cardTitle: 'KW numbers for 6464 boxcars',
+    cardBody: 'If you own Everyone Loves Box Cars, you can see its KW numbers and descriptions on your 6464 boxcars.',
+    cardButton: 'Turn on in Preferences',
+  },
 };
 function rrKwShown() {
   try {
     if (typeof rrFeatureOn !== 'function' || !rrFeatureOn(RR_KW_SHOW.feature)) return false;
     var v = (typeof _prefGet === 'function') ? _prefGet(RR_KW_SHOW.pref, RR_KW_SHOW.def) : localStorage.getItem(RR_KW_SHOW.pref);
-    return String(v == null ? RR_KW_SHOW.def : v) === 'true';
+    return String(v == null ? RR_KW_SHOW.def : v) === 'true' && rrKwPassed();
+  } catch (e) { return false; }
+}
+// kwbook: did THIS account answer the book question? The Vault is the truth
+// (kw-book.js asks it and writes this note); the note names the account, so
+// another person signed in on the same device never borrows it.
+function rrKwPassed() {
+  try {
+    var em = String((window.state && window.state.user && window.state.user.email) || '').trim().toLowerCase();
+    if (!em) return false;
+    var rec = JSON.parse(localStorage.getItem(RR_KW_SHOW.passKey) || 'null');
+    return !!(rec && String(rec.email || '').toLowerCase() === em);
   } catch (e) { return false; }
 }
 // The row's own KW number, tidied ("kw 4" → "KW4"). Only a KW-shaped value counts.
 function _rrKwClean(v) {
   var s = String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase();
-  return /^KW\d+[A-Z]?$/.test(s) ? s : '';
+  if (/^KW\d+[A-Z]?\*?$/.test(s)) return s.replace(/\*$/, '');
+  // kwbook: the two 6464-100 lists — "KW S3" (the book's silver list) and
+  // Gerry Worner's "Sil KW3" / "Ora KW3".
+  var m = s.match(/^KWS(\d+[A-Z]?)\*?$/);
+  if (m) return 'KW S' + m[1];
+  m = s.match(/^(SIL|ORA)KW(\d+[A-Z]?)\*?$/);
+  if (m) return (m[1] === 'SIL' ? 'Sil' : 'Ora') + ' KW' + m[2];
+  return '';
+}
+// kwbook: the label a KW number is SHOWN with (RR_KW_BOOK.twoLists — [stated]
+// Brad "Use his"): on 6464-100 the silver list reads "Sil KW3", the orange "Ora KW3".
+function rrKwLabel(itemNum, tag) {
+  var t = _rrKwClean(tag);
+  if (!t) return '';
+  var L = RR_KW_BOOK.twoLists;
+  if (String(itemNum || '').trim().toUpperCase() !== L.itemNum.toUpperCase()) return t;
+  if (/^KW S/.test(t)) return L.silver + ' KW' + t.slice(4);
+  if (/^KW\d/.test(t)) return L.orange + ' ' + t;
+  return t;
 }
 function rrKwTag(row) {
-  // the row is asked first: only ~114 rows carry a KW, and the searches ask this
-  // of every catalog row (140,000+), so the switch is read only for those few
-  if (!row || !row.kwNum) return '';
-  var t = _rrKwClean(row.kwNum);
-  return (t && rrKwShown()) ? t : '';
+  var t = rrKwOf(row);
+  // kwbook: a car that is only in the book is SAVED with its KW number as the
+  // variation ([stated] Brad 2026-12-18 16:32 CT) — "Var. KW12" needs no "· KW12".
+  if (t && row && String(row.variation || '').replace(/\s+/g, '').toUpperCase() === t.replace(/\s+/g, '').toUpperCase()) return '';
+  return t;
+}
+// The row's KW number as shown, whether or not the variation already says it —
+// for searching and for picking a card from a typed KW. For a car the book ties
+// to this row, the book's number wins (kw-book.js, rrKwBookKwFor).
+function rrKwOf(row) {
+  // the row is asked first: only the 6464s can carry a KW, and the searches ask
+  // this of every catalog row (140,000+), so the switch is read only for those few
+  if (!row) return '';
+  var six = /^6464/.test(String(row.itemNum || ''));
+  var raw = row.kwNum || '';
+  if (!raw && !six) return '';
+  if (!rrKwShown()) return '';
+  if (six && typeof rrKwBookKwFor === 'function') {
+    // the book, once read, decides for every 6464: its line's number, or none —
+    // [stated] Brad 2026-12-18: COTT's cars that are not in the book show no KW number
+    var b = rrKwBookKwFor(row);
+    if (b !== null && b !== undefined) raw = b;
+  }
+  return raw ? rrKwLabel(row.itemNum, raw) : '';
 }
 // A record that is not a catalog row (an owned copy, a want, an upgrade): its
 // catalog row as the copy shows it (rrCopyRow + rrCopyRowView, app-data.js), so
@@ -437,9 +538,13 @@ function rrKwChipHtml(tag) {
   if (!tag) return '';
   return '<span class="rr-kw-chip" title="' + RR_KW_SHOW.chipTitle + '" style="font-family:var(--font-mono);font-size:0.72rem;font-weight:700;color:var(--accent2);border:1px solid var(--accent2);border-radius:4px;padding:0.05rem 0.35rem;flex-shrink:0;white-space:nowrap">' + tag + '</span>';
 }
-function rrKwSearchWords(row) {
-  var t = rrKwTag(row);
-  return t ? t.toLowerCase() : '';
+function rrKwSearchWords(row, addSearch) {
+  var t = rrKwOf(row);
+  // kwbook: in the ADD search only, a 6464's cars saved WITH their KW number
+  // ("6464-425 kw2") are found through the number's rows (kw-book.js keeps those
+  // words per number). Browse / My Collection match each row's own KW only.
+  var x = (addSearch && typeof rrKwBookSearchExtra === 'function' && /^6464/.test(String((row && row.itemNum) || ''))) ? rrKwBookSearchExtra(row) : '';
+  return ((t ? t.toLowerCase() : '') + (x ? ' ' + x : '')).trim();
 }
 function rrKwFromQuery(q) {
   if (!rrKwShown()) return '';
@@ -454,6 +559,7 @@ function rrVarWithKw(rec) {
 if (typeof window !== 'undefined') {
   window.RR_KW_SHOW = RR_KW_SHOW; window.rrVarWithKw = rrVarWithKw;
   window.rrKwShown = rrKwShown; window.rrKwTag = rrKwTag; window.rrKwForCopy = rrKwForCopy;
+  window.RR_KW_BOOK = RR_KW_BOOK; window.rrKwPassed = rrKwPassed; window.rrKwOf = rrKwOf; window.rrKwLabel = rrKwLabel;
   window.rrKwSuffix = rrKwSuffix; window.rrKwChipHtml = rrKwChipHtml;
   window.rrKwSearchWords = rrKwSearchWords; window.rrKwFromQuery = rrKwFromQuery;
 }

@@ -11113,9 +11113,10 @@ META_WRITES.length = 0; TOASTS.length = 0;
       // swaponce 2026-11-30 103→104 (swap-once.js — the one-time Item # / MFR # swap for one member).
       // appfiles 104→105 (version.js — the version, alone). Each mark is the version (sw.js, version.js)
       // or its own file's fingerprint — checked against the bytes by tests/lib/stamps-lib.js.
+      // kwbook 2026-12-18 105→106 (kw-book.js — KW numbers from the book).
       const _sp = require('./lib/stamps-lib').problems();
-      ok('every ?v= mark in app/index.html is right — all 105, none stale (the version, or its file\'s fingerprint)',
-         stamps.length === 105 && stamps.filter(t => t === '?v=' + build).length === 2 && _sp.length === 0,
+      ok('every ?v= mark in app/index.html is right — all 106, none stale (the version, or its file\'s fingerprint)',
+         stamps.length === 106 && stamps.filter(t => t === '?v=' + build).length === 2 && _sp.length === 0,
          stamps.length + ' stamps; ' + _sp.slice(0, 3).join('; '));
       ok('the service worker cache name moved too (build + 10, the fixed offset)',
          new RegExp("const CACHE_NAME = 'mca-v" + (build + 10) + "';").test(rd('app/sw.js')),
