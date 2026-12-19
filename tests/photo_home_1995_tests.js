@@ -213,7 +213,8 @@ const CATALOG = { '2328': { _era: 'pw' }, '10-2210': { _era: 'mth_tinplate' } };
   section('P. Planted offenders turn this suite red');
   {
     // P1 — the OLD step 2: unknown era → top level.
-    const NEW2 = "    const parentId = await _driveEnsureHomePath(rrPhotoHomeFor(key, eraHint));\n";
+    // 2026-12-18 (photohome): the line now passes the add's maker too
+    const NEW2 = "    const parentId = await _driveEnsureHomePath(rrPhotoHomeFor(key, eraHint, makerHint));\n";
     ok('P1 setup: the new step 2 is in drive.js exactly once', DRV.split(NEW2).length === 2);
     const old = DRV.replace(NEW2, "    let parentId = driveCache.photosId;\n    try { const eraName = driveEraFolderNameFor(key, eraHint); if (eraName) parentId = await _driveEnsureHomePath([eraName]); } catch (e) {}\n");
     const B = boot({ driveSrc: old, owned: OWNED });

@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2239';
+const CACHE_NAME = 'mca-v2240';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,8 +43,8 @@ const STAMPS = {
   './app.css': 'fe6f74efe06f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2229',
-  './config.js': 'bfbe385efc59',
+  './version.js': '2230',
+  './config.js': '1c6cc30c80cf',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': 'f2e4eca294eb',
   './type-groups.js': 'fb5684d7a356',
@@ -57,7 +57,7 @@ const STAMPS = {
   './collections.js': '5909caa57010',
   './write-outbox.js': '74b4a5886114',
   './sheets.js': '9de80d730369',
-  './drive.js': 'ace96a17e855',
+  './drive.js': 'f04eee9639ee',
   './backup.js': '5204d11c2a58',
   './table-columns.js': '4349e09d1b6a',
   './browse.js': '0a3e1bbea882',
@@ -68,7 +68,7 @@ const STAMPS = {
   './wizard-suggestions.js': 'bba6584c415c',
   './wizard-steps.js': '2e062334ad58',
   './wizard.js': '1101087bd56e',
-  './wizard-photos.js': 'ecd957acd6c8',
+  './wizard-photos.js': 'ca8de11c981d',
   './photo-crop.js': '5e441f0abe87',
   './variation-picker.js': '84d1ef742fd9',
   './wizard-pickers.js': '7c4f3065cf31',

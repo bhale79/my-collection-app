@@ -228,7 +228,9 @@ async function uploadWizardPhoto(file, stepId, viewKey) {
           // session picture cache, so a redraw (a move, Next → Back) shows the
           // photo at once by its id instead of going black.
           try { if (typeof _blobCache !== 'undefined' && up.id && !_blobCache[up.id]) _blobCache[up.id] = blobThumb; } catch (eBC) {}
-        });
+        },
+        // 2026-12-18 (photohome): the first picture's folder goes under the item's maker
+        (typeof rrPhotoHintOfAdd === 'function') ? rrPhotoHintOfAdd(d, (typeof wizard !== 'undefined' && wizard) ? wizard.matchedItem : null) : null);
       // Kept for the name-matching fallback on photos uploaded before ids
       // were recorded — see _photoCropStart.
       wizard.data._invIdForPhotos = _invId || undefined;

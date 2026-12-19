@@ -4247,6 +4247,14 @@ const RR_PHOTO_HOME = {
   AUTO_TIDY: true,
   TIDY_FIRST_DELAY_MS: 90000,     // after start-up, so the collection has loaded
   TIDY_EVERY_HOURS: 24,           // at most once a day per collection
+  // 2026-12-18 (photohome, PLAN_2026-12-18_PHOTO_FOLDER_FILING.md — [stated] Brad
+  // 13:41 CT "Yes"): with the tidy-up, the re-filing pass (drive.js
+  // driveRefileFromOther) moves a folder a new add left in "Other Items" to its
+  // home — only when the collector owns that number and every copy agrees on one
+  // home. Same timing as the tidy-up; a run that could not finish tries again
+  // after REFILE_RETRY_HOURS instead of at every start.
+  AUTO_REFILE: true,
+  REFILE_RETRY_HOURS: 6,
 };
 if (typeof window !== 'undefined') window.RR_PHOTO_HOME = RR_PHOTO_HOME;
 // v0.9.2061 — A NUMBER THE APP MADE ITSELF is not a catalog item. 75 community

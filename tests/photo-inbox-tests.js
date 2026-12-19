@@ -2483,7 +2483,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
   // here said an unknown era leaves the folder at the top level. That was the
   // rule; Brad replaced it. The behaviour is proved in photo_home_1995_tests.
   ok('a folder is always made inside a main folder, never at the top level',
-     /const parentId = await _driveEnsureHomePath\(rrPhotoHomeFor\(key, eraHint\)\)/.test(dv) &&
+     /const parentId = await _driveEnsureHomePath\(rrPhotoHomeFor\(key, eraHint, makerHint\)\)/.test(dv) &&   // 2026-12-18 (photohome): + the add's maker
      !/let parentId = driveCache\.photosId;/.test(dv));
   ok('a manual entry has no catalog era and is left alone',
      /if \(String\(own\.era\) === 'Manual'\) return '';/.test(dv));
@@ -10098,7 +10098,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
 
     // ── the id is recorded at upload, and used at crop ──────────────────
     ok('the uploader hands back the id of the file it just wrote',
-       /async function driveUploadItemPhoto\(file, itemNum, viewAbbr, inventoryId, fileLabel, onUploaded\)/.test(dv) &&
+       /async function driveUploadItemPhoto\(file, itemNum, viewAbbr, inventoryId, fileLabel, onUploaded, hint\)/.test(dv) &&   // 2026-12-18 (photohome): + the add's hint
        /onUploaded\(\{ id: result\.id, name: fileName, folderId: folderId \}\)/.test(dv));
     ok('…without changing what it returns, which three callers store',
        /return driveFolderLink\(folderId\);/.test(dv));

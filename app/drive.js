@@ -651,7 +651,7 @@ function _rrPhotoSectionPath(sectionId, paperType) {
 // has one, else its section (paper by type, catalog, memorabilia), else its
 // own maker's folder (a manual entry: 10-2210 saved as MTH → MTH Tinplate,
 // found by number AND maker in the catalog). null when none of those answer.
-function _rrPhotoMakerEra(maker, num) {
+function _rrPhotoMakerEra(maker, num, strict) {
   const mk = String(maker || '').trim().toLowerCase();
   if (!mk) return '';
   const eras = Object.keys(ERAS).filter(function (k) {
@@ -664,7 +664,9 @@ function _rrPhotoMakerEra(maker, num) {
   });
   const h = Object.keys(hit);
   if (h.length === 1) return ERAS[h[0]].label;
-  if (!h.length && eras.length === 1) return ERAS[eras[0]].label;   // the maker has one folder
+  // the maker has one folder — not for an add's hint (strict): Bowser, Con-Cor, Marx… have
+  // ONE folder but sell more than one scale (review 2026-12-18), so that would be a guess
+  if (!strict && !h.length && eras.length === 1) return ERAS[eras[0]].label;
   return '';
 }
 function _rrPhotoHomeOfRow(pd) {
@@ -685,7 +687,7 @@ function _rrPhotoHomeOfRow(pd) {
   if (mk) return { path: [mk], why: 'maker' };
   return null;
 }
-function _rrPhotoHome(itemNum, eraHint) {
+function _rrPhotoHome(itemNum, eraHint, makerHint) {
   const H = RR_PHOTO_HOME;
   const n = String(itemNum || '').trim();
   const core = n.replace(H.PART_SUFFIX, '');
@@ -703,6 +705,14 @@ function _rrPhotoHome(itemNum, eraHint) {
       if (h) return h;
     }
   } catch (e) {}
+  // 2b. 2026-12-18 (photohome, PLAN_2026-12-18_PHOTO_FOLDER_FILING.md): a NEW
+  // add has no owned row yet when its first picture makes the folder — the
+  // maker the Add screen knows (rrPhotoHintOfAdd) names the folder when the
+  // catalog lists that number under that maker in ONE folder (customer Bob's
+  // Williams 41603 landed in Other Items). Never the maker alone.
+  if (makerHint) {
+    try { const mk = _rrPhotoMakerEra(makerHint, core || n, true); if (mk) return { path: [mk], why: 'maker' }; } catch (e) {}
+  }
   // 3. A set number — the Sets tab is one era's.
   try {
     const sets = (window.state || {}).setData || [];
@@ -728,7 +738,32 @@ function _rrPhotoHome(itemNum, eraHint) {
   // 5. Never the top level.
   return { path: [H.OTHER], why: 'fallback' };
 }
-function rrPhotoHomeFor(itemNum, eraHint) { return _rrPhotoHome(itemNum, eraHint).path.slice(); }
+function rrPhotoHomeFor(itemNum, eraHint, makerHint) { return _rrPhotoHome(itemNum, eraHint, makerHint).path.slice(); }
+
+// 2026-12-18 (photohome): what an ADD already knows about the item, for the
+// first picture's folder — { era, maker }. The era the save itself will write
+// (as _resolveSaveEra, wizard-save.js: a catalog set's, the add's chosen era, or
+// the catalog row's) — never the default era of the view, never "all"/"Manual";
+// the maker the collector chose (_rrAddChosenMaker, wizard-save.js), else the
+// catalog row's. Both '' when nothing is known — the folder then goes where it
+// always went, and the re-filing pass moves it once the item is saved.
+function rrPhotoHintOfAdd(d, matched) {
+  const out = { era: '', maker: '' };
+  try {
+    d = d || {};
+    const real = function (e) { return !!e && e !== 'all' && e !== 'Manual' && typeof ERAS !== 'undefined' && !!ERAS[e] && !!ERAS[e].label; };
+    const noRow = (typeof _rrAddNoRowItem === 'function') ? !!_rrAddNoRowItem(d) : !matched;
+    if (!noRow) {
+      const rs = d._resolvedSet;
+      if (rs && !d._ownSet && rs._era && typeof rrSetEra === 'function' && real(rrSetEra(rs))) out.era = rrSetEra(rs);   // as _resolveSaveEra
+      else if (real(d._era)) out.era = d._era;
+      else if (matched && real(matched._era)) out.era = matched._era;
+    }
+    out.maker = (typeof _rrAddChosenMaker === 'function') ? String(_rrAddChosenMaker(d) || '') : String(d._manufacturer || d.manualManufacturer || '').trim();
+    if (!out.maker && !noRow && matched && matched.manufacturer) out.maker = String(matched.manufacturer).trim();
+  } catch (e) {}
+  return out;
+}
 
 // The main folder (and the folder inside it) an item's folder goes into,
 // found or made, by PATH. Refuses an empty path: there is no "top level".
@@ -812,7 +847,7 @@ async function _driveItemFolderAnywhere(itemNum) {
   return await lookIn(fresh);
 }
 
-async function driveEnsureItemFolder(itemNum, eraHint) {
+async function driveEnsureItemFolder(itemNum, eraHint, makerHint) {
   await driveEnsureSetup();
   const key = String(itemNum);
   // v0.9.2058: THIS collection's folder cache, held for the whole call — an
@@ -841,7 +876,7 @@ async function driveEnsureItemFolder(itemNum, eraHint) {
   //    its era folder could not be made. Now a failure raises like step 1's,
   //    and every caller already reports a retryable failure.
   if (!folderId) {
-    const parentId = await _driveEnsureHomePath(rrPhotoHomeFor(key, eraHint));
+    const parentId = await _driveEnsureHomePath(rrPhotoHomeFor(key, eraHint, makerHint));
     folderId = await driveFindOrCreateFolder(key, parentId);
   }
   _cache[key] = folderId;
@@ -1145,11 +1180,134 @@ function rrPhotoTidySoon() {
         try { last = Number(localStorage.getItem(key)) || 0; } catch (e) {}
         if (Date.now() - last < RR_PHOTO_HOME.TIDY_EVERY_HOURS * 3600000) return;
         const r = await driveTidyPhotoFolders({});
-        if (r.listComplete && !r.failed.length) { try { localStorage.setItem(key, String(Date.now())); } catch (e) {} }
+        // 2026-12-18 (photohome): then the re-filing pass — a folder a new add left in
+        // "Other Items" moves home. Only with the collection loaded: it decides by
+        // what the collector owns (driveRefileFromOther / _rrPhotoAgreedHome).
+        let rf = { listComplete: true, failed: [], moved: 0 };
+        const _pdN = Object.keys(((window.state || {}).personalData) || {}).length;
+        if (RR_PHOTO_HOME.AUTO_REFILE && _pdN) rf = await driveRefileFromOther();
+        else if (RR_PHOTO_HOME.AUTO_REFILE) rf.listComplete = false;   // collection not loaded yet — try again in REFILE_RETRY_HOURS
+        if (r.listComplete && !r.failed.length) {
+          // a re-file that could not finish tries again in REFILE_RETRY_HOURS, not at every start (review: retry storm)
+          const _clean = rf.listComplete && !rf.failed.length;
+          const _at = _clean ? Date.now() : Date.now() - Math.max(0, RR_PHOTO_HOME.TIDY_EVERY_HOURS - RR_PHOTO_HOME.REFILE_RETRY_HOURS) * 3600000;
+          try { localStorage.setItem(key, String(_at)); } catch (e) {}
+        }
         if (r.moved || r.skipped.length || r.failed.length) console.log('[Drive] photo tidy-up:', r.moved, 'moved,', r.skipped.length, 'left,', r.failed.length, 'failed');
+        if (rf.moved || rf.failed.length) console.log('[Drive] photo re-file:', rf.moved, 'moved,', rf.failed.length, 'failed');
       } catch (e) { console.warn('[Drive] photo tidy-up:', e && e.message); }
     }, RR_PHOTO_HOME.TIDY_FIRST_DELAY_MS);
   } catch (e) {}
+}
+
+// 2026-12-18 (photohome, PLAN_2026-12-18_PHOTO_FOLDER_FILING.md) — the AUTOMATIC
+// re-file. Narrower and stricter than driveRefileItemFolders (the console tool,
+// unchanged): it only ever moves a folder OUT OF "Other Items" (where a new add
+// used to land), and only when every copy the collector owns of that number
+// agrees on ONE home taken from the copy itself — its saved era (when its maker
+// agrees), else its section — never a catalog lookup by number, never the maker alone
+// (the number-only trap; review 2026-12-18, finding 1). A copy whose home cannot
+// be told holds the folder still. Also skipped: a folder whose destination
+// already holds one of the same name (no two homes for one number), a folder
+// whose copy folders are not all the collector's copies of that number (the
+// tidy-up's "mixed" decision stands), and everything once the open collection
+// changes mid-run. Rows are indexed once per run (speed on a phone).
+function _rrPhotoCertainHome(p) {
+  try {
+    if (!p) return null;
+    // the same order as _rrPhotoHomeOfRow: the copy's own era first …
+    const era = String(p.era || '');
+    if (era && era !== 'all' && era !== 'Manual' && ERAS[era] && ERAS[era].label) {
+      // … unless the copy's maker says otherwise (an old hand entry saved the era of the
+      // screen that was open: era pw + maker MTH is not certain — review 2026-12-18)
+      const em = String(ERAS[era].manufacturer || '').trim().toLowerCase(), pm = String(p.manufacturer || '').trim().toLowerCase();
+      if (em && pm && em !== pm) return null;
+      return ERAS[era].label;
+    }
+    // … then its section (paper by type, catalogs, memorabilia). Never the maker alone:
+    // a maker with one folder can still sell other scales (Bowser N → "Bowser HO").
+    const sec = (typeof ephSectionOfType === 'function') ? ephSectionOfType(p.itemType) : '';
+    if (sec) { const sp = _rrPhotoSectionPath(sec, p.subType); return sp ? sp.join(_RR_HOME_SEP) : null; }
+    return null;
+  } catch (e) { return null; }
+}
+function _rrPhotoRowIndex() {
+  const idx = {};
+  const put = function (k, p) { if (k) (idx[k] = idx[k] || []).push(p); };
+  Object.values((window.state || {}).personalData || {}).forEach(function (p) {
+    if (!p || !p.owned) return;
+    const pn = String(p.itemNum || '').trim();
+    put(pn, p);
+    const b = (typeof baseItemNum === 'function') ? String(baseItemNum(pn) || '') : '';
+    if (b && b !== pn) put('base:' + b, p);
+  });
+  return idx;
+}
+// The ONE home every owned copy of this folder's number agrees on, or null.
+// Also the Inventory IDs of those copies (the copy folders that may be inside).
+function _rrPhotoAgreedHome(name, idx) {
+  const n = String(name || '').trim(), core = n.replace(RR_PHOTO_HOME.PART_SUFFIX, '');
+  if (!n) return null;
+  const rows = [].concat(idx[n] || [], core !== n ? (idx[core] || []) : [], idx['base:' + core] || []);
+  if (!rows.length) return null;
+  const homes = {}, invs = {};
+  for (let i = 0; i < rows.length; i++) {
+    const h = _rrPhotoCertainHome(rows[i]);
+    if (!h) return null;
+    homes[h] = 1;
+    if (rows[i].inventoryId) invs[String(rows[i].inventoryId)] = 1;
+  }
+  const hs = Object.keys(homes);
+  return hs.length === 1 ? { path: hs[0], invs: invs } : null;
+}
+async function driveRefileFromOther() {
+  const result = { moved: 0, failed: [], skipped: [], listComplete: true };
+  await driveEnsureSetup();
+  const st = (window.state || {});
+  const sheet0 = st.personalSheetId || '', root0 = (typeof _rrPhotoRoot === 'function') ? _rrPhotoRoot() : '';
+  const same = function () {
+    const s1 = (window.state || {}).personalSheetId || '', r1 = (typeof _rrPhotoRoot === 'function') ? _rrPhotoRoot() : '';
+    return s1 === sheet0 && r1 === root0;
+  };
+  const eras = await _driveEraFolders(true);
+  const otherId = eras[RR_PHOTO_HOME.OTHER];
+  if (!otherId) return result;
+  const idx = _rrPhotoRowIndex();
+  const listKids = async function (parentId) {
+    const out = []; let pageToken = '', guard = 0;
+    do {
+      const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and '" + parentId + "' in parents and trashed=false");
+      const res = await driveRequest('GET', '/files?q=' + q + '&fields=nextPageToken,files(id,name)&pageSize=200' + (pageToken ? '&pageToken=' + pageToken : ''));
+      (res.files || []).forEach(function (f) { out.push(f); });
+      pageToken = (res && res.nextPageToken) || '';
+      if (++guard > 40) throw new Error('listing too long');
+    } while (pageToken);
+    return out;
+  };
+  let kids;
+  try { kids = await listKids(otherId); } catch (e) { result.listComplete = false; return result; }
+  for (let i = 0; i < kids.length; i++) {
+    const f = kids[i];
+    if (!same()) { result.listComplete = false; result.skipped.push({ name: f.name, why: 'collection changed' }); break; }
+    const home = _rrPhotoAgreedHome(f.name, idx);
+    if (!home || home.path === RR_PHOTO_HOME.OTHER) continue;
+    try {
+      // its copy folders must all be the collector's copies of this number
+      const sub = await listKids(f.id);
+      if (sub.some(function (c) { return !home.invs[String(c.name)]; })) { result.skipped.push({ name: f.name, why: 'holds other copies' }); continue; }
+      if (!same()) { result.listComplete = false; break; }   // before making a folder — never in the other collection
+      if (!eras[home.path]) eras[home.path] = await _driveEnsureHomePath(home.path.split(_RR_HOME_SEP));
+      // never two folders of one number in the same main folder — asked by NAME (one request), as the tidy-up does
+      const qn = encodeURIComponent("name='" + rrDriveQ(f.name) + "' and mimeType='application/vnd.google-apps.folder' and '" + eras[home.path] + "' in parents and trashed=false");
+      const there = await driveRequest('GET', '/files?q=' + qn + '&fields=files(id)&spaces=drive');
+      if ((there.files || []).some(function (x) { return x.id !== f.id; })) { result.skipped.push({ name: f.name, why: 'already one there' }); continue; }
+      if (!same()) { result.listComplete = false; result.skipped.push({ name: f.name, why: 'collection changed' }); break; }
+      await driveRequest('PATCH', '/files/' + f.id + '?addParents=' + eras[home.path] + '&removeParents=' + otherId + '&fields=id');
+      result.moved++;
+    } catch (e) { result.failed.push({ name: f.name, error: (e && e.message) || String(e) }); }
+  }
+  _driveEraFolderCache = null;
+  return result;
 }
 
 // v0.9.1126 — corrective pass. The migration only ever looks at TOP-LEVEL
@@ -1217,6 +1375,8 @@ if (typeof window !== 'undefined') {
   window.rrPhotoTidySoon = rrPhotoTidySoon;
   window.rrPhotoHomeFor = rrPhotoHomeFor;
   window.driveRefileItemFolders = driveRefileItemFolders;
+  window.rrPhotoHintOfAdd = rrPhotoHintOfAdd;   // 2026-12-18 (photohome)
+  window.driveRefileFromOther = driveRefileFromOther;
   window.driveEraFolderNameFor = driveEraFolderNameFor;
 }
 
@@ -2023,7 +2183,7 @@ if (typeof window !== 'undefined') window._photoFileName = _photoFileName;
 // it as one — the id is handed sideways so nothing downstream has to change.
 // Anything that later edits this exact photo needs its id; a name is not an
 // identity (see the note in photo-crop.js).
-async function driveUploadItemPhoto(file, itemNum, viewAbbr, inventoryId, fileLabel, onUploaded) {
+async function driveUploadItemPhoto(file, itemNum, viewAbbr, inventoryId, fileLabel, onUploaded, hint) {
   console.log('[Drive] Uploading photo:', itemNum, viewAbbr, 'invId:', inventoryId || 'none', 'file:', file.name, 'size:', file.size);
   await driveEnsureSetup();
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
@@ -2039,7 +2199,8 @@ async function driveUploadItemPhoto(file, itemNum, viewAbbr, inventoryId, fileLa
   // tools.js reuses it via window._photoFileName).
   const fileName = _photoFileName(itemNum, viewAbbr, inventoryId, fileLabel) + '.' + ext;
   const _cache = driveCache.itemFolders;   // v0.9.2058: this collection's cache, held for the call
-  const itemFolderId = await driveEnsureItemFolder(itemNum);
+  // 2026-12-18 (photohome): an add's first picture says what it knows (rrPhotoHintOfAdd)
+  const itemFolderId = await driveEnsureItemFolder(itemNum, (hint && hint.era) || '', (hint && hint.maker) || '');
   // If inventoryId provided, create a subfolder for this specific copy
   let folderId = itemFolderId;
   if (inventoryId) {
