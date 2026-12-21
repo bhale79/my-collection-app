@@ -1,8 +1,8 @@
 {
 "format": "rr-trainz-diagrams-1",
-"pulled": "2026-12-14",
+"pulled": "2026-12-21",
 "source": "newwishes.trainz.com/api/parts-diagrams/summary (Trainz’s own feed); every page opened, \"Diagram not found\" pages left out",
-"count": 749,
+"count": 770,
 "diagrams": [
 {
 "n": "671|671R|2020",
@@ -2700,8 +2700,8 @@
 "h": "lionel-lti-18034-parts-list-and-explode-view-parts-diagram"
 },
 {
-"n": "18034",
-"t": "Lionel LTI 18034 Santa Fe Mikado Tender",
+"n": "18034|618040",
+"t": "Lionel LTI 18034 & 6-18040 Tender",
 "h": "lionel-lti-18034-parts-list-and-exploded-view-parts-diagram"
 },
 {
@@ -3085,6 +3085,16 @@
 "h": "lionel-45n-prewar-parts-list-and-exploded-view-parts-diagram"
 },
 {
+"n": "46|193942",
+"t": "Lionel 46 Prewar Single Arm Crossing Gate (1939-42)",
+"h": "lionel-46-prewar-parts-list-and-explode-view-parts-diagram"
+},
+{
+"n": "47|193742",
+"t": "Lionel 47 Prewar Double Arm Crossing Gate (1937-42)",
+"h": "lionel-47-prewar-parts-list-and-exploded-view-parts-diagram"
+},
+{
 "n": "48W|193742",
 "t": "Lionel 48W Prewar Whistling Station (1937-42)",
 "h": "lionel-48w-prewar-parts-list-and-explode-view-parts-diagram"
@@ -3190,8 +3200,8 @@
 "h": "lionel-59-prewar-parts-list-and-exploded-view-parts-diagram"
 },
 {
-"n": "385E",
-"t": "Lionel 385E Prewar Standard Gauge Steam Locomotive 2-4-2",
+"n": "385E|1835E",
+"t": "Lionel 385E 1835E Prewar Standard Gauge Steam Locomotive 2-4",
 "h": "lionel-385e-prewar-standard-gauge-parts-list-and-exploded-view-parts-diagram"
 },
 {
@@ -3748,6 +3758,101 @@
 "n": "RS11",
 "t": "LTI RS-11 with TMCC, Railsounds & Odyssey Speed Control Wiri",
 "h": "lti-rs-11-with-tmcc-railsounds-odyssey-speed-control-wiring-schematic"
+},
+{
+"n": "638046|638047|638048",
+"t": "Lionel LTI 6-38046, 6-38047, 6-38048 Tender for 0-8-0",
+"h": "lionel-lti-6-38046-6-38047-6-38048-tender-for-0-8-0"
+},
+{
+"n": "U30C",
+"t": "Lionel LTI U30C w/TMCC Railsounds & Odyssey Speed Control",
+"h": "lionel-lti-u30c-w-tmcc-railsounds-odyssey-speed-control"
+},
+{
+"n": "618274|618276|618278|U30C",
+"t": "LTI 6-18274 6-18276 6-18278 U30C Schematic Wiring Diagram",
+"h": "lti-6-18274-6-18276-6-18278-u30c-schematic-wiring-diagram"
+},
+{
+"n": "618211|618212|DASH840B",
+"t": "Lionel LTI 6-18211 & 6-18212 Dash-8-40B Wiring Schematic",
+"h": "lionel-lti-6-18211-6-18212-dash-8-40b-wiring-schematic"
+},
+{
+"n": "612760",
+"t": "Lionel LTI 6-12760 Highway Crossing Flasher Wiring Schematic",
+"h": "lionel-lti-6-12760-highway-crossing-flasher-wiring-schematic"
+},
+{
+"n": "612848",
+"t": "Lionel LTI 6-12848 Oil Derrick Wiring Schematic",
+"h": "lionel-lti-6-12848-oil-derrick-wiring-schematic"
+},
+{
+"n": "618216|SD60",
+"t": "Lionel LTI 6-18216 Conrail SD60 Wiring Schematic",
+"h": "lionel-lti-6-18216-conrail-sd60-wiring-schematic"
+},
+{
+"n": "618307|618309",
+"t": "Lionel LTI 6-18307 & 6-18309 FM Trainmaster Wiring Schematic",
+"h": "lionel-lti-6-18307-6-18309-fm-trainmaster-wiring-schematic"
+},
+{
+"n": "618302|18311",
+"t": "Lionel LTI 6-18302 & 18311 Little Joe Wiring Schematic",
+"h": "lionel-lti-6-18302-18311-little-joe-wiring-schematic"
+},
+{
+"n": "618034",
+"t": "Lionel LTI 6-18034 Mikado Wiring Schematic",
+"h": "lionel-lti-6-18034-mikado-wiring-schematic"
+},
+{
+"n": "618040",
+"t": "Lionel LTI 6-18040 N&W J Locomotive Wiring Schematic",
+"h": "lionel-lti-6-18040-n-w-j-locomotive-wiring-schematic"
+},
+{
+"n": "618034|618040",
+"t": "Lionel LTI 6-18034 & 6-18040 Tender Wiring Schematic",
+"h": "lionel-lti-6-18034-6-18040-tender-wiring-schematic"
+},
+{
+"n": "618219|DASH840C",
+"t": "Lionel LTI 6-18219 C&NW Dash-8-40C Wiring Schematic",
+"h": "lionel-lti-6-18219-c-nw-dash-8-40c-wiring-schematic"
+},
+{
+"n": "618513|618514",
+"t": "Lionel LTI 6-18513 & 6-18514 GP-7 Wiring Schematic",
+"h": "lionel-lti-6-18513-6-18514-gp-7-wiring-schematic"
+},
+{
+"n": "618223|SD402",
+"t": "Lionel LTI 6-18223 Milwaukee Road SD40-2 Schematic Wiring Di",
+"h": "lionel-lti-6-18223-milwaukee-road-sd40-2-schematic-wiring-diagram"
+},
+{
+"n": "618042",
+"t": "Lionel LTI 6-18042 Boston & Albany Steam Locomotive Wiring S",
+"h": "lionel-lti-6-18042-boston-albany-steam-locomotive-wiring-schematic"
+},
+{
+"n": "618042",
+"t": "Lionel LTI 6-18042 Boston & Albany Tender Wiring Schematic",
+"h": "lionel-lti-6-18042-boston-albany-tender-wiring-schematic"
+},
+{
+"n": "623010|623011",
+"t": "Lionel LTI 6-23010 & 6-23011 Remote Switch Wiring Schematic",
+"h": "lionel-lti-6-23010-6-23011-remote-switch-wiring-schematic"
+},
+{
+"n": "618221|SD50",
+"t": "Lionel LTI 6-18221 D&RGW SD50 Wiring Schematic",
+"h": "lionel-lti-6-18221-d-rgw-sd50-wiring-schematic"
 }
 ]
 }
