@@ -7129,6 +7129,24 @@ const RR_ADD_FILTERS = {
   // catalog copy. {num} = the set number; the set's own details follow.
   setFound:    '{era} set {num}',
 };
+// 2026-12-21 (addresume): an unfinished add survives the app starting over.
+// Customer Ralph (report #85): his phone closed the app while the camera was
+// open and the item he was adding was lost. The Add window keeps its answers on
+// the device as it goes (wizard.js rrAddDraftSave) and offers them back after a
+// restart. [stated] Brad 2026-12-21 15:04 CT "Yes and then emergency ship it".
+const RR_ADD_RESUME = {
+  key: 'rr_add_draft',            // localStorage, this device only; carries the account it belongs to
+  days: 7,                        // a kept add older than this goes quietly
+  maxChars: 400000,               // never keep more than this (pictures are links, not the pictures)
+  tabs: ['collection', 'want'],   // which adds are kept
+  title:  'Finish adding?',
+  ask:    'You were adding {item} when the app closed. Finish adding it?',
+  anItem: 'an item',
+  ok:     'Finish it',
+  cancel: 'Throw it away',
+  lastPic: 'The last picture didn\u2019t come through \u2014 please take it again.',
+};
+if (typeof window !== 'undefined') window.RR_ADD_RESUME = RR_ADD_RESUME;
 // The words for a set's own catalog ("Lionel Postwar", "Lionel Pre-War") and
 // the two lines that name it. ONE reader of setEraWords.
 function rrSetEraWords(era) {

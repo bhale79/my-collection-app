@@ -253,6 +253,7 @@ async function uploadWizardPhoto(file, stepId, viewKey) {
   } finally {
     if (prog) prog.style.display = 'none';
     if (wizard && wizard.data) wizard.data._photoUploadsInFlight = Math.max(0, (wizard.data._photoUploadsInFlight || 1) - 1);
+    try { if (typeof rrAddDraftSave === 'function') rrAddDraftSave(); } catch (eAD) {}   // 2026-12-21 (addresume): the picture's link is kept with the add
   }
 }
 

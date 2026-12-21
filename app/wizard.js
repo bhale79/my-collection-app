@@ -1792,6 +1792,242 @@ async function openWizard(tab) {
   try { if (typeof rrMaybeShowAddHelp === 'function') rrMaybeShowAddHelp(); } catch (e) {}
 }
 
+// ── 2026-12-21 (addresume): an unfinished add survives the app starting over ──
+// Customer Ralph (report #85, Android 10): "Item did not save to collection. App
+// rebooted and went to collection page." A phone short of memory closes the
+// page while the camera is open; coming back starts the app over and the Add
+// window's answers were gone (they lived only in wizard.data until Save).
+// [stated] Brad 2026-12-21 15:04 CT "Yes and then emergency ship it"
+// (PLAN_2026-12-21_ADD_RESUME.md).
+// ONE owner for the kept add: rrAddDraftSave / rrAddDraftLoad / rrAddDraftClear /
+// rrAddDraftOffer / rrAddDraftResume. Kept in localStorage (written at once —
+// the page can be closed a moment later) per device and per signed-in account.
+// Saved after every step drawn (the renderWizardStep wrapper below), after each
+// picture upload, and when a picture chooser opens. Cleared by every close of
+// the window (_doCloseWizard). Words and limits: RR_ADD_RESUME (config.js).
+
+// Is there anything in this add worth asking about / keeping? ONE answer —
+// closeWizard's "Discard this item?" asks it too.
+function _wizHasData(d) {
+  d = d || {};
+  return !!(
+    d.itemNum || d.variation || d.condition || d.pricePaid || d.priceItem ||
+    d.userEstWorth || d.notes || d.salePrice || d.askingPrice ||
+    (d._drivePhotos && d._drivePhotos.length > 0) || d.manualItemNum ||
+    (d._rrAddUploads && d._rrAddUploads.length > 0)   // 2026-11-07: a picture already uploaded is something to ask about
+  );
+}
+if (typeof window !== 'undefined') window._wizHasData = _wizHasData;
+
+function _rrAddDraftCfg() {
+  var C = (typeof window !== 'undefined' && window.RR_ADD_RESUME) || {};
+  return {
+    key: C.key || 'rr_add_draft', days: C.days || 7, maxChars: C.maxChars || 400000,
+    tabs: C.tabs || ['collection', 'want'], words: C
+  };
+}
+function _rrAddDraftAcct() {
+  try { return String((state && state.user && state.user.email) || '').trim().toLowerCase(); } catch (e) { return ''; }
+}
+// What can be kept: plain words, numbers, lists and objects. Pictures in the
+// page's memory (File / Blob), page parts and blob: addresses mean nothing after
+// a restart and are left out; a very long text (a picture as text) too.
+function _rrAddDraftReplacer(k, v) {
+  if (v === null || v === undefined) return v;
+  if (typeof v === 'function') return undefined;
+  if (typeof Blob !== 'undefined' && v instanceof Blob) return undefined;
+  if (typeof Node !== 'undefined' && v instanceof Node) return undefined;
+  if (typeof v === 'string') {
+    if (/^blob:/.test(v)) return undefined;
+    if (v.length > 20000) return undefined;
+  }
+  return v;
+}
+// Kept only for a collection / Want add with something in it, and never for a
+// set walk that has already saved pieces (those are on the sheet; a resumed
+// walk is not offered in this first version).
+function _rrAddDraftEligible(tab, d) {
+  var cfg = _rrAddDraftCfg();
+  if (cfg.tabs.indexOf(tab) < 0) return false;
+  if (!d || d._saveComplete || d._rrDiscardConfirmed || d._rrDiscarded) return false;
+  if (d._setItemsSaved && d._setItemsSaved.length) return false;
+  if (d._photoOnly || d._updatePdKey) return false;   // adding pictures to / updating a copy already saved: not an add
+  return _wizHasData(d);
+}
+// An add kept BEFORE this start of the app and not asked about yet: a new add
+// begun before the question shows (a slow phone still loading) must neither
+// replace it nor clear it. The question comes when that new add is closed.
+var _rrAddDraftMine = false, _rrAddDraftAsked = false;
+function _rrAddDraftHeld() { return !_rrAddDraftMine && !_rrAddDraftAsked && !!rrAddDraftLoad(); }
+function rrAddDraftSave() {
+  try {
+    if (_rrAddDraftHeld()) return false;
+    if (typeof wizard === 'undefined' || !wizard || !wizard.data) return false;
+    var m = document.getElementById('wizard-modal');
+    if (!m || !m.classList.contains('open')) return false;
+    var cfg = _rrAddDraftCfg(), acct = _rrAddDraftAcct();
+    if (!acct) return false;
+    if (!_rrAddDraftEligible(wizard.tab, wizard.data)) {
+      // an add that is no longer worth keeping (emptied, saved, discarded) lets go
+      var cur = rrAddDraftLoad(true);
+      if (cur) rrAddDraftClear();
+      return false;
+    }
+    var st = wizard.steps && wizard.steps[wizard.step];
+    var d = wizard.data;
+    var rec = {
+      v: 1, acct: acct, at: Date.now(), tab: wizard.tab, step: wizard.step,
+      stepId: (st && st.id) || '', label: String(d.itemNum || d.manualItemNum || d.eph_title || '').trim(),
+      data: d, matched: wizard.matchedItem || null
+    };
+    var txt = JSON.stringify(rec, _rrAddDraftReplacer);
+    if (!txt || txt.length > cfg.maxChars) return false;
+    localStorage.setItem(cfg.key, txt);
+    _rrAddDraftMine = true;
+    return true;
+  } catch (e) { return false; }
+}
+// The kept add for THIS account, or null. anyAcct: any account's (to clear it).
+function rrAddDraftLoad(anyAcct) {
+  try {
+    var cfg = _rrAddDraftCfg();
+    var txt = localStorage.getItem(cfg.key);
+    if (!txt) return null;
+    var rec = JSON.parse(txt);
+    if (!rec || !rec.data || !rec.tab) return null;
+    if (!rec.at || (Date.now() - rec.at) > cfg.days * 86400000) {   // older than the limit: gone quietly
+      localStorage.removeItem(cfg.key);
+      return null;
+    }
+    if (!anyAcct && rec.acct !== _rrAddDraftAcct()) return null;
+    return rec;
+  } catch (e) { return null; }
+}
+function rrAddDraftClear() {
+  if (_rrAddDraftHeld()) return;
+  try { localStorage.removeItem(_rrAddDraftCfg().key); } catch (e) {}
+}
+// Opens the Add window on the kept add: the same tab, every answer, the step
+// where it stopped (found by the step's id — never a remembered position alone).
+async function rrAddDraftResume(rec) {
+  rec = rec || rrAddDraftLoad();
+  if (!rec) return false;
+  var W = _rrAddDraftCfg().words;
+  var d = rec.data || {};
+  var lastPic = !!(d._rrPickerOpenAt || d._photoUploadsInFlight);
+  delete d._rrPickerOpenAt;
+  d._photoUploadsInFlight = 0;   // an upload cut off by the restart will never land
+  if (rec.tab === 'want' && typeof _currentEra !== 'undefined' && _currentEra !== 'all' && typeof loadAllErasMode === 'function') {
+    try { await loadAllErasMode(); } catch (e) {}
+  }
+  _buildWizardModal();
+  if (!d._returnPage) d._returnPage = window._rrLastPage || 'browse';
+  wizard = { step: 0, tab: rec.tab, data: d, steps: [], matchedItem: rec.matched || null };
+  wizard.steps = getSteps(rec.tab);
+  var at = -1;
+  if (rec.stepId) for (var i = 0; i < wizard.steps.length; i++) { if (wizard.steps[i] && wizard.steps[i].id === rec.stepId) { at = i; break; } }
+  if (at < 0) at = Math.max(0, Math.min(Number(rec.step) || 0, wizard.steps.length - 1));
+  wizard.step = at;
+  document.getElementById('wizard-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  if (window.BackStack) window.BackStack.push('wizard', _wizardBackHandler);
+  renderWizardStep();
+  if (lastPic && typeof showToast === 'function') showToast(W.lastPic || 'The last picture didn\u2019t come through \u2014 please take it again.', 6500);
+  return true;
+}
+// After the app starts: a kept add for this account → ask once. Finish it opens
+// it; Throw it away lets it go.
+async function rrAddDraftOffer() {
+  if (_rrAddDraftAsked) return false;
+  var rec = rrAddDraftLoad();
+  if (!rec) return false;
+  _rrAddDraftAsked = true;
+  var W = _rrAddDraftCfg().words;
+  var label = rec.label || W.anItem || 'an item';
+  var ask = String(W.ask || 'You were adding {item} when the app closed. Finish adding it?').replace('{item}', label);
+  var ok = false;
+  try { ok = await appConfirm(ask, { title: W.title || 'Finish adding?', ok: W.ok || 'Finish it', cancel: W.cancel || 'Throw it away' }); } catch (e) { ok = false; }
+  if (ok) return rrAddDraftResume(rec);
+  // Throw it away (or the device Back on the question): the kept add goes. Its
+  // pictures already in Drive are NOT deleted — a Back pressed by mistake must
+  // never cost a picture; they stay where they are, as after any restart before.
+  rrAddDraftClear();
+  return false;
+}
+// When to ask: the app is signed in and showing, the catalog and the collection
+// are loaded, and nothing else is open on top. Checked every 1.5 s for 15 minutes,
+// and only while there is a kept add to ask about.
+function _rrAddDraftReady() {
+  try {
+    if (!rrAddDraftLoad()) return false;
+    if (!state || !state.user || !state.personalSheetId) return false;
+    if (window._readOnlyMode) return false;
+    var app = document.getElementById('app');
+    if (!app || !app.classList.contains('active')) return false;
+    if (!state.masterData || !state.masterData.length) return false;
+    var m = document.getElementById('wizard-modal');
+    if (m && m.classList.contains('open')) return false;
+    if (document.getElementById('rr-sheet-gone')) return false;
+    if (document.getElementById('_ac-yes')) return false;   // another question (appConfirm) is open
+    if (document.visibilityState && document.visibilityState !== 'visible') return false;
+    return true;
+  } catch (e) { return false; }
+}
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  var tries = 0;
+  function tick() {
+    tries++;
+    if (_rrAddDraftAsked || _rrAddDraftMine || tries > 600) return;
+    if (tries > 20 && !rrAddDraftLoad(true)) return;
+    if (_rrAddDraftReady()) { rrAddDraftOffer(); return; }
+    setTimeout(tick, 1500);
+  }
+  setTimeout(tick, 2500);
+  // A picture chooser (camera or library) opening is the moment the phone may
+  // close the page: note it with the add, so a resumed add can say the last
+  // picture did not come through. A chosen file clears the note.
+  document.addEventListener('click', function (e) {
+    try {
+      var t = e.target;
+      if (!t || t.tagName !== 'INPUT' || t.type !== 'file') return;
+      if (typeof wizard === 'undefined' || !wizard || !wizard.data) return;
+      var m = document.getElementById('wizard-modal');
+      if (!m || !m.classList.contains('open')) return;
+      wizard.data._rrPickerOpenAt = Date.now();
+      rrAddDraftSave();
+    } catch (eC) {}
+  }, true);
+  // The chooser closed and the page is still here (nothing chosen, or chosen —
+  // 'change' below): the note goes, so a later restart does not blame a picture.
+  document.addEventListener('visibilitychange', function () {
+    try {
+      if (document.visibilityState !== 'visible') return;
+      setTimeout(function () {
+        try {
+          if (typeof wizard === 'undefined' || !wizard || !wizard.data || !wizard.data._rrPickerOpenAt) return;
+          delete wizard.data._rrPickerOpenAt;
+          rrAddDraftSave();
+        } catch (eV) {}
+      }, 2500);
+    } catch (eV) {}
+  });
+  document.addEventListener('change', function (e) {
+    try {
+      var t = e.target;
+      if (!t || t.tagName !== 'INPUT' || t.type !== 'file') return;
+      if (typeof wizard === 'undefined' || !wizard || !wizard.data || !wizard.data._rrPickerOpenAt) return;
+      delete wizard.data._rrPickerOpenAt;
+      rrAddDraftSave();
+    } catch (eC) {}
+  }, true);
+})();
+if (typeof window !== 'undefined') {
+  window.rrAddDraftSave = rrAddDraftSave; window.rrAddDraftLoad = rrAddDraftLoad;
+  window.rrAddDraftClear = rrAddDraftClear; window.rrAddDraftResume = rrAddDraftResume;
+  window.rrAddDraftOffer = rrAddDraftOffer;
+}
+
 function closeWizard() {
   try { if (typeof _wizFieldFocusClose === 'function') _wizFieldFocusClose(); } catch (eF) {}
   // If in set mode with saved items, confirm before canceling
@@ -1815,12 +2051,7 @@ function closeWizard() {
   // when it had actually been saved.
   var d = (wizard && wizard.data) || {};
   if (d._saveComplete) { _doCloseWizard(); return; }
-  var _hasData = !!(
-    d.itemNum || d.variation || d.condition || d.pricePaid || d.priceItem ||
-    d.userEstWorth || d.notes || d.salePrice || d.askingPrice ||
-    (d._drivePhotos && d._drivePhotos.length > 0) || d.manualItemNum ||
-    (d._rrAddUploads && d._rrAddUploads.length > 0)   // 2026-11-07: a picture already uploaded is something to ask about
-  );
+  var _hasData = _wizHasData(d);   // 2026-12-21 (addresume): ONE answer, also asked by the kept add
   if (_hasData) {
     appConfirm('Cancel and discard the info you\'ve entered? This cannot be undone.',
       { danger: true, ok: 'Discard', cancel: 'Keep editing', title: 'Discard this item?' })
@@ -1887,6 +2118,10 @@ function _doCloseWizard() {
       }
     }
   } catch (eU) {}
+  // 2026-12-21 (addresume): every close of the Add window — a save, Cancel,
+  // Discard, the window's own Back — lets go of the add kept on the device. Only
+  // a page that dies mid-add (the phone closing it for the camera) leaves one.
+  try { if (typeof rrAddDraftClear === 'function') rrAddDraftClear(); } catch (eAD) {}
   const returnTo = (wizard && wizard.data && wizard.data._returnPage) || window._rrLastPage;
   document.getElementById('wizard-modal').classList.remove('open');
   document.body.style.overflow = '';
@@ -8238,6 +8473,7 @@ window.addEventListener('resize', function () {
   renderWizardStep = function () {
     var r = _rws0.apply(this, arguments);
     try { window._wizOwnedMount(); } catch (e) {}
+    try { rrAddDraftSave(); } catch (eAD) {}   // 2026-12-21 (addresume): every step drawn = the add kept on the device
     return r;
   };
 })();
