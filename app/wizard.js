@@ -476,17 +476,23 @@ function _wizRefreshMakerList() {
   try {
     var sel = document.getElementById('wiz-search-mfr');
     if (!sel || typeof rrMakerChoices !== 'function') return;
-    var list = rrMakerChoices();
-    var want = (typeof wizard !== 'undefined' && wizard && wizard.data && wizard.data._searchFilterManufacturer) || sel.value || '';
+    // 2026-12-19 (addcollect): the same list the bar was drawn from — narrowed by
+    // What I Collect on the Add / Want tabs, with its "Show all makers…" line.
+    var lists = _wizAddFilterLists();
+    var list = lists.mfrs.slice();
+    var showAll = _wizShowAllValue();
+    var want = (typeof wizard !== 'undefined' && wizard && wizard.data && wizard.data._searchFilterManufacturer) || (sel.value !== showAll ? sel.value : '') || '';
     if (want && list.indexOf(want) < 0) {   // the chosen maker stays a choice (review finding 4) — in its A–Z place
       list = list.concat([want]).sort(function (a, b) { return String(a).toLowerCase().localeCompare(String(b).toLowerCase()); });
     }
+    var target = lists.mfrsCut ? list.concat([showAll]) : list;
     var have = Array.prototype.slice.call(sel.options, 1).map(function (o) { return o.value; });
-    if (have.join('\u0001') === list.join('\u0001')) return;
+    if (have.join('\u0001') === target.join('\u0001')) return;
     var cur = want, first = sel.options[0] ? sel.options[0].cloneNode(true) : null;
     while (sel.options.length) sel.remove(0);
     if (first) sel.add(first);
     list.forEach(function (m) { var o = document.createElement('option'); o.value = m; o.textContent = m; sel.add(o); });
+    if (lists.mfrsCut) _wizAddShowAllOption(sel, 'showAllMakers');
     if (cur && list.indexOf(cur) >= 0) sel.value = cur;
   } catch (e) {}
 }
@@ -2234,6 +2240,72 @@ function _wizFiltersChanged() {
 }
 if (typeof window !== 'undefined') window._wizFiltersChanged = _wizFiltersChanged;
 
+// 2026-12-19 (addcollect; [stated] Brad 11:08 CT "If I say I collect o gauge why
+// do I still have to see all the different manufacturers when I go to add
+// something" → 11:15 CT "Yes"; PLAN_2026-12-19_ADD_FOLLOWS_WHAT_I_COLLECT.md).
+// The Add screen's Manufacturer, Scale and Era lists. The full lists are built
+// here once; on the Add (collection) and Want tabs they are then narrowed by
+// rrAddPrefNarrow (browse.js — the Master Catalog pickers' own rule, never a
+// copy here), unless "Show all…" was picked for this add
+// (wizard.data._addShowAllMakers / _addShowAllScales; a fresh add starts over).
+// The pick the screen remembered always stays on its list. The number search is
+// NOT touched: "(any)" still means every maker, scale and era.
+function _wizAddFilterLists() {
+  var d = (typeof wizard !== 'undefined' && wizard && wizard.data) || {};
+  // 2026-11-24 (dashmaker): every maker the catalog holds — the tabs' makers AND
+  // each row's own Manufacturer / Also Sold As (Industrial Rail, KMT …). ONE list:
+  // rrMakerChoices (app.js).
+  var mfrs = (typeof rrMakerChoices === 'function') ? rrMakerChoices()
+    : (function(){ var seen={}, out=[]; if (typeof ERAS!=='undefined') Object.keys(ERAS).forEach(function(k){ var m=ERAS[k]&&ERAS[k].manufacturer; if(m&&!seen[m]){seen[m]=1;out.push(m);} }); return out.sort(); })();
+  // The maker already chosen (remembered from last time) is always a choice on
+  // screen — never a filter the drop-down hides behind "(any)" while the full
+  // catalog is still loading (review finding 4).
+  var _mfrNow = d._searchFilterManufacturer || '';
+  // A new array, in its A–Z place — rrMakerChoices hands back its remembered list.
+  if (_mfrNow && mfrs.indexOf(_mfrNow) < 0) mfrs = mfrs.concat([_mfrNow]).sort(function (a, b) { return String(a).toLowerCase().localeCompare(String(b).toLowerCase()); });
+  var scales = (function(){ var seen={}, out=[]; if (typeof ERA_SCALE!=='undefined') Object.keys(ERA_SCALE).forEach(function(k){ var v=ERA_SCALE[k]; if(v&&!seen[v]){seen[v]=1;out.push(v);} }); return out.sort(); })();
+  // The Era list stays all three: "Show it" (the found-as line) may set any era,
+  // and offers it only when the drop-down holds it (_wizFoundAsOption).
+  var eras = ['prewar', 'postwar', 'modern'];
+  var tabOk = (typeof wizard !== 'undefined' && wizard && (wizard.tab === 'collection' || wizard.tab === 'want'));
+  var narrow = (tabOk && typeof rrAddPrefNarrow === 'function') ? rrAddPrefNarrow : null;
+  var m = (narrow && !d._addShowAllMakers) ? narrow('manufacturer', mfrs, _mfrNow) : mfrs;
+  var s = (narrow && !d._addShowAllScales) ? narrow('scale', scales, d._searchFilterScale || '') : scales;
+  return { mfrs: m, scales: s, eras: eras, mfrsCut: m.length < mfrs.length, scalesCut: s.length < scales.length };
+}
+if (typeof window !== 'undefined') window._wizAddFilterLists = _wizAddFilterLists;
+// The "Show all makers…" / "Show all scales…" line, last in a narrowed list.
+// Its words and value live in config.js (RR_ADD_FILTERS).
+function _wizShowAllValue() {
+  var w = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
+  return w.showAllValue || '';   // no config value → no "Show all" line at all
+}
+function _wizAddShowAllOption(sel, wordKey) {
+  var w = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
+  if (!sel || !_wizShowAllValue() || !w[wordKey]) return;   // words from config.js only
+  var o = document.createElement('option');
+  o.value = _wizShowAllValue();
+  o.textContent = w[wordKey];
+  sel.appendChild(o);
+}
+// "Show all…" picked: that list gets every value back, for this add only; the
+// pick before it stays picked (nothing is filtered by the "Show all" line itself).
+function _wizShowAllPicked(sel, which) {
+  if (!sel || typeof wizard === 'undefined' || !wizard || !wizard.data) return;
+  var d = wizard.data;
+  if (which === 'mfr') d._addShowAllMakers = true; else d._addShowAllScales = true;
+  var lists = _wizAddFilterLists();
+  var values = (which === 'mfr') ? lists.mfrs : lists.scales;
+  var cur = (which === 'mfr') ? (d._searchFilterManufacturer || '') : (d._searchFilterScale || '');
+  var any = ((window.ITEM_SEARCH_FILTERS || {}).ui || {}).anyLabel || '(any)';
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  var o0 = document.createElement('option'); o0.value = ''; o0.textContent = any; sel.appendChild(o0);
+  values.forEach(function (v) { var o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+  sel.value = cur;
+  if (sel.value !== cur) sel.value = '';
+}
+if (typeof window !== 'undefined') { window._wizAddShowAllOption = _wizAddShowAllOption; window._wizShowAllPicked = _wizShowAllPicked; }
+
 function _buildItemSearchFiltersDOM() {
   var cfg = window.ITEM_SEARCH_FILTERS || {};
   var ui  = cfg.ui || {};
@@ -2258,15 +2330,11 @@ function _buildItemSearchFiltersDOM() {
   // 2026-11-24 (dashmaker): every maker the catalog holds — the tabs' makers AND
   // each row's own Manufacturer / Also Sold As (Industrial Rail, KMT …). ONE list:
   // rrMakerChoices (app.js).
-  var mfrs = (typeof rrMakerChoices === 'function') ? rrMakerChoices()
-    : (function(){ var seen={}, out=[]; if (typeof ERAS!=='undefined') Object.keys(ERAS).forEach(function(k){ var m=ERAS[k]&&ERAS[k].manufacturer; if(m&&!seen[m]){seen[m]=1;out.push(m);} }); return out.sort(); })();
-  // The maker already chosen (remembered from last time) is always a choice on
-  // screen — never a filter the drop-down hides behind "(any)" while the full
-  // catalog is still loading (review finding 4).
-  var _mfrNow = (wizard && wizard.data && wizard.data._searchFilterManufacturer) || '';
-  // A new array, in its A–Z place — rrMakerChoices hands back its remembered list.
-  if (_mfrNow && mfrs.indexOf(_mfrNow) < 0) mfrs = mfrs.concat([_mfrNow]).sort(function (a, b) { return String(a).toLowerCase().localeCompare(String(b).toLowerCase()); });
-  var scales = (function(){ var seen={}, out=[]; if (typeof ERA_SCALE!=='undefined') Object.keys(ERA_SCALE).forEach(function(k){ var v=ERA_SCALE[k]; if(v&&!seen[v]){seen[v]=1;out.push(v);} }); return out.sort(); })();
+  // 2026-12-19 (addcollect): the lists come from _wizAddFilterLists — on the Add
+  // and Want tabs they follow What I Collect, with a "Show all…" line when cut.
+  var _lists = _wizAddFilterLists();
+  var mfrs = _lists.mfrs;
+  var scales = _lists.scales;
   var minCount = cfg.showOnlyIfAtLeast || 2;
   var showType = types.length >= minCount;
   var showRoad = roads.length >= minCount;
@@ -2338,14 +2406,14 @@ function _buildItemSearchFiltersDOM() {
   // 2026-11-01: the Era names come from the one word list (RR_ADD_FILTERS) —
   // the "No 1511 found for Lionel · Postwar" line says them the same way.
   var _eraW = ((typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {}).eraFilterWords || { prewar: 'Pre-War', postwar: 'Postwar', modern: 'Modern' };
-  var _eraPairs = ['prewar', 'postwar', 'modern'].map(function (k) { return { value: k, label: _eraW[k] }; });
+  var _eraPairs = _lists.eras.map(function (k) { return { value: k, label: _eraW[k] }; });
 
   if (wizard.tab === 'collection' || wizard.tab === 'want') {
     // Session 176: the add screen shows exactly Manufacturer / Era / Type, each
     // defaulting to "All". Road/Scale are intentionally omitted to keep it simple.
     // v0.9.715 (Brad): the WANT flow gets the same bar + Scale — picking from
     // the master list needs manufacturer / era / type / scale narrowing.
-    if (mfrs.length) { var _mfrW = mkDrop('wiz-search-mfr', 'Manufacturer', mfrs, wizard.data._searchFilterManufacturer || ''); if (_oneLine) _mfrW.style.flexGrow = '1.25'; bar.appendChild(_mfrW); }
+    if (mfrs.length) { var _mfrW = mkDrop('wiz-search-mfr', 'Manufacturer', mfrs, wizard.data._searchFilterManufacturer || ''); if (_oneLine) _mfrW.style.flexGrow = '1.25'; if (_lists.mfrsCut) _wizAddShowAllOption(_mfrW.querySelector('select'), 'showAllMakers'); bar.appendChild(_mfrW); }
     var _eraW = mkDropPairs('wiz-search-era', 'Era', _eraPairs, wizard.data._searchFilterPeriod || ''); if (_oneLine) _eraW.style.flexGrow = '1.25'; bar.appendChild(_eraW);
     if (showType) bar.appendChild(mkDrop('wiz-search-type', ui.typeLabel || 'Type', types, wizard.data._searchFilterType || ''));
     // v0.9.1471 (Brad: "we need to add scale to the filter list. how did we
@@ -2354,7 +2422,7 @@ function _buildItemSearchFiltersDOM() {
     // wired (_searchFilterScale, the change listener, the suggestion filter)
     // with no dropdown writing it. Both flows get it now.
     // v0.9.1926: the one-line row gives the long words (maker, era) more room than the short ones (O, HO, S).
-    if (scales.length) { var _scW = mkDrop('wiz-search-scale', 'Scale', scales, wizard.data._searchFilterScale || ''); if (_oneLine) _scW.style.flexGrow = '0.75'; bar.appendChild(_scW); }
+    if (scales.length) { var _scW = mkDrop('wiz-search-scale', 'Scale', scales, wizard.data._searchFilterScale || ''); if (_oneLine) _scW.style.flexGrow = '0.75'; if (_lists.scalesCut) _wizAddShowAllOption(_scW.querySelector('select'), 'showAllScales'); bar.appendChild(_scW); }
     // Clear-filters button (Manufacturer + Era are remembered between adds).
     var _clrWrap = document.createElement('div');
     _clrWrap.style.cssText = 'display:flex;align-items:flex-end;flex:0 0 auto';
@@ -2463,6 +2531,7 @@ function _wireItemSearchFilters() {
   var mfrSel = document.getElementById('wiz-search-mfr');
   if (mfrSel) {
     mfrSel.addEventListener('change', function() {
+      if (this.value === _wizShowAllValue()) { _wizShowAllPicked(this, 'mfr'); return; }   // addcollect: not a maker
       wizard.data._searchFilterManufacturer = this.value || '';
       try { localStorage.setItem('lv_add_mfr', this.value || ''); } catch (e) {}
       // Session 176: a maker whose catalogs all sit in ONE period sets the Era
@@ -2492,6 +2561,7 @@ function _wireItemSearchFilters() {
   var scaleSel = document.getElementById('wiz-search-scale');
   if (scaleSel) {
     scaleSel.addEventListener('change', function() {
+      if (this.value === _wizShowAllValue()) { _wizShowAllPicked(this, 'scale'); return; }   // addcollect: not a scale
       wizard.data._searchFilterScale = this.value || '';
       try { localStorage.setItem('lv_add_scale', this.value || ''); } catch (e) {}   // v0.9.1471: sticky
       _wizFiltersChanged();

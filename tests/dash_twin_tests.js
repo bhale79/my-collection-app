@@ -326,7 +326,8 @@ if (!JSDOM) {
   const sel = Ww.document.createElement('select'); sel.id = 'wiz-search-mfr';
   sel.innerHTML = '<option value="">(any)</option><option value="Atlas">Atlas</option>';
   Ww.document.body.appendChild(sel);
-  Ww.eval(grab(WIZ, 'function _wizRefreshMakerList(') + '\nfunction rrMakerChoices() { return ["Atlas", "Lionel"]; }\nwizard.data._searchFilterManufacturer = "Industrial Rail";\n_wizRefreshMakerList();');
+  // 2026-12-19 (addcollect): the refill builds its list through _wizAddFilterLists (and its "Show all…" helpers) — grabbed too, real code.
+  Ww.eval(grab(WIZ, 'function _wizAddFilterLists(') + '\n' + grab(WIZ, 'function _wizShowAllValue(') + '\n' + grab(WIZ, 'function _wizAddShowAllOption(') + '\n' + grab(WIZ, 'function _wizRefreshMakerList(') + '\nfunction rrMakerChoices() { return ["Atlas", "Lionel"]; }\nwizard.data._searchFilterManufacturer = "Industrial Rail";\n_wizRefreshMakerList();');
   ok('L18 the remembered maker (Industrial Rail) stays in the drop-down and stays picked while the full catalog is still loading',
     Array.from(sel.options).some(o => o.value === 'Industrial Rail') && sel.value === 'Industrial Rail', sel.innerHTML);
   const opts = Array.from(sel.options).slice(1).map(o => o.value);

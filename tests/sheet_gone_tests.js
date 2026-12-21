@@ -180,7 +180,24 @@ async function scenario(pg, only) {
     // a double tap: two clicks before the first question is answered
     reset(); window.__drive = 404; answer = true;
     _pdLoadBanner('load'); await until(() => has('rr-sg-start'));
-    await Promise.all([rrSheetGoneStartNew('DEAD-SHEET', null), rrSheetGoneStartNew('DEAD-SHEET', null)]);
+    // 2026-12-21 (steady E4 / P5): both taps' "Are you sure?" answers are released
+    // TOGETHER once both have asked — so without the guard the two starts truly
+    // overlap every time. Before, each answer came on its own 40 ms timer, and under
+    // load the second could land after the first had already moved the home sheet,
+    // making the planted "no double-tap guard" (P5) pass by luck (2 of 15 alone on
+    // the v0.9.2233 train). With the guard only one tap asks: its answer comes at 400 ms.
+    const _confirm1 = window.appConfirm;
+    let _held = [];
+    window.appConfirm = (msg, o) => {
+      window.__asked = (window.__asked || 0) + 1;
+      return new Promise(res => {
+        _held.push(res);
+        if (_held.length === 2) { const h = _held; _held = []; h.forEach(r => r(answer)); }
+        else setTimeout(() => { const i = _held.indexOf(res); if (i >= 0) { _held.splice(i, 1); res(answer); } }, 400);
+      });
+    };
+    try { await Promise.all([rrSheetGoneStartNew('DEAD-SHEET', null), rrSheetGoneStartNew('DEAD-SHEET', null)]); }
+    finally { window.appConfirm = _confirm1; }
     R.doubleCreates = window.__creates;
     }
 

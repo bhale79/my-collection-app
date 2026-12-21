@@ -7084,6 +7084,14 @@ const RR_ADD_FILTERS = {
   foundAsStopTabs: ['collection'],
   clearAsk:    'Clear filters?',
   clearBtn:    'Clear filters',
+  // 2026-12-19 (addcollect; PLAN_2026-12-19_ADD_FOLLOWS_WHAT_I_COLLECT.md): the
+  // Add / Want screen's Manufacturer, Scale and Era lists follow What I Collect
+  // (rrAddPrefNarrow, browse.js). When a list was narrowed, its last line brings
+  // back every maker / scale — for this add only. showAllValue is the option's
+  // value: never a maker or scale name.
+  showAllMakers: 'Show all makers…',
+  showAllScales: 'Show all scales…',
+  showAllValue:  '__rr_show_all__',
   manualAsk:   'Add manually?',
   manualBtn:   'Add manually',
   // 2026-11-15 (unknownnum; problem report #34): a number the catalog does not

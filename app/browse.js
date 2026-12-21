@@ -1464,6 +1464,46 @@ function _phCatalogOnlyMakers(known) {
 }
 if (typeof window !== 'undefined') window._phCatalogOnlyMakers = _phCatalogOnlyMakers;
 
+// 2026-12-19 (addcollect; [stated] Brad 11:08 CT "If I say I collect o gauge why
+// do I still have to see all the different manufacturers when I go to add
+// something" → 11:15 CT "Yes" to PLAN_2026-12-19_ADD_FOLLOWS_WHAT_I_COLLECT.md):
+// the Add / Want screen's Manufacturer and Scale lists ask the SAME question
+// the Master Catalog's pickers ask (_phPrefAllows). ONE rule — this is its only
+// caller outside the pickers; wizard.js keeps no copy of it. (The Era list keeps
+// all three: the found-as "Show it" may set any era.)
+//   level  'manufacturer' | 'scale'
+//   values the full list, as the drop-down shows it (maker names, scale words)
+//   keep   a value always kept — the pick the Add screen remembered
+// Never chosen What I Collect → everything (rrCollectEverChosen). Fails OPEN: a
+// missing helper, an error, or nothing left → the full list.
+function rrAddPrefNarrow(level, values, keep) {
+  var all = Array.isArray(values) ? values.slice() : [];
+  try {
+    if (typeof rrCollectEverChosen === 'function' && !rrCollectEverChosen()) return all;
+    if (typeof _phPrefAllows !== 'function') return all;
+    var MFs = ((typeof window !== 'undefined' && window.WHAT_I_COLLECT) || {}).MANUFACTURERS || {};
+    var lineMakers = null, catOnly = null;
+    var out = all.filter(function (v) {
+      if (keep && v === keep) return true;
+      var lc = String(v == null ? '' : v).trim().toLowerCase();
+      if (!lc) return true;
+      if (level === 'manufacturer') {
+        if (MFs[lc]) return _phPrefAllows('manufacturer', lc);
+        // a collected line's own maker, spelled as its tab spells it
+        if (!lineMakers) lineMakers = (typeof _getEnabledManufacturers === 'function') ? _getEnabledManufacturers() : [];
+        if (lineMakers.indexOf(lc) >= 0) return true;
+        // a maker only catalog rows name: kept when a row on a collected catalog names it
+        if (!catOnly) { catOnly = {}; _phCatalogOnlyMakers({}).forEach(function (m) { catOnly[String(m).trim().toLowerCase()] = 1; }); }
+        return !!catOnly[lc];
+      }
+      if (level === 'scale') return _phPrefAllows('scale', lc);
+      return true;
+    });
+    return out.length ? out : all;
+  } catch (e) { return all; }
+}
+if (typeof window !== 'undefined') window.rrAddPrefNarrow = rrAddPrefNarrow;
+
 // Manufacturer -> list of scale ids that have at least one era available.
 function _phScalesFor(mfr) {
   // Step 3b: mfr='any' -> all scales across all manufacturers.
