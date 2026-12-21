@@ -2350,6 +2350,10 @@ html[data-theme="high-contrast"] button[style*="#e74c3c"], html[data-theme="high
   animation: rr-ticker-scroll var(--rr-ticker-dur, 80s) linear infinite;
 }
 .rr-ticker-wrap:hover .rr-ticker-track { animation-play-state: paused; }
+/* 2026-12-20 (tickerdir): left to right = the same loop played backwards
+   (-50% → 0), so the doubled set still joins invisibly and the refill at
+   each iteration still lands on the join. dashboard.js sets the class. */
+.rr-ticker-track.rr-ticker-ltr { animation-direction: reverse; }
 
 /* ── Bottom-nav "more" hint (v0.9.1019, Brad) ─────────────────────────
    The bar scrolls sideways with the scrollbar hidden — nothing said so.

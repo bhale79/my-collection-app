@@ -1583,7 +1583,8 @@ function buildDashboard() {
   // ── Photo ticker strip (v0.9.1017, Brad) ──────────────────────
   // Optional (Edit Dashboard checkbox), DESKTOP ONLY. A screen-wide,
   // one-thumbnail-tall strip above the large cards; thumbnails drift
-  // right-to-left, hover pauses, click opens the item's detail page.
+  // left-to-right (tickerdir, 2026-12-20: the ⇄ button beside the speed arrows
+  // reverses it, per account), hover pauses, click opens the item's detail page.
   // Off = this host stays empty and the dashboard looks exactly as before.
   (function() {
     var th = document.getElementById('dash-ticker-host');
@@ -1612,6 +1613,7 @@ function buildDashboard() {
     // on my large screen"): the speed arrows moved from UNDER the pictures to
     // their RIGHT — the same three controls stacked ▲ / speed / ▼ — which gives
     // the row of controls' height back to the big cards below.
+    var _dirW = (window.RR_TICKER_DIR || {})[_tickerDir()] || {};   // tickerdir: the button's words (config)
     th.innerHTML = '<div class="panel" style="padding:0.55rem 0.5rem 0.55rem 0;margin-bottom:1.25rem;display:flex;align-items:center;gap:0.5rem">'
       + '<div class="rr-ticker-wrap" style="overflow:hidden;flex:1 1 auto;min-width:0">'
       +   '<div id="rr-ticker-track" class="rr-ticker-track"><div style="padding:0.5rem 1rem;color:var(--text-dim);font-size:0.78rem">Loading photos…</div></div>'
@@ -1621,7 +1623,14 @@ function buildDashboard() {
       +   '<span id="rr-ticker-speed" style="min-width:2.6rem;text-align:center;font-size:0.68rem;color:var(--text-dim);font-family:var(--font-mono,monospace)"></span>'
       +   '<button id="rr-ticker-slower" onclick="_tickerSpeedStep(-1)" title="Slower" aria-label="Scroll the photos slower" style="' + _sBtn + '">▼</button>'
       + '</div>'
+      // 2026-12-20 (tickerdir): the direction button, its own column beside the
+      // speed arrows (a fourth control in that column would make the strip taller).
+      // Its arrow and words come from RR_TICKER_DIR via _tickerApplyDir.
+      + '<div id="rr-ticker-dirbox" style="flex:0 0 auto;display:flex;align-items:center">'
+      +   '<button id="rr-ticker-dir" onclick="_tickerDirToggle()" title="' + rrEsc(_dirW.title || '') + '" aria-label="' + rrEsc(_dirW.aria || '') + '" style="' + _sBtn + '">' + rrEsc(_dirW.icon || '') + '</button>'
+      + '</div>'
       + '</div>';
+    _tickerApplyDir(false);
     if (typeof window._tickerFill === 'function') setTimeout(window._tickerFill, 0);
   })();
 }
@@ -1722,6 +1731,74 @@ window._tickerSpeedStep = function (dir) {
   _tickerApplySpeed(true);
 };
 
+// ── the direction button (2026-12-20, tickerdir) ───────────────────────────
+// Customer Paul Harris: with the right-side view as the main picture, a steam
+// engine "was running backwards in the scrolling … it would make more sense to
+// scroll from left to right". [stated] Brad 22:07 CT "Direction button".
+// THE reader of the direction: the account setting, else RR_TICKER_DIR.start.
+// Left to right is the same CSS loop played in reverse (class rr-ticker-ltr),
+// so the join, the refill at each iteration and the speed arrows all work
+// unchanged in both directions.
+function _tickerDir() {
+  var D = window.RR_TICKER_DIR || { key: 'lv_dash_ticker_dir', start: 'ltr' };
+  var v = '';
+  try { v = _prefGet(D.key, '') || ''; } catch (e) {}
+  return (v === 'ltr' || v === 'rtl') ? v : (D.start === 'rtl' ? 'rtl' : 'ltr');
+}
+window._tickerDir = _tickerDir;
+
+// Puts the direction on the track and the button. keepPosition: the strip
+// stays exactly where it is on screen — read from where it really is (so a
+// hover pause does not throw it off), then the clock is set to the matching
+// point of the new direction.
+function _tickerApplyDir(keepPosition) {
+  var D = window.RR_TICKER_DIR || {};
+  var dir = _tickerDir();
+  var track = document.getElementById('rr-ticker-track');
+  if (track) {
+    var isLtr = track.classList.contains('rr-ticker-ltr');
+    if (isLtr !== (dir === 'ltr')) {
+      var pos = null;   // 0 = start of the normal loop, 1 = its end (-50%)
+      if (keepPosition) {
+        try {
+          var m = new DOMMatrixReadOnly(getComputedStyle(track).transform);
+          var half = track.scrollWidth / 2;
+          if (half > 0) pos = Math.min(1, Math.max(0, -m.m41 / half));
+        } catch (e) { pos = null; }
+      }
+      track.classList.toggle('rr-ticker-ltr', dir === 'ltr');
+      if (pos != null) {
+        var dur = parseFloat(track.style.getPropertyValue('--rr-ticker-dur')) || window._tickerBaseDur;
+        var frac = (dir === 'ltr') ? (1 - pos) : pos;   // reversed: time fraction f shows position 1 − f
+        // The running animation's own clock is moved (Web Animations): a new
+        // animation-delay alone is added to the time already run, so it jumps.
+        var an = null;
+        try { an = (track.getAnimations ? track.getAnimations() : [])[0] || null; } catch (e) { an = null; }
+        if (an && an.effect && an.effect.getTiming) {
+          var delayMs = Number(an.effect.getTiming().delay) || 0;   // active time = currentTime − delay
+          an.currentTime = frac * dur * 1000 + delayMs;
+        } else {
+          track.style.animationDelay = '-' + (frac * dur).toFixed(2) + 's';
+        }
+        window._tickerStartedAt = Date.now() - frac * dur * 1000;
+      }
+    }
+  }
+  var b = document.getElementById('rr-ticker-dir'), w = D[dir] || {};
+  if (b) {
+    b.textContent = w.icon || '';
+    b.title = w.title || '';
+    b.setAttribute('aria-label', w.aria || w.title || '');
+  }
+}
+window._tickerApplyDir = _tickerApplyDir;
+
+window._tickerDirToggle = function () {
+  var D = window.RR_TICKER_DIR || { key: 'lv_dash_ticker_dir' };
+  try { _prefSet(D.key, _tickerDir() === 'ltr' ? 'rtl' : 'ltr'); } catch (e) {}
+  _tickerApplyDir(true);
+};
+
 // Fill the ticker with the next stretch of collection photos. The set is
 // doubled so the CSS loop is seamless; the base speed scales with how many
 // photos are on screen (~5s per photo — a slow drift, not a stock ticker).
@@ -1752,6 +1829,7 @@ window._tickerFill = async function () {
   }
   window._tickerStartedAt = Date.now();
   _tickerApplySpeed(false);
+  _tickerApplyDir(false);   // tickerdir: a fresh fill carries the account's direction
   // v0.9.1720: refill at the JOIN. One iteration is a complete pass of the
   // doubled set, so swapping the pictures at that instant is invisible — the
   // parade simply keeps producing trains it has not shown yet. Bound once;

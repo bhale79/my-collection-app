@@ -2828,6 +2828,18 @@ if (typeof window !== 'undefined') window.RR_DASH_MAKERS = RR_DASH_MAKERS;
 // the sheet's Dashboard tab alike (dashmakers: the sheet used to show six, the card five).
 const RR_DASH_TOP_ROADS = 5;
 if (typeof window !== 'undefined') window.RR_DASH_TOP_ROADS = RR_DASH_TOP_ROADS;
+// The Dashboard photo strip's direction (2026-12-20, tickerdir). Customer Paul Harris:
+// with the right-side view as the main picture, an engine "runs backwards" while the
+// strip drifts right-to-left. [stated] Brad 2026-12-20 22:07 CT "Direction button".
+// Left to right is where a new strip starts (a right-side picture drives forward);
+// the ⇄ button beside the speed arrows flips it, and the choice follows the account.
+const RR_TICKER_DIR = {
+  key: 'lv_dash_ticker_dir',   // an account setting (_prefSet): 'ltr' | 'rtl'
+  start: 'ltr',                // never chosen = this
+  ltr: { icon: '→', title: 'Photos move left to right — click to reverse', aria: 'Photos move left to right. Reverse the direction' },
+  rtl: { icon: '←', title: 'Photos move right to left — click to reverse', aria: 'Photos move right to left. Reverse the direction' },
+};
+if (typeof window !== 'undefined') window.RR_TICKER_DIR = RR_TICKER_DIR;
 
 // stdmodern (2026-11-08, [stated] Brad: "there are many standard guage lionel
 // modern trains, they have mth badge. see whats going on" -> "yes" to
