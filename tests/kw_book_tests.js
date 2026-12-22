@@ -170,7 +170,9 @@ catch (e) { console.log('FAILED  —  kw_book_tests needs playwright and it is n
     showPage('prefs'); buildPrefsPage();
     let cb = document.getElementById('ptog-kwshow');
     cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
-    await wait(80);
+    // 2026-12-21 (wanthand gate): a fixed 80 ms lost the race on a loaded machine (red twice in
+    // the full run, green alone 5/5) — wait for the book question itself, up to 3 s
+    for (let _w = 0; _w < 60 && !(boxText('rr-kw-ask') && V.calls.length >= 2); _w++) await wait(50);
     out.tickNoPass = { stored: localStorage.getItem('lv_show_kw'), checked: document.getElementById('ptog-kwshow').checked, shown: rrKwShown(),
       box: boxText('rr-kw-ask'), calls: V.calls.slice() };
     // a wrong answer: counted, another page, tries left

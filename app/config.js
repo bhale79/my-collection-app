@@ -8080,6 +8080,26 @@ const RR_DUPLICATE = {
   },
 };
 if (typeof window !== 'undefined') window.RR_DUPLICATE = RR_DUPLICATE;
+// 2026-12-21 (wanthand, PLAN_2026-12-21_WANT_HAND_ENTRY.md; customer Paul Harris: two
+// Want-list adds landed in My Collection; [stated] Brad 18:35 ET "Yes and emergency ship
+// it"). The words of a hand-typed Want item (_saveWantOwnItem, wizard-save.js) and of
+// "Move to Want List" (rrMoveToWant, app-collection.js).
+const RR_WANT_HAND = {
+  saved: '\u2713 {name} added to your Want list',
+  unnamed: 'Unnamed item',
+  moveButton: 'Move to Want List',
+  moveTip: 'Take this off My Collection and put it on your Want list.',
+  moveAsk: 'Move {item} to your Want list?\n\nIt comes off My Collection \u2014 a copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, and its pictures stay in your Google Drive.',
+  moveOk: 'Move it',
+  moved: '\u2713 {item} moved to your Want list',
+  movedAlready: '\u2713 {item} was already on your Want list \u2014 it is off My Collection now',
+  moveKept: '{item} is on your Want list, but it could not be taken off My Collection \u2014 refresh and remove it there.',
+  moveFailed: 'Your Want list could not be saved \u2014 nothing was moved. Try again.',
+  moveGone: 'That item is no longer in your collection \u2014 nothing to move.',
+  moveOtherMaker: 'Your Want list already has {maker}\u2019s No. {num} \u2014 the Want list keeps one entry per number, so nothing was moved.',
+  scaleWord: 'Scale',
+};
+if (typeof window !== 'undefined') window.RR_WANT_HAND = RR_WANT_HAND;
 
 // ══ 2026-12-11 — THE TOOLBOX OPENS TO EVERYONE (toolboxgo) ══════════════════
 // PLAN_2026-12-11_TOOLBOX_RELEASE.md. [stated] Brad 2026-12-11 09:11 CT "what do we
@@ -8109,7 +8129,7 @@ const RR_ITEM_MENUS = {
   sell:   { label: 'Sell or Upgrade', glyph: '$',
             lines: ['detail-record-sale', 'detail-list-sale', 'detail-remove-forsale', 'detail-upgrade'] },
   manage: { label: 'Manage Item', glyph: '⚙',
-            lines: ['detail-duplicate', 'detail-add-piece', 'detail-breakup', 'detail-move-item', 'detail-remove-item'],
+            lines: ['detail-duplicate', 'detail-add-piece', 'detail-breakup', 'detail-move-item', 'detail-move-want', 'detail-remove-item'],   // detail-move-want: 2026-12-21 wanthand
             danger: ['detail-remove-item'] },
   close: 'Close',
   // the page was redrawn (a sync) while a menu was open: its buttons are the old page's

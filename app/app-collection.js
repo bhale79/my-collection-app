@@ -1480,6 +1480,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
     <div class="rr-act-pool" data-rr-pool="manage" hidden>
     ${typeof rrAddPieceBtnHtml === 'function' ? rrAddPieceBtnHtml(pd) : ''}
     ${typeof rrDuplicateBtnHtml === 'function' ? rrDuplicateBtnHtml(pd) : ''}
+    ${typeof rrMoveToWantBtnHtml === 'function' ? rrMoveToWantBtnHtml(pd) : ''}
     ${(pd && pd.groupId) ? `<button id="detail-breakup" onclick="_breakUpGroupFromDetail(${idx},'${rrJsArg(it.itemNum)}','${rrJsArg(it.variation||'')}')" data-ctip="Unlink the pieces in this group — they all stay in your collection." style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--accent2);background:var(--bg-card);background:color-mix(in srgb, rgb(201,146,42) 10%, var(--bg-card));color:var(--accent2);font-family:var(--font-body);font-size:0.82rem;cursor:pointer;font-weight:600;display:flex;align-items:center;gap:0.4rem">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       Break Up Group
@@ -3845,6 +3846,14 @@ function showOwnedItemMenu(idx, pdKey) {
       function() { overlay.remove(); rrDuplicateStart(String(pd.inventoryId || '')); }
     ));
   }
+  // 2026-12-21 (wanthand): Move to Want List — THIS copy (rrMoveToWant)
+  if (typeof rrMoveToWantOk === 'function' && rrMoveToWantOk(pd)) {
+    box.appendChild(mkBtn(
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg> ' + rrEsc(RR_WANT_HAND.moveButton),
+      'var(--text-mid)', 'transparent',
+      function() { overlay.remove(); rrMoveToWant(String(pd.inventoryId || '')); }
+    ));
+  }
 
   overlay.appendChild(box);
   document.body.appendChild(overlay);
@@ -4334,7 +4343,8 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
 
   if (isGrouped && opts && opts.scope === 'piece') {
     // Member-card removal: exactly one piece, said plainly.
-    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '')
+    // 2026-12-21 (wanthand): Move to Want List asked its own question already (preConfirmed)
+    if (!_rmHooks.preConfirmed && !(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '')
         + ' — one piece of this group?\n\nThe other ' + (groupSiblings.length - 1) + ' piece'
         + (groupSiblings.length - 1 === 1 ? ' stays' : 's stay') + ' in your collection, still grouped.'
         + '\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.',
@@ -4494,8 +4504,8 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
     }
     // else fall through to remove just this one item
   } else {
-    // Standalone item — simple confirm
-    if (!(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '') + ' from your collection?\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.', { danger: true, ok: 'Remove' }))) return;
+    // Standalone item — simple confirm (2026-12-21 wanthand: not when the caller already asked)
+    if (!_rmHooks.preConfirmed && !(await appConfirm('Remove ' + (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, pdKey && state.personalData[pdKey]) : 'No. ' + (itemNum)) + (_rmVar ? ' (Var. ' + _rmVar + _rmKw + ')' : '') + ' from your collection?\n\nA copy of the row is kept in your sheet\u2019s "Deleted Rows" tab, so this can be undone.', { danger: true, ok: 'Remove' }))) return;
   }
 
   // ── Remove single item ──
@@ -4553,7 +4563,7 @@ async function removeCollectionItem(itemNum, variation, row, invId, opts) {
   _cachePersonalData();
   renderBrowse();
   buildDashboard();
-  showToast('✓ Removed from collection'
+  if (!_rmHooks.quiet || _ugStuck1) showToast('✓ Removed from collection'   // 2026-12-21 (wanthand): Move says its own words
     + (_ugStuck1 ? ' — but it is still on your Want-Upgrade list. Refresh and try again.' : ''));
   return true;
 }
@@ -7269,6 +7279,115 @@ async function rrDuplicateStart(inv) {
 if (typeof window !== 'undefined') {
   window.rrDuplicateOk = rrDuplicateOk; window.rrDuplicateData = rrDuplicateData;
   window.rrDuplicateBtnHtml = rrDuplicateBtnHtml; window.rrDuplicateStart = rrDuplicateStart;
+}
+
+// ── 2026-12-21 (wanthand, PLAN_2026-12-21_WANT_HAND_ENTRY.md) — MOVE TO WANT LIST ──
+// Customer Paul Harris: two Want-list adds landed in My Collection, "Once there, I
+// don't see any way of moving it to the Want List." [stated] Brad 18:35 ET "Yes and
+// emergency ship it". ONE copy, found by its Inventory ID. Safe order: the Want row
+// is written FIRST (rrWantAddRow, wizard-save.js) — then the copy comes off My
+// Collection through the ONE remover (one piece, already asked). A removal the sheet
+// refuses is SAID: the item is then on both lists, never on neither.
+var _rrMoveWantBusy = false;
+function rrMoveToWantOk(pd) {
+  var num = String((pd && pd.itemNum) || '').trim();
+  if (!pd || !pd.owned || !num || !String(pd.inventoryId || '').trim()) return false;
+  if (typeof rrIsAppMadeNumber === 'function' && rrIsAppMadeNumber(num)) return false;   // a box / sheet piece, paper codes
+  var C = (typeof RR_ADD_PIECE !== 'undefined') ? RR_ADD_PIECE : null;
+  if (C && C.pieceRe && C.pieceRe.test(num)) return false;
+  // review: a copy in a group (an engine with its tender, an item with its box row)
+  // is not offered — moving one piece alone would quietly split the group
+  var gid = String(pd.groupId || '').trim();
+  if (gid && Object.keys(state.personalData || {}).some(function (k) { var o = state.personalData[k]; return o && o !== pd && o.owned && String(o.groupId || '').trim() === gid; })) return false;
+  // review: the QUIET question here (this runs as a page draws); the toasting door is asked on the click
+  return typeof RR_WANT_HAND !== 'undefined' && (typeof rrPageAllowed !== 'function' || rrPageAllowed('want'));
+}
+function rrMoveToWantBtnHtml(pd) {
+  if (!rrMoveToWantOk(pd)) return '';
+  var W = RR_WANT_HAND;
+  var inv = (typeof rrJsArg === 'function') ? rrJsArg(String(pd.inventoryId || '')) : String(pd.inventoryId || '').replace(/[^A-Za-z0-9_-]/g, '');
+  return '<button id="detail-move-want" onclick="rrMoveToWant(\'' + inv + '\')" data-ctip="' + rrEsc(W.moveTip) + '" style="padding:0.5rem 0.9rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-body);font-size:0.82rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:0.35rem">'
+    + '<svg style="flex-shrink:0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>'
+    + rrEsc(W.moveButton) + '</button>';
+}
+// The Want entry a copy becomes: a catalog copy → that catalog item (its number,
+// variation, maker); a hand-typed copy → an own item, named as the collection names it.
+function rrMoveToWantEntry(pd) {
+  var hand = (typeof rrCopyIsUnlinked === 'function') ? rrCopyIsUnlinked(pd) : false;
+  var mk = String(pd.manufacturer || '').trim();
+  if (!hand) {
+    if (!mk && typeof rrMakerOf === 'function') { try { mk = rrMakerOf({ row: (typeof rrCopyCatalogRow === 'function') ? rrCopyCatalogRow(pd) : null }) || ''; } catch (e) { mk = ''; } }
+    return { own: false, itemNum: String(pd.itemNum || '').trim(), variation: String(pd.variation || '').trim(), manufacturer: mk };
+  }
+  var num = String(pd.itemNum || '').trim();
+  var composed = (typeof _composeItemName === 'function')
+    ? _composeItemName({ manufacturer: pd.manufacturer, roadName: pd.roadName, itemType: pd.itemType, roadNumber: pd.roadNumber, description: pd.description, customName: pd.customName })
+    : '';
+  var storeNum = (num && num !== composed && num.indexOf('\u00B7') < 0) ? num : '';   // a no-number item's "number" is its made-up name
+  var name = (typeof rrWantOwnName === 'function')
+    ? rrWantOwnName({ customName: pd.customName, roadName: pd.roadName, itemType: pd.itemType, roadNumber: pd.roadNumber, description: pd.description, storeNum: storeNum })
+    : (String(pd.description || '').trim() || num);
+  if (!name || name === ((RR_WANT_HAND && RR_WANT_HAND.unnamed) || 'Unnamed item')) name = num || name;
+  var type = String(pd.itemType || '').trim();
+  // review: what the name leaves out (the description, the scale) rides in the Notes
+  var notes = (typeof rrWantOwnNotes === 'function') ? rrWantOwnNotes(name, pd.description, pd.gauge, pd.notes) : '';
+  return { own: true, itemNum: _rrWantOwnCode(),
+           variation: '', manufacturer: mk, name: String(name).slice(0, 200), storeNum: storeNum.slice(0, 30),
+           itemType: (typeof _alTypeOk === 'function') ? _alTypeOk(type) : type, notes: notes };
+}
+async function rrMoveToWant(inv) {
+  if (_rrMoveWantBusy) return;   // one move at a time (stability rule 4)
+  var W = RR_WANT_HAND;
+  var key = (typeof _rrAddPieceKeyOf === 'function') ? _rrAddPieceKeyOf(inv) : (state.personalData[inv] ? inv : null);
+  var pd = key ? state.personalData[key] : null;
+  if (!pd || !rrMoveToWantOk(pd)) { showToast(W.moveGone, 4000, true); return; }
+  if (typeof rrAddAllowed === 'function' && !rrAddAllowed('want')) return;   // the Want list switched off / an archived collection (it says why)
+  if (typeof rrStaffGate === 'function' && !rrStaffGate('delete')) return;   // the same door as Remove (TRR Pro staff PINs)
+  _rrMoveWantBusy = true;
+  try {
+    var label = (typeof rrNumLabel === 'function') ? rrNumLabel(pd.itemNum, pd) : ('No. ' + pd.itemNum);
+    var ok = false;
+    try { ok = await appConfirm(String(W.moveAsk).replace('{item}', label), { ok: W.moveOk }); } catch (eA) { ok = false; }
+    if (!ok) return;
+    // the copy may have changed while the question was open — found again by its id
+    key = (typeof _rrAddPieceKeyOf === 'function') ? _rrAddPieceKeyOf(inv) : (state.personalData[inv] ? inv : null);
+    pd = key ? state.personalData[key] : null;
+    if (!pd || String(pd.inventoryId || '') !== String(inv) || !rrMoveToWantOk(pd)) { showToast(W.moveGone, 4000, true); return; }
+    var ent = rrMoveToWantEntry(pd);
+    var have = ent.own ? null : (state.wantData || {})[ent.itemNum + '|' + (ent.variation || '')];
+    // review (as addlink): the Want list holds ONE entry per number — another maker's
+    // item under this number is said so, never taken for this one (nothing moves)
+    if (have && String(have.manufacturer || '').trim() && ent.manufacturer && typeof rrMakerSame === 'function' && !rrMakerSame(have.manufacturer, ent.manufacturer)) {
+      showToast(String(W.moveOtherMaker).replace('{maker}', have.manufacturer).replace('{num}', ent.itemNum), 7000, true);
+      return;
+    }
+    var already = !!have;
+    if (!already) {
+      try {
+        await rrWantAddRow({ itemNum: ent.itemNum, variation: ent.variation, manufacturer: ent.manufacturer,
+          name: ent.own ? ent.name : '', storeNum: ent.own ? ent.storeNum : '', itemType: ent.own ? ent.itemType : '', notes: ent.notes || '', priority: 'Medium' });
+      } catch (eW) {
+        showToast(W.moveFailed, 6000, true);
+        return;   // nothing moved: the Want row is not there, so the copy stays
+      }
+    }
+    // Then off My Collection — one piece, already asked. The copy's page leaves
+    // the moment it goes (the same hooks as the page's Remove).
+    var onPage = (function () { try { var p = document.getElementById('page-itemdetail'); return !!(p && p.classList.contains('active')) && String(window._lastDetailCopyInv || '') === String(inv); } catch (e) { return false; } })();
+    var opts = Object.assign(onPage && typeof rrRemoveLeaveNow === 'function' ? rrRemoveLeaveNow() : {}, { scope: 'piece', preConfirmed: true, quiet: true });
+    var gone = false;
+    try { gone = await removeCollectionItem(pd.itemNum, pd.variation || '', pd.row || 0, pd.inventoryId || '', opts); } catch (eR) { gone = false; }
+    try { if (typeof buildUpgradePage === 'function') buildUpgradePage(); } catch (eU) {}
+    try { if (typeof buildDashboard === 'function') buildDashboard(); } catch (eD) {}
+    if (gone) showToast(String(already ? W.movedAlready : W.moved).replace('{item}', label), 4000);
+    else showToast(String(W.moveKept).replace('{item}', label), 8000, true);
+  } finally {
+    _rrMoveWantBusy = false;
+  }
+}
+if (typeof window !== 'undefined') {
+  window.rrMoveToWantOk = rrMoveToWantOk; window.rrMoveToWantBtnHtml = rrMoveToWantBtnHtml;
+  window.rrMoveToWantEntry = rrMoveToWantEntry; window.rrMoveToWant = rrMoveToWant;
 }
 
 // ── v0.9.1764: THE ITEM POP-UP IS GONE (about 540 lines) ─────────────

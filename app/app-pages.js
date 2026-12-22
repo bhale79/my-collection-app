@@ -5246,6 +5246,9 @@ function _rrGotItOwn(e) {
     delete wizard.data._itemGrouping;
     wizard.matchedItem = null;
     if (e.manufacturer) wizard.data.manualManufacturer = e.manufacturer;
+    // 2026-12-21 (wanthand, review): a hand-typed Want item's number and type come along too
+    if (e.storeNum) wizard.data.manualItemNum = String(e.storeNum);
+    if (e.itemType) wizard.data.manualItemType = String(e.itemType);
     // (review) no number is guessed from the name — a year, a scale or a length
     // in a store's title is not an item number; he types it if he knows it
     wizard.data.manualDesc = String(e.name || '');

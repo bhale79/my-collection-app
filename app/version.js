@@ -4,4 +4,4 @@
 // every release and every phone downloaded all of it again — and the update
 // checks downloaded it again just to read this one line. Loaded first, before
 // config.js. Written by tools/stamps.js --version; never typed anywhere else.
-const APP_VERSION = 'v0.9.2235';
+const APP_VERSION = 'v0.9.2236';

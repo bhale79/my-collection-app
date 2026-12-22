@@ -635,6 +635,23 @@ function getSteps(tab) {
     // flow for item identification and grouping. Engine+Tender / AA / AB / ABA
     // pickers behave the same as collection; saved entries split into multiple
     // Want rows sharing one groupId. Set mode keeps its set-number-first path.
+    // 2026-12-21 (wanthand, PLAN_2026-12-21_WANT_HAND_ENTRY.md; customer Paul Harris):
+    // an item the catalog does not have, typed in by hand — the same screens as a
+    // hand-entered collection item, then the Want questions. Saved as ONE own Want
+    // item (_saveWantOwnItem, wizard-save.js), never to My Collection.
+    if (wizard.data._manualEntry || wizard.data.itemCategory === 'manual') {
+      wizard.data._manualEntry = true;
+      return [
+        { id: 'manualManufacturer', title: 'Who made this item?', type: 'manualManufacturer' },
+        { id: 'manualItemNum', title: 'Do you know the item number?', type: 'text', placeholder: 'e.g. 726, S321, 999 (or leave blank and tap Next)', optional: true },
+        { id: 'manualItemType', title: 'What type of item is this?', type: 'manualItemType' },
+        { id: 'manualDesc', title: 'Describe this item', type: 'manualDescribe' },
+        { id: 'priority',      title: 'How high is your priority for this item?', type: 'choice3', choices: ['High','Medium','Low'] },
+        { id: 'targetCondition', title: 'Target condition (1-10)', type: 'slider', min: 1, max: 10, optional: true },
+        { id: 'expectedPrice', title: 'What do you expect to pay?', type: 'money', placeholder: '0.00', optional: true },
+        { id: 'confirm',       title: 'Ready to add to Want List!', type: 'confirm' },
+      ];
+    }
     const _wantSetMode = wizard.data.itemCategory === 'set';
     if (_wantSetMode) {
       return [

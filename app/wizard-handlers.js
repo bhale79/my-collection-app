@@ -562,7 +562,9 @@ async function wizardChooseCategory(catId) {
     delete wizard.data._suggestedItemType;
     delete wizard.data._suggestedRoadName;
     wizard.matchedItem = null;
-    wizard.steps = getSteps('collection');
+    // 2026-12-21 (wanthand): a Want add keeps the Want list's own hand-entry steps
+    // (it used to get the collection's, and the hand-entry Save wrote My Collection)
+    wizard.steps = getSteps(wizard.tab === 'want' ? 'want' : 'collection');
     wizard.step = 0;
     renderWizardStep();
     // 2026-12-01 (manualmaker, hand-test T-2026-12-01-01; [stated] Brad 08:41 CT "yes and

@@ -1798,9 +1798,114 @@ function _composeItemName(p) {
 }
 if (typeof window !== 'undefined') window._composeItemName = _composeItemName;
 
+// ── 2026-12-21 (wanthand, PLAN_2026-12-21_WANT_HAND_ENTRY.md) ─────────────────
+// Customer Paul Harris: "I have tried twice to add an item to my Want List and it
+// is ending up in my Collection." [stated] Brad 18:35 ET "Yes and emergency ship it".
+// ONE writer of a new Want row (the hand-typed Want add below and "Move to Want
+// List", app-collection.js): the row built from WISHLIST_HEADERS (never typed
+// positions), appended, then put in memory as the loader reads it back.
+// entry: { itemNum, variation, manufacturer, name, storeNum, itemType, priority,
+// expectedPrice, targetCondition, notes }. Returns the entry (with its row) or throws.
+async function rrWantAddRow(entry) {
+  if (!state.personalSheetId) throw new Error('not signed in');
+  var e = Object.assign({ variation: '', manufacturer: '', name: '', link: '', storeNum: '', itemType: '',
+    priority: 'Medium', expectedPrice: '', targetCondition: '', notes: '', listType: 'Want', groupId: '' }, entry || {});
+  e.itemNum = String(e.itemNum || '').trim();
+  if (!e.itemNum) throw new Error('no item number');
+  var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = (v == null ? '' : String(v)); };
+  put('Item Number', e.itemNum); put('Variation', e.variation); put('List Type', 'Want'); put('Priority', e.priority || 'Medium');
+  put('Target Price', e.expectedPrice); put('Target Condition', e.targetCondition); put('Notes', e.notes);
+  put('Manufacturer', e.manufacturer); put('Name', e.name); put('Link', e.link);
+  put('Store Item #', e.storeNum); put('Item Type', e.itemType);
+  var ap = await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [row]);
+  e.row = ap || 0;
+  state.wantData[e.itemNum + '|' + (e.variation || '')] = e;
+  return e;
+}
+// An own Want item's number: a code the app makes, never shown (the addlink one,
+// RR_ADD_LINK.ownCode) — unique on every device.
+function _rrWantOwnCode() {
+  if (typeof _alNewCode === 'function') { try { return _alNewCode(); } catch (e) {} }
+  var pre = ((typeof window !== 'undefined' && window.RR_ADD_LINK) || {}).ownCode || 'LINK-';
+  for (var i = 0; i < 50; i++) {
+    var c = pre + (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).toUpperCase();
+    if (!(state.wantData || {})[c + '|']) return c;
+  }
+  return pre + Date.now().toString(36).toUpperCase() + String(Math.random()).slice(2, 8);
+}
+// An own item's Name: the name the collection would give it, without the maker
+// (the Want list shows the maker in its own column).
+function rrWantOwnName(p) {
+  p = p || {};
+  var custom = String(p.customName || '').trim();
+  if (custom) return custom;
+  var composed = (typeof _composeItemName === 'function')
+    ? _composeItemName({ manufacturer: '', roadName: p.roadName, itemType: p.itemType, roadNumber: p.roadNumber, description: p.description })
+    : '';
+  if (composed && composed !== 'Unnamed item') return composed;
+  return String(p.description || '').trim() || String(p.storeNum || '').trim()
+    || (((typeof window !== 'undefined' && window.RR_WANT_HAND) || {}).unnamed || 'Unnamed item');
+}
+// review: the words the Name leaves out — the description he typed (required), the
+// scale, his own notes — kept in the Want row's Notes, never thrown away.
+function rrWantOwnNotes(name, description, gauge, notes) {
+  var out = [], n = String(name || '').toLowerCase();
+  var desc = String(description || '').trim();
+  if (desc && n.indexOf(desc.toLowerCase()) < 0) out.push(desc);
+  var g = String(gauge || '').trim();
+  if (g) out.push(String(((typeof window !== 'undefined' && window.RR_WANT_HAND) || {}).scaleWord || 'Scale') + ': ' + g);
+  var own = String(notes || '').trim();
+  if (own) out.push(own);
+  return out.join(' \u00B7 ').slice(0, 500);
+}
+// The Want add's hand-typed item (the steps in getSteps('want')). ONE own Want row.
+async function _saveWantOwnItem() {
+  var d = wizard.data;
+  if (d._saveComplete) { console.warn('[Save] Blocked \u2014 this item was already saved'); return; }
+  if (d._wantOwnSaving) return;   // one save at a time (stability rule 4)
+  if (typeof rrAddAllowed === 'function' && !rrAddAllowed('want')) return;
+  var W = (typeof window !== 'undefined' && window.RR_WANT_HAND) || {};
+  d._wantOwnSaving = true;
+  try {
+    var num = (typeof _normalizeEnteredItemNum === 'function') ? _normalizeEnteredItemNum(d.manualItemNum || '') : String(d.manualItemNum || '').trim();
+    var mfr = String(d.manualManufacturer || '').trim();
+    var type = String(d.manualItemType || '').trim();
+    var group = (typeof _alTypeOk === 'function') ? _alTypeOk(type) : type;
+    var name = rrWantOwnName({ customName: d.manualCustomName, roadName: d.manualRoadName, itemType: type,
+      roadNumber: d.manualRoadNumber, description: d.manualDesc, storeNum: num });
+    var e = await rrWantAddRow({
+      itemNum: _rrWantOwnCode(), manufacturer: mfr, name: String(name).slice(0, 200), storeNum: String(num).slice(0, 30),
+      notes: rrWantOwnNotes(name, d.manualDesc, d.manualGauge, ''),
+      itemType: group, priority: d.priority || 'Medium', expectedPrice: d.expectedPrice || '',
+      targetCondition: (d.targetCondition != null && d.targetCondition !== '') ? String(d.targetCondition) : '',
+    });
+    d._saveComplete = true;   // a real save — closeWizard must not ask "discard?"
+    closeWizard();
+    try { if (typeof _cachePersonalData === 'function') _cachePersonalData(); } catch (eC) {}   // review: as addlink — a reload shows it
+    try { if (typeof buildWantPage === 'function') buildWantPage(); } catch (eW) {}
+    try { if (typeof buildUpgradePage === 'function') buildUpgradePage(); } catch (eU) {}
+    try { if (typeof buildDashboard === 'function') buildDashboard(); } catch (eD) {}
+    setTimeout(function () {
+      try { if (typeof buildUpgradePage === 'function') buildUpgradePage(); } catch (eU2) {}
+      try { if (typeof buildDashboard === 'function') buildDashboard(); } catch (eD2) {}
+    }, 250);
+    showToast(String(W.saved || '\u2713 {name} added to your Want list').replace('{name}', e.name));
+  } catch (err) {
+    showToast(rrSaveError(err, 'your Want list'), 5000, true);   // the helper is a top-level function (write-outbox.js) — no raw-text fallback
+  } finally {
+    d._wantOwnSaving = false;
+  }
+}
+if (typeof window !== 'undefined') {
+  window.rrWantAddRow = rrWantAddRow; window.rrWantOwnName = rrWantOwnName;
+  window._saveWantOwnItem = _saveWantOwnItem; window._rrWantOwnCode = _rrWantOwnCode; window.rrWantOwnNotes = rrWantOwnNotes;
+}
+
 async function _saveManualEntry() {
   // v0.9.1325: see saveSet — stability rule #5, one guard per writer.
   if (wizard.data._saveComplete) { console.warn('[Save] Blocked \u2014 this item was already saved'); return; }
+  // 2026-12-21 (wanthand): the backstop — a Want add is never written to My Collection
+  if (wizard.tab === 'want') { await _saveWantOwnItem(); return; }
 
   const d = wizard.data;
   const itemNum = _normalizeEnteredItemNum(d.manualItemNum || '');

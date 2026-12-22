@@ -1545,6 +1545,12 @@ function _wizSetKind(kind) {
     // item?" — the collector already told us.
     _carryMfr = String(_d0._searchFilterManufacturer || _d0._typedSearchMfr || _d0.manualManufacturer || '').trim();
   } catch (e) {}
+  // 2026-12-21 (wanthand, PLAN_2026-12-21_WANT_HAND_ENTRY.md; customer Paul Harris:
+  // "I have tried twice to add an item to my Want List and it is ending up in my
+  // Collection"; [stated] Brad 18:35 ET "Yes and emergency ship it"): a Want add
+  // STAYS a Want add. This line used to restart every kind as tab 'collection', so
+  // "Add manually?" on the Want list's nothing-found box saved to My Collection.
+  if (wizard && wizard.tab === 'want') { _wizSetKindWant(kind, _rp, _carryNum, _carryMfr); return; }
   wizard = { step: 0, tab: 'collection', data: Object.assign({ tab: 'collection', _returnPage: _rp, itemCategory: 'lionel' }, _keep), steps: getSteps('collection'), matchedItem: null };
   if (kind === 'cataloged') {
     if (_carryNum) wizard.data.itemNum = _carryNum;
@@ -1580,6 +1586,33 @@ function _wizSetKind(kind) {
   const _chosen = wizardChooseCategory(kind);
   if (_carrySet) Promise.resolve(_chosen).then(function () { _wizOpenSetOn(_carrySet); });
 }
+// wanthand: the kind switch on a Want add. Manual → the Want list's own hand-entry
+// steps (getSteps('want'), wizard-steps.js), the number and maker carried in; Set →
+// the Want list's set steps with the set number filled in; anything else → the Want
+// add again (the kind selector is not offered on a Want add). Never a collection add.
+function _wizSetKindWant(kind, rp, carryNum, carryMfr) {
+  var d = { tab: 'want', _returnPage: rp, _era: 'all', itemCategory: 'lionel' };
+  if (kind === 'manual') {
+    d.itemCategory = 'manual';
+    d._manualEntry = true;
+    if (carryNum) d.manualItemNum = carryNum;
+    if (carryMfr) d.manualManufacturer = carryMfr;
+  } else if (kind === 'set' || kind === 'ownset') {
+    d.itemCategory = 'set';
+    // review: set_num only — the save reads itemNum first, so an edited set box must win
+    if (carryNum) { d.set_num = carryNum; d.want_set_num = carryNum; }
+  } else if (carryNum) {
+    d.itemNum = carryNum;
+  }
+  wizard = { step: 0, tab: 'want', data: d, steps: [], matchedItem: null };
+  wizard.steps = getSteps('want');
+  renderWizardStep();
+  if (kind !== 'manual' && kind !== 'set' && kind !== 'ownset' && carryNum) {
+    try { const _inp = document.getElementById('wiz-input'); if (_inp) _inp.value = carryNum; } catch (eI) {}
+    try { if (typeof debouncedItemSuggestions === 'function') debouncedItemSuggestions(carryNum); } catch (eS) {}
+  }
+}
+if (typeof window !== 'undefined') window._wizSetKindWant = _wizSetKindWant;
 // The set flow, opened as the collector's OWN set (no Lionel set search): the
 // pieces box ("Identify your set" with _ownSet already on — no catalog
 // suggestions, the continue button reads "My set isn't listed — continue"),
@@ -1637,7 +1670,11 @@ function _syncWizKindBar(s) {
   let show = false;
   try {
     const d = wizard.data || {};
-    if (d._manualEntry) {
+    // 2026-12-21 (wanthand, review): a Want add offers no Item Type selector — its
+    // kinds (Paper, Mock-Up, Own Set …) are collection kinds the Want list has not
+    if (wizard.tab === 'want') {
+      show = false;
+    } else if (d._manualEntry) {
       show = !!(s && s.id === 'manualManufacturer');
     } else if (wizard.tab === 'collection') {
       show = !!(s && s.id === 'itemNumGrouping' && d.itemCategory === 'lionel' && !d._fillItemMode && !d.boxOnly)
@@ -9240,7 +9277,8 @@ async function _wizardNextCore() {
   // Manual entry confirm — separate save path, no catalog matching
   if (s.type === 'confirm' && wizard.data._manualEntry) {
     if (_nextBtn) { _nextBtn.disabled = true; _nextBtn.textContent = 'Saving…'; }
-    try { await _saveManualEntry(); } catch(e) { showToast(rrSaveError(e, 'your change'), 5000, true); }
+    // 2026-12-21 (wanthand): a hand-typed Want item goes to the Want list
+    try { if (wizard.tab === 'want') await _saveWantOwnItem(); else await _saveManualEntry(); } catch(e) { showToast(rrSaveError(e, 'your change'), 5000, true); }
     if (_nextBtn) { _nextBtn.disabled = false; _nextBtn.textContent = 'Save →'; }
     return;
   }
