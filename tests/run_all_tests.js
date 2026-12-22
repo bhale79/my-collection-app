@@ -214,7 +214,7 @@ section('--gate: the ship gate skips planted proofs only for unchanged suites (2
   ok('a changed helper under tests/lib/ means every suite runs its planted proofs',
      /if \(all\.some\(x => \/\^tests\\\/lib\\\/\/\.test\(x\)\)\) return null;/.test(ra), '');
   ok('the receipt names the suites that ran their planted proofs, and every suite\'s seconds',
-     /plants: o\.gate \? \{ mode: 'gate', ran_for:/.test(ra) && /seconds: o\.results\.reduce/.test(ra), '');
+     /plants: \(o\.gate \|\| o\.ship\) \? \{ mode: 'gate', ran_for:/.test(ra) && /seconds: o\.results\.reduce/.test(ra), '');
   const P = require('./lib/plants.js');
   const was = process.env.RR_PLANTS;
   delete process.env.RR_PLANTS; const on1 = P.plantsOn();
@@ -253,11 +253,8 @@ section('re-check alone: a red suite untouched by this tree is run again alone, 
   ok('recheckPlan: every red suite changed here → nothing re-checked', P({ red: ['b'], changed: CH(['b']) }).ran === false, '');
   const p3 = P({ red: [{ name: 'guide-x.js', tier: 'browser' }] });
   ok('recheckPlan: a BROWSER-tier red is never re-checked (it already ran alone)', p3.ran === false && /browser tier/.test(p3.why), JSON.stringify(p3));
-  const p4 = P({ red: ['a_tests.js'], namesApp: { 'a_tests.js': ['zz-pretend-app.js'] } });
-  ok('recheckPlan: a red suite that names an app file this tree changes is kept red', p4.ran === false && /names zz-pretend-app\.js/.test(p4.why), JSON.stringify(p4));
-  ok('namesChangedApp: finds a changed app file the suite names; a trio file counts unless its change is version-only',
-     runner.namesChangedApp("require('../app/zz-pretend-app.js'); load('index.html'); 'config.js' 'sw.js'", ['app/zz-pretend-app.js', 'app/config.js', 'app/sw.js', 'app/index.html', 'app/browse.js'],
-                            ['app/sw.js', 'app/index.html']).join() === 'zz-pretend-app.js,config.js', '');
+  const p4 = P({ red: ['a_tests.js'], namesApp: { 'a_tests.js': ['tests/lib/helper.js'] } });
+  ok('recheckPlan: a red suite whose chain holds a test file this tree changes is kept red', p4.ran === false && /requires tests\/lib\/helper\.js/.test(p4.why), JSON.stringify(p4));
   ok('stripVersion: blanks APP_VERSION, CACHE_NAME and ?v= stamps — and nothing else',
      runner.stripVersion("const APP_VERSION = 'v0.9.2';\nconst CACHE_NAME = 'mca-v12';\n<script src=\"a.js?v=2\">") === runner.stripVersion("const APP_VERSION = 'v0.9.3';\nconst CACHE_NAME = 'mca-v13';\n<script src=\"a.js?v=3\">") &&
      runner.stripVersion("const APP_VERSION = 'v0.9.2'; const T = 5;") !== runner.stripVersion("const APP_VERSION = 'v0.9.3'; const T = 6;"), '');
@@ -286,6 +283,9 @@ function gitBattery(suites, opts, mutateRunner) {
   fs.writeFileSync(path.join(repo, 'tests', 'lib', 'helper.js'), (opts.helperNames ? '// loads ../../app/' + opts.helperNames + '\n' : '') +
     (opts.helperUsageLine ? "// usage: require('./lib/helper.js')\n" : '') + 'module.exports = 1;\n');
   if (opts.topHelper) fs.writeFileSync(path.join(repo, 'tests', 'silent-audit.js'), 'module.exports = 2;\n');
+  Object.keys(opts.appBase || {}).forEach(n => fs.writeFileSync(path.join(repo, 'app', n), opts.appBase[n]));
+  if (opts.coreFiles) fs.writeFileSync(path.join(repo, 'tests', 'lib', 'core-files.json'), JSON.stringify({ core: opts.coreFiles, mutable: [] }));
+  if (opts.smoke) fs.writeFileSync(path.join(repo, 'tests', 'lib', 'core-smoke.json'), JSON.stringify({ smoke: opts.smoke }));
   let src = runnerSrc.replace('const TIMEOUT_MS = { quick: 300000, browser: 1800000 };', 'const TIMEOUT_MS = { quick: 15000, browser: 1800000 };');
   if (src === runnerSrc) throw new Error('TIMEOUT_MS anchor not found in run-all.js');
   if (mutateRunner) src = mutateRunner(src);
@@ -304,6 +304,7 @@ function gitBattery(suites, opts, mutateRunner) {
   if (opts.fixture) { fs.mkdirSync(path.join(repo, 'tests', 'fixtures')); fs.writeFileSync(path.join(repo, 'tests', 'fixtures', 'f.json'), '{}\n'); }
   (opts.app || []).forEach(n => fs.appendFileSync(path.join(repo, 'app', n), '// edited by this release\n'));
   if (opts.bump) fs.writeFileSync(path.join(repo, 'app', 'config.js'), "const APP_VERSION = 'v0.0.2';\n");
+  Object.keys(opts.appNew || {}).forEach(n => fs.writeFileSync(path.join(repo, 'app', n), opts.appNew[n]));
   if (opts.runnerEdit) fs.appendFileSync(path.join(repo, 'tests', 'run-all.js'), '// runner edited by this release\n');
   if (opts.tools) { fs.mkdirSync(path.join(repo, 'tools')); fs.writeFileSync(path.join(repo, 'tools', 'audit.js'), '// a tool\n'); }
   if (opts.editTopHelper) fs.appendFileSync(path.join(repo, 'tests', 'silent-audit.js'), '// helper edited by this release\n');
@@ -312,7 +313,9 @@ function gitBattery(suites, opts, mutateRunner) {
 function runBattery(b, extra) {
   const noReceipt = (extra || []).indexOf('--no-receipt') >= 0;
   const args = noReceipt ? ['--serial'].concat(extra.filter(x => x !== '--no-receipt')) : ['--serial', '--receipt', b.receipt].concat(extra || []);
-  const run = spawnSync(process.execPath, [b.runner].concat(args), { encoding: 'utf8', timeout: 90000 });
+  // fastgate: the copy finds acorn the way the real runner does — ADDED to NODE_PATH, never replacing it (rules_testing)
+  const env = Object.assign({}, process.env, { NODE_PATH: [process.env.NODE_PATH, path.join(ROOT, 'node_modules')].filter(Boolean).join(path.delimiter) });
+  const run = spawnSync(process.execPath, [b.runner].concat(args), { encoding: 'utf8', timeout: 90000, env });
   let rec = null;
   try { rec = JSON.parse(fs.readFileSync(b.receipt, 'utf8')); } catch (e) {}
   return { status: run.status, out: run.stdout || '', rec };
@@ -383,8 +386,11 @@ function scenario(label, suites, opts, extra, mutateRunner) {
 
   // J — app files this tree changes
   const j1 = scenario('J1', { 'pretend_tests.js': 'FP|reads ../app/zz-pretend-app.js' }, { app: ['zz-pretend-app.js'] });
-  ok('J1: a red suite that names an app file this tree changes (zz-pretend-app.js) → not re-checked, receipt NOT passed',
-     j1.status === 1 && /pretend_tests\.js: it names zz-pretend-app\.js, which this tree changes/.test(j1.out) && !/alone 1\/3/.test(j1.out) && j1.rec && j1.rec.passed === false, j1.out.slice(-400));
+  // fastgate (2026-12-22; [stated] Brad "Yes" to PLAN_2026-12-22_FAST_RELEASE_GATE.md): naming a changed APP file no longer
+  // keeps a red suite from its re-check alone (kw_book_tests cost wanthand v0.9.2236 an hour that way). Was: not re-checked.
+  ok('J1: a red suite that names an app file this tree changes (zz-pretend-app.js) → re-checked alone and recovered (fastgate)',
+     j1.status === 0 && (j1.out.match(/alone [123]\/3 {2}ok {2}pretend_tests\.js/g) || []).length === 3 && j1.rec && j1.rec.passed === true &&
+     (j1.rec.recheck.app_changed || []).join() === 'app/zz-pretend-app.js', j1.out.slice(-400));
   const j2 = scenario('J2', { 'other_tests.js': 'FP|reads ../app/browse.js' }, { app: ['zz-pretend-app.js'] });
   ok('J2: the tree changes zz-pretend-app.js but the red suite names no changed file → re-checked and recovered; the receipt lists app/zz-pretend-app.js',
      j2.status === 0 && j2.rec && j2.rec.passed === true && (j2.rec.recheck.app_changed || []).join() === 'app/zz-pretend-app.js', j2.out.slice(-400));
@@ -392,14 +398,14 @@ function scenario(label, suites, opts, extra, mutateRunner) {
   ok('J3: config.js changed ONLY by its version number → a suite naming it is still re-checked and recovered',
      j3.status === 0 && j3.rec && j3.rec.passed === true && (j3.rec.recheck.version_only || []).join() === 'app/config.js', j3.out.slice(-400));
   const j4 = scenario('J4', { 'cfg_tests.js': 'FP|reads ../app/config.js' }, { app: ['config.js'] });
-  ok('J4: config.js changed by MORE than the version → a suite naming it is NOT re-checked, receipt NOT passed',
-     j4.status === 1 && /cfg_tests\.js: it names config\.js, which this tree changes/.test(j4.out) && j4.rec && j4.rec.passed === false, j4.out.slice(-400));
+  ok('J4: config.js changed by MORE than the version → a suite naming it is re-checked too, and recovered (fastgate)',
+     j4.status === 0 && j4.rec && j4.rec.passed === true && (j4.rec.recheck.app_changed || []).indexOf('app/config.js') >= 0, j4.out.slice(-400));
   const j5 = scenario('J5', { 'page_tests.js': "FP|require('./lib/helper.js')" }, { app: ['zz-pretend-app.js'], helperNames: 'zz-pretend-app.js' });
-  ok('J5: the suite reaches zz-pretend-app.js through a tests/lib helper it requires → NOT re-checked, receipt NOT passed',
-     j5.status === 1 && /page_tests\.js: it names zz-pretend-app\.js/.test(j5.out) && j5.rec && j5.rec.passed === false, j5.out.slice(-400));
+  ok('J5: the suite reaches zz-pretend-app.js through an UNCHANGED tests/lib helper → re-checked and recovered (fastgate)',
+     j5.status === 0 && j5.rec && j5.rec.passed === true, j5.out.slice(-400));
   const n1 = scenario('N1', { 'uses_audit_tests.js': "FP|require('./silent-audit.js')" }, { topHelper: true, editTopHelper: true });
   ok('N1: the suite requires a TOP-LEVEL test file (silent-audit.js) this tree changes → NOT re-checked, receipt NOT passed',
-     n1.status === 1 && /uses_audit_tests\.js: it names tests\/silent-audit\.js/.test(n1.out) && n1.rec && n1.rec.passed === false, n1.out.slice(-400));
+     n1.status === 1 && /uses_audit_tests\.js: it requires tests\/silent-audit\.js/.test(n1.out) && n1.rec && n1.rec.passed === false, n1.out.slice(-400));
   const n2 = scenario('N2', { 'uses_audit_tests.js': "FP|require('./silent-audit.js')" }, { topHelper: true });
   ok('N2: the same suite when nothing it requires changed → recovered, and the receipt lists what it uses',
      n2.status === 0 && n2.rec && n2.rec.passed === true && (n2.rec.recovered[0].uses || []).join() === 'tests/uses_audit_tests.js,tests/silent-audit.js', n2.out.slice(-400));
@@ -433,15 +439,11 @@ function scenario(label, suites, opts, extra, mutateRunner) {
   const pf = scenario('PLANTED F2', { 'flaky_tests.js': 'FP' }, { fixture: true }, null,
     src => cut(src, "if (tests.some(x => !/^tests\\/[^/]+\\.(js|md)$/.test(x))) return null;", '', 'fixture-rule'));
   ok('PLANTED: a runner that ignores a changed fixture recovers the suite (the F2 pin can fail)', pf.status === 0 && pf.rec && pf.rec.passed === true, pf.out.slice(-300));
+  // the retired rule put back (a suite naming a changed app file kept red) → J1 is red again: the J1 pin can fail
   const pj = scenario('PLANTED J1', { 'pretend_tests.js': 'FP|reads ../app/zz-pretend-app.js' }, { app: ['zz-pretend-app.js'] }, null,
-    src => cut(src, "else if (hits.length) kept.push(", "else if (false) kept.push(", 'names-app'));
-  ok('PLANTED: a runner that ignores the app files a suite names recovers it (the J1 pin can fail)', pj.status === 0 && pj.rec && pj.rec.passed === true, pj.out.slice(-300));
-  const pj4 = scenario('PLANTED J4', { 'cfg_tests.js': 'FP|reads ../app/config.js' }, { app: ['config.js'] }, null,
-    src => cut(src, "versionOnly: app.filter(p => versionOnlyTrio(p, opt))", "versionOnly: app.filter(p => TRIO.indexOf(p) >= 0)", 'version-only'));
-  ok('PLANTED: a runner that exempts the trio by name recovers a suite after a REAL config.js change (the J4 pin can fail)', pj4.status === 0 && pj4.rec && pj4.rec.passed === true, pj4.out.slice(-300));
-  const pj5 = scenario('PLANTED J5', { 'page_tests.js': "FP|require('./lib/helper.js')" }, { app: ['zz-pretend-app.js'], helperNames: 'zz-pretend-app.js' }, null,
-    src => cut(src, "if (p.indexOf(TESTS + path.sep) !== 0) continue;", 'continue;', 'helper-follow'));
-  ok('PLANTED: a runner that reads only the suite file recovers a suite that loads zz-pretend-app.js through a helper (the J5 pin can fail)', pj5.status === 0 && pj5.rec && pj5.rec.passed === true, pj5.out.slice(-300));
+    src => cut(src, "namesApp[r.name] = ch.unreadable ? ['(its source or a helper could not be read)'] : testHits;",
+               "namesApp[r.name] = ch.unreadable ? ['(its source or a helper could not be read)'] : changedRC.app.filter(p => (changedRC.versionOnly || []).indexOf(p) < 0).map(p => p.split('/').pop()).filter(bn => ch.src.indexOf(bn) >= 0).concat(testHits);", 'names-app-retired'));
+  ok('PLANTED: the old "names a changed app file" rule put back keeps J1 red (the J1 pin can fail)', pj.status === 1 && pj.rec && pj.rec.passed === false, pj.out.slice(-300));
   const pm = scenario('PLANTED M', { 'flaky_tests.js': 'FP' }, { runnerEdit: true }, null,
     src => cut(src, "if (tests.some(x => /\\.js$/.test(x) && classify(x.slice(6)) === 'self')) return null;", '', 'runner-changed'));
   ok('PLANTED: a runner that ignores a change to itself recovers the suite (the M pin can fail)', pm.status === 0 && pm.rec && pm.rec.passed === true, pm.out.slice(-300));
@@ -458,6 +460,149 @@ function scenario(label, suites, opts, extra, mutateRunner) {
     src => cut(src, "const changedRC = firstRed.length && receiptFile ? changedForRecheck() : null;", "const changedRC = firstRed.length ? changedForRecheck() : null;", 'receipt-only-1')
              .replace("whole: !!receiptFile && !only && !fast,", "whole: !only && !fast,"));
   ok('PLANTED: a runner that re-checks without a receipt hides the nightly red (the H pin can fail)', ph.status === 0 && !/^RED: /m.test(ph.out), ph.out.slice(-300));
+}
+
+// ── --ship (2026-12-22, fastgate; [stated] Brad 2026-12-22 09:16 ET "Yes" to PLAN_2026-12-22_FAST_RELEASE_GATE.md) ──
+section('--ship: the ship gate runs what the release touches');
+{
+  const C = runner.changedTopNames;
+  const J = x => JSON.stringify(x);
+  const a = 'function one() { return 1; }\nfunction two() { return 2; }\nconst W = { a: 1 };\nif (typeof window !== \'undefined\') { window.one = one; }\n';
+  const b1 = a.replace('return 2;', 'return 3;');
+  ok('changedTopNames: one function body changed → just its name', J(C(a, b1)) === J({ names: ['two'], pageWide: false, byFile: false, unreadable: false }), J(C(a, b1)));
+  ok('…a const changed → its name', C(a, a.replace('a: 1', 'a: 2')).names.join() === 'W', J(C(a, a.replace('a: 1', 'a: 2'))));
+  ok('…a function whose helper changed → both (and the export that hands it to window): suites name the export, not the helper (review B1)',
+     C(a, a.replace('return 1;', 'return two();')).names.join() === 'one' && C(a.replace('return 1;', 'return two();'), a.replace('return 1;', 'return two();').replace('return 2;', 'return 9;')).names.join() === 'one,two', '');
+  ok('…a new function and its new export → the new name, nothing page-wide',
+     J(C(a, a + 'function three() {}\nif (typeof window !== \'undefined\') { window.three = three; }\n')) === J({ names: ['three'], pageWide: false, byFile: false, unreadable: false }),
+     J(C(a, a + 'function three() {}\nif (typeof window !== \'undefined\') { window.three = three; }\n')));
+  ok('…a comment only → nothing', J(C(a, '// note\n' + a)) === J({ names: [], pageWide: false, byFile: false, unreadable: false }), J(C(a, '// note\n' + a)));
+  ok('…code that runs as the page loads (a listener) → page-wide', C(a, a + "document.addEventListener('x', function () {});\n").pageWide === true, '');
+  ok('…the same code MOVED (a const below its first use throws at load) → page-wide (review S2)',
+     C('const A = 1;\nfoo(A);\n', 'foo(A);\nconst A = 1;\n').pageWide === true && C('const A = 1;\nconst B = A;\n', 'const B = A;\nconst A = 1;\n').pageWide === true, '');
+  ok('…a new const alone is not page-wide', J(C('const A = 1;\n', 'const A = 1;\nconst B = 2;\n')) === J({ names: ['B'], pageWide: false, byFile: false, unreadable: false }), '');
+  const IIFE = '(function () {\n  function _h() { return 1; }\n  function guard() { return _h(); }\n  window.rrGuard = guard;\n  document.addEventListener("x", guard);\n})();\n';
+  ok('…inside an IIFE (most app files): a helper changed → the helper, its caller and the window export (review B1a/b)',
+     C(IIFE, IIFE.replace('return 1;', 'return 2;')).names.join() === '_h,guard,rrGuard' && C(IIFE, IIFE.replace('return 1;', 'return 2;')).pageWide === false, J(C(IIFE, IIFE.replace('return 1;', 'return 2;'))));
+  ok('…inside an IIFE: its load code changed → page-wide (review B1c)', C(IIFE, IIFE.replace('"x"', '"y"')).pageWide === true, '');
+  ok('…A.b.c = … fills in a name declared elsewhere → that name, not page-wide',
+     J(C('const W = { c: {} };\n', 'const W = { c: {} };\nW.c.x = W.c.y;\n')) === J({ names: ['W'], pageWide: false, byFile: false, unreadable: false }), '');
+  ok('…a file that will not parse → unreadable (the caller runs EVERYTHING — review B1d)', C(a, a + 'function (').unreadable === true, '');
+  const H = runner.htmlChanges, none = () => false, isNew = p => p === 'app/new.js';
+  const page = '<link rel="stylesheet" href="./app.css">\n<div id="top"></div>\n<script src="./a.js"></script>\n<script>boot();</script>\n';
+  ok('htmlChanges: a button added → its id, class and onclick function; not page-wide',
+     (h => h.names.indexOf('add-btn') >= 0 && h.names.indexOf('rrAddOpen') >= 0 && h.names.indexOf('rr-btn') >= 0 && !h.pageWide && h.markup)(H(page, page.replace('<div id="top"></div>', '<div id="top"></div>\n<button id="add-btn" class="rr-btn" onclick="rrAddOpen(\'want\')">Add</button>'), none)), '');
+  ok('…a script tag for a NEW file is not page-wide; for a file that was already there it is; an inline script or a stylesheet link is',
+     !H(page, page + '<script src="./new.js"></script>\n', isNew).pageWide && H(page, page + '<script src="./old.js"></script>\n', isNew).pageWide &&
+     H(page, page.replace('boot();', 'boot(1);'), none).pageWide && H(page, page.replace('app.css', 'more.css'), none).pageWide, '');
+  ok('…two script tags swapped → page-wide', H(page + '<script src="./b.js"></script>\n', page.replace('<script src="./a.js"></script>\n', '') + '<script src="./b.js"></script>\n<script src="./a.js"></script>\n', none).pageWide, '');
+  const CS = runner.cssChanges;
+  ok('cssChanges: a rule for a class changed → that class; a rule with no class or id (button, body) → page-wide (review S3)',
+     J(CS('.a { color: red; }\n#b { margin: 0; }\n', '.a { color: blue; }\n#b { margin: 0; }\n')) === J({ names: ['a'], pageWide: false }) &&
+     CS('button { padding: 1px; }\n', 'button { padding: 2px; }\n').pageWide === true, J(CS('.a { color: red; }\n', '.a { color: blue; }\n')));
+  const fakeChain = { 'big_tests.js': { src: '// playwright\ncalls two()', uses: ['tests/big_tests.js'] },
+                      'other_tests.js': { src: '// playwright\ncalls nothing', uses: ['tests/other_tests.js'] },
+                      'smk_tests.js': { src: '// playwright', uses: ['tests/smk_tests.js'] },
+                      'lib_tests.js': { src: '// playwright', uses: ['tests/lib_tests.js', 'tests/lib/h.js'] },
+                      'opens_tests.js': { src: '// playwright goto index.html', uses: ['tests/opens_tests.js'] },
+                      'small_tests.js': { src: 'no page', uses: ['tests/small_tests.js'] },
+                      'guide-x.js': { src: 'calls two()', uses: ['tests/guide-x.js'] }, 'guide-y.js': { src: '', uses: ['tests/guide-y.js'] } };
+  const S = (ch, extra) => runner.shipSelect(Object.assign({ quick: ['big_tests.js', 'other_tests.js', 'smk_tests.js', 'lib_tests.js', 'opens_tests.js', 'small_tests.js'], browser: ['guide-x.js', 'guide-y.js'],
+    usesBrowser: n => n !== 'small_tests.js', chain: n => fakeChain[n], ch: Object.assign({ app: ['app/a.js'], tests: [], versionOnly: [], names: ['two'], pageWide: [], wholeFiles: [] }, ch || {}),
+    smoke: ['smk_tests.js'], pageSmoke: ['guide-y.js'], core: ['app/core.js'] }, extra || {}));
+  const s1 = S();
+  ok('shipSelect: a page suite naming a changed name is picked, one that does not is left; a small check always runs; the browser tier the same way',
+     s1.items.map(i => i.name).join() === 'big_tests.js,small_tests.js,guide-x.js' && s1.left.join() === 'other_tests.js,smk_tests.js,lib_tests.js,opens_tests.js,guide-y.js', J(s1.items));
+  ok('…the CORE SMOKE set joins only when a core app file changed, and smoke is true only when every smoke suite was picked',
+     S({ app: ['app/core.js'] }).items.some(i => i.name === 'smk_tests.js') && S({ app: ['app/core.js'] }).smoke === true && !s1.items.some(i => i.name === 'smk_tests.js') && s1.smoke === false, '');
+  ok('…a smoke suite on the list that does not exist → smoke false and named missing (review S4)',
+     (x => x.smoke === false && x.smokeMissing.join() === 'gone_tests.js')(S({ app: ['app/core.js'] }, { smoke: ['smk_tests.js', 'gone_tests.js'] })), '');
+  ok('…a core file changed only by its version number brings no smoke', !S({ app: ['app/core.js'], versionOnly: ['app/core.js'] }).items.some(i => i.name === 'smk_tests.js'), '');
+  ok('…a PAGE-WIDE change picks every suite that opens the page (index.html) and the page smoke',
+     (x => x.items.some(i => i.name === 'opens_tests.js') && x.items.some(i => i.name === 'guide-y.js') && !x.items.some(i => i.name === 'other_tests.js'))(S({ names: [], pageWide: ['a.js'] })), '');
+  ok('…markup or styles changed → the page smoke runs', S({ names: [], markup: true }).items.some(i => i.name === 'guide-y.js') && !s1.items.some(i => i.name === 'guide-y.js'), '');
+  ok('…a suite that requires a changed tests/ helper is picked', S({ tests: ['tests/lib/h.js'] }).items.some(i => i.name === 'lib_tests.js'), '');
+  ok('…a suite this tree changes is picked', S({ tests: ['tests/other_tests.js'] }).items.some(i => i.name === 'other_tests.js'), '');
+  ok('…a changed file read by NAME picks the suites naming that file', S({ names: [], wholeFiles: ['calls'] }).items.some(i => i.name === 'big_tests.js'), '');
+  ok('…a name matches as a whole word only (two ≠ twofold); a 1–2 letter or stock name (t, init) picks nothing by itself',
+     !S({ names: ['wo'] }).items.some(i => i.name === 'big_tests.js') && !S({ names: ['t', 'init'] }).items.some(i => i.name === 'other_tests.js'), '');
+  ok('…EVERYTHING when git cannot say or something outside app/ and tests/ changed', S({ everything: 'tools changed' }).items.length === 8, '');
+  const t = runner.receiptTier;
+  ok('receiptTier: --ship is tier "ship" (not with --only)', t({ ship: true, quick: true, browser: true }) === 'ship' && t({ ship: true, quick: true, browser: true, only: 'x' }) === 'partial', '');
+  ok('the smoke lists live in ONE place (tests/lib/core-smoke.json) and every suite in them exists',
+     runner.smokeList().length >= 8 && runner.pageSmokeList().length >= 3 && runner.smokeList().concat(runner.pageSmokeList()).every(n => fs.existsSync(path.join(__dirname, n))),
+     runner.smokeList().concat(runner.pageSmokeList()).join());
+
+  // REAL copies of the runner in throwaway repos
+  const APPA = 'function zzOne() { return 1; }\nfunction zzTwo() { return 2; }\n';
+  const sh = scenario('S1', { 'names_tests.js': 'P|playwright zzTwo()', 'other_tests.js': 'P|playwright zzOne()', 'small_tests.js': 'P' },
+    { appBase: { 'zz.js': APPA }, appNew: { 'zz.js': APPA.replace('return 2;', 'return 22;') } }, ['--ship']);
+  const sr = sh.rec || {};
+  ok('S1: --ship runs the small check and the page suite naming the changed function — not the page suite naming an unchanged one',
+     sh.status === 0 && /ship: 2 suite\(s\) picked/.test(sh.out) && / ok {2}names_tests\.js/.test(sh.out) && / ok {2}small_tests\.js/.test(sh.out) && !/ ok {2}other_tests\.js/.test(sh.out),
+     sh.out.slice(-600));
+  ok('S1: the receipt is tier "ship" and records what it saw and picked',
+     sr.passed === true && sr.tier === 'ship' && !!sr.ship && (sr.ship.app_changed || []).join() === 'app/zz.js' && (sr.ship.names || []).join() === 'zzTwo' &&
+     sr.ship.picked['names_tests.js'] === 'names zzTwo' && sr.ship.picked['small_tests.js'] === 'small check' && !sr.ship.picked['other_tests.js'] && sr.ship.left_for_night === 1, J(sr.ship));
+  const s2 = scenario('S2', { 'smk_tests.js': 'P|playwright', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zzcore.js': APPA }, appNew: { 'zzcore.js': APPA.replace('return 1;', 'return 11;') }, coreFiles: ['app/zzcore.js'], smoke: ['smk_tests.js'] }, ['--ship']);
+  ok('S2: a CORE app file changed → the core smoke suite runs and the receipt says so',
+     s2.status === 0 && !!s2.rec && !!s2.rec.ship && s2.rec.ship.smoke_ran === true && (s2.rec.ship.smoke || []).join() === 'smk_tests.js' && /core smoke/.test(s2.rec.ship.picked['smk_tests.js'] || '') && !s2.rec.ship.picked['other_tests.js'], J(s2.rec && s2.rec.ship));
+  const s2m = scenario('S2m', { 'smk_tests.js': 'P|playwright' },
+    { appBase: { 'zzcore.js': APPA }, appNew: { 'zzcore.js': APPA.replace('return 1;', 'return 11;') }, coreFiles: ['app/zzcore.js'], smoke: ['smk_tests.js', 'gone_tests.js'] }, ['--ship']);
+  ok('S2m: a smoke suite on the list is missing → the run says CORE SMOKE MISSING and the receipt says smoke_ran false (review S4)',
+     /SHIP: CORE SMOKE MISSING — gone_tests\.js/.test(s2m.out) && !!s2m.rec && s2m.rec.ship.smoke_ran === false && (s2m.rec.ship.smoke_missing || []).join() === 'gone_tests.js', s2m.out.slice(-400));
+  const s3 = scenario('S3', { 'a_tests.js': 'P|playwright' }, { tools: true }, ['--ship']);
+  ok('S3: a change outside app/ and tests/ → EVERYTHING runs', s3.status === 0 && /ship: EVERYTHING/.test(s3.out) && !!s3.rec && !!s3.rec.ship && /outside app/.test(s3.rec.ship.everything || ''), s3.out.slice(-400));
+  const s3r = scenario('S3r', { 'a_tests.js': 'P|playwright' }, { runnerEdit: true }, ['--ship']);
+  ok('S3r: this tree changes the runner itself → EVERYTHING runs (it cannot pick its own suites — review S1)',
+     s3r.status === 0 && /ship: EVERYTHING — this tree changes the runner/.test(s3r.out) && !!s3r.rec && !!s3r.rec.ship.picked['a_tests.js'], s3r.out.slice(-400));
+  const s4 = scenario('S4', { 'mine_tests.js': 'FP|playwright' }, { modify: ['mine_tests.js'] }, ['--ship']);
+  ok('S4: a suite this tree changes is picked and gets no re-check (it must be green the first time)',
+     s4.status === 1 && !!s4.rec && !!s4.rec.ship && /adds or changes/.test(s4.rec.ship.picked['mine_tests.js'] || '') && s4.rec.passed === false, s4.out.slice(-400));
+  const s5 = scenario('S5', { 'names_tests.js': 'P|playwright zzTwo()', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zz.js': APPA }, appNew: { 'zz.js': APPA.replace('return 2;', 'return 22;') } }, ['--ship'],
+    src => { const o = "try { acorn = require('acorn'); } catch (e) { acorn = null; }"; if (src.indexOf(o) < 0) throw new Error('acorn anchor not found'); return src.replace(o, 'acorn = null;'); });
+  ok('S5: without acorn the changed names cannot be read → EVERYTHING runs (never a narrowed guess)',
+     s5.status === 0 && /ship: EVERYTHING — acorn is not installed/.test(s5.out) && !!s5.rec && !!s5.rec.ship.picked['other_tests.js'], s5.out.slice(-400));
+  const s6 = scenario('S6', { 'names_tests.js': 'P|playwright zzTwo()', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zz.js': APPA }, appNew: { 'zz.js': APPA + 'function (' } }, ['--ship']);
+  ok('S6: an app file that will not parse → EVERYTHING runs (review B1d)', /ship: EVERYTHING — app\/zz\.js does not parse/.test(s6.out) && !!s6.rec && !!s6.rec.ship.picked['other_tests.js'], s6.out.slice(-400));
+  const CFG = "const APP_VERSION = 'v0.0.1';\nconst RR_ZZ_WORDS = { a: 'one' };\n";
+  const s7 = scenario('S7', { 'words_tests.js': 'P|playwright RR_ZZ_WORDS', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'config.js': CFG }, appNew: { 'config.js': CFG.replace("'v0.0.1'", "'v0.0.2'").replace("'one'", "'two'") } }, ['--ship']);
+  ok('S7: config.js changed by MORE than its version → its changed words are read and the suite naming them runs (review S5)',
+     s7.status === 0 && !!s7.rec && (s7.rec.ship.version_only || []).length === 0 && (s7.rec.ship.names || []).indexOf('RR_ZZ_WORDS') >= 0 && !!s7.rec.ship.picked['words_tests.js'] && !s7.rec.ship.picked['other_tests.js'], J(s7.rec && s7.rec.ship));
+  const IIFE_APP = '(function () {\n  function _zzHelp() { return 1; }\n  function zzOpen() { return _zzHelp(); }\n  window.rrZzOpen = zzOpen;\n})();\n';
+  const s8 = scenario('S8', { 'export_tests.js': 'P|playwright rrZzOpen()', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zzw.js': IIFE_APP }, appNew: { 'zzw.js': IIFE_APP.replace('return 1;', 'return 2;') } }, ['--ship']);
+  ok('S8: a helper inside an IIFE changed → the suite naming the window export runs (review B1)',
+     s8.status === 0 && !!s8.rec && !!s8.rec.ship.picked['export_tests.js'] && !s8.rec.ship.picked['other_tests.js'], J(s8.rec && s8.rec.ship));
+  const s9 = scenario('S9', { 'page_tests.js': 'P|playwright goto index.html', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zzl.js': IIFE_APP }, appNew: { 'zzl.js': IIFE_APP.replace('window.rrZzOpen = zzOpen;', 'window.rrZzOpen = zzOpen;\n  document.addEventListener("click", zzOpen);') } }, ['--ship']);
+  ok('S9: code that runs as the page loads changed → every suite that opens the page runs (review B1c)',
+     s9.status === 0 && !!s9.rec && /page-wide/.test(s9.rec.ship.picked['page_tests.js'] || '') && (s9.rec.ship.page_wide || []).join() === 'zzl.js' && !s9.rec.ship.picked['other_tests.js'], J(s9.rec && s9.rec.ship));
+  // PLANTED: each cuts one rule out of a copy of the runner; the scenario that guards it must change
+  const ps = scenario('PLANTED S1', { 'names_tests.js': 'P|playwright zzTwo()', 'small_tests.js': 'P' },
+    { appBase: { 'zz.js': APPA }, appNew: { 'zz.js': APPA.replace('return 2;', 'return 22;') } }, ['--ship'],
+    src => { const o = "const nh = nameRes.find(x => x.re.test(c.src));"; if (src.indexOf(o) < 0) throw new Error('name-rule anchor not found'); return src.replace(o, 'const nh = null;'); });
+  ok('PLANTED: a --ship without the name rule leaves the suite that names the changed function (the S1 pin can fail)',
+     !!ps.rec && !!ps.rec.ship && !ps.rec.ship.picked['names_tests.js'], J(ps.rec && ps.rec.ship && ps.rec.ship.picked));
+  const p7 = scenario('PLANTED S7', { 'words_tests.js': 'P|playwright RR_ZZ_WORDS', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'config.js': CFG }, appNew: { 'config.js': CFG.replace("'v0.0.1'", "'v0.0.2'").replace("'one'", "'two'") } }, ['--ship'],
+    src => { const o = 'return stripVersion(was) === stripVersion(now);'; if (src.indexOf(o) < 0) throw new Error('version-only anchor not found'); return src.replace(o, 'return true;'); });
+  ok('PLANTED: a --ship that calls every trio change "version only" leaves the suite naming the changed words (the S7 pin can fail)',
+     !!p7.rec && !!p7.rec.ship && !p7.rec.ship.picked['words_tests.js'], J(p7.rec && p7.rec.ship && p7.rec.ship.picked));
+  const p8 = scenario('PLANTED S8', { 'export_tests.js': 'P|playwright rrZzOpen()', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zzw.js': IIFE_APP }, appNew: { 'zzw.js': IIFE_APP.replace('return 1;', 'return 2;') } }, ['--ship'],
+    src => { const o = 'const queue = Array.from(changed);'; if (src.indexOf(o) < 0) throw new Error('callers anchor not found'); return src.replace(o, 'const queue = [];'); });
+  ok('PLANTED: a --ship that does not follow callers leaves the suite naming the export (the S8 pin can fail)',
+     !!p8.rec && !!p8.rec.ship && !p8.rec.ship.picked['export_tests.js'], J(p8.rec && p8.rec.ship && p8.rec.ship.picked));
+  const p9 = scenario('PLANTED S9', { 'page_tests.js': 'P|playwright goto index.html', 'other_tests.js': 'P|playwright' },
+    { appBase: { 'zzl.js': IIFE_APP }, appNew: { 'zzl.js': IIFE_APP.replace('window.rrZzOpen = zzOpen;', 'window.rrZzOpen = zzOpen;\n  document.addEventListener("click", zzOpen);') } }, ['--ship'],
+    src => { const o = "if (pageWide.length && c.src.indexOf('index.html') >= 0)"; if (src.indexOf(o) < 0) throw new Error('page-wide anchor not found'); return src.replace(o, 'if (false)'); });
+  ok('PLANTED: a --ship without the page-wide rule leaves the suite that opens the page (the S9 pin can fail)',
+     !!p9.rec && !!p9.rec.ship && !p9.rec.ship.picked['page_tests.js'], J(p9.rec && p9.rec.ship && p9.rec.ship.picked));
 }
 
 section('README tells the next session');

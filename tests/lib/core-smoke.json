@@ -1,0 +1,26 @@
+{
+  "_why": "THE smoke sets for node tests/run-all.js --ship (2026-12-22, fastgate; [stated] Brad 2026-12-22 09:16 ET \"Yes\" to PLAN_2026-12-22_FAST_RELEASE_GATE.md). \"smoke\": when a release changes a CORE app file (tests/lib/core-files.json), these whole-page suites run too, whatever the release's changed names reach: saving a new item and its row, the sheet going away, inventory numbers, the stored copy at start-up, sign-in renewal, stale pages after a change, the Photo Inbox, photo crops, an unfinished add kept. \"page\": when a release changes markup (an .html file), styles (a .css file) or code that runs as the page loads, these cheap whole-screen walks run too: the layout check, colour contrast, the cover screens, the guide walk, the keyboard walk and the Safari (WebKit) walk — about 5 minutes. The suites that open no page always run at --ship, so they are not listed. A suite in a list that is missing makes the receipt fail receipt_guard.py (review 2026-12-22, S4). A new save path or core screen adds its suite HERE, nowhere else. A change to this file makes --ship run EVERYTHING (the runner cannot pick with a list it is changing).",
+  "smoke": [
+    "safe_save_2039_tests.js",
+    "saved_record_tests.js",
+    "sheet_gone_tests.js",
+    "next_inv_tests.js",
+    "inv_reuse_tests.js",
+    "row_id_collection_tests.js",
+    "row_id_step4_tests.js",
+    "quiet_renewal_boot_tests.js",
+    "stalepage_tests.js",
+    "itemnum_change_tests.js",
+    "photo-inbox-tests.js",
+    "crop_original_more_tests.js",
+    "add_resume_tests.js"
+  ],
+  "page": [
+    "layout-check.js",
+    "guide-contrast.js",
+    "guide-cover.js",
+    "guide-walk.js",
+    "guide-keyboard.js",
+    "safari-walk.js"
+  ]
+}

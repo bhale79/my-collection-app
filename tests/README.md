@@ -10,7 +10,49 @@
     node tests/run-all.js --only inbox   just the suites whose file name contains "inbox"
     node tests/run-all.js --list      show which tier every file is in
 
-## The ship gate: --gate (2026-11-29)
+## THE ship gate: --ship (2026-12-22, fastgate)
+
+    node tests/run-all.js --ship --receipt /abs/ship_vNNNN.receipt.json
+
+Brad 2026-12-21: "We can't take hours to update the app." The runner picks the
+suites itself from what the tree changes against origin/main:
+
+- every small check (suites that open no page, ~10 min in all);
+- every suite whose source (its file + every tests/ file it requires) names a
+  name the release changes in an app file: a function, class, const or
+  window.X, read with acorn at the top level AND at the top of an IIFE body,
+  plus every name in that file whose source mentions a changed one, followed
+  through (so the export a suite names is caught when only its helper changed);
+  in an .html file the ids, classes, data-* and onclick functions on the changed
+  lines; in a .css file the classes and ids of the changed rules (a 1–2 letter
+  or stock name such as `t` or `init` picks nothing by itself);
+- every suite that opens the page (index.html) when the change is PAGE-WIDE:
+  code that runs as the page loads was added, changed or moved; an inline
+  script, a stylesheet link or a script tag for a file that already existed
+  changed; a CSS rule with no class or id changed; a data file changed;
+- every suite the release adds or changes or whose tests/ helpers changed;
+- `tests/lib/core-smoke.json` "smoke" when a CORE file changes, and its "page"
+  walks (layout, contrast, cover, guide, keyboard, Safari — ~5 min) when markup,
+  styles or page-wide code change. A suite on either list that is missing makes
+  the receipt fail receipt_guard.py.
+
+EVERYTHING runs when git can't say what changed, something outside app/ and
+tests/ changed, an app file will not parse, acorn is missing, or the tree changes
+`tests/run-all.js` or `tests/lib/core-*.json` — the runner cannot pick its own
+suites, so such a release ships on `--gate`. Planted proofs as --gate. Receipt
+tier "ship" with a "ship" record; receipt_guard.py accepts it only on the FINAL
+bytes (never as a builder's quick-gate receipt), and only when the record saw
+every staged app and tests/ file, ran every staged suite, and ran every smoke
+suite it needed. Estimated over the 18 releases v0.9.2196 → v0.9.2213 (from
+the suites' own run times): 10 in 3–23 min, 3 in ~28 min, 3 big ones in 47–58 min,
+and the 2 that changed files outside app/ and tests/ the full hour; wanthand
+v0.9.2236 ~45 min. --gate took ~62 min for every one. The full `--all`
+stays nightly and catches what the pick leaves (a suite that reaches a changed
+function only through a caller it does not name, onclick / window[...]
+dispatch, words read through a function).
+Plan: PLAN_2026-12-22_FAST_RELEASE_GATE.md.
+
+## The old ship gate: --gate (2026-11-29)
 
     node tests/run-all.js --gate --receipt ../ship_x.receipt.json
 
@@ -26,14 +68,14 @@ suite is in the receipt's `plants.ran_for`. Why: TEST_TIME_AUDIT_2026-11-29.md.
 ## A load flake doesn't void the gate: re-check alone (2026-11-30)
 
 At the end of a WHOLE run that writes a receipt (`--all --receipt`, `--gate
---receipt`; never `--only` / `--fast`, never a run without `--receipt` such as
+--receipt`, `--ship --receipt`; never `--only` / `--fast`, never a run without `--receipt` such as
 the nightly run), up to 2 red QUICK-tier suites are run again with nothing
 beside them, 3 times in a row. All 3 green → RECOVERED: the run passes, and the
 receipt lists it under `recovered` (the full-run FAIL lines + all 3 alone runs)
 beside `first_run_red`. Never re-checked: a browser-tier suite (it already ran
-alone); a suite this tree adds or edits; a suite whose source, or any tests/lib
-helper it requires, names an app file this tree changes (config.js, sw.js and
-index.html count too, unless the version number is all that changed in them).
+alone); a suite this tree adds or edits. (Until 2026-12-22 a suite whose source
+named an app file this tree changes was kept red too; fastgate retired that rule —
+kw_book_tests, an 80 ms wait green alone 5/5, cost wanthand a whole hour.)
 No re-check at all when more than 2 are red, a file is unclassified, git can't
 list this tree's changes, or the tree changes the runner itself, any tests/ file
 that is not a top-level suite or .md (a helper, a fixture), or anything outside
