@@ -268,7 +268,7 @@ async function waitAsk(pg, ms) {
     await ctx.close();
   }
   {
-    const w = plant(SRC('wizard.js'), "return !_rrAddDraftMine && !_rrAddDraftAsked && !!rrAddDraftLoad();", 'return false;', 'the held add');
+    const w = plant(SRC('wizard.js'), "return !_rrAddDraftMine && (_rrAddDraftBusy || !_rrAddDraftAsked) && !!rrAddDraftLoad();", 'return false;', 'the held add');
     const r = await newAddFirst({ 'wizard.js': w });
     T('P4  without the held check the new add wipes the kept one (F1 turns red)', r.f.closed === null, r.f);
   }

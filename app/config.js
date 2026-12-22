@@ -7138,13 +7138,26 @@ const RR_ADD_RESUME = {
   key: 'rr_add_draft',            // localStorage, this device only; carries the account it belongs to
   days: 7,                        // a kept add older than this goes quietly
   maxChars: 400000,               // never keep more than this (pictures are links, not the pictures)
-  tabs: ['collection', 'want'],   // which adds are kept
+  tabs: ['collection', 'want', 'set'],   // which adds are kept (set: setresume, 2026-12-21)
   title:  'Finish adding?',
   ask:    'You were adding {item} when the app closed. Finish adding it?',
   anItem: 'an item',
   ok:     'Finish it',
   cancel: 'Throw it away',
   lastPic: 'The last picture didn\u2019t come through \u2014 please take it again.',
+  // 2026-12-21 (setresume; [stated] Brad 18:30 ET "Yes"): a set part-way through.
+  // {set} = "set 2124W" or the collector's own set name; {n} of {total} = the piece.
+  setNamed:   'set {num}',
+  aSet:       'a set',
+  askSet:     'You were adding {set} when the app closed. Finish adding it?',
+  askSetPart: 'You were adding {set} when the app closed \u2014 piece {n} of {total}. The pieces you already saved are safe in your collection either way. Finish adding the rest?',
+  askSetLast: 'You were finishing {set} when the app closed. Its pieces are saved; only the set\u2019s own last questions are left. Finish it?',
+  stop:       'Stop here',
+  checking:   'Checking your collection\u2026',
+  cantCheck:  'Your set is still kept, but your collection couldn\u2019t be checked just now. You\u2019ll be asked again in a minute.',
+  caught:     'Already saved before the app closed: {nums}. Please check its box and details on its own page.',
+  setDone:    'Good news \u2014 {set} was already saved before the app closed.',
+  itemDone:   'Good news \u2014 {item} was already saved before the app closed.',
 };
 if (typeof window !== 'undefined') window.RR_ADD_RESUME = RR_ADD_RESUME;
 // The words for a set's own catalog ("Lionel Postwar", "Lionel Pre-War") and

@@ -1880,22 +1880,31 @@ function _rrAddDraftReplacer(k, v) {
   }
   return v;
 }
-// Kept only for a collection / Want add with something in it, and never for a
-// set walk that has already saved pieces (those are on the sheet; a resumed
-// walk is not offered in this first version).
+// Kept only for a collection / Want / set add with something in it. A set walk
+// (setresume, 2026-12-21; [stated] Brad 18:30 ET "Yes") is kept too, saved
+// pieces and all: before it is opened again the sheet is read, so a piece that
+// was saved just as the page closed is never asked for — or saved — twice
+// (rrAddDraftSetCatchUp).
 function _rrAddDraftEligible(tab, d) {
   var cfg = _rrAddDraftCfg();
   if (cfg.tabs.indexOf(tab) < 0) return false;
   if (!d || d._saveComplete || d._rrDiscardConfirmed || d._rrDiscarded) return false;
-  if (d._setItemsSaved && d._setItemsSaved.length) return false;
   if (d._photoOnly || d._updatePdKey) return false;   // adding pictures to / updating a copy already saved: not an add
+  if (tab === 'set' && (d._resolvedSet || d._ownSetName || (d._enteredNums && d._enteredNums.length) || (d._setFinalItems && d._setFinalItems.length))) return true;
   return _wizHasData(d);
+}
+// The rows of the collection that carry this walk's Group ID, as { inv, num }.
+function _rrAddDraftGroupRows(gid) {
+  var all = (state && state.personalData) || {};
+  return Object.keys(all).filter(function (k) { var p = all[k]; return p && p.owned && gid && String(p.groupId || '') === String(gid); })
+    .map(function (k) { return { inv: String(all[k].inventoryId || ''), num: String(all[k].itemNum || '') }; });
 }
 // An add kept BEFORE this start of the app and not asked about yet: a new add
 // begun before the question shows (a slow phone still loading) must neither
 // replace it nor clear it. The question comes when that new add is closed.
 var _rrAddDraftMine = false, _rrAddDraftAsked = false;
-function _rrAddDraftHeld() { return !_rrAddDraftMine && !_rrAddDraftAsked && !!rrAddDraftLoad(); }
+var _rrAddDraftBusy = false;   // setresume: the sheet is being read before a kept add opens — nothing may replace it meanwhile
+function _rrAddDraftHeld() { return !_rrAddDraftMine && (_rrAddDraftBusy || !_rrAddDraftAsked) && !!rrAddDraftLoad(); }
 function rrAddDraftSave() {
   try {
     if (_rrAddDraftHeld()) return false;
@@ -1917,6 +1926,12 @@ function rrAddDraftSave() {
       stepId: (st && st.id) || '', label: String(d.itemNum || d.manualItemNum || d.eph_title || '').trim(),
       data: d, matched: wizard.matchedItem || null
     };
+    if (d._setGroupId) {
+      // what is in the group NOW — a row found later that is not here is a piece saved after this
+      rec.setKnown = _rrAddDraftGroupRows(d._setGroupId);
+      // the copies picked with "use the one I have", by identity (a store key can be a position)
+      rec.setUsed = (d._setUsedOwned || []).map(function (k) { var p = (state.personalData || {})[k] || {}; return { key: k, inv: String(p.inventoryId || ''), num: String(p.itemNum || '') }; });
+    }
     var txt = JSON.stringify(rec, _rrAddDraftReplacer);
     if (!txt || txt.length > cfg.maxChars) return false;
     localStorage.setItem(cfg.key, txt);
@@ -1944,9 +1959,114 @@ function rrAddDraftClear() {
   if (_rrAddDraftHeld()) return;
   try { localStorage.removeItem(_rrAddDraftCfg().key); } catch (e) {}
 }
+// ── setresume (2026-12-21): what the SHEET says, before a kept add is opened ──
+// Null when it cannot be told (offline, saves still waiting to go out, Google
+// not answering). rows: every collection row as its record; sets: My Sets rows.
+async function _rrAddDraftReadSheet(ms) {
+  try {
+    if (window._offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) return null;
+    if (typeof window.rrOutboxCount === 'function' && window.rrOutboxCount() > 0) return null;
+    var sid = state.personalSheetId;
+    if (!sid || typeof _rrReadTabs !== 'function') return null;
+    var got = await Promise.race([
+      _rrReadTabs(sid, [PERSONAL_TAB + '!A3:' + personalColLetter(PERSONAL_SCHEMA[PERSONAL_SCHEMA.length - 1].field), 'My Sets!A3:O'], ['My Collection', 'My Sets']),
+      new Promise(function (res) { setTimeout(function () { res(null); }, ms); })
+    ]);
+    if (!got || sid !== state.personalSheetId) return null;
+    if (got.some(function (g) { return !g || g._failed || g.error || typeof g.range !== 'string'; })) return null;
+    return {
+      sid: sid,
+      rows: (got[0].values || []).map(function (r, i) {
+        if (!rrPersonalRowHasItem(r)) return null;
+        var rec = rrPersonalRecordFromRow(r, i + 3);
+        return rrRecordMovedOut(rec) ? null : rec;
+      }).filter(Boolean),
+      sets: (got[1].values || []).map(function (r) { return { num: String((r && r[0]) || '').trim(), gid: String((r && r[6]) || '') }; })
+    };
+  } catch (e) { return null; }
+}
+// The same piece, however its ending is written (2343P · 2343-P · 2343). A
+// piece's own box, carton or sheet row is never the piece.
+function _rrAddDraftSameNum(a, b) {
+  var f = function (x) { return String(normalizeItemNum(x)).trim().toUpperCase(); };
+  a = f(a); b = f(b);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (/-(BOX|MBOX|IS)$/.test(a) || /-(BOX|MBOX|IS)$/.test(b)) return false;
+  var g = function (x) { x = x.replace(/-/g, ''); return /\d/.test(x) ? x.replace(/[PDTC]+$/, '') : x; };
+  return g(a) === g(b);
+}
+// Brings a kept set walk level with the sheet. Rows of its group that were not
+// there when it was last kept are pieces saved as the page closed: each is
+// written down exactly as its save would have (count, Cancel's list, the
+// engine's price) and the walk moves past it. Returns the numbers caught up.
+function rrAddDraftSetCatchUp(d, rec, rows) {
+  var gid = String(d._setGroupId || ''), items = d._setFinalItems || [], out = [];
+  var here = rows.filter(function (r) { return String(r.groupId || '') === gid; });
+  var known = (rec.setKnown || []).slice();
+  // a row known then and still there is not new…
+  here = here.filter(function (r) {
+    var i = known.findIndex(function (k) { return k.inv && k.inv === String(r.inventoryId || ''); });
+    if (i < 0) return true;
+    known.splice(i, 1);
+    return false;
+  });
+  // …nor one that only got a new inventory number since (the send queue does that)
+  known.forEach(function (k) {
+    var i = here.findIndex(function (r) { return String(r.itemNum || '') === k.num; });
+    if (i >= 0) here.splice(i, 1);
+  });
+  d._setItemsSaved = d._setItemsSaved || [];
+  d._setAddedKeys = Array.isArray(d._setAddedKeys) ? d._setAddedKeys : [];
+  var idx = d._setItemIndex || 0, first = true;
+  while (idx < items.length && here.length) {
+    var want = [items[idx]];
+    if (first && rec.tab === 'collection' && d.itemNum) want.unshift(d.itemNum);   // the number may have been changed on the way
+    var at = here.findIndex(function (r) { return want.some(function (w) { return _rrAddDraftSameNum(r.itemNum, w); }); });
+    if (at < 0) break;
+    var r = here.splice(at, 1)[0];
+    d._setItemsSaved.push(String(r.itemNum));
+    out.push(String(r.itemNum));
+    d._setAddedKeys.push({ key: String(r.inventoryId || ''), inv: String(r.inventoryId || ''), num: String(r.itemNum || ''), gid: gid });
+    if (idx === 0) {
+      d._setPrice = d.priceItem || d._setPrice || String(r.priceItem || '');
+      d._setDate  = d.datePurchased || d._setDate || String(r.datePurchased || '');
+      d._setWorth = d.userEstWorth || d._setWorth || String(r.userEstWorth || '');
+      if (!d._setCondition && r.condition) d._setCondition = parseInt(r.condition, 10) || 7;
+    }
+    if (first) { d._setUploadsAll = (d._setUploadsAll || []).concat(d._rrAddUploads || []); d._rrAddUploads = []; }
+    first = false;
+    idx++;
+  }
+  if (out.length) {
+    // box, carton and sheet rows those pieces wrote belong to the walk too (Cancel takes them back)
+    here.forEach(function (r) {
+      var m = String(r.itemNum || '').match(/^(.*)-(BOX|MBOX|IS)$/i);
+      if (m && r.inventoryId && out.some(function (n) { return _rrAddDraftSameNum(n, m[1]); }))
+        d._setAddedKeys.push({ key: String(r.inventoryId), inv: String(r.inventoryId), num: String(r.itemNum), gid: gid });
+    });
+    d._setItemIndex = idx;
+    d._setEntryMode = 'full';   // an "add them all at once" cut short goes on piece by piece
+  }
+  return out;
+}
+// A kept add that is not opened now stays kept, and is asked about again.
+function _rrAddDraftLater(msg) {
+  _rrAddDraftBusy = false; _rrAddDraftAsked = false;
+  if (msg && typeof showToast === 'function') showToast(msg, 8000, true);
+  setTimeout(_rrAddDraftTick, 60000);
+  return false;
+}
+function _rrAddDraftDone(msg) {
+  _rrAddDraftBusy = false; _rrAddDraftAsked = true;
+  rrAddDraftClear();
+  if (msg && typeof showToast === 'function') showToast(msg, 7000);
+  return false;
+}
 // Opens the Add window on the kept add: the same tab, every answer, the step
 // where it stopped (found by the step's id — never a remembered position alone).
 async function rrAddDraftResume(rec) {
+  if (_rrAddDraftBusy) return false;
   rec = rec || rrAddDraftLoad();
   if (!rec) return false;
   var W = _rrAddDraftCfg().words;
@@ -1954,6 +2074,43 @@ async function rrAddDraftResume(rec) {
   var lastPic = !!(d._rrPickerOpenAt || d._photoUploadsInFlight);
   delete d._rrPickerOpenAt;
   d._photoUploadsInFlight = 0;   // an upload cut off by the restart will never land
+  // a save that was running when the page closed is not running now: its lock must not hold the next one
+  delete d._wizSaveLock; delete d._setSaveLock; delete d._setOwnedLinked; delete d._setUnadopted;
+  var isSet = !!d._setGroupId, caught = [];
+  if (isSet || d._photoInventoryId) {
+    _rrAddDraftBusy = true;
+    if (isSet && typeof showToast === 'function') showToast(W.checking || 'Checking your collection\u2026', 2500);
+    var sheet = await _rrAddDraftReadSheet(isSet ? 20000 : 6000);
+    var open = document.getElementById('wizard-modal');
+    if (open && open.classList.contains('open')) return _rrAddDraftLater('');   // another add was begun meanwhile: asked again after it
+    if (isSet) {
+      if (!sheet) return _rrAddDraftLater(W.cantCheck);
+      var gid = String(d._setGroupId);
+      if (rec.setUsed) d._setUsedOwned = rec.setUsed.map(function (u) {
+        // by inventory ID; a copy that cannot be named for certain is refused — and said — when the set saves
+        var all = state.personalData || {};
+        var same = function (k) { var p = all[k]; return !!(u.inv && p && p.owned && String(p.inventoryId || '') === u.inv && String(p.itemNum || '') === u.num); };
+        return same(u.key) ? u.key : (Object.keys(all).find(same) || '');
+      });
+      var setNum = String(d._ownSet ? (d._ownSetNum || d.set_num || '') : (d._resolvedSet ? d._resolvedSet.setNum : (d.set_num || ''))).trim();
+      if (sheet.sets.some(function (x) { return x.gid === gid && (!d._addToGroupGid || x.num === setNum); })) {
+        // the set itself was saved as the page closed; only the "use the one I have" copies may be left to join
+        if ((d._setUsedOwned || []).length && typeof rrSetLinkUsedOwned === 'function') {
+          try { await rrSetLinkUsedOwned(d, gid, _rrAddDraftSetLabel(rec)); } catch (eL) {}
+        }
+        return _rrAddDraftDone(String(W.setDone || '').replace('{set}', _rrAddDraftSetLabel(rec)));
+      }
+      caught = rrAddDraftSetCatchUp(d, rec, sheet.rows);
+      // the app's own list must hold those rows (Cancel, the counts) before the walk goes on
+      if (d._setAddedKeys && d._setAddedKeys.length && rrSetWalkAddedNow(d).length < d._setAddedKeys.length) {
+        try { await _loadPersonalFromSheets(sheet.sid); } catch (eP) {}
+        if (open && open.classList.contains('open')) return _rrAddDraftLater('');
+      }
+    } else if (sheet && sheet.rows.some(function (r) { return String(r.inventoryId || '') === String(d._photoInventoryId) && _rrAddDraftSameNum(r.itemNum, d.itemNum || d.manualItemNum); })) {
+      return _rrAddDraftDone(String(W.itemDone || '').replace('{item}', rec.label || W.anItem || ''));   // it was saved as the page closed
+    }
+    _rrAddDraftBusy = false; _rrAddDraftAsked = true;
+  }
   if (rec.tab === 'want' && typeof _currentEra !== 'undefined' && _currentEra !== 'all' && typeof loadAllErasMode === 'function') {
     try { await loadAllErasMode(); } catch (e) {}
   }
@@ -1968,9 +2125,29 @@ async function rrAddDraftResume(rec) {
   document.getElementById('wizard-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
   if (window.BackStack) window.BackStack.push('wizard', _wizardBackHandler);
-  renderWizardStep();
-  if (lastPic && typeof showToast === 'function') showToast(W.lastPic || 'The last picture didn\u2019t come through \u2014 please take it again.', 6500);
+  if (caught.length) launchSetItemWizard();   // the next piece, or the set's own last steps
+  else renderWizardStep();
+  if (typeof showToast === 'function') {
+    if (caught.length) showToast(String(W.caught || '').replace('{nums}', caught.join(', ')), 8000);
+    else if (lastPic) showToast(W.lastPic || 'The last picture didn\u2019t come through \u2014 please take it again.', 6500);
+  }
   return true;
+}
+function _rrAddDraftSetLabel(rec) {
+  var d = (rec && rec.data) || {}, W = _rrAddDraftCfg().words;
+  if (d._resolvedSet && d._resolvedSet.setNum) return String(W.setNamed || 'set {num}').replace('{num}', d._resolvedSet.setNum);
+  return String(d._ownSetName || '').trim() || W.aSet || 'a set';
+}
+// The question's words: one item, a set just begun, a set part-way, a set with every piece in.
+function _rrAddDraftAsk(rec) {
+  var W = _rrAddDraftCfg().words, d = rec.data || {};
+  if (rec.tab !== 'set' && !d._setMode) return { ask: String(W.ask || 'You were adding {item} when the app closed. Finish adding it?').replace('{item}', rec.label || W.anItem || 'an item'), no: W.cancel || 'Throw it away' };
+  var total = (d._setFinalItems || []).length, idx = d._setItemIndex || 0, saved = (d._setItemsSaved || []).length;
+  var t = !saved ? W.askSet : (idx >= total ? W.askSetLast : W.askSetPart);
+  return {
+    ask: String(t || W.ask || '').replace('{set}', _rrAddDraftSetLabel(rec)).replace('{n}', String(Math.min(idx + 1, total))).replace('{total}', String(total)),
+    no: saved ? (W.stop || 'Stop here') : (W.cancel || 'Throw it away')
+  };
 }
 // After the app starts: a kept add for this account → ask once. Finish it opens
 // it; Throw it away lets it go.
@@ -1980,14 +2157,14 @@ async function rrAddDraftOffer() {
   if (!rec) return false;
   _rrAddDraftAsked = true;
   var W = _rrAddDraftCfg().words;
-  var label = rec.label || W.anItem || 'an item';
-  var ask = String(W.ask || 'You were adding {item} when the app closed. Finish adding it?').replace('{item}', label);
+  var Q = _rrAddDraftAsk(rec);
   var ok = false;
-  try { ok = await appConfirm(ask, { title: W.title || 'Finish adding?', ok: W.ok || 'Finish it', cancel: W.cancel || 'Throw it away' }); } catch (e) { ok = false; }
+  try { ok = await appConfirm(Q.ask, { title: W.title || 'Finish adding?', ok: W.ok || 'Finish it', cancel: Q.no }); } catch (e) { ok = false; }
   if (ok) return rrAddDraftResume(rec);
   // Throw it away (or the device Back on the question): the kept add goes. Its
   // pictures already in Drive are NOT deleted — a Back pressed by mistake must
   // never cost a picture; they stay where they are, as after any restart before.
+  // A set's pieces already saved are the collector's: they stay in the collection.
   rrAddDraftClear();
   return false;
 }
@@ -1996,7 +2173,11 @@ async function rrAddDraftOffer() {
 // and only while there is a kept add to ask about.
 function _rrAddDraftReady() {
   try {
-    if (!rrAddDraftLoad()) return false;
+    var kept = rrAddDraftLoad();
+    if (!kept) return false;
+    // a set is opened only against the sheet: wait for a connection and for waiting saves to go out
+    if (kept.data._setGroupId && (window._offlineMode || (typeof navigator !== 'undefined' && navigator.onLine === false)
+        || (typeof window.rrOutboxCount === 'function' && window.rrOutboxCount() > 0))) return false;
     if (!state || !state.user || !state.personalSheetId) return false;
     if (window._readOnlyMode) return false;
     var app = document.getElementById('app');
@@ -2010,17 +2191,17 @@ function _rrAddDraftReady() {
     return true;
   } catch (e) { return false; }
 }
+var _rrAddDraftTries = 0;
+function _rrAddDraftTick() {
+  _rrAddDraftTries++;
+  if (_rrAddDraftAsked || _rrAddDraftMine || _rrAddDraftTries > 600) return;
+  if (_rrAddDraftTries > 20 && !rrAddDraftLoad(true)) return;
+  if (_rrAddDraftReady()) { rrAddDraftOffer(); return; }
+  setTimeout(_rrAddDraftTick, 1500);
+}
 (function () {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  var tries = 0;
-  function tick() {
-    tries++;
-    if (_rrAddDraftAsked || _rrAddDraftMine || tries > 600) return;
-    if (tries > 20 && !rrAddDraftLoad(true)) return;
-    if (_rrAddDraftReady()) { rrAddDraftOffer(); return; }
-    setTimeout(tick, 1500);
-  }
-  setTimeout(tick, 2500);
+  setTimeout(_rrAddDraftTick, 2500);
   // A picture chooser (camera or library) opening is the moment the phone may
   // close the page: note it with the add, so a resumed add can say the last
   // picture did not come through. A chosen file clears the note.
