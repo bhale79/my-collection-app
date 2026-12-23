@@ -722,8 +722,8 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <!-- identify-modal is built dynamically by wizard.js -->
 </div>
 
-<script src="./version.js?v=2237"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
-<script src="./config.js?v=4231d3cacd8b"></script>
+<script src="./version.js?v=2238"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
+<script src="./config.js?v=76de9e0a8039"></script>
 <script src="./store-links.js?v=f440841321ad"></script>   <!-- v0.9.2039: the last stop for every outgoing link (store codes) -->
 <script src="./cott-anchors.js?v=4f5139ad71e2"></script>
 <script src="./type-groups.js?v=fb5684d7a356"></script>
@@ -732,7 +732,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./a11y-config.js?v=8a0411d39944"></script>
 <script src="./a11y.js?v=420742bacd28"></script>
 <script src="./wizard-utils.js?v=964490edd514"></script>
-<script src="./app.js?v=cbff6137eb8c"></script>
+<script src="./app.js?v=3345f82a06cd"></script>
 <script src="./collections.js?v=5909caa57010"></script>
 <script src="./write-outbox.js?v=74b4a5886114"></script>
     <script src="./sheets.js?v=9de80d730369"></script>
@@ -770,7 +770,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./onboarding-config.js?v=f4d8c808a0b7"></script>
 <script src="./gmail-help.js?v=bcfdafd3ec36"></script>
 <script src="./onboarding.js?v=f7192bc21931"></script>
-<script src="./vault.js?v=daf6ee4431fc"></script>
+<script src="./vault.js?v=9b7626710692"></script>
 <script src="./research.js?v=9799a8a568b8"></script>
 <script src="./ai-id.js?v=6017e0708fd6"></script>
 <script src="./era-badges-config.js?v=9902ddd338c1"></script>
@@ -783,8 +783,8 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./report-export.js?v=14dd0a57047b"></script>
 <script src="./report-library.js?v=e9d9c0b2d43e"></script>
 <script src="./prefs.js?v=8607308f8a7c"></script>
-<script src="./import-core.js?v=7dc1665f2b8b"></script>
-<script src="./import-ui.js?v=4f77ac27bdf6"></script>
+<script src="./import-core.js?v=36b36479db2c"></script>
+<script src="./import-ui.js?v=8cfafb69c3fe"></script>
 <script src="./appearance.js?v=cd78ba77ef3f"></script>
 <script src="./logo-cards.js?v=cde83b79e6a8"></script>
 <script src="./look-sync.js?v=1f13603041d3"></script>
@@ -839,7 +839,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 // The _swReloaded flag prevents reload loops.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2237').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=2238').then((reg) => {
       // ── v0.9.1758: a waiting worker is OFFERED, never forced ────────────
       // This block used to post SKIP_WAITING the moment a new worker reached
       // "installed", and sw.js called skipWaiting() in its own install on top

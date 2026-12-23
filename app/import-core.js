@@ -1246,6 +1246,20 @@ function rrImpTriage(items, lookups) {
           });
         });
       }
+      // 2026-12-22 (numforms): the Add screen's other ways of writing a number —
+      // MTH 30-20403 → 30-20403-1, Micro-Trains 20350 → 020 00 350, K-Line 648202 →
+      // K648202, RK-2005LP → 30-2005-1 (rrNumFormRows, app.js; lookups.formsFor keeps
+      // the collector's maker — the row's own, else the one confirmed for its tab).
+      // Offers only, like every "Did you mean".
+      if (lookups && typeof lookups.formsFor === 'function') {
+        var seenF = {};
+        dym.forEach(function (m) { seenF[rrImpNormCell(m.itemNum) + '|' + (m._era || '')] = 1; });
+        (lookups.formsFor(num, { manufacturer: hints.manufacturer, tab: it.srcTab || '' }) || []).forEach(function (m) {
+          var k = rrImpNormCell(m.itemNum) + '|' + (m._era || '');
+          if (seenF[k] || dym.length >= 6) return;
+          seenF[k] = 1; dym.push(m);
+        });
+      }
       res.unmatched.push({ item: it, didYouMean: dym });
     }
   });

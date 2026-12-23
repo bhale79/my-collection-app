@@ -1309,6 +1309,8 @@ function _impAnswer(qi, oi) {
 }
 
 // ── Staging + triage ────────────────────────────────────────────
+// numforms: rrNumFormIndex over the whole catalog, built once per catalog index
+var _impFormIdx = null;
 function _impStage() {
   var live = _imp.tabs.filter(function (t) { return !_imp.skipTabs[t.name]; });
   var staged = [];
@@ -1440,6 +1442,23 @@ function _impStage() {
       return list;
     },
     baseOf: (typeof baseItemNum === 'function') ? baseItemNum : function (n) { return n; },
+    // 2026-12-22 (numforms): the catalog rows that are this number written another
+    // way (rrNumFormRows, app.js). Whether a row's maker fits is rrNumFormFits
+    // (app.js) — the same one rule the community check uses.
+    formsFor: function (num, hints) {
+      if (typeof rrNumFormRows !== 'function') return [];
+      var all = state.masterByItemAll || state.masterByItem;
+      if (!all) return [];
+      if (!_impFormIdx || _impFormIdx.of !== all) _impFormIdx = { of: all, idx: (typeof rrNumFormIndex === 'function') ? rrNumFormIndex(all) : null };
+      var byUpper = _impFormIdx.upper || (_impFormIdx.upper = (function () {
+        var m = new Map(); all.forEach(function (v, k) { var u = String(k).trim().toUpperCase(); var b = m.get(u); if (!b) { b = []; m.set(u, b); } b.push.apply(b, v || []); }); return m;
+      })());
+      // the row's own maker, else the maker confirmed for its whole tab (the same order the save uses)
+      var mfr = String((hints && hints.manufacturer) || (hints && hints.tab && _imp.tabMaker && _imp.tabMaker[hints.tab]) || '').trim();
+      return rrNumFormRows(num, function (n) { return byUpper.get(String(n).trim().toUpperCase()) || []; }, _impFormIdx.idx)
+        .filter(function (h) { return typeof rrNumFormFits === 'function' && rrNumFormFits(mfr, h.row, h.rule); })
+        .map(function (h) { return h.row; });
+    },
   };
   // Non-train tabs never hit the catalog — straight to manual.
   var trains = staged.filter(function (it) { return it.tabClass === 'trains'; });
@@ -2177,17 +2196,22 @@ function _impNearMissGroups() {
     if (!u.didYouMean || !u.didYouMean.length) return;
     var num = rrImpNormCell(u.item.itemNum);
     if (!num) return;
-    if (!byNum[num]) { byNum[num] = { num: num, items: [], candidates: [] }; out.push(byNum[num]); }
-    byNum[num].items.push(u);
+    // numforms review S6: grouped by number AND maker — the offers depend on the
+    // maker, and one pick is applied to every row in a group, so a K-Line 648202
+    // and a Lionel 648202 must never share one pick.
+    var mk = String(u.item.manufacturer || (_imp.tabMaker && _imp.tabMaker[u.item.srcTab]) || '').trim();
+    var key = num + '|' + ((typeof rrMakerKey === 'function' && rrMakerKey(mk)) || mk.toLowerCase());
+    if (!byNum[key]) { byNum[key] = { key: key, num: num, items: [], candidates: [] }; out.push(byNum[key]); }
+    byNum[key].items.push(u);
     u.didYouMean.forEach(function (c) {
-      if (byNum[num].candidates.indexOf(c) < 0) byNum[num].candidates.push(c);
+      if (byNum[key].candidates.indexOf(c) < 0) byNum[key].candidates.push(c);
     });
   });
   return out;
 }
-function _impNearMissPick(num, val) { _imp.nearMissPicks[num] = val; }
+function _impNearMissPick(key, val) { _imp.nearMissPicks[key] = val; }
 function _impNearMissKeepAll() {
-  _impNearMissGroups().forEach(function (g) { _imp.nearMissPicks[g.num] = 'mine'; });
+  _impNearMissGroups().forEach(function (g) { _imp.nearMissPicks[g.key] = 'mine'; });
   _impRender();
 }
 function _impStepNearMiss() {
@@ -2201,10 +2225,10 @@ function _impStepNearMiss() {
     '<div class="imp-row" style="margin-bottom:0.5rem"><button class="imp-btn" style="padding:0.25rem 0.6rem;font-size:0.78rem" ' +
     'onclick="_impNearMissKeepAll()">Keep all my numbers</button></div>' +
     '<div class="imp-card" style="max-height:24rem;overflow:auto">';
-  groups.forEach(function (g) {
+  groups.forEach(function (g, gi) {
     var mine = g.items[0].item;
-    var pick = _imp.nearMissPicks[g.num] || 'mine';
-    var nm = 'nm-' + g.num.replace(/[^A-Za-z0-9]/g, '');
+    var pick = _imp.nearMissPicks[g.key] || 'mine';
+    var nm = 'nm-' + gi + '-' + g.num.replace(/[^A-Za-z0-9]/g, '');
     html += '<div style="padding:0.45rem 0;border-bottom:1px solid var(--border,#444)">' +
       '<div style="font-weight:600;font-size:0.85rem">' + _impEsc(g.num) +
       (g.items.length > 1 ? ' <span class="imp-muted">\u00d7' + g.items.length + ' rows</span>' : '') + '</div>' +
@@ -2214,14 +2238,14 @@ function _impStepNearMiss() {
       var id = nm + '-' + i;
       html += '<label for="' + id + '" style="display:flex;gap:0.45rem;align-items:flex-start;cursor:pointer;padding:0.15rem 0">' +
         '<input type="radio" id="' + id + '" name="' + nm + '"' + (pick === ('c' + i) ? ' checked' : '') +
-        ' onchange="_impNearMissPick(' + JSON.stringify(g.num).replace(/"/g, '&quot;') + ',\'c' + i + '\')" style="margin-top:0.2rem">' +
+        ' onchange="_impNearMissPick(' + JSON.stringify(g.key).replace(/"/g, '&quot;') + ',\'c' + i + '\')" style="margin-top:0.2rem">' +
         '<span style="flex:1;font-size:0.78rem">Use <strong>' + _impEsc(c.itemNum || '') + '</strong> ' +
         '<span class="imp-muted">' + _impEsc(_impEraLabel(c._era)) + ' \u00b7 ' + _impEsc(_impCandLine(c)) + '</span></span></label>';
     });
     var mid = nm + '-mine';
     html += '<label for="' + mid + '" style="display:flex;gap:0.45rem;align-items:flex-start;cursor:pointer;padding:0.15rem 0">' +
       '<input type="radio" id="' + mid + '" name="' + nm + '"' + (pick === 'mine' ? ' checked' : '') +
-      ' onchange="_impNearMissPick(' + JSON.stringify(g.num).replace(/"/g, '&quot;') + ',\'mine\')" style="margin-top:0.2rem">' +
+      ' onchange="_impNearMissPick(' + JSON.stringify(g.key).replace(/"/g, '&quot;') + ',\'mine\')" style="margin-top:0.2rem">' +
       '<span style="flex:1;font-size:0.78rem">Keep <strong>' + _impEsc(g.num) + '</strong> ' +
       '<span class="imp-muted">as my own entry</span></span></label></div>';
   });
@@ -2234,7 +2258,7 @@ function _impApplyNearMiss() {
   var groups = _impNearMissGroups();
   var fixed = 0, kept = 0;
   groups.forEach(function (g) {
-    var pick = _imp.nearMissPicks[g.num] || 'mine';
+    var pick = _imp.nearMissPicks[g.key] || 'mine';
     if (pick === 'mine') { kept += g.items.length; return; }
     var cand = g.candidates[parseInt(String(pick).slice(1), 10)];
     if (!cand) { kept += g.items.length; return; }

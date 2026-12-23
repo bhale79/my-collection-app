@@ -2269,6 +2269,126 @@ function rrCustomRunRunKey(row) {
 }
 if (typeof window !== 'undefined') { window.rrCustomRunRow = rrCustomRunRow; window.rrCustomRunNumber = rrCustomRunNumber; window.rrNumCarTwin = rrNumCarTwin; window.rrCustomRunRunKey = rrCustomRunRunKey; }
 
+// ── 2026-12-22 (numforms) — THE OTHER WAYS THE CATALOG MAY WRITE A NUMBER ─────
+// [stated] Brad 2026-12-22 18:44 ET "Let do that" → 18:46 "Yes"
+// (PLAN_2026-12-22_NUMBER_FORMS_IMPORT_COMMUNITY). The 823 community items marked
+// "not in the catalog" held ~64 that ARE in it, written another way: MTH 30-20403
+// (the catalog's 30-20403-1), Micro-Trains 20350 (020 00 350), K-Line 648202
+// (K648202), MTH RK-2005LP (30-2005-1). The Add screen's list finds most of these;
+// Import a Spreadsheet's "Did you mean" and the community check (vault.js) did not.
+// Three SHORT FORMS join the twins above, each only for the catalogs named in
+// RR_NUM_SHORT_FORM_ERAS (config.js) — a K648202 is never a Lionel number:
+//   • kPrefix       — K-Line numbers typed without their K (648202, 641-5101)
+//   • mtSpaced      — a 5-digit Micro-Trains number (20350 = 020 00 350)
+//   • versionEnding — an MTH number typed without its one-digit ending
+//                     (30-20403 = 30-20403-1; -0 / -1 / -3 are versions of ONE item)
+// Like every twin it is a FALLBACK: callers ask only when nothing answers to the
+// number as written, and it OFFERS — the collector chooses (RR_ADD_TYPED).
+//   • rrNumShortForms(typed)        — [{ num, rule }] for kPrefix / mtSpaced
+//   • rrNumShortFormTwin(row, typed)— the rule name when the catalog ROW is the
+//                                     typed number in one of the short forms, else ''
+//   • rrNumFormIndex(nums)          — the lookups the next one needs, built once
+//                                     from every catalog number (any iterable)
+//   • rrNumFormRows(typed, rowsOf, idx) — [{ row, rule }]: the catalog rows that are
+//                                     the typed number written ANOTHER way. rule is
+//                                     'zero' (01511 = 1511), 'dash' (K-675402 = K675402),
+//                                     'roadEnding' (Atlas 6502-2 = 6502), 'oldSpelling'
+//                                     (MTH RK-2005LP = 30-2005-1) or a short-form rule.
+//                                     rowsOf(num) gives the rows stored under a number
+//                                     as written.
+//   • rrNumFormFits(maker, row, rule) — may this answer count for an item whose maker
+//                                     is `maker`? 'zero' and 'dash' are spellings any
+//                                     catalog uses, so they pass unless the makers
+//                                     disagree (as an exact match would). Every other
+//                                     rule belongs to ONE maker's catalog, so it counts
+//                                     only when the maker is NAMED and is that maker —
+//                                     never a blank, "Other", "Unknown" or "Premier".
+// The rule lives here and nowhere else — numforms_tests scans for a second copy.
+function rrNumShortForms(typed) {
+  var s = String(typed == null ? '' : typed).trim(), out = [];
+  if (/^\d[\d-]*\d$/.test(s) && s.length >= 4) { out.push({ num: 'K' + s, rule: 'kPrefix' }); out.push({ num: 'K-' + s, rule: 'kPrefix' }); }
+  if (/^\d{5}$/.test(s)) {
+    out.push({ num: '0' + s.slice(0, 2) + ' 00 ' + s.slice(2), rule: 'mtSpaced' });
+    out.push({ num: '0' + s.slice(0, 2) + '00' + s.slice(2), rule: 'mtSpaced' });
+  }
+  return out;
+}
+function _rrNumShortEras(rule) {
+  var E = (typeof RR_NUM_SHORT_FORM_ERAS !== 'undefined' && RR_NUM_SHORT_FORM_ERAS) ? RR_NUM_SHORT_FORM_ERAS : {};
+  return Array.isArray(E[rule]) ? E[rule] : [];
+}
+function rrNumShortFormTwin(row, typed) {
+  if (!row || typeof row !== 'object') return '';
+  var x = String(row.itemNum == null ? '' : row.itemNum).trim().toUpperCase();
+  var y = String(typed == null ? '' : typed).trim();
+  if (!x || !y || x === y.toUpperCase()) return '';
+  var era = String(row._era || '');
+  var hit = '';
+  rrNumShortForms(y).forEach(function (f) {
+    if (!hit && f.num.toUpperCase() === x && _rrNumShortEras(f.rule).indexOf(era) >= 0) hit = f.rule;
+  });
+  if (hit) return hit;
+  // an MTH ending: ONE digit after the typed number, which itself already has its dash (30-20403)
+  var m = x.match(/^(.*\d)-(\d)$/);
+  if (m && /^[A-Z0-9]+-\d+$/.test(y.toUpperCase()) && m[1] === y.toUpperCase() && _rrNumShortEras('versionEnding').indexOf(era) >= 0) return 'versionEnding';
+  return '';
+}
+function rrNumFormIndex(nums) {
+  var idx = { byZero: new Map(), byDash: new Map(), byBase: new Map() };
+  var put = function (map, k, n) { if (!k) return; var b = map.get(k); if (!b) { b = []; map.set(k, b); } if (b.indexOf(n) < 0) b.push(n); };
+  var each = function (n) {
+    n = String(n == null ? '' : n).trim(); if (!n) return;
+    var u = n.toUpperCase();
+    var z = rrNumZeroKey(u); if (z !== u) put(idx.byZero, z, n);
+    var d = rrNumDashKey(u); if (d !== u) put(idx.byDash, d, n);
+    var e = u.match(/^(.*\d)-(\d)$/); if (e) put(idx.byBase, e[1], n);
+  };
+  // a Map gives (rows, number), a Set (number, number), an array (number, position)
+  if (nums && typeof nums.forEach === 'function') nums.forEach(function (v, k) { each(typeof k === 'string' ? k : v); });
+  return idx;
+}
+function rrNumFormRows(typed, rowsOf, idx) {
+  var y = String(typed == null ? '' : typed).trim();
+  if (!y || typeof rowsOf !== 'function') return [];
+  var U = y.toUpperCase(), out = [], seen = [];
+  var cand = {};
+  var want = function (n) { if (n) cand[String(n)] = 1; };
+  rrNumShortForms(y).forEach(function (f) { want(f.num); });
+  if (typeof rrNumOtherSpellings === 'function') rrNumOtherSpellings(y).forEach(function (o) { want(o.num); });
+  want(rrNumSuffixBase(y));                     // Atlas 6502-2 → 6502 (rrNumLooseTwin decides)
+  want(rrNumDashKey(y));                        // K-675402 → K675402
+  if (rrNumZeroKey(y) !== y) want(rrNumZeroKey(y));   // 01511 → 1511 (the Office dropped the zeros)
+  if (idx) {
+    [idx.byZero.get(rrNumZeroKey(U)), idx.byDash.get(rrNumDashKey(U)), idx.byBase.get(U)].forEach(function (list) { (list || []).forEach(want); });
+  }
+  Object.keys(cand).forEach(function (n) {
+    (rowsOf(n) || []).forEach(function (row) {
+      if (!row || seen.indexOf(row) >= 0) return;
+      var rule = '', x = String(row.itemNum == null ? '' : row.itemNum).trim().toLowerCase(), yl = U.toLowerCase();
+      if (rrNumZeroTwin(row.itemNum, y)) rule = 'zero';
+      else if (x !== yl && /^[a-z]/.test(x) && /^[a-z]/.test(yl) && rrNumDashKey(x) === rrNumDashKey(yl)) rule = 'dash';
+      else if (typeof rrNumOldSpellingTwin === 'function' && rrNumOldSpellingTwin(row, y)) rule = 'oldSpelling';
+      else if (rrNumLooseTwin(row, y)) rule = 'roadEnding';
+      else rule = rrNumShortFormTwin(row, y);
+      if (!rule) return;
+      seen.push(row); out.push({ row: row, rule: rule });
+    });
+  });
+  return out;
+}
+var RR_NUM_ANY_MAKER_FORMS = ['zero', 'dash'];
+function rrNumFormFits(maker, row, rule) {
+  if (!row || typeof row !== 'object') return false;
+  var E = (typeof ERAS !== 'undefined' && ERAS) ? ERAS : {};
+  var era = E[row._era] || {};
+  var rowMaker = String(era.manufacturer || row.manufacturer || '').trim();
+  var m = String(maker == null ? '' : maker).trim();
+  if (RR_NUM_ANY_MAKER_FORMS.indexOf(rule) >= 0) return !m || rrMakerSame(m, rowMaker);
+  var km = m ? rrMakerKey(m) : '';
+  return !!km && km === rrMakerKey(rowMaker);
+}
+if (typeof window !== 'undefined') { window.rrNumShortForms = rrNumShortForms; window.rrNumShortFormTwin = rrNumShortFormTwin; window.rrNumFormIndex = rrNumFormIndex; window.rrNumFormRows = rrNumFormRows; window.rrNumFormFits = rrNumFormFits; }
+
 // ── v0.9.1901 — THE catalog number order (Brad: "i should be seeing 004
 // first, then 4, before i see 1008") ───────────────────────────────────────
 // The Master Catalog sorted by number ONLY in Era All + Maker Any; every

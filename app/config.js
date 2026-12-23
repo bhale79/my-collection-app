@@ -7197,6 +7197,24 @@ const RR_OLD_NUMBER_ERAS = {
   railKing: ['mth_o'],
 };
 if (typeof window !== 'undefined') window.RR_OLD_NUMBER_ERAS = RR_OLD_NUMBER_ERAS;
+// 2026-12-22 (numforms; [stated] Brad 18:46 ET "Yes", PLAN_2026-12-22_NUMBER_FORMS_IMPORT_COMMUNITY)
+// — the catalogs that take a maker's SHORT way of writing a number (rrNumShortFormTwin,
+// app.js), one list per rule. A fallback only, and an offer: the collector chooses.
+//   kPrefix       — K-Line numbers typed without their K (648202 = K648202). K-Line only:
+//                   a "K" in front means nothing on any other catalog.
+//   mtSpaced      — Micro-Trains' 5-digit numbers (20350 = 020 00 350; measured 2026-12-22:
+//                   8 of 8 community items found that way, descriptions agreeing).
+//   versionEnding — MTH's one-digit endings (-0 horn, -1 Proto-Sound, -3 Proto 3) are
+//                   versions of ONE item, so 30-20403 is the catalog's 30-20403-1. NOT
+//                   Lionel (175-50, 6456-50 are other items) and NOT Atlas (its endings
+//                   are road numbers — RR_ROAD_NUMBER_ENDING_ERAS runs the other way).
+// ONE list, here.
+const RR_NUM_SHORT_FORM_ERAS = {
+  kPrefix: ['kline'],
+  mtSpaced: ['microtrains_n'],
+  versionEnding: ['mth_o', 'mth_ho', 'mth_s', 'mth_tinplate', 'mth_g'],
+};
+if (typeof window !== 'undefined') window.RR_NUM_SHORT_FORM_ERAS = RR_NUM_SHORT_FORM_ERAS;
 // 2026-11-24 (weavercr; PLAN_2026-11-24_WEAVER_CUSTOM_RUN_ROAD_NUMBERS, [stated]
 // Brad 19:07 CT "Yes") — THE CAR THAT HAS NO CATALOG NUMBER. Weaver gave its
 // custom runs (cars made for a shop or club) no number of its own: the Item

@@ -123,6 +123,7 @@ section('C  the real send');
 function sender(vaultSrc, cfg) {
   const RR = rule(cfg || CONFIG);
   const code = grab(vaultSrc, 'function _vaultInMaster(') + '\n'
+    + grab(vaultSrc, 'function _vaultMasterMatch(') + '\n'   // numforms 2026-12-22: the check that also gives back the number to send
     + grab(vaultSrc, 'function _vaultIsoDate(') + '\n'
     + grab(vaultSrc, 'function _vaultIsPartSale(') + '\n'
     + grab(vaultSrc, 'async function _vaultItemsToSend(') + '\n'

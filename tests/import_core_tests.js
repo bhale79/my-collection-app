@@ -450,7 +450,7 @@ ok('675 stays for the prewar/postwar verify (two vintage candidates)',
   ok('the picker is a real step', /nearmiss: _impStepNearMiss/.test(ui) && /function _impStepNearMiss/.test(ui));
   ok('the ambiguous picker leads into it', /function _impAfterAmbig[\s\S]{0,160}_impNearMissGroups\(\)\.length \? 'nearmiss'/.test(ui));
   ok('...and so does the era check when nothing is ambiguous', /_impAfterAmbig\(\);\s*\}/.test(ui));
-  ok('keeping your own number is the default', /_imp\.nearMissPicks\[g\.num\] \|\| 'mine'/.test(ui));
+  ok('keeping your own number is the default', /_imp\.nearMissPicks\[g\.key\] \|\| 'mine'/.test(ui));
   ok('an accepted row carries the CATALOG number', /matchedVia: 'near-miss', catalogNum: cand\.itemNum/.test(ui));
   ok('the old promise is gone from triage', !/fix-up picker comes in the next update/.test(ui));
 })();

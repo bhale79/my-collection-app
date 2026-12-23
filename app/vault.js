@@ -469,9 +469,19 @@ async function vaultConfirmOptOut() {
 // Is this number in the catalog? v0.9.640/646 rules, ONE copy: MPC items are
 // stored without the 6- prefix, a -BOX row is its item's box, and powered /
 // dummy / B-unit suffixes go through baseItemNum.
-function _vaultInMaster(itemNum, masterSet, canFlag) {
-  if (!canFlag) return true;
-  const nUp = String(itemNum || '').toUpperCase();
+function _vaultInMaster(itemNum, masterSet, canFlag, maker) {
+  return _vaultMasterMatch(itemNum, masterSet, canFlag, maker).inMaster;
+}
+// { inMaster, num } — num is the number to SEND: the number as the collector wrote
+// it when the catalog has it that way, else the catalog's own number when exactly
+// ONE catalog number answers to another form of it (30-20403 → 30-20403-1), so the
+// Market never splits one item across two spellings. Two or more answers
+// (30-2229 → 30-2229-0 and 30-2229-1) is a choice only the collector can make,
+// so it stays out, as before 2026-12-22.
+function _vaultMasterMatch(itemNum, masterSet, canFlag, maker) {
+  const typed = String(itemNum || '').trim();
+  if (!canFlag) return { inMaster: true, num: typed };
+  const nUp = typed.toUpperCase();
   const _forms = [nUp];
   const _noBox = nUp.replace(/-BOX$/, '');
   if (_noBox !== nUp) _forms.push(_noBox);
@@ -483,7 +493,28 @@ function _vaultInMaster(itemNum, masterSet, canFlag) {
   } catch (e) {}
   const _all = [];
   _forms.forEach(function (f) { rrNumSpellings(f).forEach(function (x) { _all.push(x); }); });
-  return _all.some(function (f) { return masterSet.has(f); });
+  if (_all.some(function (f) { return masterSet.has(f); })) return { inMaster: true, num: typed };
+  // 2026-12-22 (numforms, PLAN_2026-12-22_NUMBER_FORMS_IMPORT_COMMUNITY): the number
+  // written another way — the Add screen's own rules (rrNumFormRows, app.js): MTH
+  // 30-20403 = the catalog's 30-20403-1, Micro-Trains 20350 = 020 00 350, K-Line 648202
+  // = K648202, RK-2005LP = 30-2005-1, a leading zero, a letters' dash. Whether the
+  // row's maker fits is rrNumFormFits (app.js) — the one maker rule for other forms.
+  const no = { inMaster: false, num: typed };
+  if (typeof rrNumFormRows !== 'function' || typeof rrNumFormFits !== 'function') return no;
+  // a number the app made (a sheet, a paper item, a section) is never a catalog number written another way
+  if (typeof rrIsAppMadeNumber === 'function' && rrIsAppMadeNumber(_noBox)) return no;
+  const _look = masterSet.rows ? { rows: masterSet.rows, idx: masterSet.formIdx || (masterSet.formIdx = rrNumFormIndex(masterSet.rows)) }
+    : (masterSet.src ? _vaultFormLookup(masterSet) : null);
+  if (!_look) return no;
+  const _nums = [];
+  rrNumFormRows(_noBox, function (n) { return _look.rows.get(String(n).trim().toUpperCase()) || []; }, _look.idx)
+    .forEach(function (h) {
+      if (!rrNumFormFits(maker, h.row, h.rule)) return;
+      const cn = String(h.row.itemNum == null ? '' : h.row.itemNum).trim();
+      if (cn && _nums.indexOf(cn) < 0) _nums.push(cn);
+    });
+  // a box keeps its -BOX on the catalog's number (30-20403-BOX → 30-20403-1-BOX), as an exact match keeps it
+  return _nums.length === 1 ? { inMaster: true, num: _nums[0] + typed.slice(_noBox.length) } : no;
 }
 
 // A sale's date as YYYY-MM-DD. The Sold sheet answers a Sheets serial
@@ -605,7 +636,8 @@ async function _vaultItemsToSend() {
       const itemNum = String(pd.itemNum || parts[0] || '').trim();
       if (!itemNum) continue;
       const variation = String(pd.variation !== undefined && pd.variation !== null ? pd.variation : (parts[1] || ''));
-      const inMaster = _vaultInMaster(itemNum, masterSet, canFlag);
+      const _match = _vaultMasterMatch(itemNum, masterSet, canFlag, makerOf(pd));
+      const inMaster = _match.inMaster;
       // Market rows still need a condition; a not-in-master row goes anyway so
       // the catalog review can see it.
       if (!pd.condition && inMaster) continue;
@@ -614,7 +646,7 @@ async function _vaultItemsToSend() {
       // never goes to the catalog review. rrIsAppMadeNumber (config.js).
       if (!inMaster && rrIsAppMadeNumber(itemNum)) continue;
       const item = {
-        item_num:     itemNum,
+        item_num:     _match.num,
         variation:    variation,
         condition:    pd.condition    || '',
         est_worth:    parseFloat(pd.userEstWorth || pd.estWorth || pd.est_worth || 0),
@@ -647,9 +679,10 @@ async function _vaultItemsToSend() {
       const itemNum = String(sd.itemNum || '').trim();
       const price = parseFloat(String(sd.salePrice == null ? '' : sd.salePrice).replace(/[$,\s]/g, '')) || 0;
       if (!itemNum || !(price > 0) || !sd.condition) continue;
-      if (!_vaultInMaster(itemNum, masterSet, canFlag)) continue;
+      const _sMatch = _vaultMasterMatch(itemNum, masterSet, canFlag, makerOf(sd));
+      if (!_sMatch.inMaster) continue;
       items.push({
-        item_num:     itemNum,
+        item_num:     _sMatch.num,
         variation:    String(sd.variation == null ? '' : sd.variation),
         condition:    String(sd.condition),
         est_worth:    0,
@@ -689,10 +722,14 @@ if (typeof window !== 'undefined') { window.vaultWatchStart = vaultWatchStart; w
 // absence could cause a false "not in our catalog" flag.
 async function _vaultMasterSet() {
   const set = new Set();
+  // numforms: the lists each number came from, kept so the rows under a number can
+  // be built ONCE, and only when a number is first missed (_vaultFormRows)
+  const src = [];
   let loaded = false;
-  const add = (arr) => {
+  const add = (arr, era) => {
     let n = 0;
     (arr || []).forEach((m) => { if (m && m.itemNum) { set.add(String(m.itemNum).trim().toUpperCase()); n++; } });
+    if (n) src.push({ arr: arr, era: era || ((typeof _currentEra !== 'undefined') ? _currentEra : '') });
     return n;
   };
   if (typeof state !== 'undefined') { if (add(state.masterData) > 0) loaded = true; }
@@ -700,11 +737,36 @@ async function _vaultMasterSet() {
     const curEra = (typeof _currentEra !== 'undefined') ? _currentEra : null;
     for (const era of REAL_ERA_IDS) {
       if (era === curEra) continue;
-      try { add(await idbGet('lv_master_cache_' + era)); } catch (e) {}
+      try { add(await idbGet('lv_master_cache_' + era), era); } catch (e) {}
     }
   }
   set.loaded = loaded;
+  set.src = src;
   return set;
+}
+// Upper-case number → the catalog rows under it, and rrNumFormIndex over them —
+// built on the first number that misses, then KEPT across sends while the catalog
+// lists are the same (same catalogs, same lengths, same first and last number): the
+// watcher sends as often as once a minute, and building these from 165,000 rows
+// takes a few hundred milliseconds. A row already carrying its _era is used as is.
+let _vaultFormCache = null;
+function _vaultFormLookup(set) {
+  const sig = (set.src || []).map(function (s) {
+    const a = s.arr || [], f = a[0] || {}, l = a[a.length - 1] || {};
+    return s.era + ':' + a.length + ':' + f.itemNum + ':' + l.itemNum;
+  }).join('|');
+  if (_vaultFormCache && _vaultFormCache.sig === sig) return _vaultFormCache;
+  const rows = new Map();
+  (set.src || []).forEach(function (s) {
+    (s.arr || []).forEach(function (m) {
+      if (!(m && m.itemNum)) return;
+      const k = String(m.itemNum).trim().toUpperCase();
+      let b = rows.get(k); if (!b) { b = []; rows.set(k, b); }
+      b.push(m._era ? m : { itemNum: m.itemNum, _era: s.era || '', manufacturer: m.manufacturer || '' });
+    });
+  });
+  _vaultFormCache = { sig: sig, rows: rows, idx: rrNumFormIndex(rows) };
+  return _vaultFormCache;
 }
 
 

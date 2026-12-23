@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2247';
+const CACHE_NAME = 'mca-v2248';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,8 +43,8 @@ const STAMPS = {
   './app.css': '23e4ee8732f1',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2237',
-  './config.js': '4231d3cacd8b',
+  './version.js': '2238',
+  './config.js': '76de9e0a8039',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': '4f5139ad71e2',
   './type-groups.js': 'fb5684d7a356',
@@ -53,7 +53,7 @@ const STAMPS = {
   './a11y-config.js': '8a0411d39944',
   './a11y.js': '420742bacd28',
   './wizard-utils.js': '964490edd514',
-  './app.js': 'cbff6137eb8c',
+  './app.js': '3345f82a06cd',
   './collections.js': '5909caa57010',
   './write-outbox.js': '74b4a5886114',
   './sheets.js': '9de80d730369',
@@ -90,7 +90,7 @@ const STAMPS = {
   './onboarding-config.js': 'f4d8c808a0b7',
   './gmail-help.js': 'bcfdafd3ec36',
   './onboarding.js': 'f7192bc21931',
-  './vault.js': 'daf6ee4431fc',
+  './vault.js': '9b7626710692',
   './research.js': '9799a8a568b8',
   './ai-id.js': '6017e0708fd6',
   './era-badges-config.js': '9902ddd338c1',
@@ -103,8 +103,8 @@ const STAMPS = {
   './report-export.js': '14dd0a57047b',
   './report-library.js': 'e9d9c0b2d43e',
   './prefs.js': '8607308f8a7c',
-  './import-core.js': '7dc1665f2b8b',
-  './import-ui.js': '4f77ac27bdf6',
+  './import-core.js': '36b36479db2c',
+  './import-ui.js': '8cfafb69c3fe',
   './appearance.js': 'cd78ba77ef3f',
   './logo-cards.js': 'cde83b79e6a8',
   './look-sync.js': '1f13603041d3',
