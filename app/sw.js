@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2248';
+const CACHE_NAME = 'mca-v2249';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -40,10 +40,10 @@ const CACHE_NAME = 'mca-v2248';
 // check every stamp against the real bytes, so a stale stamp cannot ship.
 // ── STAMPS — written by tools/stamps.js, never by hand ──
 const STAMPS = {
-  './app.css': '23e4ee8732f1',
+  './app.css': '473cb20148de',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2238',
+  './version.js': '2239',
   './config.js': '76de9e0a8039',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': '4f5139ad71e2',

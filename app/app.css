@@ -2543,6 +2543,15 @@ html[data-theme="high-contrast"] button[style*="#e74c3c"], html[data-theme="high
   display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;
 }
 #rr-filter-sheet #hierarchy-chips button { min-height: 40px; }
+/* 2026-12-26 (phonefilters, report #89: "needs another drop down to choose steam,
+   diesel"): the sheet IS the Filters window, so Maker / Scale / Era / Type / More show
+   in it at once. The narrow-screen fold further down (idle chips behind one Filters
+   button) is for the row on the page; in here it hid Type behind a second Filters. */
+#rr-filter-sheet #hierarchy-chip-row .ph-idle { display: inline-flex !important; }
+#rr-filter-sheet #hierarchy-chip-row #ph-filters-btn { display: none !important; }
+/* The search box grows sideways in the page's row; in the window the row is a COLUMN, so
+   the same grow made it 200+ px TALL on a phone held sideways and pushed every chip out. */
+#rr-filter-sheet #browse-search-wrap { flex: 0 0 auto !important; }
 #rr-filter-sheet #hierarchy-chip-row .ph-clear {
   order: 99; margin-left: auto; min-height: 40px;
 }

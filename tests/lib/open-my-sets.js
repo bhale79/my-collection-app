@@ -4,7 +4,7 @@
 // that should just be a filter not its own thing" → "what about under
 // collections"). The title-row "🎁 My Sets (n)" button is gone; My Sets opens
 // from the "Sets (n)" line in the Type list's "My Collection" section:
-//   phone     the title's Filters → the sheet's Filters → Type → Sets (n)
+//   phone     the title's Filters → Type → Sets (n)
 //   computer  the Type chip (or the pill) → Sets (n)
 // Every suite and walk that opens My Sets comes here, so a change to the route
 // is made once. Real taps only, each checked for being on screen first, so a
@@ -23,8 +23,8 @@ async function openTypeList(pg) {
   if (await pg.evaluate(() => typeof rrIsPhone === 'function' && rrIsPhone())) {
     if (!(await tapText(pg, '#rr-filter-btn', 'Filters'))) return false;
     await wait(pg, 200);
-    await tapText(pg, '#rr-filter-sheet #hierarchy-chips button', 'Filters'); await wait(pg, 150);
-    const ok = await tapText(pg, '#ph-more-menu button', '^Type'); await wait(pg, 200);
+    // phonefilters 2026-12-26: Type (or the pill in its place) is in the sheet itself
+    const ok = await tapText(pg, '#rr-filter-sheet #hierarchy-chips button', '^(Type|Sets)'); await wait(pg, 200);
     return ok;
   }
   const ok = await tapText(pg, '#hierarchy-chips button', '^(Type|Sets)'); await wait(pg, 200);
