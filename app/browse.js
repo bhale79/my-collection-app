@@ -1677,7 +1677,12 @@ function _renderHierarchyChips() {
     return !!v && v !== 'any' && v !== 'items' && String(v).indexOf('Any ') !== 0 && String(v).indexOf('All ') !== 0;
   };
   // An active pill: its own \u00d7 clears just that one, without touching the rest.
+  // 2026-12-26 (filteron): on a phone this row is inside the Filters window, so the
+  // Filters button on the page repeats these same words — taken from here, never
+  // worked out a second time.
+  var _onWords = [];
   var _pillOn = function (label, clearFn, openFn) {
+    _onWords.push(String(label == null ? '' : label));
     return '<span style="' + chipOn + '">' +
       '<button type="button" onclick="' + openFn + '" style="border:none;background:none;color:#fff;font:inherit;cursor:pointer;padding:0">' +
       _rrEscAttr(label) + '</button>' +
@@ -1770,6 +1775,8 @@ function _renderHierarchyChips() {
     '\u2637 Filters' + (onCount ? ' <span style="background:' + _FON + ';color:#fff;border-radius:999px;padding:0 0.35rem;font-size:0.68rem">' + onCount + '</span>' : '') + '</button>';
 
   host.innerHTML = html;
+  window._rrFiltersOn = _onWords;
+  try { _rrFilterBtnSync(); } catch (eFo) {}
 }
 function _rrEscAttr(v) {
   return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -1923,7 +1930,8 @@ function _clearHierarchyFilters() {
   // v0.9.1915 (Brad): Clear clears FILTERS. The section you are looking at
   // is not one, so it stays where it is.
   st.manufacturer = 'any'; st.scale = 'any'; st.era = 'any';
-  try { state.filters.ownMaker = ''; state.filters.subCollection = ''; state.filters.subType = ''; state.filters.group = ''; } catch (eOM) {}   // v0.9.1513/1521/2037
+  try { state.filters.ownMaker = ''; state.filters.subCollection = ''; state.filters.subType = ''; state.filters.group = '';   // v0.9.1513/1521/2037
+    state.filters.imported = ''; state.filters.needsDetails = ''; } catch (eOM) {}   // 2026-12-26 (filteron): counted by Clear, so cleared by it
   _phSave(st);
   var _ftSel = document.getElementById('filter-type');
   if (_ftSel) _ftSel.value = '';
@@ -6781,9 +6789,12 @@ function _rrBrowseCore(_co) {
         ? _rrEscAttr(state.filters.group) + ' \u00b7 ' + _ownedGroupCount(state, state.filters.group).toLocaleString() + ' of ' : '';
       _tSpan.innerHTML = 'My Collection List '
         + '<span style="font-family:var(--font-body);font-size:0.8rem;color:var(--text-dim);font-weight:400;letter-spacing:0;text-transform:none">'
-        + _grpTitle + _itemCount.toLocaleString() + ' item' + (_itemCount !== 1 ? 's' : '')
-        + (!_grpTitle && _pieceCount > _itemCount ? ' · ' + _pieceCount.toLocaleString() + ' pieces (powered/dummy pairs count once)' : '')
+        + '<span id="rr-shown-of">' + _grpTitle + '</span>' + _itemCount.toLocaleString() + ' item' + (_itemCount !== 1 ? 's' : '')
+        + (!_grpTitle && _pieceCount > _itemCount ? '<span id="rr-title-pieces"> · ' + _pieceCount.toLocaleString() + ' pieces (powered/dummy pairs count once)</span>' : '')
         + '</span>';
+      // 2026-12-26 (filteron): what the phone's "3 of 226 items" is painted from (_rrShownOfPaint)
+      window._rrShown = { n: displayTotal, others: _secRowCount, all: _itemCount, grp: _grpTitle };
+      _rrShownOfPaint();
     }
   } else {
     var _le2 = document.getElementById('coll-icon-legend');
@@ -7547,21 +7558,79 @@ function _rrFilterBtnSync() {
   var phone = false;
   try { phone = (typeof rrIsPhone === 'function') ? rrIsPhone() : (window.innerWidth || 0) <= RR_PHONE.maxWidth; } catch (e) { phone = false; }
   var btn = document.getElementById('rr-filter-btn');
-  if (!phone) { if (btn) btn.remove(); return; }
-  if (btn) return;
-  var host = title.querySelector('.qa-tr-actions') || title.lastElementChild || title;
-  btn = document.createElement('button');
-  btn.id = 'rr-filter-btn';
-  btn.className = 'btn';
-  btn.setAttribute('onclick', '_rrFilterSheetOpen()');
-  btn.style.cssText = 'display:flex;align-items:center;gap:0.3rem;font-size:0.76rem;padding:0.35rem 0.6rem;min-height:38px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text-mid);font-family:var(--font-body);font-weight:600;border-radius:7px;white-space:nowrap';
-  btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>Filters';
-  host.parentNode.insertBefore(btn, host);         // sits LEFT of Add / Share
+  if (!phone) { if (btn) btn.parentNode.remove(); _rrShownOfPaint(); return; }
+  if (!btn) {
+    var host = title.querySelector('.qa-tr-actions') || title.lastElementChild || title;
+    var wrap = document.createElement('span');
+    wrap.id = 'rr-filter-wrap';
+    btn = document.createElement('button');
+    btn.id = 'rr-filter-btn';
+    btn.className = 'btn';
+    btn.setAttribute('onclick', '_rrFilterSheetOpen()');
+    btn.style.cssText = 'display:flex;align-items:center;gap:0.3rem;font-size:0.76rem;padding:0.35rem 0.6rem;min-height:38px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text-mid);font-family:var(--font-body);font-weight:600;border-radius:7px;white-space:nowrap';
+    wrap.appendChild(btn);
+    host.parentNode.insertBefore(wrap, host);         // sits LEFT of Add / Share
+  }
+  // 2026-12-26 (filteron, Brad's phone: 3 trains on screen, "226 items" above them and
+  // nothing saying a filter was on): the button names what is on, with an \u00d7 beside it.
+  var on = _rrFilterWords();
+  var words = on.length ? 'Filters: ' + on[0] : 'Filters';
+  var more = on.length > 1 ? ' +' + (on.length - 1) : '';
+  if (btn.getAttribute('data-words') !== words + more) {
+    btn.setAttribute('data-words', words + more);
+    btn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span class="rr-fb-words">' + _rrEscAttr(words) + '</span>' + (more ? '<span>' + more + '</span>' : '');
+    if (on.length) btn.setAttribute('aria-label', 'Filters on: ' + on.join(', ')); else btn.removeAttribute('aria-label');
+    btn.parentNode.classList.toggle('rr-fb-on', !!on.length);
+    var x = document.getElementById('rr-filter-clear');
+    if (!on.length && x) x.remove();
+    if (on.length && !x) {
+      x = document.createElement('button');
+      x.id = 'rr-filter-clear'; x.type = 'button'; x.title = 'Clear all filters';
+      x.setAttribute('aria-label', 'Clear all filters');
+      x.setAttribute('onclick', '_rrFilterClearAll()');
+      x.textContent = '\u00d7';
+      btn.parentNode.appendChild(x);
+    }
+  }
+  _rrShownOfPaint();
+}
+// What is narrowing the list, in words: the chip row's own pills, then the search box
+// (on a phone it is inside the Filters window too).
+function _rrFilterWords() {
+  var on = (window._rrFiltersOn || []).slice();
+  var q = '';
+  try { q = (state._browseTab || 'items') === 'items' ? String(state.filters.search || '').trim() : ''; } catch (e) {}
+  if (q) on.push('\u201c' + q + '\u201d');
+  return on;
+}
+// The phone's title: "3 of 226 items" while something is on. A computer keeps its title
+// (its filter row is on the page). Rows that are not in the whole number (paper,
+// catalogs, instruction sheets) are never counted as part "of" it.
+function _rrShownOfPaint() {
+  var el = document.getElementById('rr-shown-of'), d = window._rrShown;
+  if (!el || !d) return;
+  var on = document.getElementById('rr-filter-btn') ? _rrFilterWords() : [];
+  var justGroup = !!d.grp && on.length === 1;       // a dashboard card's title says it already
+  var mine = on.length && !justGroup;
+  el.innerHTML = !mine ? d.grp
+    : (d.others || d.n > d.all) ? d.n.toLocaleString() + ' shown \u00b7 '
+    : d.n.toLocaleString() + ' of ';
+  var pc = document.getElementById('rr-title-pieces');
+  if (pc) pc.style.display = mine ? 'none' : '';
+}
+function _rrFilterClearAll() {
+  var inp = document.getElementById('browse-search'), x = document.getElementById('browse-search-clear');
+  if (inp) inp.value = '';
+  if (x) x.style.display = 'none';
+  if (String(state.filters.search || '') && typeof onPageSearch === 'function') onPageSearch('', 'browse');
+  _clearHierarchyFilters();
+  var btn = document.getElementById('rr-filter-btn'); if (btn) btn.focus();
 }
 if (typeof window !== 'undefined') {
   window._rrFilterSheetOpen = _rrFilterSheetOpen;
   window._rrFilterSheetClose = _rrFilterSheetClose;
   window._rrFilterBtnSync = _rrFilterBtnSync;
+  window._rrFilterClearAll = _rrFilterClearAll;
   window._rrCatalogPromptFit = _rrCatalogPromptFit;
   window.addEventListener('resize', function () { try { _rrFilterBtnSync(); } catch (e) {} try { _rrCatalogPromptFit(); } catch (e) {} });
 }

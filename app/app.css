@@ -2552,6 +2552,15 @@ html[data-theme="high-contrast"] button[style*="#e74c3c"], html[data-theme="high
 /* The search box grows sideways in the page's row; in the window the row is a COLUMN, so
    the same grow made it 200+ px TALL on a phone held sideways and pushed every chip out. */
 #rr-filter-sheet #browse-search-wrap { flex: 0 0 auto !important; }
+/* 2026-12-26 (filteron): the phone's Filters button while something is on — the same
+   blue as the pills in the window, the words cut with … before they push Add off. */
+#rr-filter-wrap { display: inline-flex; align-items: stretch; min-width: 0; max-width: 100%; }
+#rr-filter-wrap .rr-fb-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11rem; }
+#rr-filter-wrap.rr-fb-on #rr-filter-btn { background: #1f6391 !important; border-color: #1f6391 !important; color: #fff !important; border-radius: 8px 0 0 8px !important; min-width: 0; }
+/* the page title's own rules for a span (size, colour) stay out of the button's words */
+#page-browse #rr-filter-wrap #rr-filter-btn span { font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit; }
+#page-browse #rr-filter-wrap.rr-fb-on #rr-filter-btn span { color: #fff !important; }
+#rr-filter-clear { flex: 0 0 auto; min-width: 44px; min-height: 38px; border: 1.5px solid #1f6391; border-left: 1px solid rgba(255,255,255,0.45); border-radius: 0 8px 8px 0; background: #1f6391; color: #fff; font-size: 1.35rem; line-height: 1; cursor: pointer; padding: 0; }
 #rr-filter-sheet #hierarchy-chip-row .ph-clear {
   order: 99; margin-left: auto; min-height: 40px;
 }

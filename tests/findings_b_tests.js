@@ -131,7 +131,9 @@ async function failedWrites(pg, offline) {
   {
     const a = "    try { if (typeof _rrFilterBtnSync === 'function') _rrFilterBtnSync(); } catch (eFb) {}";
     T('P-F13 anchor present (once)', BR.split(a).length === 2);
-    const { pg } = await open(browser, PHONE, { 'browse.js': BR.replace(a, '') });
+    const a2 = '  try { _rrFilterBtnSync(); } catch (eFo) {}';   // filteron 2026-12-26: the chip row makes the button too
+    T('P-F13 second anchor present (once)', BR.split(a2).length === 2);
+    const { pg } = await open(browser, PHONE, { 'browse.js': BR.replace(a2, '').replace(a, '') });
     const r = await catalogFirst(pg);
     T('P-F13 PLANTED no Filters button on the early return → F13c would fail', !r.filterBtn, r);
     await pg.close();
