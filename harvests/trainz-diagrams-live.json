@@ -1,8 +1,8 @@
 {
 "format": "rr-trainz-diagrams-1",
-"pulled": "2026-12-21",
+"pulled": "2026-12-28",
 "source": "newwishes.trainz.com/api/parts-diagrams/summary (Trainz’s own feed); every page opened, \"Diagram not found\" pages left out",
-"count": 770,
+"count": 771,
 "diagrams": [
 {
 "n": "671|671R|2020",
@@ -311,7 +311,7 @@
 },
 {
 "n": "151",
-"t": "Lionel 151 Semaphore Signal",
+"t": "Lionel 151 Semaphore Signal1",
 "h": "lionel-151-parts-list-and-explode-view-parts-diagram"
 },
 {
@@ -3010,6 +3010,11 @@
 "h": "lionel-lti-6-18146-parts-list-and-explode-parts-diagram"
 },
 {
+"n": "618145",
+"t": "Lionel LTI 6-18145 Northern Pacific F-3A Powered",
+"h": "lionel-lti-18145-parts-list-and-exploded-view-parts-diagram"
+},
+{
 "n": "6109150050",
 "t": "Lionel LTI 6109150050 Plastic Operating Truck",
 "h": "lionel-lti-6109150050-parts-list-and-explode-view-parts-diagram"
@@ -3340,8 +3345,8 @@
 "h": "lionel-lti-6-18316-schematic-wiring-diagram"
 },
 {
-"n": "618959",
-"t": "Lionel LTI 6-18959 NYC NW-2 Diesel Switcher",
+"n": "618959|SWITCHER145C",
+"t": "Lionel LTI 6-18959 NYC NW-2 Diesel Switcher145C",
 "h": "lionel-lti-6-18959-parts-list-and-exploded-view-parts-diagram"
 },
 {
