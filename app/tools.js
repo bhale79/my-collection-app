@@ -2171,6 +2171,7 @@ async function runCompanionSuggester() {
     // this build fixes).
     var _tm = e.trig && e.trig.master;
     var _tBits = [];
+    if (_tm && e.trig.pd) _tm = rrOwnShown(_tm, e.trig.pd);   // ownwords
     if (_tm && _tm.roadName) _tBits.push(_tm.roadName);
     if (_tm && _tm.itemType) _tBits.push(_tm.itemType);
     var itemLabel = 'You have a <strong>' + rrEsc(e.trig ? e.trig.pd.itemNum : e.ownedNum) + '</strong>'
@@ -2189,7 +2190,7 @@ async function runCompanionSuggester() {
     // Colours are tokens only (--green, --green-light): tools.js sits exactly
     // on its hardcoded-colour budget, and the ratchet refuses a 149th literal.
     (e.linkOffers || []).forEach(function (o, oIdx) {
-      var _om = o.master;
+      var _om = rrOwnShown(o.master, o.pd);
       var _oBits = [];
       if (_om && _om.roadName) _oBits.push(_om.roadName);
       if (_om && _om.description) _oBits.push(_om.description);

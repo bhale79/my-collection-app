@@ -259,7 +259,8 @@ section('rule 3 — no repaint may go back to a remembered position');
   // 2026-11-03: thirteen — A Piece I Already Own, after the owned item joins the group (app-collection.js rrAddPieceStart kind 'owned').
   // 2026-11-05 (audit finding 7): fourteen — a listing made from the item page, after the For Sale save (wizard-save.js, tab 'forsale').
   // 2026-11-08 (stalepage, T-2026-11-05-01): fifteen — after Record Sale, a page still showing a copy the sale did not take (app-collection.js rrCopyLeftCollection).
-  ok('exactly the fifteen known repaint sites call the helper', mentions - 1 === 15,
+  // 2026-12-28 (ownwords): sixteen — “Put the catalog’s back” on a changed road name / description (app-collection.js rrOwnPutBack).
+  ok('exactly the sixteen known repaint sites call the helper', mentions - 1 === 16,
      'found ' + (mentions - 1) + ' call sites');
 }
 

@@ -210,7 +210,7 @@
     });
   }
   function _line(c, s) {
-    var name = (typeof rrShelveItemName === 'function') ? rrShelveItemName(s) : String(s.itemNum || '');
+    var name = (typeof rrShelveItemName === 'function') ? rrShelveItemName(s, true) : String(s.itemNum || '');
     return { ref: rrInvRef(c, s), coll: c.key, collLabel: _label(c), fullId: (typeof rrFullId === 'function') ? rrFullId(s.inventoryId, c) : String(s.inventoryId || ''),
       itemNum: String(s.itemNum || ''), name: name, condition: String(s.condition || ''), price: _round(_money(s.salePrice)), dateSold: _isoDate(s.dateSold) };
   }

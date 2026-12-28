@@ -150,6 +150,7 @@ function runCollHeader(src, dir) {
     findPD: () => ({}), _displayItemNum: it => it.itemNum, _COLL_EXTRA_COLS: [],
     rrDateTs: () => 0, rrCatalogNumberKey: ctx.K, rrCompareCatalogKeys: ctx.CK,
     _rrPdForRow: () => null, _browseRowPd: (it, p) => p,
+    rrOwnWords: r => r,   // 2026-12-28 (ownwords): nothing changed on these copies
     _collSortLevels: () => [{ col: 'num', dir: dir }],   // 2026-11-30 (multisort): the sort's levels (browse.js)
   };
   vm.createContext(c);

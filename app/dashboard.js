@@ -222,7 +222,7 @@ function rrNoWorthItems(state, withNames) {
         if (fi && fi.lead) lead = fi.lead;
       }
       if (withNames) {
-        var m = (typeof findMaster === 'function' && String(lead.era || '') !== 'Manual') ? findMaster(lead.itemNum, lead.variation, lead) : null;
+        var m = (typeof findMaster === 'function' && String(lead.era || '') !== 'Manual') ? rrOwnShown(findMaster(lead.itemNum, lead.variation, lead), lead) : null;
         name = m ? ([m.roadName, m.description].filter(Boolean).join(' — ') || m.itemType || '')
                  : (lead.masterDescription || lead.description || '');
       }
@@ -2009,7 +2009,7 @@ var PANEL_CATALOG = [
               'goToMyCollection()', null
             );
           }
-          var master = (String(pd.era || '') === 'Manual') ? null : findMaster(pd.itemNum, pd.variation, pd);   // v0.9.648 + v0.9.718 manual guard
+          var master = (String(pd.era || '') === 'Manual') ? null : rrOwnShown(findMaster(pd.itemNum, pd.variation, pd), pd);   // v0.9.648 + v0.9.718 manual guard
           // v0.9.645 (Brad): show the DESCRIPTION, not just road/type — a row
           // reading "6-22993 · Accessory" told him nothing.
           var name = master
@@ -2030,7 +2030,7 @@ var PANEL_CATALOG = [
           var idx = master ? _masterIdxOf(master) : -1;
           var _co = (typeof _ownedCompanions === 'function') ? _ownedCompanions(pd) : [];
           var groupBadge = _co.length ? ' <span style="font-size:0.72rem;color:var(--accent3);font-weight:600" title="Grouped with ' + _co.join(', ') + '">🔗 ' + _co.join(' ') + '</span>' : (pd.groupId ? ' <span style="font-size:0.55rem;color:var(--accent3);vertical-align:super" title="Grouped">🔗</span>' : '');
-          return _panelRow('', pd.itemNum + (pd.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + pd.variation + '</span>' : '') + groupBadge, name, meta,
+          return _panelRow('', pd.itemNum + (pd.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + pd.variation + '</span>' : '') + groupBadge, rrEsc(name), meta,
             (pd.inventoryId ? ("_openOwnedByInvId('" + pd.inventoryId + "')") : (idx >= 0 ? ("showItemDetailPage(" + idx + ", '" + rrJsArg(typeof rrCopyInvFor === 'function' ? rrCopyInvFor(pd.itemNum, pd.variation) : '') + "')") : 'goToMyCollection()')), pd
           );
         }).join('') || '<div class="empty-state"><p>No items yet</p></div>';
@@ -2096,14 +2096,14 @@ var PANEL_CATALOG = [
         .sort(function(a, b) { return (parseFloat(b.askingPrice) || 0) - (parseFloat(a.askingPrice) || 0); })
         .slice(0, DASH_LIST_MAX)
         .map(function(fs) {
-          var master = findMaster(fs.itemNum, '', fs) || {};
+          var master = rrOwnShown(findMaster(fs.itemNum, '', fs) || {}, fs);
           var name = master.roadName || master.itemType || '';
           var price = fs.askingPrice ? _currencySymbol() + parseFloat(fs.askingPrice).toLocaleString() : 'No price';
           var idx = master ? _masterIdxOf(master) : -1;
           // v0.9.919: personalData is keyed by inventoryId (Phase 3) — the old
           // itemNum|variation lookup silently returned {} so photos never showed.
           var pd = (fs.inventoryId && state.personalData[fs.inventoryId]) || {};
-          return _panelRow('🏷️', fs.itemNum + (fs.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + fs.variation + '</span>' : ''), name, price,
+          return _panelRow('🏷️', fs.itemNum + (fs.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + fs.variation + '</span>' : ''), rrEsc(name), price,
             (fs.inventoryId ? ("_openOwnedByInvId('" + fs.inventoryId + "')") : (idx >= 0 ? ("showItemDetailPage(" + idx + ", '" + rrJsArg(typeof rrCopyInvFor === 'function' ? rrCopyInvFor(fs.itemNum, fs.variation) : '') + "')") : 'showPage(\'forsale\', document.querySelector(\'.nav-item[onclick*=buildForSalePage]\'));buildForSalePage();')),
             pd
           );
@@ -2123,7 +2123,7 @@ var PANEL_CATALOG = [
         .sort(function(a, b) { return b._val - a._val; })
         .slice(0, DASH_LIST_MAX)
         .map(function(pd) {
-          var master = (String(pd.era || '') === 'Manual') ? null : findMaster(pd.itemNum, pd.variation, pd);   // v0.9.648 + v0.9.718 manual guard
+          var master = (String(pd.era || '') === 'Manual') ? null : rrOwnShown(findMaster(pd.itemNum, pd.variation, pd), pd);   // v0.9.648 + v0.9.718 manual guard
           // v0.9.645 (Brad): show the DESCRIPTION, not just road/type — a row
           // reading "6-22993 · Accessory" told him nothing.
           var name = master
@@ -2131,7 +2131,7 @@ var PANEL_CATALOG = [
             : ((String(pd.era||'') === 'Manual') ? (pd.description || pd.itemNum) : (pd.masterDescription || pd.description || pd.itemNum));   // v0.9.724: manual rows = their own words only
           var price = _currencySymbol() + pd._val.toLocaleString();
           var idx = master ? _masterIdxOf(master) : -1;
-          return _panelRow('💰', pd.itemNum + (pd.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + pd.variation + '</span>' : ''), name, price,
+          return _panelRow('💰', pd.itemNum + (pd.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim)">' + pd.variation + '</span>' : ''), rrEsc(name), price,
             (pd.inventoryId ? ("_openOwnedByInvId('" + pd.inventoryId + "')") : (idx >= 0 ? ("showItemDetailPage(" + idx + ", '" + rrJsArg(typeof rrCopyInvFor === 'function' ? rrCopyInvFor(pd.itemNum, pd.variation) : '') + "')") : 'goToMyCollection()')), pd
           );
         }).join('') || '<div class="empty-state"><p>No valued items yet</p></div>';
@@ -2159,12 +2159,12 @@ var PANEL_CATALOG = [
         .slice(0, DASH_LIST_MAX)
         .map(function(u) {
           var pd = Object.values(state.personalData).find(function(p) { return p.owned && p.itemNum === u.itemNum && (p.variation||'') === (u.variation||''); });
-          var master = findMaster(u.itemNum, '', u);
+          var master = rrOwnShown(findMaster(u.itemNum, '', u), pd || u);
           var name = master ? (master.roadName || master.itemType || u.itemNum) : u.itemNum;
           var cond = pd && pd.condition ? parseInt(pd.condition) : null;
           var meta = [cond ? 'Cond: ' + cond : '', u.targetCondition ? '→ ' + u.targetCondition : ''].filter(Boolean).join(' ');
           var idx = master ? _masterIdxOf(master) : -1;
-          return _panelRow('↑', u.itemNum + (u.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim);">' + u.variation + '</span>' : ''), name, meta,
+          return _panelRow('↑', u.itemNum + (u.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim);">' + u.variation + '</span>' : ''), rrEsc(name), meta,
             (u.inventoryId ? ("_openOwnedByInvId('" + u.inventoryId + "')") : (idx >= 0 ? ("showItemDetailPage(" + idx + ", '" + rrJsArg(typeof rrCopyInvFor === 'function' ? rrCopyInvFor(u.itemNum, u.variation) : '') + "')") : "showPage('upgrade',null);buildUpgradePage()")), pd
           );
         });
@@ -2189,10 +2189,10 @@ var PANEL_CATALOG = [
           .sort(function (a, b) { return parseInt(a.condition) - parseInt(b.condition); })
           .slice(0, DASH_LIST_MAX - rows.length)
           .map(function (p) {
-            var master = findMaster(p.itemNum, p.variation || '', p);
+            var master = rrOwnShown(findMaster(p.itemNum, p.variation || '', p), p);
             var name = master ? (master.roadName || master.itemType || p.itemNum) : p.itemNum;
             return _panelRow('\u2691', p.itemNum + (p.variation ? ' <span style="font-size:0.7rem;color:var(--text-dim);">' + p.variation + '</span>' : ''),
-              name, 'Cond: ' + parseInt(p.condition) + ' \u2014 at or below your ' + thresh,
+              rrEsc(name), 'Cond: ' + parseInt(p.condition) + ' \u2014 at or below your ' + thresh,
               p.inventoryId ? ("_openOwnedByInvId('" + rrJsArg(String(p.inventoryId)) + "')") : '', p);
           });
       }

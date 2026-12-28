@@ -901,7 +901,7 @@ function _collSortCardValue(col, item, pd) {
     if (col === 'num') return (typeof _displayItemNum === 'function') ? _displayItemNum(item) : (item.itemNum || '');
     if (col === 'var') return (pd && pd.variation) || item.variation || '';
     if (col === 'type') return (typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '';
-    if (col === 'desc') return (typeof rrCollDescText === 'function') ? rrCollDescText(item) : (item.description || '');
+    if (col === 'desc') { const _oi = rrOwnShown(item, pd); return (typeof rrCollDescText === 'function') ? rrCollDescText(_oi) : (_oi.description || ''); }
     if (col === 'worth') {
       var n = pd && pd.userEstWorth ? parseFloat(pd.userEstWorth) : NaN;
       return isFinite(n) ? ((typeof _currencySymbol === 'function' ? _currencySymbol() : '$') + n.toLocaleString()) : '';
@@ -5135,7 +5135,7 @@ function rrPersonalOnlyRow(pd) {
     _personalOnly: true,
     _pd: pd,   // v0.9.1820: the REAL record — _rrPdForRow hands this back, so no field can be "not on the list" again (v1392, v1425, and Group on a manual item)
     subType: pd.subType || '',
-    description: _refItem ? _refItem.description : (pd.description || pd.notes || ''),   // v0.9.718: manual rows carry their own description
+    description: (_refItem && !rrOwnMarks(pd).description) ? _refItem.description : (pd.description || pd.notes || ''),   // ownwords: his own when he changed it   // v0.9.718: manual rows carry their own description
     // v0.9.2030 (a York customer's card read "Other · 46212"): the year
     // slot is the YEAR MADE — a typed-in item's own, else its reference
     // row's. It used to show the purchase DATE here, raw (a Sheets serial).
@@ -5878,6 +5878,22 @@ function _rrBrowseCore(_co) {
     var exact = list.some(function (it) { return !_zAdmitted.has(it) && String(it && it.itemNum || '').trim().toLowerCase() === _zLC; });
     return exact ? list.filter(function (it) { return !_zAdmitted.has(it); }) : list;
   }
+  // 2026-12-28 (ownwords): in My Collection a row is searched and filtered by the words its
+  // copies SHOW (rrOwnWords, app-data.js): [the catalog row] unless a copy changed them.
+  function _ownViews(item, pd, isOwned) {
+    if (!state.filters.owned || !isOwned || !pd) return [item];
+    var cps = item._personalOnly ? [pd] : _copiesOfRow(item);
+    if (cps.length <= 1) cps = [pd];
+    var out = [];
+    cps.forEach(function (cp) { var v = rrOwnWords(item, cp); if (out.indexOf(v) < 0) out.push(v); });
+    return out;
+  }
+  function _ownCopyFound(item, cp) { return _aliasSearch(_rowHay(item, cp, [rrOwnWords(item, cp)]), search); }
+  // Every word a row is searched by; `views` = the row as its copies show it.
+  function _rowHay(item, pd, views) {
+    const haystack = `${item.itemNum} ${typeof rrKwSearchWords === 'function' ? rrKwSearchWords(item) : ''} ${views.map(function (v) { return (v.roadName||'') + ' ' + (v.description||''); }).join(' ')} ${item.itemType||''} ${item.category||''} ${item.alsoSoldAs||''} ${(pd&&pd.yourDescription)||''} ${(pd&&pd.yourGrade)||''} ${(pd&&pd.notes)||''} ${(typeof rrCustomRunNumber === 'function') ? rrCustomRunNumber(item) : ''} ${(typeof rrSearchMakerWords === 'function') ? rrSearchMakerWords(item, pd) : ''}`.toLowerCase();
+    return haystack;
+  }
   function _copiesOfRow(it) {
     if (!state.filters.owned || it._personalOnly) return [];
     if (!_copiesByNum) {
@@ -5992,7 +6008,7 @@ function _rrBrowseCore(_co) {
     // The Manufacturer / Scale / Era chips and the Type filter: ONE rule, shared
     // with the Workbench picker — rrChipRowPasses, above _rrBrowseCore.
     if (!rrChipRowPasses(item, pd, _stp3b, type, { owned: !!state.filters.owned, allEra: _currentEra === 'all' })) return false;
-    if (road && item.roadName !== road) return false;
+    if (road && !_ownViews(item, pd, isOwned).some(function (v) { return v.roadName === road; })) return false;
     if (search) {
       // 2026-10-31 (Command IDs): an ID search ("ID 12", "DCS 12" …) finds
       // the copies set to that number, whether or not the column is shown —
@@ -6009,7 +6025,7 @@ function _rrBrowseCore(_co) {
       // number on its car (rrCustomRunNumber, app.js) is searched instead.
       // 2026-12-10 (kwnumbers): the KW number (Show KW numbers on) sits right
       // after the item number, so "425 kw4" and "6464-425 kw4" find that variation.
-      const haystack = `${item.itemNum} ${typeof rrKwSearchWords === 'function' ? rrKwSearchWords(item) : ''} ${item.roadName||''} ${item.description||''} ${item.itemType||''} ${item.category||''} ${item.alsoSoldAs||''} ${(pd&&pd.yourDescription)||''} ${(pd&&pd.yourGrade)||''} ${(pd&&pd.notes)||''} ${(typeof rrCustomRunNumber === 'function') ? rrCustomRunNumber(item) : ''} ${(typeof rrSearchMakerWords === 'function') ? rrSearchMakerWords(item, pd) : ''}`.toLowerCase();
+      const haystack = _rowHay(item, pd, _ownViews(item, pd, isOwned));
       // 2026-11-05: a leading-zero twin of a one-number search is let through
       // and held (_zAdmitted) — _zKeep drops it again beside an exact row.
       if (_zQ && rrNumZeroTwin(item.itemNum, _zQ) && !_aliasSearch(haystack, search)) { _zAdmitted.add(item); return true; }
@@ -6194,7 +6210,7 @@ function _rrBrowseCore(_co) {
     var _dir = _levels[0].dir;
     var _keyed = _list.map(function(it) {
       var pd = _browseRowPd(it, _rrPdForRow(it)) || {};   // copysort: exactly the record the row DRAWS (same resolver as its cells)
-      var _rt = [it.roadName, it.itemType].filter(Boolean).join(' \u00b7 ') || it.description || '';
+      var _ow = rrOwnWords(it, pd), _rt = [_ow.roadName, it.itemType].filter(Boolean).join(' \u00b7 ') || _ow.description || '';
       var _w = parseFloat(pd.userEstWorth);
       // v0.9.719: date-added key — save timestamp beats purchase date.
       // v0.9.1194: through rrDateTs, the ONE comparison-grade date reader —
@@ -6347,6 +6363,18 @@ function _rrBrowseCore(_co) {
         if (_copiesFD.length === 1) {
           var _cc1 = Object.assign({}, it); _cc1._copyPd = _copiesFD[0]; _cc1._origItem = it;
           _expandedFD.push(_cc1); return;
+        }
+      }
+      // ownwords: a search that only SOME copies' own words answer draws those copies
+      if (search && _copiesFD.length > 1 && _copiesFD.some(function (cp) { return Object.keys(rrOwnMarks(cp)).length; })) {
+        var _ownCps = _copiesFD.filter(function (cp) { return _ownCopyFound(it, cp); });
+        if (_ownCps.length) {
+          if (_perCopy) { _ownCps = _ownCps.filter(_copyPasses); if (!_ownCps.length) return; }
+          _copiesFD = _ownCps;
+        }
+        if (_copiesFD.length === 1) {
+          var _oc1 = Object.assign({}, it); _oc1._copyPd = _copiesFD[0]; _oc1._origItem = it;
+          _expandedFD.push(_oc1); return;
         }
       }
       if (_copiesFD.length <= 1) { _expandedFD.push(it); return; }
@@ -6823,6 +6851,8 @@ function _rrBrowseCore(_co) {
     // 2026-11-08 (notsure): in My Collection the variation a row SHOWS is the copy's own (rrCopyRowView,
     // app-data.js) — a copy saved "not sure" sits on its item's Var 1 row and must not read "1"
     const _cv = (state.filters.owned && !item._personalOnly && pd && typeof rrCopyRowView === 'function') ? rrCopyRowView(item, pd) : item;
+    // ownwords: the road name / description a row DRAWS in My Collection — the copy's own words with their *
+    const _ow = (state.filters.owned && pd) ? rrOwnShown(item, pd) : item;
     // TRR Pro — Capture: an item NOT IDENTIFIED YET (rrToIdentify, the one rule)
     // draws its own row (capture.js) — it has no number, type or catalog row to show.
     if (state.filters.owned && typeof rrToIdentify === 'function' && typeof rrCaptureRowHtml === 'function') {
@@ -6914,7 +6944,7 @@ function _rrBrowseCore(_co) {
               <span class="browse-card-num" style="white-space:nowrap">${rrEsc(_displayItemNum(item))}${_cv.variation ? ' <span style="font-size:0.72rem;color:var(--text-dim)">' + rrEsc(_cv.variation) + '</span>' : ''}</span>${rrSampleTag(item)}${_noNumTag(item.itemNum)}${(typeof eraBadgeHTML === 'function' && window.ERA_BADGES && window.ERA_BADGES.showInBrowse) ? eraBadgeHTML(item._tab) : ''}${(typeof lineBadgeHTML === 'function') ? lineBadgeHTML(item) : ''}
               <span style="display:flex;gap:0.2rem;align-items:center">${_statusIcons}</span>
             </div>
-            ${(function(){ var _car = rrCopyCarLabel(item, pd); /* 2026-11-26 (menardscars) */ var _nm = [item.roadName || '', _car].filter(Boolean).join(' · '); return _nm ? `<div class="browse-card-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rrEsc(item.roadName || '')}${_car ? `${item.roadName ? ' · ' : ''}<span class="rr-car-num" style="font-weight:700;color:var(--text)">${rrEsc(_car)}</span>` : ''}</div>` : ''; })()}
+            ${(function(){ var _car = rrCopyCarLabel(item, pd); /* 2026-11-26 (menardscars) */ var _nm = [_ow.roadName || '', _car].filter(Boolean).join(' · '); return _nm ? `<div class="browse-card-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rrEsc(_ow.roadName || '')}${_car ? `${_ow.roadName ? ' · ' : ''}<span class="rr-car-num" style="font-weight:700;color:var(--text)">${rrEsc(_car)}</span>` : ''}</div>` : ''; })()}
             <div class="browse-card-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${rrEsc([(typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType), item.yearProd].filter(Boolean).join(' · '))}</div>
             ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(item, { block: true }) : ''}
           </div>
@@ -6940,10 +6970,10 @@ function _rrBrowseCore(_co) {
       const _groupId = pd && pd.groupId ? pd.groupId : '';
       const _escVar = rrJsArg(item.variation||'');   // v0.9.2048: was "\\'" written as "\'" — it escaped nothing, so an apostrophe in a variation killed Sold / Remove / For Sale / Upgrade
       const _dispNum = _displayItemNum(item);
-      const _descParts = [item.roadName, item.itemType].filter(Boolean);
+      const _descParts = [_ow.roadName, item.itemType].filter(Boolean);
       // v0.9.720/721 (Brad): show the real DESCRIPTION — road·type was echoing
       // the Type column whenever a catalog row had no road name.
-      const _descFull  = rrCollDescText(item);   // 2026-10-31: the ONE description rule, shared with the Workbench's Bench list
+      const _descFull  = rrCollDescText(_ow);   // 2026-10-31: the ONE description rule, shared with the Workbench's Bench list
       const _descShort = _descFull.length > 110 ? _descFull.substring(0, 108) + '…' : _descFull;   // v0.9.938: column is wide now
       const _varText   = _cv.variation ? ` <span style="font-size:0.72rem;color:var(--text-dim);background:var(--surface2);padding:1px 5px;border-radius:4px;margin-left:3px">${rrEsc(_cv.variation)}</span>` : '';   // 2026-11-08: the copy's own (_cv)
       const _typeLabel = (typeof getTypeBucketLabel === 'function' ? getTypeBucketLabel(item) : item.itemType) || '';

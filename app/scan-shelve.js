@@ -263,14 +263,14 @@ function rrStickerCodeForPlace(place) {
   for (var c in all) if (_shSamePlace(all[c], place)) return c;
   return '';
 }
-function rrShelveItemName(pd) {
+function rrShelveItemName(pd, plain) {   // plain (ownwords): without the drawn * — for a record that is SAVED
   if (!pd) return '';
   // TRR Pro — Capture: an item not identified yet has no number to name it by
   if (typeof rrToIdentify === 'function' && rrToIdentify(pd)) return (typeof rrCaptureName === 'function') ? rrCaptureName(pd) : 'Not identified yet';
   var m = null;
   try { m = (typeof findMaster === 'function') ? findMaster(pd.itemNum, pd.variation, pd) : null; } catch (e) {}
   // 2026-11-07 (onerow): the type word is THE copy's (rrCopyTypeWord — the catalog row wins)
-  var words = (pd.roadName || (m && m.roadName) || '') + ' ' + ((typeof rrCopyTypeWord === 'function') ? rrCopyTypeWord(pd, m) : (pd.itemType || (m && m.itemType) || ''));
+  var words = ((pd.roadName && pd.roadName + (plain ? '' : rrOwnStar(pd, 'roadName'))) || (m && m.roadName) || '') + ' ' + ((typeof rrCopyTypeWord === 'function') ? rrCopyTypeWord(pd, m) : (pd.itemType || (m && m.itemType) || ''));
   if (!words.trim()) words = pd.description || (m && m.description) || '';
   var s = (String(pd.itemNum || '') + ' ' + words.replace(/\s+/g, ' ').trim()).trim();
   return s.length > 48 ? s.slice(0, 47) + '…' : s;
@@ -430,7 +430,7 @@ function _shWhen(d) {
 function rrMoveLogRow(pd, from, to, how, when, who) {
   var name = function (p) { return p && p.loc ? rrShelvePlaceName(p) : RR_MOVE_LOG.words.nowhere; };
   // a leading ' keeps Sheets from turning "2026-10-29 01:14", 000123 or 1317-2 into a date or a number
-  return ["'" + _shWhen(when || new Date()), "'" + String(pd.inventoryId || ''), "'" + String(pd.itemNum || ''), rrShelveItemName(pd),
+  return ["'" + _shWhen(when || new Date()), "'" + String(pd.inventoryId || ''), "'" + String(pd.itemNum || ''), rrShelveItemName(pd, true),
           name(from), name(to), String(who || ''), (RR_MOVE_LOG.how[how] || RR_MOVE_LOG.how.scan)];
 }
 async function rrMoveLogAdd(pd, from, to, how) {
@@ -924,7 +924,7 @@ function _shPickItem(code, keys, ask) {
       var list = pool.filter(function (k) {
         if (!q) return true;
         var p = state.personalData[k];
-        return (String(p.itemNum || '') + ' ' + rrShelveItemName(p) + ' ' + (p.inventoryId || '')).toLowerCase().indexOf(q) >= 0;
+        return (String(p.itemNum || '') + ' ' + rrShelveItemName(p, true) + ' ' + (p.inventoryId || '')).toLowerCase().indexOf(q) >= 0;
       }).slice(0, 30);
       hits.innerHTML = list.map(function (k) {
         var p = state.personalData[k];

@@ -72,7 +72,7 @@ T('A8 index.html loads kw-book.js once, after dispatch-board.js', order(IDX), nu
 T('A9 the Add screen\'s ONE variation list asks for the combined list (both of its answers)',
   (code(rd('wizard.js')).match(/typeof rrKwCombined === 'function'\) \? rrKwCombined\(num, /g) || []).length === 2, null);
 T('A10 an owned copy\'s row asks the book (rrCopyRowView, the one place a copy is shown)',
-  /if \(typeof rrKwBookView === 'function'\) \{ var kv = rrKwBookView\(out, pd\); if \(kv\) return kv; \}/.test(rd('app-data.js')), null);
+  /if \(typeof rrKwBookView === 'function'\) \{ var kv = rrKwBookView\(out, pd\); if \(kv\) return rrOwnWords\(kv, pd\); \}/.test(rd('app-data.js')), null);
 T('A11 the Preferences switch goes through the book question',
   /if \(id === 'kwshow' && typeof rrKwSwitchChanged === 'function'\) rrKwSwitchChanged\(!!val\);/.test(rd('prefs.js')), null);
 T('A12c the catalog-entry chooser compares through _kwOver', /_v === r \|\| !!\(_v && _v\._kwOver === r\)/.test(rd('app-collection.js')), null);
@@ -82,7 +82,7 @@ T('A13 "Clear cache" also drops the book\'s saved copy', /RR_KW_BOOK\.cacheKey/.
 // The hook checks above, each proved able to fail on a copy without its hook.
 const hookA9 = src => (code(src).match(/typeof rrKwCombined === 'function'\) \? rrKwCombined\(num, /g) || []).length === 2;
 T('A9b PLANTED: the Add list without its combined-list hook is caught', !hookA9(rd('wizard.js').replace("(typeof rrKwCombined === 'function') ? rrKwCombined(num, rows, mi) : rows", 'rows')), null);
-const hookA10 = src => /if \(typeof rrKwBookView === 'function'\) \{ var kv = rrKwBookView\(out, pd\); if \(kv\) return kv; \}/.test(src);
+const hookA10 = src => /if \(typeof rrKwBookView === 'function'\) \{ var kv = rrKwBookView\(out, pd\); if \(kv\) return rrOwnWords\(kv, pd\); \}/.test(src);
 T('A10b PLANTED: an owned copy shown without the book is caught', !hookA10(rd('app-data.js').replace('if (typeof rrKwBookView', 'if (false && typeof rrKwBookView')), null);
 const hookA11 = src => /if \(id === 'kwshow' && typeof rrKwSwitchChanged === 'function'\) rrKwSwitchChanged\(!!val\);/.test(src);
 T('A11b PLANTED: a switch that skips the book question is caught', !hookA11(rd('prefs.js').replace("rrKwSwitchChanged(!!val);", ';')), null);

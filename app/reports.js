@@ -58,7 +58,20 @@ function rrReadyReportDef(id) {
 }
 if (typeof window !== 'undefined') { window.rrForSaleReportDef = rrForSaleReportDef; window.rrReadyReportDef = rrReadyReportDef; }
 
+// 2026-12-28 (ownwords): one line under a report that shows a changed road name or
+// description — "* Changed by the owner." It sits in the table's frame, so Print copies it.
+function _repOwnNote(recs) {
+  const old = document.getElementById('rep-own-note'); if (old) old.remove();
+  const wrap = _repTableWrap(), body = document.getElementById('report-tbody');
+  if (!recs || !wrap || !body || body.textContent.indexOf('*') < 0) return;
+  if (!recs.some(r => Object.keys(rrOwnMarks(r)).length)) return;
+  const el = document.createElement('div');
+  el.id = 'rep-own-note'; el.style.cssText = 'padding:0.6rem 0.75rem;font-size:0.8rem;color:var(--text-mid)';
+  el.textContent = RR_OWN_WORDS.printed;
+  body.closest('table').insertAdjacentElement('afterend', el);
+}
 function buildReport() {
+  _repOwnNote(null);
   const type = document.getElementById('report-type')?.value || 'insurance';
 
   // A ready-made report-builder report (the Command ID Report, the For Sale
@@ -200,7 +213,7 @@ function buildReport() {
       switch (col.key) {
         case 'photo':       return { html: `<div id="${photoId}" class="ins-photo-placeholder" style="font-size:0.6rem;line-height:1.3">No<br>Photo</div>` };
         case 'itemNum':     return { html: `<span class="item-num">${pd.itemNum || ''}</span>` };
-        case 'description': return { text: _repCleanDesc(master.roadName || master.description || master.itemType || '—', pd.itemNum) };
+        case 'description': return { html: rrEsc(_repCleanDesc(master.roadName || master.description || master.itemType || '—', pd.itemNum)) };
         case 'year':        return { text: pd.yearMade || master.yearProd || '—' };
         case 'variation':   return { text: (typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation) || '—' };   // kwnumbers: "1 · KW4"
         case 'condition':   return { text: pd.condition || '—' };
@@ -218,7 +231,7 @@ function buildReport() {
     }
 
     tbody.innerHTML = ownedItems.map((pd, idx) => {
-      const master = findMaster(pd.itemNum, pd.variation, pd) || {};
+      const master = rrOwnShown(findMaster(pd.itemNum, pd.variation, pd) || {}, pd);
       const photoId = 'ins-photo-' + idx;
       const cells = (CFG.columns || []).map(c => {
         const v = _cellValue(c, pd, master, photoId);
@@ -231,6 +244,7 @@ function buildReport() {
       return '<tr>' + cells + '</tr>';
     }).join('') || `<tr><td colspan="${(CFG.columns || []).length}" class="ui-empty">No owned items yet</td></tr>`;
 
+    _repOwnNote(ownedItems);
     // Async: load first photo for each item (only if photo column exists)
     const hasPhotoCol = (CFG.columns || []).some(c => c.key === 'photo');
     if (hasPhotoCol) {
@@ -298,7 +312,7 @@ function buildReport() {
       return (a.itemNum||'').localeCompare(b.itemNum||'',undefined,{numeric:true});
     });
     tbody.innerHTML = owned.map(pd=>{
-      const m=findMaster(pd.itemNum,pd.variation, pd)||{};
+      const m=rrOwnShown(findMaster(pd.itemNum,pd.variation, pd)||{}, pd);
       const desc=m.roadName||m.description||m.itemType||'—';
       const worth=pd.userEstWorth?_currencySymbol()+parseFloat(pd.userEstWorth).toLocaleString():'—';
       return `<tr>
@@ -313,6 +327,7 @@ function buildReport() {
         <td style="font-size:0.77rem;color:var(--text-dim)">${rrEsc(String(pd.notes||'').replace(/\s*\[grp:[^\]]*\]\s*/g,'').trim())}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="9" class="ui-empty">No owned items yet</td></tr>';
+    _repOwnNote(owned);
 
   } else if (type === 'wantupgrade') {
     _wupControls();
@@ -335,7 +350,7 @@ function buildReport() {
     if (showUpg) {
       const u=(typeof foldWantEntries==='function') ? foldWantEntries(Object.values(state.upgradeData||{})) : Object.values(state.upgradeData||{});   // v0.9.722
       html+=sect('Upgrade List', u.length);
-      html+= u.length ? u.map(e=>{ const m=findMaster(e.itemNum,e.variation, e)||{}; const d=rrEsc((m.roadName||m.description||'—'))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const tgt=[esc(e.priority),e.targetCondition?('→ cond '+e.targetCondition):''].filter(Boolean).join(' '); const _upv=e._pairPrice||e.maxPrice; const pr=_upv?_currencySymbol()+parseFloat(_upv).toLocaleString():'—'; return `<tr><td><span class="item-num">${esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(typeof rrVarWithKw === 'function' ? rrVarWithKw(e) : e.variation)||'—'}</td><td>${tgt||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your upgrade list</td></tr>';
+      html+= u.length ? u.map(e=>{ const m=rrOwnShown(findMaster(e.itemNum,e.variation, e)||{}, e); const d=rrEsc((m.roadName||m.description||'—'))+(e._wantMates?' 🔗 '+rrEsc(e._wantMates.join(' + ')):''); const tgt=[esc(e.priority),e.targetCondition?('→ cond '+e.targetCondition):''].filter(Boolean).join(' '); const _upv=e._pairPrice||e.maxPrice; const pr=_upv?_currencySymbol()+parseFloat(_upv).toLocaleString():'—'; return `<tr><td><span class="item-num">${esc(e.itemNum)}</span></td><td>${d}</td><td>${esc(typeof rrVarWithKw === 'function' ? rrVarWithKw(e) : e.variation)||'—'}</td><td>${tgt||'—'}</td><td class="market-val">${pr}</td><td style="font-size:0.77rem;color:var(--text-dim)">${cn(e.notes)}</td></tr>`; }).join('') : '<tr><td colspan="6" class="ui-empty">Nothing on your upgrade list</td></tr>';
     }
     if (showParts) {
       if (!state.partsData && _wupPartsFailed) {
@@ -427,7 +442,7 @@ function exportReport() {
     });
     const esc = v => `"${(v||'').toString().replace(/"/g,'""')}"`;
     const rows = ownedItems.map(pd => {
-      const master = findMaster(pd.itemNum, pd.variation, pd) || {};
+      const master = rrOwnShown(findMaster(pd.itemNum, pd.variation, pd) || {}, pd);
       return [
         esc(pd.itemNum), esc(_repCleanDesc(master.roadName || master.description || '', pd.itemNum)),
         esc(pd.variation || ''), esc(pd.condition || ''),
@@ -982,7 +997,7 @@ function _rbCompareKeys(kind, a, b) {
 function _rbSortRows(items, sorts) {
   sorts = (sorts || []).filter(s => s && s.field);
   if (!sorts.length) return items.slice();
-  const keyed = items.map((r, i) => ({ r, i, k: sorts.map(s => _rbSortKey(_rbSortKind(s.field), _rbCellVal(s.field, r.pd, r.master, r))) }));
+  const keyed = items.map((r, i) => ({ r, i, k: sorts.map(s => _rbSortKey(_rbSortKind(s.field), _rbCellVal(s.field, r.pd, r.master, r, true))) }));
   keyed.sort((a, b) => {
     for (let j = 0; j < sorts.length; j++) {
       const ka = a.k[j], kb = b.k[j];
@@ -1581,11 +1596,12 @@ if (typeof window !== 'undefined') window._repCleanDesc = _repCleanDesc;
 
 // The words one cell shows. `row` (from _rbAllRows) carries what the row IS
 // — section, era, maker — worked out once.
-function _rbCellVal(key, pd, master, row) {
+function _rbCellVal(key, pd, master, row, plain) {   // plain (ownwords): without the drawn *, for sorting
   master = master || {}; row = row || {};
+  const _ow = plain ? rrOwnWords(master, pd) : rrOwnShown(master, pd);   // ownwords: his words with their *, for the two columns that show them
   switch(key) {
     case 'itemNum':       return pd.itemNum || '';
-    case 'description':   return _repCleanDesc(master.roadName || master.description || pd.description || pd.masterDescription || '', pd.itemNum);
+    case 'description':   return _repCleanDesc(_ow.roadName || _ow.description || pd.description || pd.masterDescription || '', pd.itemNum);
     case 'manufacturer':  return row.maker || _rbMakerLabel(pd.manufacturer);
     case 'section':       return row.secLabel || '';
     case 'itemType':      return master.itemType || pd.itemType || '';
@@ -1597,7 +1613,7 @@ function _rbCellVal(key, pd, master, row) {
       var _mv = (pd && pd.itemNum && typeof rrCopyRowView === 'function') ? rrCopyRowView(master, pd) : master;
       return (_mv === master ? (master.varDesc || master.variationDesc || '') : '') || pd.variationDescription || '';
     }
-    case 'roadName':      return pd.roadName || master.roadName || '';
+    case 'roadName':      return pd.roadName ? pd.roadName + (plain ? '' : rrOwnStar(pd, 'roadName')) : (master.roadName || '');
     case 'roadNumber':    return pd.roadNumber || master.roadNumber || '';
     case 'condition':     return pd.condition || '';
     case 'allOriginal':   return pd.allOriginal || '';
@@ -1689,6 +1705,7 @@ function buildCustomReport(def) {
     '<tr>'+cols.map(c=>`<td>${_rbCellHTML(c.key,_rbCellVal(c.key,r.pd,r.master,r))}</td>`).join('')+'</tr>'
   ).join('');
 
+  _repOwnNote(items.map(r => r.pd));
   // Totals row for money columns
   const moneyCols = cols.filter(c=>_RB_MONEY_KEYS.includes(c.key));
   if (moneyCols.length) {

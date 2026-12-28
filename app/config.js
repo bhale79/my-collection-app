@@ -8045,6 +8045,27 @@ const RR_KEEP_OWN = {
 };
 if (typeof window !== 'undefined') window.RR_KEEP_OWN = RR_KEEP_OWN;
 
+// 2026-12-28 (ownwords, customer Jeff Fiarman: "Why can you not always edit the Road
+// name?"; [stated] Brad: "we allow them but we put an astrix denoting it's been
+// modified"). Every word a collector sees about changing a catalog item's road name or
+// description. The rule itself is app-data.js rrOwnMarks / rrOwnWords.
+const RR_OWN_WORDS = {
+  changed: '* Changed by you.',
+  says: 'Catalog says: {was}',
+  saysNone: 'The catalog has nothing here.',
+  back: 'Put the catalog’s back',
+  backDone: '✓ The catalog’s words are back',
+  backFail: 'That did not save. Please try again.',
+  hint: 'Changes your copy only, and shows with a *. Leave it blank for the catalog’s.',
+  printed: '* Changed by the owner.',
+  askTitle: 'Did you mean one of these?',
+  ask: 'You typed “{road}”. The catalog has that road name under:',
+  yours: 'What you have now',
+  pick: 'Yes, that’s mine',
+  none: 'No, keep my wording',
+};
+if (typeof window !== 'undefined') window.RR_OWN_WORDS = RR_OWN_WORDS;
+
 // ══ 2026-11-28 — PAUL'S DISPLAY FIXES (pauldisplay) ═════════════════════════
 // PLAN_2026-11-28_PAUL_DISPLAY_FIXES.md ([stated] Brad 18:55 CT "write the plan",
 // 18:57 CT "yes" to building it). Customer Paul Harris, his three Walthers boxcars.

@@ -57,7 +57,7 @@ const PLANTS = {
   // the old bare Road Name box (no suggestions)
   bareBox: () => plant('wizard.js', "autocomplete=\"off\"' + _roadDl.attr + ' value=", "autocomplete=\"off\"' + '' + ' value="),
   // Road Name in Update Info only while coming off the catalog again
-  hiddenRoad: () => plant('app-collection.js', "return _handNow() && !_pr.test(", "return !!pd._toOwn && !_pr.test("),
+  hiddenRoad: () => plant('app-collection.js', "return (_handNow() && !_isPieceNow()) || _ownCan(); } },", "return !!pd._toOwn && !_isPieceNow(); } },"),
   // every maker's catalog road names offered
   wholeCatalog: () => plant('app.js', "Object.keys(by).forEach(function (b) { if (rrMakerSame(b, m)) cat = cat.concat(by[b].list); });", "Object.keys(by).forEach(function (b) { if (true) cat = cat.concat(by[b].list); });"),
   // his own road names not offered (catalog only)
@@ -94,7 +94,7 @@ const PLANTS = {
   // catalog notes copied as they are (the save's own lines included)
   rawNotes: () => plant('app-collection.js', "priceBox: s(pd.priceBox), notes: cleaned.notes, notOriginalDesc: cleaned.mods,", "priceBox: s(pd.priceBox), notes: s(pd.notes), notOriginalDesc: cleaned.mods,"),
   // Road Name offered on a box row too
-  boxRoad: () => plant('app-collection.js', "return _handNow() && !_pr.test(String(pd.itemNum || item.itemNum || '').trim()); } },",
+  boxRoad: () => plant('app-collection.js', "return (_handNow() && !_isPieceNow()) || _ownCan(); } },",
     "return _handNow(); } },"),
   // a unit / tender's "; Set price on item…" kept
   setPriceKept: () => plant('app-collection.js', "    t = t.replace(/(^|;\\s*)Set price on item\\b.*$/, '').trim();\n", ''),
@@ -303,7 +303,7 @@ async function runAll(browser, planted) {
     ok('U2 its box suggests THE same list', !!U.list && JSON.stringify(U.opts) === JSON.stringify(U.want), { list: U.list, opts: U.opts, want: U.want });
     const chA = await changedCols(pg, 3), rowA = await sheetRow(pg, 3);
     ok('U3 Save writes the new Road Name — and ONLY that column', rowA.roadName === 'GTW' && JSON.stringify(chA) === JSON.stringify(['roadName']), { road: rowA.roadName, changed: chA });
-    ok('U4 a catalog item\'s Update Info has no Road Name line (its road name is the catalog row\'s)', U.catLabels.length > 0 && U.catLabels.indexOf('Road Name') < 0, U.catLabels);
+    ok('U4 a catalog item\'s Update Info has the Road Name line too (2026-12-28 ownwords: his change is his copy\'s own, marked with a * — ownwords_tests)', U.catLabels.length > 0 && U.catLabels.indexOf('Road Name') >= 0, U.catLabels);
     ok('U5 a hand-entered BOX or INSTRUCTION SHEET row\'s Update Info has no Road Name line', U.boxLabels.length > 0 && U.boxLabels.indexOf('Road Name') < 0 && U.isLabels.length > 0 && U.isLabels.indexOf('Road Name') < 0, { box: U.boxLabels, is: U.isLabels });
 
     // D — Duplicate

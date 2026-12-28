@@ -3736,3 +3736,20 @@ body.rr-menu-dragging, body.rr-menu-dragging * { cursor: col-resize !important; 
 div:has(> a > .rr-photo-updating) > .rr-photo-tools, div:has(> .rr-photo-updating) > .rr-photo-tools { top: 46px; }
 /* the card's own "Open Drive Folder ↗" is in the photo's ⋯ menu while the card has photos */
 .rr-photo-card:has(.rr-photo-more) .rr-photo-folder-link { display: none !important; }
+
+/* 2026-12-28 (ownwords): the * after a road name / description the collector changed, and
+   the "Did you mean one of these?" question (app-collection.js rrOwnMarkHtml, rrOwnAsk) */
+.rr-own-star { background: none; border: none; padding: 0 0.6rem 0.3rem 0.1rem; margin: 0; font: inherit; font-weight: 700; color: var(--t-accent); cursor: pointer; line-height: 1; }
+.rr-own-ov { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100070; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.rr-own-box { max-width: 460px; width: 100%; max-height: 90vh; max-height: 90dvh; box-sizing: border-box; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.1rem 1rem; color: var(--text); font-family: var(--font-body); }
+.rr-own-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.4rem; }
+.rr-own-ask { font-size: 0.9rem; line-height: 1.45; color: var(--text-mid); margin-bottom: 0.8rem; }
+.rr-own-list { overflow-y: auto; display: flex; flex-direction: column; gap: 0.55rem; min-height: 0; }
+.rr-own-card { border: 1.5px solid var(--border); border-radius: 10px; padding: 0.65rem 0.75rem; background: var(--surface2); }
+.rr-own-card.is-now { border-style: dashed; background: none; }
+.rr-own-now, .rr-own-sub { font-size: 0.8rem; color: var(--text-mid); line-height: 1.4; }
+.rr-own-num { font-weight: 700; color: var(--t-accent); }
+.rr-own-road { font-size: 1rem; }
+.rr-own-yes, .rr-own-no { width: 100%; min-height: 44px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+.rr-own-yes { margin-top: 0.5rem; border: none; background: #2980b9; color: #fff; }
+.rr-own-no { margin-top: 0.8rem; border: 1.5px solid var(--border); background: none; color: var(--text); flex-shrink: 0; }

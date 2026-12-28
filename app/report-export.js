@@ -209,7 +209,7 @@ async function _insurancePDF() {
   var ROWH = 40;
   items.forEach(function (pd) {
     if (y + ROWH > pageH - 70) { doc.addPage(); y = M; header(); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(20, 20, 20); }
-    var m = findMaster(pd.itemNum, pd.variation, pd) || {};
+    var m = rrOwnShown(findMaster(pd.itemNum, pd.variation, pd) || {}, pd);
     var desc = m.roadName || m.description || m.itemType || '';
     var key = pd.inventoryId || (pd.itemNum + '|' + (pd.variation || ''));
     var img = photos[key];
@@ -228,6 +228,7 @@ async function _insurancePDF() {
   // Certification + signature
   if (y + 90 > pageH - 40) { doc.addPage(); y = M; }
   y += 18; doc.setFontSize(8.5); doc.setTextColor(90, 90, 90);
+  if (items.some(function (pd) { return Object.keys(rrOwnMarks(pd)).length; })) { doc.text(RR_OWN_WORDS.printed, M, y); y += 16; }   // ownwords
   doc.text(doc.splitTextToSize(CFG.footerCertification || 'I certify that the items listed above represent my personal model train collection as of the date shown. Values are estimated for insurance purposes only and do not constitute a professional appraisal.', pageW - M * 2), M, y);
   y += 54; doc.setDrawColor(120);
   doc.line(M, y, M + 220, y); doc.line(pageW - M - 160, y, pageW - M, y);
@@ -416,7 +417,7 @@ function _reportToHTML(type) {
     var dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
     var totalWorth = 0; items.forEach(function (pd) { totalWorth += parseFloat(pd.userEstWorth || 0) || 0; });
     var rows = items.map(function (pd) {
-      var m = findMaster(pd.itemNum, pd.variation, pd) || {};
+      var m = rrOwnShown(findMaster(pd.itemNum, pd.variation, pd) || {}, pd);
       var desc = m.roadName || m.description || m.itemType || '';
       var val = pd.userEstWorth ? sym + parseFloat(pd.userEstWorth).toLocaleString() : '—';
       return '<tr><td>' + esc(pd.itemNum) + '</td><td>' + esc(desc) + '</td><td>' + esc((typeof rrVarWithKw === 'function' ? rrVarWithKw(pd) : pd.variation) || '—') +
@@ -430,6 +431,7 @@ function _reportToHTML(type) {
       '<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:11px">' +
       '<thead><tr style="background:#eee"><th>Item #</th><th>Description</th><th>Variation #</th><th>Condition</th><th>Box</th><th>Value</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
+      (items.some(function (pd) { return Object.keys(rrOwnMarks(pd)).length; }) ? '<p style="font-size:11px">' + esc(RR_OWN_WORDS.printed) + '</p>' : '') +
       '<p style="font-size:11px;color:#444;margin-top:18px;font-style:italic">I certify that the items listed above represent my personal model train collection as of the date shown. Values are estimated for insurance purposes only and do not constitute a professional appraisal.</p>' +
       '<p style="margin-top:36px">_____________________________ &nbsp;&nbsp;&nbsp;&nbsp; _________________</p>' +
       '<p>Owner signature &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Date</p>' +
@@ -445,7 +447,7 @@ function _reportToHTML(type) {
   var title = _repTitleOf(type);
   return '<html><body style="font-family:Arial,sans-serif;color:#111"><h1>' + title + '</h1>' +
     '<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;width:100%;font-size:11px">' +
-    '<thead><tr style="background:#eee">' + heads + '</tr></thead><tbody>' + rws + '</tbody></table></body></html>';
+    '<thead><tr style="background:#eee">' + heads + '</tr></thead><tbody>' + rws + '</tbody></table>' + (document.getElementById('rep-own-note') ? '<p style="font-size:11px">' + esc(RR_OWN_WORDS.printed) + '</p>' : '') + '</body></html>';
 }
 
 // ── Print: the report on its OWN white page, never the app ──────────────────

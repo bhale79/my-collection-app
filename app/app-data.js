@@ -942,6 +942,7 @@ function _rebuildMasterIndex() {
 // the map somehow isn't built yet (identical behavior, just slower).
 function _masterIdxOf(m) {
   if (!m) return -1;
+  if (m._ownOf) m = m._ownOf;   // ownwords: a row wearing the collector's words is still its catalog row
   const map = state._masterIdxMap;
   if (map) {
     const v = map.get(m);
@@ -1822,9 +1823,11 @@ function rrCopyFieldsFromEntry(entry, copy) {
     variationDescription: String(entry.varDesc || ''),
     manufacturer: rrMakerOf({ row: entry, copy: copy }),
     roadName: String(entry.roadName || ''),
-    roadNumber: String(entry.roadNum || '')
+    roadNumber: String(entry.roadNum || ''),
+    changedFields: ''   // ownwords: another entry's words are the catalog's again
   };
   if (entry.itemType) out.itemType = String(entry.itemType);
+  if (copy && rrOwnMarks(copy).description) out.description = '';   // …and his description of the old one goes with it
   return out;
 }
 if (typeof window !== 'undefined') window.rrCopyFieldsFromEntry = rrCopyFieldsFromEntry;
@@ -2085,9 +2088,112 @@ function rrCopyRowView(row, pd) {
   // 2026-12-18 (kwbook): with KW numbers on, a 6464 is shown in the book's words —
   // a car COTT also has keeps its row and variation; a car only in the book was
   // saved with its KW number as the variation (kw-book.js, rrKwBookView).
-  if (typeof rrKwBookView === 'function') { var kv = rrKwBookView(out, pd); if (kv) return kv; }
+  if (typeof rrKwBookView === 'function') { var kv = rrKwBookView(out, pd); if (kv) return rrOwnWords(kv, pd); }
+  return rrOwnWords(out, pd);   // ownwords: his own road name / description, when he changed one
+}
+// ══ 2026-12-28 — A COLLECTOR'S OWN WORDS ON A CATALOG ITEM (ownwords) ════════
+// [stated] Brad: "if a customer want to change a cataloged item, we allow them but
+// we put an astrix denoting it's been modified". PLAN_2026-12-28_EDIT_CATALOG_ITEMS.
+// THE one place that says what a copy shows for its road name and description:
+//   rrOwnMarks(pd)       the fields he changed ({} on every untouched copy)
+//   rrOwnWords(row, rec) the catalog row with his words in it — for searching,
+//                        sorting, filtering and links. THE SAME ROW OBJECT when
+//                        nothing was changed, so an untouched copy cannot differ.
+//   rrOwnShown(row, rec) the same with the * drawn on — for the screen, print, sharing
+//   rrOwnStar(rec, key)  '*' or ''
+// rec is the owned copy, or a For Sale / Upgrade entry that names one (inventoryId).
+// The * is never saved. Road name lives in the copy's Road Name cell, description
+// in its Description cell; Changed Fields says which of them count.
+var RR_OWN_FIELDS = { roadName: 'Road Name', description: 'Description' };
+function _rrOwnCopy(rec) {
+  if (!rec || typeof rec !== 'object') return null;
+  if (rec.changedFields !== undefined) return rec;
+  var inv = String(rec.inventoryId == null ? '' : rec.inventoryId).trim();
+  var all = (typeof state !== 'undefined' && state && state.personalData) || null;
+  var pd = (inv && all) ? all[inv] : null;
+  return (pd && pd !== rec && String(pd.inventoryId || '').trim() === inv) ? pd : rec;
+}
+function rrOwnMarks(rec) {
+  var pd = _rrOwnCopy(rec), out = {};
+  var raw = String((pd && pd.changedFields) || '').trim();
+  if (!raw || String(pd.era || '') === 'Manual') return out;   // a hand-typed item is all his own words
+  var said = raw.toLowerCase().split(',').map(function (w) { return w.trim(); });
+  Object.keys(RR_OWN_FIELDS).forEach(function (k) {
+    if (said.indexOf(RR_OWN_FIELDS[k].toLowerCase()) >= 0 && String(pd[k] == null ? '' : pd[k]).trim()) out[k] = 1;
+  });
   return out;
 }
+function rrOwnMarksCell(marks) {
+  return Object.keys(RR_OWN_FIELDS).filter(function (k) { return marks && marks[k]; }).map(function (k) { return RR_OWN_FIELDS[k]; }).join(', ');
+}
+function _rrOwnRow(row, rec, star) {
+  if (!row || !rec) return row;
+  var m = rrOwnMarks(rec), keys = Object.keys(m);
+  if (!keys.length) return row._ownOf || row;   // never another copy's words
+  var pd = _rrOwnCopy(rec), base = row._ownOf || row;
+  var out = Object.assign({}, row, { _ownOf: base });
+  keys.forEach(function (k) { out[k] = String(pd[k]).trim() + (star ? '*' : ''); });
+  return out;
+}
+function rrOwnWords(row, rec) { return _rrOwnRow(row, rec, false); }
+function rrOwnShown(row, rec) { return _rrOwnRow(row, rec, true); }
+function rrOwnStar(rec, key) { return rrOwnMarks(rec)[key] ? '*' : ''; }
+
+// "Did you mean …?" — [stated] Brad: "it maybe the customer picked the wrong number or
+// missed a -1 or something like that". The SAME maker's entries close to the copy's number
+// (its own list, another ending, the number written another way) whose road name is the
+// one he typed. Offered, never taken by itself.
+function rrOwnRoadKey(v) {
+  return String(v == null ? '' : v).toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b(the|railroad|railway|rail|road|rr|ry|rwy|lines?|company|co)\b/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function rrOwnRoadHits(num, maker, road, current) {
+  var want = rrOwnRoadKey(road), n = String(num == null ? '' : num).trim().replace(/^'/, '');
+  if (!want || !n) return [];
+  var rows = [], seen = [];
+  var take = function (r) { if (r && seen.indexOf(r) < 0) { seen.push(r); rows.push(r); } };
+  rrCatalogCandidates(n).forEach(take);
+  var stem = n.replace(/-\d{1,3}$/, '');
+  if ((stem.match(/\d/g) || []).length < 3) stem = n;   // 6-8359: the 6 is Lionel's prefix, not a number with an ending
+  var up = stem.toUpperCase(), rowsOf = function (k) {
+    var got = [];
+    [state.masterByItem, state.masterByItemAll].forEach(function (idx) { if (idx && typeof idx.get === 'function') got = got.concat(idx.get(k) || []); });
+    return got;
+  };
+  [state.masterByItem, state.masterByItemAll].forEach(function (idx) {
+    if (!idx || typeof idx.forEach !== 'function') return;
+    idx.forEach(function (list, k) {
+      var K = String(k).toUpperCase();
+      if (K === up || (K.indexOf(up + '-') === 0 && /^\d{1,3}$/.test(K.slice(up.length + 1)))) (list || []).forEach(take);
+    });
+  });
+  if (typeof rrNumFormRows === 'function') rrNumFormRows(n, rowsOf).forEach(function (x) { take(x.row); });
+  var curId = String((current && (current._ownOf || current).rowId) || '').trim(), words = want.split(' ');
+  var key = function (r) { return [r.rowId || '', r.itemNum, r.variation || '', r._era || '', r.description || ''].join('|'); }, had = {};
+  rows = rows.filter(function (r) {
+    if (r === current || (current && r === current._ownOf) || (curId && String(r.rowId || '').trim() === curId)) return false;
+    if (_rrLookupDemoted(r) || had[key(r)]) return false;
+    if (maker && !rrMakerSame(maker, rrMakerOf({ row: r }))) return false;
+    had[key(r)] = 1; return true;
+  });
+  var exact = [], near = [];
+  rows.forEach(function (r) {
+    var full = rrOwnRoadKey(r.roadName);
+    if (!full) return;
+    var marks = (String(r.roadName).match(/\(([^)]+)\)/) || [])[1];   // "Santa Fe (ATSF)"
+    var bare = rrOwnRoadKey(String(r.roadName).replace(/\([^)]*\)/g, ' '));
+    if (full === want || bare === want || (marks && rrOwnRoadKey(marks) === want)) { exact.push(r); return; }
+    var has = full.split(' ');
+    if (words.every(function (w) { return has.indexOf(w) >= 0; }) || (bare && bare.split(' ').every(function (w) { return words.indexOf(w) >= 0; }))) near.push(r);
+  });
+  return (exact.length ? exact : near).slice(0, 6);
+}
+if (typeof window !== 'undefined') {
+  window.RR_OWN_FIELDS = RR_OWN_FIELDS; window.rrOwnMarks = rrOwnMarks; window.rrOwnMarksCell = rrOwnMarksCell;
+  window.rrOwnWords = rrOwnWords; window.rrOwnShown = rrOwnShown; window.rrOwnStar = rrOwnStar;
+  window.rrOwnRoadKey = rrOwnRoadKey; window.rrOwnRoadHits = rrOwnRoadHits;
+}
+
 function rrCopyTypeWord(pd, row) {
   var m = (row === undefined) ? rrCopyRow(pd) : row;
   return String((m && m.itemType) || (pd && pd.itemType) || '').trim();

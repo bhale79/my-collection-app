@@ -67,6 +67,7 @@ const MASTER = {
 };
 const st = { personalData: { i1: { inventoryId: 'i1', itemNum: '2031', owned: true } }, partsData: {} };
 const fits = new Function('state', 'findMaster', 'baseItemNum',
+  'var rrOwnShown = function (r) { return r; };\n' +   // 2026-12-28 (ownwords): nothing changed on these copies
   grab('function _binItemFromPartNum(partNum)') + '\n' + grab('function _binOwnedCopies(itemNum)') + '\n' + grab('function _binTopicWords(b)') + '\n' + grab('function _binFits(b)') + '\nreturn _binFits;')(
   st, n => MASTER[String(n)] || null, n => String(n || '').replace(/[-]?[PDTC]$/i, ''));
 const r = fits({ id: 'b1', partNum: '622-12', desc: 'headlight lens', qty: 2 });

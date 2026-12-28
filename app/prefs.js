@@ -901,6 +901,7 @@ function rrFullExportTable(list) {
     return cfg.catalog.map(function (c) {
       if (c.key === '_kw') return (typeof rrKwForCopy === 'function') ? rrKwForCopy(pd) : '';
       if (!row) return '';
+      if (row._ownOf && (c.key === 'roadName' || c.key === 'description')) return String(row._ownOf[c.key] || '');   // ownwords: this column is what the CATALOG says
       if (c.key === 'maker') {
         try { if (typeof rrMakerOf === 'function') return String(rrMakerOf({ row: row }) || ''); } catch (e) {}
         return String(row.manufacturer || '');

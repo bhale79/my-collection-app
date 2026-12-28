@@ -4305,7 +4305,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
     // added inside it must not be able to break this.
     ok('the row filter still asks _itemEraPeriod for the period, not a second copy of the map',
        (function () {
-         const blk = slice(brwS, 'Step 3b: chip-state-aware filter', 'if (road && item.roadName');
+         const blk = slice(brwS, 'Step 3b: chip-state-aware filter', 'if (road && !_ownViews(');
          return /_itemEraPeriod\(item\)/.test(blk) && /_stp3b\.era/.test(blk);
        })());
   })();
@@ -7325,7 +7325,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
          // 2026-10-31: dcsId, tmccId, dccAddress (Command IDs) appended after transferredFrom.
          // 2026-11-02: otherCmdId (the drop-down's "Other") appended after dccAddress.
          // 2026-12-01 (isyesno): hasIS (Has Instruction Sheet) appended after Custom 6-10 (their digits hide them here).
-         'eraPeriod,importBatch,yourGrade,yourDescription,locationDetail,shipper,subCollection,stockPhotoLink,masterRowId,stickerCode,transferredTo,transferredFrom,dcsId,tmccId,dccAddress,otherCmdId,hasIS',
+         'eraPeriod,importBatch,yourGrade,yourDescription,locationDetail,shipper,subCollection,stockPhotoLink,masterRowId,stickerCode,transferredTo,transferredFrom,dcsId,tmccId,dccAddress,otherCmdId,hasIS,changedFields',   // 2026-12-28 (ownwords): changedFields appended after hasIS
        fields.slice(fields.indexOf('masterKey') + 1).join(','));
 
     // The wizard passes the CONFIRMED match; buildPersonalRow has the fallback.
@@ -18011,7 +18011,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
         const f1 = tl57.indexOf('function companionAddToWantList');
         const run = new Function(
           'window', 'document', 'localStorage', 'showToast', 'rrEsc', 'isTender', 'findMaster', 'sheetsGet', 'parseCompanionRows', 'SHEET_TABS', 'state',
-          tl57.slice(f0, f1) + ' return runCompanionSuggester;')(
+          'var rrOwnShown = function (r) { return r; };\n' + tl57.slice(f0, f1) + ' return runCompanionSuggester;')(   // 2026-12-28 (ownwords): nothing changed on these copies
           env.window, env.document, env.localStorage, env.showToast, env.rrEsc, env.isTender, env.findMaster, env.sheetsGet, env.parseCompanionRows, env.SHEET_TABS, env.state);
         return run().then(() => out.innerHTML);
       }
@@ -18529,7 +18529,7 @@ META_WRITES.length = 0; TOASTS.length = 0;
         },
       };
       const api64 = new Function('localStorage', 'driveRequest', 'sheetsClear', 'sheetsUpdate', '_currencySymbol', 'driveGetFolderPhotos', 'rrShareOpenPhoto', 'findMaster', 'ERAS', 'state',
-        sl64.slice(s0, s1) + ' return { sync: _sellSync, startup: rrSellSheetStartupSync };')(
+        'var rrOwnShown = function (r) { return r; }, rrOwnMarks = function () { return {}; };\n' + sl64.slice(s0, s1) + ' return { sync: _sellSync, startup: rrSellSheetStartupSync };')(
         env.localStorage, env.driveRequest, env.sheetsClear, env.sheetsUpdate, env._currencySymbol, env.driveGetFolderPhotos, env.rrShareOpenPhoto, env.findMaster, env.ERAS, env.state);
       await api64.sync();
       const R = written.rows;

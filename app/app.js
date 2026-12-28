@@ -210,6 +210,13 @@ const PERSONAL_SCHEMA = [
   // also counts as Yes (app-collection.js rrCopyHasIS, THE answer). Written by
   // the Add screen and the Update Info box. Appended at END (column rule).
   { field: 'hasIS',                header: 'Has Instruction Sheet' },
+  // 2026-12-28 (ownwords, customer Jeff Fiarman; PLAN_2026-12-28_EDIT_CATALOG_ITEMS):
+  // WHICH catalog lines the collector changed on this copy ("Road Name, Description").
+  // Every catalog copy already holds the catalog's own road name in its Road Name cell,
+  // so a filled cell says nothing about who wrote it — this column does. Read by
+  // app-data.js rrOwnMarks; written by Update Info and "Put the catalog's back".
+  // Appended at END (column rule).
+  { field: 'changedFields',        header: 'Changed Fields' },
 ];
 const PERSONAL_HEADERS = PERSONAL_SCHEMA.map(s => s.header);
 const PERSONAL_FIELD_INDEX = {};
@@ -495,8 +502,15 @@ function rrCarryPersonalRow(rec, row, writtenKeys) {
   const ii = PERSONAL_FIELD_INDEX.itemNum, vi = PERSONAL_FIELD_INDEX.variation;
   const sameItem = (!written.itemNum || _bare(out[ii]) === _bare(rec.itemNum))
                 && (!written.variation || _bare(out[vi]) === _bare(rec.variation));
+  // ownwords: words he changed stay with THIS item. Another variation of it keeps his road
+  // name and its mark; another number, or a copy that is now his own item, drops the marks.
+  const _own = (typeof rrOwnMarks === 'function') ? rrOwnMarks(rec) : {};
+  const _sameNum = !written.itemNum || _bare(out[ii]) === _bare(rec.itemNum);
+  const _manualNow = written.era && String(out[PERSONAL_FIELD_INDEX.era] || '') === 'Manual';
   PERSONAL_SCHEMA.forEach((s, i) => {
     if (written[s.field]) return;
+    if (s.field === 'changedFields' && (!_sameNum || _manualNow)) return;
+    if (s.field === 'roadName' && !sameItem && _sameNum && _own.roadName) { out[i] = rec.roadName; return; }
     if (!sameItem && RR_ITEM_BOUND_FIELDS.indexOf(s.field) >= 0) return;
     let v = rec[s.field];
     if (s.field === 'quickEntry') v = (v === true || v === 'Yes') ? 'Yes' : '';

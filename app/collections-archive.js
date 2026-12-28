@@ -251,7 +251,7 @@
           var ok = await rrVerifiedRowUpdate(c.sheetId, PERSONAL_TAB, row, PERSONAL_TAB + '!' + t + row, [[mark]], { num: num, invId: inv }, 'collection');
           if (!ok) throw new Error('the row of ' + num + ' changed');
           try {
-            var name = (typeof rrShelveItemName === 'function') ? rrShelveItemName(p) : num;
+            var name = (typeof rrShelveItemName === 'function') ? rrShelveItemName(p, true) : num;
             var whenLog = (typeof _shWhen === 'function') ? _shWhen(new Date()) : when;
             var full = (typeof rrFullId === 'function') ? rrFullId(inv, c) : inv;
             await rrMoveLogAddTo(c.sheetId, ["'" + whenLog, "'" + inv, "'" + num, name, _label(c) + ' (' + full + ')', W('returnTo'), who, W('returnHow')]);

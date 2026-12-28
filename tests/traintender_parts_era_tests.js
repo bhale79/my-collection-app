@@ -45,7 +45,7 @@ const MASTER = {
 };
 const st = { personalData: { i1: { inventoryId: 'i1', itemNum: '2343', owned: true } }, partsData: {} };
 const ERAS_FIX = { lionel_parts: { label: 'Lionel Parts' }, traintender_parts: { label: 'Train Tender Parts', partsLink: 'listing' } };
-const body = grab('function _binItemFromPartNum(partNum)') + '\n' + grab('function _binOwnedCopies(itemNum)') + '\n' + grab('function _binTopicWords(b)') + '\n' + grab('function _binFits(b)') + '\nreturn _binFits;';
+const body = 'var rrOwnShown = function (r) { return r; };\n' + grab('function _binItemFromPartNum(partNum)') + '\n' + grab('function _binOwnedCopies(itemNum)') + '\n' + grab('function _binTopicWords(b)') + '\n' + grab('function _binFits(b)') + '\nreturn _binFits;';
 const findOne = n => (MASTER[String(n)] || [null])[0];
 const base = n => String(n || '').replace(/[-]?[PDTC]$/i, '');
 // with the shared bucket lookup present (the app):

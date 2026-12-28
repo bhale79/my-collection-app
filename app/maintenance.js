@@ -2393,7 +2393,7 @@
     // whole panel and lose everything typed. Close is the × (or Back) only.
     var html = '<div id="maint-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:9500;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 1rem">'
       + _cardOpen(560)
-      + _cardHead(_esc((typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum || '', item) : 'No. ' + (item.itemNum || ''))) + (item.roadName ? ' · ' + _esc(item.roadName) : ''), 'Maintenance', '_maintClosePanel()')
+      + _cardHead(_esc((typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum || '', item) : 'No. ' + (item.itemNum || ''))) + (item.roadName ? ' · ' + _esc(rrOwnShown(item, (state.personalData || {})[String(window._maintPanelInvId || '')]).roadName) : ''), 'Maintenance', '_maintClosePanel()')
       + '<div id="maint-launcher" style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:0.8rem">'
       +   '<button onclick="_maintShowGrp(\'docs\')" ' + bigBtn + '>Find manuals &amp; diagrams<span style="display:block;font-weight:400;font-size:0.76rem;color:var(--text-dim);font-family:var(--font-body);text-transform:none;letter-spacing:0">Your saved docs, factory sources, searches</span></button>'
       +   '<button onclick="_maintShowGrp(\'work\')" ' + bigBtn + '>Work on it<span style="display:block;font-weight:400;font-size:0.76rem;color:var(--text-dim);font-family:var(--font-body);text-transform:none;letter-spacing:0">Chores, parts and repair videos for this item</span></button>'
@@ -2944,7 +2944,7 @@
     var old = document.getElementById('maint-addtask-pop'); if (old) old.remove();
     var html = '<div id="maint-addtask-pop" style="position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100025;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:2rem 1rem">'
       + _cardOpen(520)
-      + _cardHead(_esc((typeof rrNumLabel === 'function' ? rrNumLabel(String(tg.item.itemNum || ''), tg.item) : 'No. ' + (String(tg.item.itemNum || '')))) + (tg.item.roadName ? ' · ' + _esc(tg.item.roadName) : ''), 'Add a task', "document.getElementById('maint-addtask-pop').remove()")
+      + _cardHead(_esc((typeof rrNumLabel === 'function' ? rrNumLabel(String(tg.item.itemNum || ''), tg.item) : 'No. ' + (String(tg.item.itemNum || '')))) + (tg.item.roadName ? ' · ' + _esc(rrOwnShown(tg.item, (state.personalData || {})[tg.invId]).roadName) : ''), 'Add a task', "document.getElementById('maint-addtask-pop').remove()")
       + _choreFormHtml('_maintAddChore()')
       + '</div></div>';
     document.body.insertAdjacentHTML('beforeend', html);
@@ -4394,6 +4394,7 @@
     if (item) {
       var owned = _binOwnedCopies(item);
       var m = (typeof findMaster === 'function') ? findMaster(item, (owned[0] && owned[0].variation) || '', owned[0] || null) : null;   // v0.9.1821: the owned copy first
+      if (owned[0]) m = rrOwnShown(m, owned[0]);   // ownwords
       out.push({ kind: 'number', item: item, label: item + (m && m.roadName ? ' — ' + m.roadName : '') + (m && m.description ? ' ' + String(m.description).slice(0, 60) : ''), owned: owned.length, inv: owned.length ? owned[0].inventoryId : '' });
     }
     // 3. the catalog's own parts rows (Lionel Parts, Train Tender Parts, MTH Parts,
@@ -4414,6 +4415,7 @@
           // v0.9.1821: a part's Fits list names the MAKER's items — the owned copy first, else the part catalog's maker.
           var own = _binOwnedCopies(it);
           var mm = findMaster(it, (own[0] && own[0].variation) || '', own[0] || { manufacturer: (typeof _partsMakerOf === 'function' ? _partsMakerOf(pr._era) : '') });
+          if (own[0]) mm = rrOwnShown(mm, own[0]);   // ownwords
           return { item: it, label: it + (mm && mm.roadName ? ' ' + mm.roadName : ''), owned: own.length, inv: own.length ? own[0].inventoryId : '' };
         });
         var _src = (typeof ERAS !== 'undefined' && ERAS[pr._era] && ERAS[pr._era].label) || '';
@@ -4483,6 +4485,7 @@
   function _binSpokenHtml(p) {
     var pd = p.forInv ? (state.personalData || {})[p.forInv] : null;
     var m = (p.forItem && typeof findMaster === 'function') ? (pd ? findMaster(pd.itemNum, pd.variation, pd) : findMaster(p.forItem)) : null;   // v0.9.1821: the owned copy when there is one
+    if (pd) m = rrOwnShown(m, pd);   // ownwords
     var forLabel = p.forItem ? 'For ' + p.forItem + (m && m.roadName ? ' (' + m.roadName + ')' : '') : '';
     var forHtml = !forLabel ? '' : (pd ? '<a href="#" onclick="event.preventDefault();_openOwnedByInvId(\'' + rrJsArg(p.forInv) + '\')" style="color:var(--accent3);text-decoration:none">🔗 ' + _esc(forLabel) + '</a>' : '<span style="color:var(--accent3)">🔗 ' + _esc(forLabel) + '</span>');
     return '<div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0.8rem 1rem;margin-bottom:0.6rem;display:flex;gap:0.7rem;align-items:flex-start;flex-wrap:wrap">'
@@ -4800,6 +4803,7 @@
     // v0.9.1821: the row names its owned copy — resolve through it.
     var pd = invId ? ((state.personalData || {})[invId] || Object.values(state.personalData || {}).find(function (x) { return x && String(x.inventoryId || '') === String(invId); }) || null) : null;
     var m = (typeof findMaster === 'function' && itemNum) ? (pd ? findMaster(pd.itemNum, pd.variation, pd) : findMaster(itemNum)) : null;
+    if (pd) m = rrOwnShown(m, pd);   // ownwords
     return _esc(itemNum) + (m && m.roadName ? ' <span style="color:var(--text-dim);font-weight:400">' + _esc(m.roadName) + '</span>' : '');
   }
   function _wbBuild() {
@@ -4846,6 +4850,7 @@
       var shown = q ? hist.filter(function (l) {
         var _lpd = l.invId ? ((state.personalData || {})[l.invId] || null) : null;   // v0.9.1821
         var m = (typeof findMaster === 'function' && l.itemNum) ? (_lpd ? findMaster(_lpd.itemNum, _lpd.variation, _lpd) : findMaster(l.itemNum)) : null;
+        if (_lpd) m = rrOwnWords(m, _lpd);   // ownwords
         return (String(l.itemNum) + ' ' + (m && m.roadName || '') + ' ' + l.text + ' ' + (l.partNum || '') + ' ' + (l.by || '') + ' ' + (l.notes || '')).toLowerCase().indexOf(q) >= 0;
       }) : hist;
       var IN = 'width:100%;max-width:360px;box-sizing:border-box;padding:0.5rem 0.65rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:var(--font-body);font-size:0.85rem';
@@ -4909,7 +4914,7 @@
         open: '_wbOpen(\'' + rrJsArg(String(r.invId || '')) + '\',\'' + rrJsArg(String(r.itemNum || '')) + '\')',
         num: _esc(r.itemNum || ''),
         thumb: thumbId ? '<div id="' + thumbId + '" class="rr-row-thumb"></div>' : '',
-        desc: (row && typeof rrCollDescText === 'function') ? rrCollDescText(row) : '',
+        desc: (row && typeof rrCollDescText === 'function') ? rrCollDescText(rrOwnShown(row, pd)) : '',
         need: _esc(r.need),
         date: _esc((typeof _formatDate === 'function' ? _formatDate(r.since) : r.since) || ''),
       };
@@ -5016,7 +5021,7 @@
       var pd = state.personalData[k];
       if (!pd || !pd.owned || !pd.itemNum || !pd.inventoryId) return;
       if (typeof _isBoxItemNum === 'function' && _isBoxItemNum(pd.itemNum)) return;
-      var m = (typeof findMaster === 'function') ? findMaster(pd.itemNum, pd.variation, pd) : null;   // v0.9.1821
+      var m = (typeof findMaster === 'function') ? rrOwnShown(findMaster(pd.itemNum, pd.variation, pd), pd) : null;   // v0.9.1821; ownwords
       out.push({ invId: String(pd.inventoryId), itemNum: String(pd.itemNum), variation: String(pd.variation || ''),
                  road: String((m && m.roadName) || pd.roadName || ''), desc: String((m && m.description) || pd.description || ''),
                  pd: pd, row: _wbRowOf(pd) });
@@ -5035,7 +5040,7 @@
     if (ch.manufacturer === 'any' && ch.scale === 'any' && ch.era === 'any' && !ty) return true;
     return (typeof rrChipRowPasses === 'function') ? rrChipRowPasses(o.row, o.pd, ch, ty, { owned: true, allEra: true }) : true;
   }
-  function _wbSearchHit(o, q) { return !q || (o.itemNum + ' ' + o.road + ' ' + o.desc + ' ' + o.variation).toLowerCase().indexOf(q) >= 0; }
+  function _wbSearchHit(o, q) { return !q || (o.itemNum + ' ' + o.road + ' ' + o.desc + ' ' + o.variation).split('*').join('').toLowerCase().indexOf(q) >= 0; }
   // The choices for one level: only what picking would show (with the other
   // three filters and the search kept), each with its number; "Any …" first
   // with the number the level shows when left open; a choice already picked
@@ -5185,7 +5190,7 @@
       else if (_cands.length > 1 && typeof _partsChooser === 'function') {
         _partsChooser('Which ' + _esc(_n) + ' is this for?', 'This entry was saved before each copy had its own ID.',
           _cands.map(function (c) {
-            var _m = (typeof findMaster === 'function') ? findMaster(c.itemNum, c.variation, c) : null;
+            var _m = (typeof findMaster === 'function') ? rrOwnShown(findMaster(c.itemNum, c.variation, c), c) : null;
             var _e = null; try { _e = (typeof _itemEraKey === 'function') ? _itemEraKey(c) : null; } catch (eK) {}
             var _lbl = (typeof ERAS !== 'undefined' && _e && ERAS[_e]) ? ERAS[_e].label : '';
             return { label: _esc((typeof rrNumLabel === 'function' ? rrNumLabel(c.itemNum, c) : 'No. ' + (c.itemNum)) + (_m && _m.roadName ? ' — ' + _m.roadName : '') + (c.variation ? ' (var. ' + c.variation + ')' : '') + (_lbl ? ' · ' + _lbl : '')),

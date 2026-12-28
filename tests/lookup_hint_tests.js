@@ -133,7 +133,7 @@ const APPJS = FILES.find(x => x.f === 'app.js').src, MAINT = FILES.find(x => x.f
   const calls = [];
   const spy = function (n, v, p) { calls.push({ n, v, p }); return { roadName: 'Road' }; };
   const pd = { itemNum: '6457', variation: '2', era: 'pw', inventoryId: '42' };
-  const label = new Function('findMaster', 'state', '_esc', grab(MAINT, 'function _wbItemLabel(itemNum, invId)') + '; return _wbItemLabel;')(spy, { personalData: { '42': pd } }, s => s);
+  const label = new Function('findMaster', 'state', '_esc', 'var rrOwnShown = function (r) { return r; };\n' + grab(MAINT, 'function _wbItemLabel(itemNum, invId)') + '; return _wbItemLabel;')(spy, { personalData: { '42': pd } }, s => s);
   label('6457', '42'); label('6457', '');
   ok('D3  the Workbench label resolves through the owned copy when the row names one, by number only when it does not',
      calls.length === 2 && calls[0].p === pd && calls[0].v === '2' && calls[1].p === undefined, JSON.stringify(calls));

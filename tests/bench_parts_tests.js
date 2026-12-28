@@ -84,7 +84,7 @@ section('D · My Collection asks the same description and photo code');
 const BROWSE = rd('browse.js');
 const core = (() => { const i = BROWSE.indexOf('function _rrBrowseCore(_co) {'); let d = 0; for (let k = BROWSE.indexOf('{', i); k < BROWSE.length; k++) { if (BROWSE[k] === '{') d++; else if (BROWSE[k] === '}') { d--; if (!d) return BROWSE.slice(i, k + 1); } } return ''; })();
 const listCopies = src => (src.match(/item\._personalOnly && item\.description\) \? item\.description/g) || []).length + (src.match(/img\.onload = function \(\) \{ img\.style\.opacity = 1; \};/g) || []).length;
-ok('D1 the list calls rrCollDescText and rrFillRowThumbs, and keeps no copy of either', /const _descFull  = rrCollDescText\(item\);/.test(core) && /rrFillRowThumbs\(_collThumbJobs\);/.test(core) && listCopies(core) === 0);
+ok('D1 the list calls rrCollDescText and rrFillRowThumbs, and keeps no copy of either', /const _descFull  = rrCollDescText\(_ow\);/.test(core) && /rrFillRowThumbs\(_collThumbJobs\);/.test(core) && listCopies(core) === 0);
 ok('D2 PLANTED: the description rule pasted back into the list → caught', listCopies(core + "\nvar d = (item._personalOnly && item.description) ? item.description : '';") === 1);
 
 (async () => {

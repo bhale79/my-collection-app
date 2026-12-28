@@ -542,7 +542,7 @@ async function main() {
     ok('W15 the Want page\'s card AND table branches never look an own item up', cardBranches === 2, cardBranches);
     const titles = (PAGES.match(/title: _wOwn \? name : /g) || []).length;
     ok('W16 the ⋯ sheet\'s title shows an own item\'s name, not its code (both branches)', titles === 2, titles);
-    ok('W17 a store-provided name is escaped on the Want page (card and table)', (PAGES.match(/_wOwn \? rrEsc\(name\) : name/g) || []).length === 2);
+    ok('W17 a store-provided name is escaped on the Want page (card and table)', (PAGES.match(/\$\{(?:name \? )?rrEsc\(name\)(?:\}\$\{| \+ \()_wOwn \? '' : rrOwnStar\(pd, 'roadName'\)/g) || []).length === 2);
   }
 
   // ═══════════════════════════════════════════════════════════ R
@@ -664,7 +664,7 @@ async function main() {
     plant('W10 the take-off cut back to nine', /rrWuRowRange\(we\.row\), \[rrWuBlankRow\(\)\]/, grab(SAVE, '_wsTakeOffWant'), 'rrWuRowRange(we.row), [rrWuBlankRow()]', "rng, [['','','','','','','','','']]");
     plant('W14 the report\'s own-item check removed', /const _ow=\(typeof rrWantIsOwn==='function'\)&&rrWantIsOwn\(e\)/, APP('reports.js'), "const _ow=(typeof rrWantIsOwn==='function')&&rrWantIsOwn(e)", 'const _ow=false');
     plant('W15 the Want page\'s lookup guard removed', /const master = _wOwn \? null : \(u\._master \|\| findMaster\(u\.itemNum, '', u\)\);/, PAGES, "const master = _wOwn ? null : (u._master || findMaster(u.itemNum, '', u));", "const master = u._master || findMaster(u.itemNum, '', u);");
-    plant('W17 the escaped own-item name removed', /_wOwn \? rrEsc\(name\) : name/, PAGES, '_wOwn ? rrEsc(name) : name', 'name');
+    plant('W17 the escaped own-item name removed', /\$\{name \? rrEsc\(name\) \+ \(_wOwn/, PAGES, '${name ? rrEsc(name) + (_wOwn', '${name ? name + (_wOwn');
     const n10 = (d) => (d.match(/name: _wu\(r\[rrWuCol\('Name'\)\]\)/g) || []).length + (d.match(/name: _us\(r\[rrWuCol\('Name'\)\]\)/g) || []).length;
     ok('R19 PLANTED: S10 a loader that stops reading Name is caught', n10(DATA.replace("name: _us(r[rrWuCol('Name')]),", '')) === 1);
     ok('R19 PLANTED: S11 a typed read put back is caught', (DATA.replace('sheetsGet(_p3bSheet, rrWuDataRange())', "sheetsGet(_p3bSheet, 'Want-Upgrade List!A3:I')").match(/rrWuDataRange\(\)/g) || []).length === 2);

@@ -116,8 +116,8 @@ function _collectAllOwnedItems() {
     // as part of their parent row via group ID; duplicating them in
     // the list would just clutter it.
     if (String(pd.itemNum || '').toUpperCase().endsWith('-BOX')) return;
-    const master = typeof findMaster === 'function' ? findMaster(pd.itemNum, '', pd) : null;
-    const road = pd.roadName || (master && master.roadName) || '';
+    const master = typeof findMaster === 'function' ? rrOwnShown(findMaster(pd.itemNum, '', pd), pd) : null;   // ownwords
+    const road = rrOwnStar(pd, 'roadName') ? (master && master.roadName) || pd.roadName : pd.roadName || (master && master.roadName) || '';
     // v0.9.991 (Phase 4): free-form rows carry their own description
     const desc = (master && (master.description || master.itemType)) || pd.description || '';
     const extras = [];
@@ -439,7 +439,7 @@ function _collectionRowHTML(it, emoji) {
     + '<div style="flex:1;min-width:0">'
     +   '<div style="display:flex;align-items:baseline;gap:0.6rem;min-width:0">'
     +     '<span style="font-family:var(--font-mono);font-weight:600;color:var(--t-accent);font-size:0.95rem">' + (it.title || '—') + '</span>'
-    +     (it.subtitle ? '<span style="color:var(--text);font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">' + it.subtitle + '</span>' : '')
+    +     (it.subtitle ? '<span style="color:var(--text);font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0">' + rrEsc(it.subtitle) + '</span>' : '')
     +   '</div>'
     +   (extras ? '<div style="font-size:0.72rem;color:var(--text-dim);margin-top:0.15rem">' + extras + '</div>' : '')
     + '</div>'
@@ -1670,7 +1670,7 @@ function buildSoldPage() {
             <span style="font-family:var(--font-head);font-size:1.1rem;color:var(--t-accent)">${sd.itemNum || '—'}</span>${rrSampleTag(sd)}
             ${sd._wantMates ? `<span style="font-size:0.72rem;color:#9ecbff">🔗 ${sd._wantMates.join(' + ')}</span> <span style="font-size:0.6rem;font-weight:700;color:var(--accent3,#2ecc71);border:1px solid var(--accent3,#2ecc71);border-radius:4px;padding:0.05rem 0.3rem;vertical-align:middle">${sd._groupCfg || 'Set'}</span>` : ''}
             ${sd.variation ? `<span style="font-size:0.72rem;color:var(--text-dim);margin-left:0.4rem">${sd.variation}</span>` : ''}
-            ${sd._roadName ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${sd._roadName}</div>` : ''}
+            ${sd._roadName ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${rrEsc(sd._roadName)}</div>` : ''}
             <div style="font-size:0.72rem;color:var(--text-dim);margin-top:0.15rem">${[sd._type, sd.condition ? 'Cond: '+sd.condition : '', _formatDate(sd.dateSold)].filter(Boolean).join(' · ')}</div>
             ${_soldWhoWhere(sd) ? `<div style="font-size:0.74rem;color:var(--text-mid);margin-top:0.1rem">${_soldWhoWhere(sd)}</div>` : ''}
           </div>
@@ -1688,7 +1688,7 @@ function buildSoldPage() {
         ${typeof _mfrBadge==='function' ? _mfrBadge({ manufacturer: sd.manufacturer || '' }) : '<td>—</td>'}
         <td><span class="item-num">${sd.itemNum || '—'}</span>${rrSampleTag(sd)}${sd._wantMates ? ' <span style="font-size:0.7rem;color:#9ecbff">🔗 ' + sd._wantMates.join(' + ') + '</span> <span style="font-size:0.6rem;font-weight:700;color:var(--accent3,#2ecc71);border:1px solid var(--accent3,#2ecc71);border-radius:4px;padding:0.05rem 0.3rem">' + (sd._groupCfg || 'Set') + '</span>' : ''}</td>
         <td><span class="tag">${sd._type || '—'}</span></td>
-        <td>${sd._roadName || '—'}</td>
+        <td>${rrEsc(sd._roadName || '—')}</td>
         <td>${sd.variation || '—'}</td>
         <td>${sd.condition || '—'}</td>
         <td class="market-val">${(sd._pairPrice || sd.salePrice) ? _currencySymbol() + parseFloat(sd._pairPrice || sd.salePrice).toLocaleString() : '—'}</td>
@@ -1726,7 +1726,7 @@ function showSoldDetailPage(key) {
   if (typeof showPage === 'function') showPage('itemdetail');
   var container = document.getElementById('item-detail-content');
   if (!container) return;
-  var titleNum = sd.itemNum ? (typeof rrNumLabel === 'function' ? rrNumLabel(sd.itemNum, sd) : 'No. ' + (sd.itemNum)) : (desc || 'Sold item');
+  var titleNum = sd.itemNum ? (typeof rrNumLabel === 'function' ? rrNumLabel(sd.itemNum, sd) : 'No. ' + (sd.itemNum)) : rrEsc(desc || 'Sold item');
   var keyArg = "'" + String(key).replace(/'/g, "\\'") + "'";
 
   var fields = [
@@ -1740,7 +1740,7 @@ function showSoldDetailPage(key) {
     { label: 'All Original',   val: (sd.allOriginal && sd.allOriginal !== 'Unknown') ? sd.allOriginal : null },
     { label: 'Had Box',        val: sd.hasBox === 'Yes' ? 'Yes' : (sd.hasBox === 'No' ? 'No' : null) },
     { label: 'Box Condition',  val: sd.boxCond ? (sd.boxCond + '/10') : null },
-    { label: 'Road Name',      val: roadName || null },
+    { label: 'Road Name',      val: roadName ? rrEsc(roadName) : null },
     { label: 'Est. Worth',     val: money(sd.userEstWorth) },
     { label: 'Date Purchased', val: sd.datePurchased ? fmtDate(sd.datePurchased) : null },
     { label: 'Manufacturer',   val: sd.manufacturer || null },
@@ -1777,7 +1777,7 @@ function showSoldDetailPage(key) {
     +         '<span class="tag">Sold</span>'
     +         (sd.dateSold ? '<span style="font-size:0.82rem;color:var(--text-dim)">' + fmtDate(sd.dateSold) + '</span>' : '')
     +       '</div>'
-    +       ((roadName || desc) ? '<div style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">' + (roadName || desc) + '</div>' : '')
+    +       ((roadName || desc) ? '<div style="font-size:1.05rem;color:var(--text);margin-bottom:0.2rem">' + rrEsc(roadName || desc) + '</div>' : '')
     +     '</div>'
     +     '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.2rem;flex-shrink:0">'
     +       (sd.salePrice ? '<span style="font-family:var(--font-mono);color:var(--t-green);font-size:1.3rem;font-weight:700">' + cur + parseFloat(sd.salePrice).toLocaleString() + '</span>' : '')
@@ -1914,7 +1914,7 @@ function _fsMaster(fs) {
   // carries the identity stored at save time; it must decide.
   var pd = (fs && fs.inventoryId && typeof state !== 'undefined' && state.personalData)
     ? state.personalData[fs.inventoryId] : null;
-  return findMaster(fs.itemNum, fs.variation, pd || fs) || {};
+  return rrOwnWords(findMaster(fs.itemNum, fs.variation, pd || fs) || {}, pd || fs);   // ownwords: the copy's own words (sort, report)
 }
 // 2026-11-07 (fsreport — the For Sale List report): TWO answers the Reports
 // page asks, kept beside the For Sale page that owns the list.
@@ -1971,7 +1971,7 @@ function _fsActions(fs, shareKey, master, row) {
   var key = _fsEntryKey(fs);
   return rrListActions({
     key: 'fs|' + key + '|' + String(fs.itemNum || '') + '|' + String(fs.variation || ''), row: !!row,
-    title: String(_fsEff(fs).itemNum || '') + (master && master.roadName ? ' \u00b7 ' + master.roadName : ''),
+    title: String(_fsEff(fs).itemNum || '') + (master && master.roadName ? ' \u00b7 ' + rrOwnShown(master, fs).roadName : ''),
     main: { label: RR_LIST_LAYOUT.markSold, tone: 'green', cls: 'row-mark-sold',
             call: "markForSaleAsSold('" + rrJsArg(key) + "','" + rrJsArg(fs.askingPrice || '') + "')" },
     menu: [
@@ -2069,7 +2069,8 @@ function rrFsPriceFill() {
     var m = (typeof findMaster === 'function') ? (findMaster(fs.itemNum, fs.variation, fs) || {}) : {};   // v0.9.1821: the sale record names its catalog
     var pd = null;
     try { pd = fs.inventoryId ? _rrPdByInv(fs.inventoryId) : null; } catch (eP) {}
-    var desc = (pd && (pd.yourDescription || pd.description)) || m.description || m.roadName || '';
+    if (pd) m = rrOwnShown(m, pd);   // ownwords
+    var desc = (pd && (pd.yourDescription || (pd.description && pd.description + rrOwnStar(pd, 'description')))) || m.description || m.roadName || '';
     // What they paid and what they think it is worth, because that is what a
     // person actually prices from.
     var paid = (pd && pd.priceItem) || fs.priceItem || '';
@@ -2319,7 +2320,7 @@ function buildForSalePage() {
     // Era filter
     if (typeof _isInCurrentEra === 'function' && !_isInCurrentEra(fs.itemNum)) return false;
     if (!_fq) return true;
-    const _fsx = _fsEff(fs); const master = findMaster(_fsx.itemNum, _fsx.variation, _fsx) || {};   // v0.9.1821: the sale record names its catalog
+    const _fsx = _fsEff(fs); const master = rrOwnWords(findMaster(_fsx.itemNum, _fsx.variation, _fsx) || {}, fs);   // v0.9.1821: the sale record names its catalog; ownwords
     return (fs.itemNum||'').toLowerCase().includes(_fq)
       || (master.roadName||'').toLowerCase().includes(_fq)
       || (master.itemType||'').toLowerCase().includes(_fq)
@@ -2432,7 +2433,7 @@ function buildForSalePage() {
             <div style="min-width:0">
               <div style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap">
                 <span style="font-family:var(--font-head);font-size:1.1rem;color:var(--t-accent)">${_fsItemNumHTML(fs)}</span>${rrSampleTag(fs)}
-                ${master.roadName ? `<span style="font-size:0.9rem;color:var(--text)">${master.roadName}</span>` : ''}
+                ${master.roadName ? `<span style="font-size:0.9rem;color:var(--text)">${rrEsc(rrOwnShown(master, fs).roadName)}</span>` : ''}
               </div>
               <div style="font-size:0.72rem;color:var(--text-dim);margin-top:0.15rem">${[master.itemType, fs.condition ? 'Cond: '+fs.condition : '', fs.dateListed ? 'Listed: '+_formatDate(fs.dateListed) : ''].filter(Boolean).join(' · ')}</div>
               ${estWorth ? `<div style="font-size:0.72rem;color:var(--text-dim);margin-top:0.1rem">Est. Worth: $${parseFloat(estWorth).toLocaleString()}</div>` : ''}
@@ -2492,7 +2493,7 @@ function buildForSalePage() {
       _c.mfr = (typeof _mfrBadge==='function' ? _mfrBadge({ manufacturer: fs.manufacturer || collPd.manufacturer || '' }) : '<td>—</td>').replace('<td', '<td data-col="mfr"');
       _c.num = `<td data-col="num"><span class="item-num">${_fsDInShare ? '<input type="checkbox" id="share-cb-' + _fsDShareKey + '" ' + (_fsDSelected ? 'checked' : '') + ' onclick="event.stopPropagation();toggleShareItem(\'' + _fsDShareKey + '\')" style="width:1rem;height:1rem;accent-color:#2ecc71;margin-right:5px;vertical-align:middle">' : ''}${_fsItemNumHTML(fs)}</span>${rrSampleTag(fs)}</td>`;
       _c.type = `<td data-col="type"><span class="tag">${master.itemType || collPd.itemType || '—'}</span></td>`;
-      _c.road = `<td data-col="road">${master.roadName || collPd.roadName || '—'}</td>`;
+      _c.road = `<td data-col="road">${rrEsc(rrOwnShown(master, fs).roadName || collPd.roadName || '—')}</td>`;
       _c.photo = (function(){
           const _hostId = 'fs-thumb-' + _fsI;
           if (!rrIsSample(fs)) _fsThumbJobs.push({ host: _hostId, link: collPd.photoItem || '', num: _fsx.itemNum || '' });   // v0.9.1871: a sample never looks for a photo folder by its number
@@ -2501,8 +2502,8 @@ function buildForSalePage() {
       _c.desc = `<td data-col="desc">${(function(){
           // v0.9.1509: manual/imported items have no catalog description —
           // fall back to the owner's own words instead of a dash.
-          var d = master.description || collPd.yourDescription || collPd.description || fs.notes || '—';
-          return d.length > 110 ? d.substring(0, 108) + '…' : d; })()}</td>`;
+          var d = rrOwnShown(master, fs).description || collPd.yourDescription || collPd.description || fs.notes || '—';
+          return rrEsc(d.length > 110 ? d.substring(0, 108) + '…' : d); })()}</td>`;
       _c.cond = `<td data-col="cond">${fs.condition || '—'}</td>`;
       _c.price = `<td data-col="price" class="market-val" style="color:var(--t-orange)">${fs.askingPrice ? _currencySymbol() + parseFloat(fs.askingPrice).toLocaleString() : '—'}</td>`;
       _c.worth = `<td data-col="worth" class="text-dim">${estWorth ? _currencySymbol() + parseFloat(estWorth).toLocaleString() : '—'}</td>`;
@@ -3205,7 +3206,7 @@ async function markForSaleAsSold(fsKey, askingPrice) {
   if (_rrSellBusy) return;   // stability rule 4: one sale at a time
   _rrSellBusy = true;   // v0.9.2047: taken BEFORE the box — two quick taps used to open two boxes, and both sales went through
   // v0.9.1944: price, who, where, when and notes — one box (rrSaleDetailsDialog).
-  const _fsMaster = (typeof findMaster === 'function') ? (findMaster(itemNum, variation, fs) || {}) : {};
+  const _fsMaster = (typeof findMaster === 'function') ? rrOwnShown(findMaster(itemNum, variation, fs) || {}, fs) : {};
   const _det = await rrSaleDetailsDialog({
     subtitle: (typeof rrNumLabel === 'function' ? rrNumLabel(itemNum, fs) : 'No. ' + (itemNum)) + ((_fsMaster.roadName || _fsMaster.description) ? ' \u2014 ' + (_fsMaster.roadName || _fsMaster.description) : ''),
     price: askingPrice || '', priceHint: true, notes: fs.notes || '',
@@ -4135,7 +4136,7 @@ function _wuPaintTypeChoices(sel, rows, cur) {
 function _wuSortVal(u, col) {
   if (col === 'type') { var _t = _wuTypeText(u).toLowerCase(); return _t || '\uffff'; }   // wanttype: a row with no Type sorts last
   if (col === 'num') { var _n = _wuNumText(u); if (!_n) return Number.MAX_SAFE_INTEGER; return parseInt(String(_n).replace(/[^0-9]/g, '')) || 0; }   // addlink: an own item with no number sorts last; linknumtype: with its store number, among the rest
-  if (col === 'road') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String(u.name).toLowerCase(); var m = (typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}; return (m.roadName || '').toLowerCase(); }   // addlink: an own item sorts by its name
+  if (col === 'road') { if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(u)) return String(u.name).toLowerCase(); var m = rrOwnWords((typeof findMaster === 'function' ? findMaster(u.itemNum, '', u) : null) || {}, u); return (m.roadName || '').toLowerCase(); }   // addlink: an own item sorts by its name
   // v0.9.1348: Var. is sortable and sorts NUMERICALLY where it can — variation
   // numbers are 1, 2, 10, and a string sort would put 10 between 1 and 2.
   if (col === 'variation') return parseFloat(String(u.variation || '').replace(/[^0-9.]/g, '')) || 0;
@@ -4372,7 +4373,7 @@ function buildUpgradePage() {
     // review 2026-12-04: never a set by its number alone when a catalog row says otherwise).
     if (_ut && _wuTypeGroup(u) !== _ut) return false;
     if (_uq) {
-      const master = _uOwn ? {} : (findMaster(u.itemNum, '', u) || {});
+      const master = _uOwn ? {} : rrOwnWords(findMaster(u.itemNum, '', u) || {}, u);
       if (!(!_uOwn && (u.itemNum||'').toLowerCase().includes(_uq))
         && !(master.roadName||'').toLowerCase().includes(_uq)
         && !_wlStripGrp(u.notes||'').toLowerCase().includes(_uq)
@@ -4499,7 +4500,7 @@ function buildUpgradePage() {
       const pd = _wuOwnedCopy(u);   // v0.9.2076: the copy this entry points at (its inventoryId), not the first of the number
       const _wOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(u);   // 2026-12-02 (addlink): an own item — its name, never a lookup
       const master = _wOwn ? null : (u._master || findMaster(u.itemNum, '', u));   // v0.9.1871: a tour sample carries its catalog row
-      const name = _wOwn ? String(u.name) : (master ? (master.roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
+      const name = _wOwn ? String(u.name) : (master ? (rrOwnWords(master, pd).roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
       // v0.9.1348 — the variation description on phones too. Same four
       // resolvers as the table branch, so the two cannot drift apart; the
       // phone branch missing what the table branch had is exactly how the
@@ -4549,7 +4550,7 @@ function buildUpgradePage() {
               ${!_isWant ? `<span style="font-size:0.6rem;font-weight:700;color:${_ltColor};background:${_ltBg};border-radius:4px;padding:0.1rem 0.4rem;text-transform:uppercase;letter-spacing:0.05em">${u.listType||'Want'}</span>` : ''}
               <span style="font-size:0.65rem;font-weight:600;color:${pColor};border:1px solid ${pColor};border-radius:4px;padding:0.1rem 0.4rem">${u.priority||'Medium'}</span>
             </div>
-            ${name ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${_wOwn ? rrEsc(name) : name}</div>` : ''}
+            ${name ? `<div style="font-size:0.82rem;color:var(--text);margin-top:0.1rem">${rrEsc(name)}${_wOwn ? '' : rrOwnStar(pd, 'roadName')}</div>` : ''}
             ${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMasterM || master, { block: true }) : ''}
             ${_varDescM ? `<div onclick="event.stopPropagation();showWantDesc('${_wuDescKeyM.replace(/'/g, "\\'")}')" style="font-size:0.74rem;color:var(--text-mid);margin-top:0.15rem;border-bottom:1px dashed var(--border);display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_varDescM.length > 46 ? _varDescM.substring(0, 46) + '…' : _varDescM}</div>` : ''}
             <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.25rem;flex-wrap:wrap">
@@ -4577,7 +4578,7 @@ function buildUpgradePage() {
       const pd = _isWant ? null : _wuOwnedCopy(u);   // v0.9.2076: the copy this entry points at
       const _wOwn = (typeof rrWantIsOwn === 'function') && rrWantIsOwn(u);   // 2026-12-02 (addlink): an own item — its name, never a lookup
       const master = _wOwn ? null : (u._master || findMaster(u.itemNum, '', u));   // v0.9.1871: a tour sample carries its catalog row
-      const name = _wOwn ? String(u.name) : (master ? (master.roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
+      const name = _wOwn ? String(u.name) : (master ? (rrOwnWords(master, pd).roadName || '') : '');  // Road Name column shows ONLY roadName — itemType fallback removed (was lying about road name)
       // v0.9.1348 — Variation + Variation Description, carried over from the
       // retired Want List page. NOTE the second lookup: `master` above is
       // deliberately variation-blind (it feeds the Road Name column), but a
@@ -4640,7 +4641,7 @@ function buildUpgradePage() {
           ${_wuCheckbox}<span class="item-num">${_wuItemNumHTML(u)}</span>${rrSampleTag(u)}
           ${!_isWant ? `<span style="display:inline-block;margin-left:0.4rem;font-size:0.6rem;font-weight:700;color:${_ltColor};background:${_ltBg};border-radius:4px;padding:0.1rem 0.4rem;text-transform:uppercase;letter-spacing:0.05em;vertical-align:middle">${u.listType||'Want'}</span>` : ''}
         </td>
-        <td data-col="road" style="color:var(--text-mid)"><span class="rr-clip">${(_wOwn ? rrEsc(name) : name) || '<span class="text-dim">—</span>'}</span>${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMaster || master, { block: true }) : ''}</td>
+        <td data-col="road" style="color:var(--text-mid)"><span class="rr-clip">${name ? rrEsc(name) + (_wOwn ? '' : rrOwnStar(pd, 'roadName')) : '<span class="text-dim">—</span>'}</span>${(typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(_vMaster || master, { block: true }) : ''}</td>
         <td data-col="variation" style="white-space:nowrap">${u.variation ? rrEsc(u.variation) + (typeof rrKwChipHtml === 'function' ? ' ' + rrKwChipHtml(rrKwForCopy(u)) : '') : '<span class="text-dim">—</span>'}</td>
         <td data-col="vardesc" title="${(_varDesc||'').replace(/"/g,'&quot;')}"><span class="rr-clip">${_wuVarCell}</span></td>
         <td data-col="mfr" style="font-size:0.82rem;color:var(--text-mid)">${u.manufacturer ? rrEsc(u.manufacturer) : '<span class="text-dim">—</span>'}</td>
@@ -5336,7 +5337,7 @@ window._upgPickApply = function () {
   el.innerHTML = folded.map(function (entry) {
     var p = entry[1];
     var master = (String(p.era || '') === 'Manual') ? {} : (findMaster(p.itemNum, p.variation || '', p) || {});
-    var name = p.roadName || master.roadName || p.description || master.itemType || p.itemType || '';
+    var name = (p.roadName ? p.roadName + rrOwnStar(p, 'roadName') : '') || master.roadName || p.description || master.itemType || p.itemType || '';
     var chip = (typeof _wpGroupChip === 'function') ? _wpGroupChip(p, entry._mates) : '';
     var cond = p.condition ? parseInt(p.condition) : null;
     var condClass = cond >= 9 ? 'cond-9' : cond >= 7 ? 'cond-7' : cond >= 5 ? 'cond-5' : cond ? 'cond-low' : '';
@@ -5350,7 +5351,7 @@ window._upgPickApply = function () {
       +   '<div style="font-family:var(--font-mono);color:var(--t-accent);font-size:0.92rem;font-weight:600;display:flex;align-items:center;gap:0.4rem">'
       +     p.itemNum + (p.variation ? ' <span style="color:var(--text-dim);font-size:0.78rem">var ' + p.variation + '</span>' : '') + chip
       +   '</div>'
-      +   (name ? '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem">' + name + '</div>' : '')
+      +   (name ? '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem">' + rrEsc(name) + '</div>' : '')
       + '</div>'
       + (cond !== null ? '<span style="font-size:0.78rem;display:flex;align-items:center;gap:0.3rem"><span class="condition-pip ' + condClass + '"></span>' + cond + '</span>' : '')
       + '</button>';
@@ -5451,7 +5452,7 @@ function showAddToUpgradeModal(itemNum, variation, pdRow, invId, groupMode) {
     }) || null;
   }
   existing = existing || {};
-  const master = findMaster(itemNum, (pd && pd.variation) || '', pd || null);   // v0.9.1821
+  const master = rrOwnShown(findMaster(itemNum, (pd && pd.variation) || '', pd || null), pd);   // v0.9.1821; ownwords
   const name = master ? (master.roadName || master.itemType || itemNum) : itemNum;
   const myCond = pd && pd.condition ? pd.condition : '';
 
@@ -5479,7 +5480,7 @@ function showAddToUpgradeModal(itemNum, variation, pdRow, invId, groupMode) {
            about to do with the item. The ↑ carries the Upgrade identity now. -->
       <div class="rr-card-title">↑ Add to Upgrade List</div>
       ${_hdrNumHtml}
-      <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:1rem">${name}${myCond ? ' · Current condition: ' + myCond : ''}</div>
+      <div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:1rem">${rrEsc(name)}${myCond ? ' · Current condition: ' + myCond : ''}</div>
       <div style="display:flex;flex-direction:column;gap:0.75rem">
         <div>
           <label style="font-size:0.78rem;color:var(--text-dim);display:block;margin-bottom:0.25rem">Priority</label>
@@ -6217,6 +6218,7 @@ function _renderPartsList() {
     if (p.forItem) {
       // v0.9.1753: resolve through the owned row when there is one (era-aware — the number-only first-find trap), else by number
       var m = p._master || ((typeof findMaster === 'function') ? (_pdFor ? findMaster(_pdFor.itemNum, _pdFor.variation, _pdFor) : findMaster(p.forItem)) : null);   // v0.9.1871: a tour sample carries its catalog row
+      if (_pdFor) m = rrOwnShown(m, _pdFor);   // ownwords
       forLabel = 'For ' + p.forItem + (m && m.roadName ? ' (' + m.roadName + ')' : '');
     }
     var taskLabel = _partsTaskLabel(p);   // v0.9.1753: the LIVE task link (column M), not the note
@@ -6379,12 +6381,12 @@ function showAddPartModal(existingId) {
     var n = String(pd.itemNum || '');
     if (!n || /-(BOX|MBOX|IS)$/i.test(n) || seen[pd.inventoryId || n]) return;
     seen[pd.inventoryId || n] = true;
-    var m = (typeof findMaster === 'function') ? findMaster(n, pd.variation, pd) : null;   // v0.9.1821: the owned row; the bare retry could only answer with another maker
+    var m = (typeof findMaster === 'function') ? rrOwnShown(findMaster(n, pd.variation, pd), pd) : null;   // v0.9.1821: the owned row; the bare retry could only answer with another maker
     var _bits = m ? [m.roadName, m.description].filter(Boolean).join(' · ') : '';
     var label = n + (_bits ? ' — ' + _bits : '');
     var val = (pd.inventoryId || n);
     var sel = (existing.forInv && existing.forInv === pd.inventoryId) || (!existing.forInv && existing.forItem === n) ? ' selected' : '';
-    ownedOpts += '<option value="' + val + '" data-item="' + n + '"' + sel + '>' + label + '</option>';
+    ownedOpts += '<option value="' + val + '" data-item="' + n + '"' + sel + '>' + rrEsc(label) + '</option>';
   });
   var ov = document.createElement('div');
   ov.id = '_part-modal';
@@ -6601,7 +6603,7 @@ function markPartInstalled(partId, opts) {
 if (typeof window !== 'undefined') window.markPartInstalled = markPartInstalled;
 // the install form — one form, whether it was reached from the Parts Needed page or the card
 function _partInstallForm(p, pd, task) {
-  var m = (typeof findMaster === 'function') ? findMaster(pd.itemNum, '', pd) : null;
+  var m = (typeof findMaster === 'function') ? rrOwnShown(findMaster(pd.itemNum, '', pd), pd) : null;
   var itemLabel = pd.itemNum + (m && m.roadName ? ' \u2014 ' + m.roadName : '');
   var today = rrToday();
   var _esc = function (str) { return String(str || '').replace(/"/g, '&quot;'); };
@@ -6615,7 +6617,7 @@ function _partInstallForm(p, pd, task) {
   rrDismissGuard(ov);   // v0.9.1785
   ov.innerHTML = '<div class="rr-card">'
     + '<div class="rr-card-title">\u2713 Mark Part Installed</div>'
-    + '<div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:0.9rem">Recording this on <strong style="color:var(--text)">' + itemLabel + '</strong>' + (task ? ', task <strong style="color:var(--text)">' + _partsEsc(task.text) + '</strong>' : '') + '. The details below get added to that item\'s notes.</div>'
+    + '<div style="font-size:0.82rem;color:var(--text-mid);margin-bottom:0.9rem">Recording this on <strong style="color:var(--text)">' + rrEsc(itemLabel) + '</strong>' + (task ? ', task <strong style="color:var(--text)">' + _partsEsc(task.text) + '</strong>' : '') + '. The details below get added to that item\'s notes.</div>'
     // v0.9.1856 ([stated] Brad: "it should be part # installed, and part description"):
     // the NUMBER first. A row saved with no number but one at the front of its
     // description (the typed 259E-1 drum) shows the number in its own box.

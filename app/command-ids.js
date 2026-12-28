@@ -128,7 +128,7 @@
   // number, road name and the type's short word (the one bucketer's label).
   function itemName(p, master) {
     p = p || {}; master = master || masterOf(p) || {};
-    var road = String(p.roadName || master.roadName || '').trim();
+    var road = String(p.roadName ? p.roadName + rrOwnStar(p, 'roadName') : (master.roadName || '')).trim();
     var t = String(master.itemType || p.itemType || '').trim();
     try {
       if (typeof getTypeBucketLabel === 'function') {

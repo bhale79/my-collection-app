@@ -93,6 +93,7 @@ function sandbox(o) {
   c.showToast = (m) => { c.toasts.push(String(m)); };
   c.appConfirm = async () => true;
   c.rrEsc = s => String(s == null ? '' : s);
+  c.rrOwnShown = r => r; c.rrOwnWords = r => r;   // 2026-12-28 (ownwords): nothing changed on these copies
   c.rrJsArg = s => String(s == null ? '' : s).replace(/'/g, "\\'");
   c.rrSaveError = (e) => 'save error: ' + (e && e.message);
   c.personalColLetter = (f) => ({ notes: 'N', allOriginal: 'O' })[f] || 'Z';

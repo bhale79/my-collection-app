@@ -45,6 +45,20 @@
 // 2026-11-29 (roadnames): the one exception is a value Duplicate copied from an
 // existing item (d._dupKeep, below) — kept even when its switch is off, so the
 // copy never loses what the original has.
+// 2026-12-28 (ownwords): Duplicate carries the words he changed AND their mark — only while
+// the add is still on the entry they were written for (another number picked = the catalog's).
+function rrDupOwnFields(d, row) {
+  var o = d && d._dupOwn;
+  if (!o || !row || String(o._key || '') !== String(rrMasterKeyOf(row) || '')) return {};
+  var out = { changedFields: o.changedFields };
+  Object.keys(RR_OWN_FIELDS).forEach(function (k) { if (o[k]) out[k] = o[k]; });
+  return out;
+}
+// A tender / unit is born wearing its engine's road name: 'Road Name' when the engine's is a changed one.
+function rrOwnLeadMark(row) {
+  var said = String((row && row[PERSONAL_FIELD_INDEX.changedFields]) || '').split(',').map(function (w) { return w.trim(); });
+  return said.indexOf(RR_OWN_FIELDS.roadName) >= 0 ? RR_OWN_FIELDS.roadName : undefined;
+}
 function _rrUserFieldValues(d) {
   var out = {};
   try {
@@ -2557,6 +2571,7 @@ async function saveWizardItem() {
           hasIS: (d.hasIS === 'Yes' || (d.hasIS === 'No' && !d._hasISDefaulted)) ? d.hasIS : undefined,   // only the review page's fallback No is not an answer (carried, never written) — a Yes, however it was set, always is
           inventoryId: _engineInvId,
           location: d.location || '',
+          ...rrDupOwnFields(d, (typeof wizard !== 'undefined' && wizard) ? wizard.matchedItem : null),   // ownwords: Duplicate
           ..._rrUserFieldValues(d),
           ...((typeof rrCmdIdSaveValues === 'function') ? rrCmdIdSaveValues(d) : {}),   // 2026-10-31: Command IDs (command-ids.js) — the item's OWN row, never its box, tender or set mates (each is its own copy)
           era: _resolveSaveEra(),
@@ -2599,6 +2614,7 @@ async function saveWizardItem() {
       // road name inherits outright (a set's units wear the set's road).
       variation: (typeof baseItemNum === 'function' && baseItemNum(u2Num) === baseItemNum(itemNum)) ? variation : undefined,
       roadName: row[PERSONAL_FIELD_INDEX.roadName] || undefined,
+      changedFields: rrOwnLeadMark(row),   // ownwords: …and its mark, when that road name is the collector's own
       condition: d.unit2Condition || '',
       allOriginal: d.unit2AllOriginal || '',
       hasBox: d.unit2HasBox || 'No',
@@ -2630,6 +2646,7 @@ async function saveWizardItem() {
         itemNum: u3Num,
         variation: (typeof baseItemNum === 'function' && baseItemNum(u3Num) === baseItemNum(itemNum)) ? variation : undefined,   // v0.9.735: see u2Row
         roadName: row[PERSONAL_FIELD_INDEX.roadName] || undefined,
+      changedFields: rrOwnLeadMark(row),   // ownwords: …and its mark, when that road name is the collector's own
         condition: d.unit3Condition || '',
         allOriginal: d.unit3AllOriginal || '',
         hasBox: d.unit3HasBox || 'No',
@@ -2716,6 +2733,7 @@ async function saveWizardItem() {
       itemNum: tNum,
       variation: tVariation,
       roadName: row[PERSONAL_FIELD_INDEX.roadName] || undefined,   // v0.9.735: tender wears the engine's road; blank lead -> tender's own catalog entry decides
+      changedFields: rrOwnLeadMark(row),   // ownwords: …and its mark, when that road name is the collector's own
       condition: d.tenderCondition || '',
       allOriginal: d.tenderAllOriginal || '',
       hasBox: d.tenderHasBox || 'No',

@@ -288,7 +288,7 @@ function _filterCollPicker(q) {
           + (fs.askingPrice ? '<span style="font-size:0.68rem;color:var(--t-orange);font-weight:700;margin-left:auto">ASKING $' + parseFloat(fs.askingPrice).toLocaleString() + '</span>' : '')
           + '</div>'
           + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
-          + (pd.roadName || master.roadName || master.itemType || pd.description || pd.itemType || '')
+          + rrEsc((pd.roadName ? pd.roadName + rrOwnStar(pd, 'roadName') : '') || master.roadName || master.itemType || pd.description || pd.itemType || '')
           + (fs.dateListed ? ' \u00b7 listed ' + fs.dateListed : '')
           + '</div></div></div>';
       }).join('');
@@ -324,7 +324,7 @@ function _filterCollPicker(q) {
       + (alreadyListed ? '<span style="font-size:0.6rem;color:var(--t-orange);font-weight:600;margin-left:auto">LISTED</span>' : '')
       + '</div>'
       + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'
-      + (master.roadName || master.itemType || pd.description || pd.itemType || '')
+      + rrEsc(rrOwnShown(master, pd).roadName || master.itemType || pd.description || pd.itemType || '')
       + (pd.priceItem ? ' · $' + parseFloat(pd.priceItem).toLocaleString() : '')
       + '</div>'
       + '</div>'
@@ -409,7 +409,7 @@ function _renderFullPickList(q) {
       if (_wpMatchesQ(e, q)) return true;
       if (!q) return true;
       var pd = e[1];
-      var master = (String(pd.era || '') === 'Manual') ? {} : (findMaster(pd.itemNum, (pd.variation||''), pd) || {});
+      var master = (String(pd.era || '') === 'Manual') ? {} : rrOwnWords(findMaster(pd.itemNum, (pd.variation||''), pd) || {}, pd);
       return (master.roadName||'').toLowerCase().includes(q)
         || (master.itemType||'').toLowerCase().includes(q);
     });
@@ -443,7 +443,7 @@ function _renderFullPickList(q) {
       + _wpGroupChip(pd, entry._mates)
       + '</div>'
       + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.1rem">'
-      + (master.roadName || master.itemType || pd.description || pd.itemType || '')
+      + rrEsc(rrOwnShown(master, pd).roadName || master.itemType || pd.description || pd.itemType || '')
       + '</div>'
       + '<div style="font-size:0.7rem;color:var(--text-dim);margin-top:0.1rem">'
       + [pd.priceItem ? 'Paid: $' + parseFloat(pd.priceItem).toLocaleString() : '', pd.userEstWorth ? 'Worth: $' + parseFloat(pd.userEstWorth).toLocaleString() : ''].filter(Boolean).join(' · ')

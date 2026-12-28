@@ -75,6 +75,7 @@ function mkEnv(personal, opts) {
     localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
     showToast: (m) => toasts.push(String(m)),
     rrEsc: (s) => String(s == null ? '' : s),
+    rrOwnShown: (r) => r,   // 2026-12-28 (ownwords): nothing changed on these copies
     isTender: (n) => /W$/.test(String(n)) || /WX$/.test(String(n)),
     findMaster: (n, v) => MASTERS.find((m) => m.itemNum === String(n) && (!v || m.variation === String(v))) || null,
     sheetsGet: async () => ({ values: [] }),
@@ -98,7 +99,7 @@ function mkEnv(personal, opts) {
   env.window.state = env.state;
   const f0 = TOOLS.indexOf('async function runCompanionSuggester()');
   const f1 = TOOLS.indexOf('function companionAddToWantList');
-  const names = ['window', 'document', 'localStorage', 'showToast', 'rrEsc', 'isTender', 'findMaster',
+  const names = ['window', 'document', 'localStorage', 'showToast', 'rrEsc', 'rrOwnShown', 'isTender', 'findMaster',
     'sheetsGet', 'sheetsUpdate', 'parseCompanionRows', 'SHEET_TABS', 'PERSONAL_TAB', 'personalColLetter',
     'getMatchingLocos', 'getMatchingTenders', 'getSetPartner', 'state'];
   const made = new Function(...names,

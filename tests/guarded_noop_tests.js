@@ -212,7 +212,7 @@ ok('applyFilters sets state.filters.road to the value the dead combobox always l
    /state\.filters\.road = '';/.test(brw.slice(brw.indexOf('function applyFilters'), brw.indexOf('function applyFilters') + 800)), '');
 ok('the combobox CSS went too (.road-combo*, .road-opt)', !/\.road-combo|\.road-opt/.test(codeOf(rd('app.css'))), '');
 ok('road filtering itself is untouched: the browse filter still honours state.filters.road',
-   /if \(road && item\.roadName/.test(brw), '');
+   /if \(road && !_ownViews\(item, pd, isOwned\)\.some\(function \(v\) \{ return v\.roadName === road;/.test(brw), '');
 
 section('D5 — filterOwned has no timer left and removeQEFilter only resets state');
 ok('filterOwned no longer schedules a setTimeout', !/setTimeout/.test(brw.slice(brw.indexOf('function filterOwned'), brw.indexOf('function removeQEFilter'))), '');

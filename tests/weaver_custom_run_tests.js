@@ -383,7 +383,7 @@ if (!JSDOM) {
   ok('B1 the Master Catalog search words include the number on a custom-run car (rrCustomRunNumber)', /rrCustomRunNumber\(item\)/.test(hay), hay);
   const W = lookupWorld();
   const item = by('WV311202'), pd = null;
-  const mk = new Function('item', 'pd', 'rrCustomRunNumber', 'return ' + hay.replace('const haystack = ', '').replace(/;\s*(\/\/.*)?$/, '') + ';');
+  const mk = new Function('item', 'pd', 'rrCustomRunNumber', 'var views = [item]; return ' + hay.replace('const haystack = ', '').replace(/;\s*(\/\/.*)?$/, '') + ';');
   const h = mk(item, pd, W.rrCustomRunNumber);
   ok('B2 … so searching 311202 finds Bob\'s car; a regular row adds nothing', h.indexOf('311202') >= 0 && mk(by('WVU1009'), null, W.rrCustomRunNumber).indexOf('30012') < 0, h);
 }

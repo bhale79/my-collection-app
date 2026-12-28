@@ -131,6 +131,7 @@ function rrRowExtraValue(xc, pd) {
 // follow the column (collection_columns_tests) and tests can read it back.
 function rrRowExtraCellHtml(xc, pd, extraAttr) {
   var v = rrRowExtraValue(xc, pd);
+  if (v && RR_OWN_FIELDS[xc.pdKey]) v += rrOwnStar(pd, xc.pdKey);   // ownwords: drawn, never in the value the column sorts by
   var esc = v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   return '<td data-col="' + xc.col + '"' + (extraAttr || '') +
     ' style="font-size:0.78rem;color:var(--text-mid);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc + '">' +

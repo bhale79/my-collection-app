@@ -1088,16 +1088,141 @@ function rrDetailMakerLine(row, pd) {
 }
 // …and the road line: "Grand Trunk Western - 630320" — the copy's own Road Number after the Road
 // Name; a number with no name stands alone; no number → the name as before.
-function rrDetailRoadLine(roadName, roadNumber) {
+function rrDetailRoadLine(roadName, roadNumber, markHtml) {   // markHtml (ownwords): the * button after a changed road name
   var nm = String(roadName == null ? '' : roadName).trim();
   var no = String(roadNumber == null ? '' : roadNumber).trim().replace(/^#\s*/, '');
-  if (!no) return rrEsc(nm);
+  if (!no) return rrEsc(nm) + (markHtml || '');
   var numHtml = '<span class="rr-detail-roadnum" style="font-weight:700">' + rrEsc(no) + '</span>';
   // 2026-12-04 (roadwrap): the dash and the number stay together — a long name may wrap, but the
   // number never sits alone on the next line ("Grand Trunk Western -" / "630320").
-  return nm ? rrEsc(nm) + ' <span class="rr-detail-roadtail" style="white-space:nowrap">- ' + numHtml + '</span>' : numHtml;
+  return nm ? rrEsc(nm) + (markHtml || '') + ' <span class="rr-detail-roadtail" style="white-space:nowrap">- ' + numHtml + '</span>' : numHtml;
 }
 if (typeof window !== 'undefined') { window.rrDetailMakerLine = rrDetailMakerLine; window.rrDetailRoadLine = rrDetailRoadLine; }
+
+// ── 2026-12-28 (ownwords) — A CHANGED LINE ON THE ITEM PAGE, AND ITS WAY BACK ──
+// rrOwnMarkHtml: the * after a road name / description the collector changed ('' when he
+// didn't). Tapping it (rrOwnOpen) says what the catalog says and offers to put it back.
+function _rrOwnCatWords(row, key) { var r = row ? (row._ownOf || row) : null; return String((r && r[key]) || '').trim(); }
+function rrOwnMarkHtml(pd, key) {
+  if (!pd || !rrOwnMarks(pd)[key]) return '';
+  var inv = String(pd.inventoryId || '').trim();
+  if (!inv) return '*';
+  return '<button type="button" class="rr-own-star" data-rr-own="' + key + '" aria-label="' + rrEsc(RR_OWN_WORDS.changed.replace('* ', '')) + '" onclick="event.stopPropagation();rrOwnOpen(\'' + rrJsArg(inv) + '\',\'' + key + '\')">*</button>';
+}
+async function rrOwnOpen(inv, key) {
+  var pd = (state.personalData || {})[inv];
+  if (!pd || !rrOwnMarks(pd)[key]) return;
+  var W = RR_OWN_WORDS, was = _rrOwnCatWords(rrCopyRowView(rrCopyRow(pd), pd), key);
+  var ok = await appConfirm(was ? W.says.replace('{was}', function () { return rrEsc(was); }) : W.saysNone, { title: W.changed, ok: W.back, cancel: 'Close' });
+  if (ok) await rrOwnPutBack(inv, key);
+}
+var _rrOwnBusy = false;   // stability rule 4: one save at a time
+async function rrOwnPutBack(inv, key) {
+  if (_rrOwnBusy) return false;
+  var live = (state.personalData || {})[inv];
+  if (!live || !rrOwnMarks(live)[key]) return false;
+  _rrOwnBusy = true;
+  var base = null, p = null;
+  try {
+    base = Object.assign({}, live); p = Object.assign({}, live); var marks = rrOwnMarks(live);
+    delete marks[key];
+    p[key] = key === 'roadName' ? _rrOwnCatWords(rrCopyRowView(rrCopyRow(live), live), key) : '';
+    p.changedFields = rrOwnMarksCell(marks);
+    if (!(await _rrOwnSave(live, p, base, key))) { showToast(RR_OWN_WORDS.backFail, 4000, true); return false; }
+    try { await rrOwnFollow(live, base); } catch (eF) { console.warn('[own words] partners:', eF && eF.message); }
+    showToast(RR_OWN_WORDS.backDone);
+    if (typeof _cachePersonalData === 'function') _cachePersonalData();
+    buildDashboard(); rrDetailRepaint(0);
+    return true;
+  } catch (e) {
+    if (p && (typeof _rrOfflineNow === 'function') && _rrOfflineNow()) { try { await rrOwnFollow(p, base); } catch (eF2) {} }   // queued offline: its partners behind it
+    showToast(rrSaveError(e, 'your change'), 5000, true); return false;
+  }
+  finally { _rrOwnBusy = false; }
+}
+async function _rrOwnSave(live, p, base, key, quiet) {
+  var f = { itemNum: p.itemNum, variation: p.variation || '', dateAdded: p.dateAdded || '', inventoryId: p.inventoryId || '', changedFields: p.changedFields };
+  f[key] = p[key];
+  var row = rrPersonalUpdateRow(p, f), out = {};
+  if (!(await rrPersonalSafeWrite(p, row, base, { out: out, user: true, quiet: !!quiet }))) return false;
+  live[key] = p[key]; live.changedFields = p.changedFields;
+  if (out.row && typeof rrSavedRecord === 'function') Object.assign(live, rrSavedRecord(out.row, live.row, {}));
+  return true;
+}
+// A tender / B-unit is saved wearing its engine's road name (wizard-save.js). When the
+// ENGINE's is changed (or put back), the tenders and units of its group that wear the SAME
+// name follow it: the ones matched to it, and the ones matched to those (an ABA's third
+// unit is matched to the second). Never the other way — changing a tender changes only the
+// tender — and one with a road name of its own is left alone.
+function _rrOwnIsUnit(rec) {
+  var n = String((rec && rec.itemNum) || '').trim(), r = rrCopyRow(rec);
+  return /tender/i.test(String((r && r.itemType) || (rec && rec.itemType) || '')) || /\d[-\s]?[TCD]$/i.test(n);
+}
+async function rrOwnFollow(lead, was) {
+  var bare = function (v) { return String(v == null ? '' : v).trim().replace(/^'/, '').toUpperCase(); };
+  if (!lead || !was || (!rrOwnMarks(lead).roadName && !rrOwnMarks(was).roadName)) return 0;   // nothing of his changed: nothing follows
+  var gid = String(lead.groupId || '').trim(), num = bare(lead.itemNum);
+  if (!gid || !num || _rrOwnIsUnit(lead)) return 0;
+  var shown = function (rec) { return rrOwnMarks(rec).roadName ? String(rec.roadName).trim() : _rrOwnCatWords(rrCopyRowView(rrCopyRow(rec), rec), 'roadName') || String(rec.roadName || '').trim(); };
+  var from = shown(was), to = shown(lead), marked = !!rrOwnMarks(lead).roadName;
+  if (from === to) return 0;
+  var piece = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i;
+  var left = Object.values(state.personalData || {}).filter(function (o) {
+    return o && o.owned && String(o.inventoryId || '') !== String(lead.inventoryId || '') && String(o.groupId || '').trim() === gid
+      && String(o.era || '') !== 'Manual' && !piece.test(String(o.itemNum || '').trim()) && _rrOwnIsUnit(o);
+  });
+  var chain = {}, mine = [], more = true; chain[num] = 1;
+  while (more) {
+    more = false;
+    left = left.filter(function (o) { if (!chain[bare(o.matchedTo)]) return true; mine.push(o); chain[bare(o.itemNum)] = 1; more = true; return false; });
+  }
+  var n = 0;
+  for (var o of mine) {
+    if (rrOwnRoadKey(shown(o) || from) !== rrOwnRoadKey(from)) continue;
+    var b = Object.assign({}, o), p = Object.assign({}, o), m = rrOwnMarks(o), cat = _rrOwnCatWords(rrCopyRowView(rrCopyRow(o), o), 'roadName');
+    if (marked && to !== cat) { m.roadName = 1; p.roadName = to; } else { delete m.roadName; p.roadName = cat || to; }
+    p.changedFields = rrOwnMarksCell(m);
+    try { if (await _rrOwnSave(o, p, b, 'roadName', true)) n++; }
+    catch (e) { console.warn('[own words] partner', o.itemNum, e && e.message); }   // offline: queued behind the engine's own write; the next one still goes
+  }
+  return n;
+}
+// "Did you mean one of these?" → the entry he picks · false = keep my wording · null = closed
+function rrOwnAsk(road, cur, hits) {
+  var W = RR_OWN_WORDS;
+  var card = function (r, i) {
+    var num = ((typeof rrCustomRunNumber === 'function') && rrCustomRunNumber(r)) || r.itemNum || '';
+    return '<div class="rr-own-card' + (i < 0 ? ' is-now' : '') + '">'
+      + (i < 0 ? '<div class="rr-own-now">' + rrEsc(W.yours) + '</div>' : '')
+      + '<div class="rr-own-num">' + rrEsc((typeof rrNumLabel === 'function') ? rrNumLabel(num, r) : 'No. ' + num) + (r.variation ? ' · Var ' + rrEsc(r.variation) : '') + '</div>'
+      + '<div class="rr-own-road">' + rrEsc(r.roadName || '—') + '</div>'
+      + '<div class="rr-own-sub">' + rrEsc([r.itemType, r.yearProd].filter(Boolean).join(' · ')) + '</div>'
+      + (r.description && r.description !== r.roadName ? '<div class="rr-own-sub">' + rrEsc(String(r.description).slice(0, 160)) + '</div>' : '')
+      + (i < 0 ? '' : '<button type="button" class="rr-own-yes" data-i="' + i + '">' + rrEsc(W.pick) + '</button>')
+      + '</div>';
+  };
+  return new Promise(function (resolve) {
+    var ov = document.createElement('div');
+    ov.id = 'rr-own-ask'; ov.className = 'rr-own-ov';
+    ov.innerHTML = '<div class="rr-own-box" role="dialog" aria-modal="true" aria-label="' + rrEsc(W.askTitle) + '">'
+      + '<div class="rr-own-title">' + rrEsc(W.askTitle) + '</div><div class="rr-own-ask">' + rrEsc(W.ask.replace('{road}', function () { return road; })) + '</div>'
+      + '<div class="rr-own-list">' + card(cur, -1) + hits.map(card).join('') + '</div>'
+      + '<button type="button" class="rr-own-no">' + rrEsc(W.none) + '</button></div>';
+    var over = false, onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); done(null, true); } };
+    function done(v, pop) {
+      if (over) return; over = true;
+      document.removeEventListener('keydown', onKey, true); ov.remove();
+      if (pop && window.BackStack) BackStack.pop('rr-own-ask');
+      resolve(v);
+    }
+    document.body.appendChild(ov);
+    if (window.BackStack) BackStack.push('rr-own-ask', function () { done(null, false); });
+    document.addEventListener('keydown', onKey, true);
+    ov.querySelectorAll('.rr-own-yes').forEach(function (b) { b.onclick = function () { done(hits[Number(b.getAttribute('data-i'))], true); }; });
+    ov.querySelector('.rr-own-no').onclick = function () { done(false, true); };
+  });
+}
+if (typeof window !== 'undefined') { window.rrOwnMarkHtml = rrOwnMarkHtml; window.rrOwnOpen = rrOwnOpen; window.rrOwnPutBack = rrOwnPutBack; window.rrOwnFollow = rrOwnFollow; window.rrOwnAsk = rrOwnAsk; }
 
 function showItemDetailPage(idx, copyInvId, opts) {
   // TRR Pro — Capture: a copy NOT IDENTIFIED YET has no catalog page — its own card opens instead.
@@ -1239,7 +1364,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
     itemNum: pd.itemNum, variation: pd.variation || '',
     itemType: _detailType || (_baseItem ? _baseItem.itemType : ''),
     roadName: pd.roadName || (_baseItem ? _baseItem.roadName : ''),
-    description: _baseItem ? _baseItem.description : ((pd && pd.description) || ''),   // v0.9.694: manual items carry their own description
+    description: (_baseItem && !rrOwnMarks(pd).description) ? _baseItem.description : ((pd && pd.description) || ''),   // v0.9.694: manual items carry their own description
     yearProd: pd.yearMade || (_baseItem ? _baseItem.yearProd : ''),
     gauge: pd.gauge || (_baseItem ? _baseItem.gauge : ''),
     marketVal: _baseItem ? _baseItem.marketVal : '',
@@ -1312,7 +1437,8 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // Number after the Road Name ("Grand Trunk Western - 630320"). Built by rrDetailMakerLine /
   // rrDetailRoadLine (above showItemDetailPage) — tests/detail_maker_tests.js.
   var _hdrMakerHtml = rrDetailMakerLine(item, (!_wantMode && pd) ? pd : null);
-  var _hdrRoadHtml = rrDetailRoadLine(it.roadName, (!_wantMode && pd) ? pd.roadNumber : '');
+  const _ownPd = (!_wantMode && pd) ? pd : null;   // ownwords: only an owned copy can carry changed words
+  var _hdrRoadHtml = rrDetailRoadLine(it.roadName, _ownPd ? pd.roadNumber : '', rrOwnMarkHtml(_ownPd, 'roadName'));
   // 2026-12-04 (roadwrap; [stated] Brad 08:23 CT "yes", from Paul Harris's Dec 3 note): on a narrow
   // screen the road line sits under the header at full width — beside the In Collection badge it
   // had half the phone and wrapped. On a wide screen it stays where it was.
@@ -1361,7 +1487,7 @@ function showItemDetailPage(idx, copyInvId, opts) {
   // (white/cream in the light theme), so the conductor watermark can't bleed
   // through the text. The box only renders when there is text to protect.
   var _descInner = `
-        ${it.description ? `<div style="font-size:0.85rem;color:var(--text-mid);line-height:1.5"><strong style="color:var(--text)">Description:</strong> ${rrEsc(it.description)}</div>` : ''}
+        ${it.description ? `<div style="font-size:0.85rem;color:var(--text-mid);line-height:1.5"><strong style="color:var(--text)">Description:</strong> ${rrEsc(it.description)}${rrOwnMarkHtml(_ownPd, 'description')}</div>` : ''}
         ${it.varDesc ? `<div style="font-size:0.85rem;color:var(--text-mid);line-height:1.5;margin-top:0.3rem;white-space:pre-line"><strong style="color:var(--text)">Variation Description:</strong> ${rrEsc(it.varDesc)}</div>` : ''}
         ${(function(){ var _u = (typeof _itemExternalLinkURL==='function')?_itemExternalLinkURL(it):(it.refLink||''); return _u ? `<a href="${_u}" target="_blank" rel="noopener" style="font-size:0.78rem;color:var(--accent2);text-decoration:none;display:inline-flex;align-items:center;gap:0.3rem;margin-top:0.4rem">View on ${(typeof _externalSiteLabel === "function" ? _externalSiteLabel(_u) : "External")} <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15,3 21,3 21,9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''; })()}`;
   var _descBlock = _descInner.trim()
@@ -3109,7 +3235,8 @@ function rrOwnedPickerRows(o) {
     if (exGid && gid === exGid) return;
     var master = null;
     try { master = (String(pd.era || '') !== 'Manual' && typeof findMaster === 'function') ? findMaster(num, pd.variation || '', pd) : null; } catch (e) {}
-    var sub = [pd.roadName || (master && master.roadName) || '', (master && (master.description || master.itemType)) || pd.description || pd.itemType || ''].filter(Boolean).join(' · ');
+    master = rrOwnShown(master, pd);   // ownwords
+    var sub = [(rrOwnStar(pd, 'roadName') && master && master.roadName) || pd.roadName || (master && master.roadName) || '', (master && (master.description || master.itemType)) || pd.description || pd.itemType || ''].filter(Boolean).join(' · ');
     var mates = 0;
     if (gid) Object.keys(all).forEach(function (k2) { var q = all[k2]; if (q && q.owned && String(q.groupId || '') === gid) mates++; });
     var inSet = !!(gid && /^(SET|OWN)-/i.test(gid));
@@ -3152,7 +3279,7 @@ function rrOwnedPickerOpen(o) {
     q = String(q || '').trim().toLowerCase();
     var shown = rows.filter(function (r) {
       if (!q) return true;
-      return (r.label + ' ' + r.sub + ' ' + r.maker).toLowerCase().indexOf(q) >= 0;
+      return (r.label + ' ' + r.sub + ' ' + r.maker).split('*').join('').toLowerCase().indexOf(q) >= 0;
     });
     if (!rows.length) return '<div style="padding:1rem 0.2rem;color:var(--text-dim);font-size:0.85rem">' + esc(P.none) + '</div>';
     if (!shown.length) return '<div style="padding:1rem 0.2rem;color:var(--text-dim);font-size:0.85rem">' + esc(P.noMatch) + '</div>';
@@ -3231,7 +3358,8 @@ function rrSetPiecesCardHtml(s, key) {
       var pd = p.pd;
       var master = null;
       try { master = (String(pd.era || '') !== 'Manual' && typeof findMaster === 'function') ? findMaster(pd.itemNum, pd.variation || '', pd) : null; } catch (e) {}
-      var sub = [pd.roadName || (master && master.roadName) || '', (master && (master.description || master.itemType)) || pd.description || pd.itemType || ''].filter(Boolean).join(' · ');
+      master = rrOwnShown(master, pd);   // ownwords
+      var sub = [(rrOwnStar(pd, 'roadName') && master && master.roadName) || pd.roadName || (master && master.roadName) || '', (master && (master.description || master.itemType)) || pd.description || pd.itemType || ''].filter(Boolean).join(' · ');
       var inv = String(pd.inventoryId || p.key);
       var invArg = "'" + inv.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
       return '<button type="button" data-piece-inv="' + esc(inv) + '" onclick="if(typeof _openOwnedByInvId===\'function\')_openOwnedByInvId(' + invArg + ')" style="flex:1 1 150px;min-width:140px;max-width:220px;text-align:left;padding:0.6rem 0.75rem;border-radius:10px;border:1.5px solid var(--border);background:var(--surface2);cursor:pointer;font-family:var(--font-body)">'
@@ -4736,7 +4864,7 @@ function _renderPickFsList(q) {
     if (!e[1].owned) return false;
     if (!q) return true;
     var pd = e[1];
-    var master = findMaster(pd.itemNum, (pd.variation||''), pd) || {};
+    var master = rrOwnWords(findMaster(pd.itemNum, (pd.variation||''), pd) || {}, pd);
     return (pd.itemNum||'').toLowerCase().includes(q)
       || (master.roadName||'').toLowerCase().includes(q)
       || (master.itemType||'').toLowerCase().includes(q)
@@ -4754,7 +4882,7 @@ function _renderPickFsList(q) {
   var html = '';
   owned.forEach(function(entry) {
     var pdKey = entry[0], pd = entry[1];
-    var master = findMaster(pd.itemNum, (pd.variation||''), pd) || {};
+    var master = rrOwnShown(findMaster(pd.itemNum, (pd.variation||''), pd) || {}, pd);
     // Phase 3: check by inventoryId of the specific copy
     var alreadyListed = !!(pd.inventoryId && state.forSaleData[pd.inventoryId]);
     var idx = _masterIdxOf(master);
@@ -4771,7 +4899,7 @@ function _renderPickFsList(q) {
       + pd.itemNum + (pd.variation ? ' <span style="color:var(--text-dim);font-size:0.72rem">Var ' + pd.variation + '</span>' : '')
       + '</div>'
       + '<div style="font-size:0.78rem;color:var(--text-mid);margin-top:0.15rem">'
-      + (master.roadName || master.itemType || '')
+      + rrEsc(master.roadName || master.itemType || '')
       + (pd.condition ? ' · Cond: ' + pd.condition + '/10' : '')
       + (pd.priceItem ? ' · Paid: $' + parseFloat(pd.priceItem).toLocaleString() : '')
       + '</div>'
@@ -5437,7 +5565,7 @@ function showItemPanel(idx, pdKey, mode) {
   header.innerHTML = '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem">'
     + '<div>'
     + '<div style="font-family:var(--font-head);font-size:1rem;color:var(--t-link)">' + (typeof rrNumLabel === 'function' ? rrNumLabel(item.itemNum, item) : 'No. ' + (item.itemNum)) + (item.variation ? ' <span style="color:var(--text-dim);font-size:0.75rem">Var. ' + item.variation + (typeof rrKwSuffix === 'function' ? rrKwSuffix(rrKwTag(item)) : '') + '</span>' : '') + '</div>'
-    + '<div style="font-size:0.82rem;color:var(--text-mid);margin-top:2px">' + (item.roadName || item.itemType || '') + (item.yearProd ? ' · ' + item.yearProd : '') + '</div>'
+    + '<div style="font-size:0.82rem;color:var(--text-mid);margin-top:2px">' + rrEsc((item.roadName ? item.roadName + (idx >= 0 ? rrOwnStar(_live, 'roadName') : '') : '') || item.itemType || '') + (item.yearProd ? ' · ' + item.yearProd : '') + '</div>'
     + ((typeof rrCatalogStatusChip === 'function') ? rrCatalogStatusChip(item, { block: true }) : '')   // v0.9.1873
     + '</div>'
     + '<button aria-label="Close" id="item-panel-close-btn" style="background:none;border:none;color:var(--text-dim);font-size:1.1rem;cursor:pointer;flex-shrink:0">✕</button>'
@@ -5595,6 +5723,34 @@ function showItemPanel(idx, pdKey, mode) {
   const _KO = (typeof RR_KEEP_OWN !== 'undefined') ? RR_KEEP_OWN : null;
   const _ownNow = function () { return _panelUnlinked || !!pd._toOwn; };
   const _handNow = function () { return idx < 0 || pd.era === 'Manual' || !!pd._toOwn; };
+  // 2026-12-28 (ownwords, customer Jeff Fiarman; PLAN_2026-12-28_EDIT_CATALOG_ITEMS): Road
+  // Name and Description can be changed on a catalog item too. His words stay on his copy
+  // and are marked (Changed Fields); the rule for what shows is app-data.js rrOwnMarks.
+  // Not on a box / sheet piece, and not while another catalog entry is staged (its own
+  // words come with it — save first, then change them).
+  const _isPieceNow = function () { var _pr = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i; return _pr.test(String(pd.itemNum || item.itemNum || '').trim()); };
+  const _ownCatRow = function () { const r = _panelCurrentShown(); return r ? (r._ownOf || r) : null; };
+  const _ownCan = function () { return !_panelUnlinked && pd.era !== 'Manual' && !pd._toOwn && !pd._newEntry && !_isPieceNow() && !!_ownCatRow(); };
+  const _ownCatVal = function (key) {   // what shows when nothing is changed: the catalog's, else what this copy already held
+    const r = _ownCatRow(), c = String((r && r[key]) || '').trim();
+    return c || (rrOwnMarks(_base)[key] ? '' : String(_base[key] || '').trim());
+  };
+  const _ownPlain = function (key) { return rrOwnMarks(pd)[key] ? String(pd[key]).trim() : _ownCatVal(key); };
+  const _panelInputVal = function (key) {   // what an edit box opens with
+    const f = fields.find(function (x) { return x.key === key; });
+    return (f && f.own && _ownCan()) ? _ownPlain(key) : (pd[key] || '');
+  };
+  const _panelCommit = function (key, typed) {   // THE way an edit box's words land on the working copy
+    const f = fields.find(function (x) { return x.key === key; });
+    if (!(f && f.own && _ownCan())) { pd[key] = typed; return; }
+    const v = String(typed == null ? '' : typed).replace(/\s*\*+\s*$/, '').trim();   // the * is drawn, never saved
+    const cat = _ownCatVal(key), marks = rrOwnMarks(pd);
+    if (!v || v === cat) {
+      delete marks[key];
+      pd[key] = rrOwnMarks(_base)[key] ? (key === 'roadName' ? cat : '') : (_base[key] || '');
+    } else { pd[key] = v; marks[key] = 1; }
+    pd.changedFields = rrOwnMarksCell(marks);
+  };
   const fields = [
     // v0.9.701 (Brad): a no-number item's TITLE is its identity — editable.
     ...((idx < 0 || pd.era === 'Manual') ? [{ label: 'Title / Name', key: 'itemNum', val: pd.itemNum || '—', type: 'textarea' }] : []),
@@ -5718,12 +5874,12 @@ function showItemPanel(idx, pdKey, mode) {
     // editing, which it presently does not seem to be"): shown on every item not tied
     // to the catalog (_handNow — the same test Description uses), not only while one is
     // being taken off it; suggests from THE road-name list (app.js rrRoadNameChoices).
-    // A catalog item's road name stays the catalog row's, as before.
+    // 2026-12-28 (ownwords): and on a catalog item, where a change is his copy's own and marked with a *.
     // review 2026-11-29: never on a box / instruction sheet / carton row (RR_ADD_PIECE.pieceRe —
     // the piece test Add a Piece and Duplicate use; _isBoxItemNum misses -IS)
-    { label: 'Road Name', key: 'roadName', val: pd.roadName || '—', type: 'text', suggest: 'roads',
-      when: function () { var _pr = (typeof RR_ADD_PIECE !== 'undefined' && RR_ADD_PIECE.pieceRe) || /-(BOX|MBOX|IS)$/i; return _handNow() && !_pr.test(String(pd.itemNum || item.itemNum || '').trim()); } },
-    { label: 'Description', key: 'description', val: pd.description || '—', type: 'textarea', when: _handNow },
+    { label: 'Road Name', key: 'roadName', val: pd.roadName || '—', type: 'text', suggest: 'roads', own: true, wide: true,   // wide: the whole name shows while it is typed on a phone
+      when: function () { return (_handNow() && !_isPieceNow()) || _ownCan(); } },
+    { label: 'Description', key: 'description', val: pd.description || '—', type: 'textarea', own: true, when: function () { return _handNow() || _ownCan(); } },
     { label: 'Notes',         key: 'notes',         val: pd.notes || '—',         type: 'textarea' },
     // v0.9.1531b: suggests the places saved in Preferences (still free text).
     { label: 'Location',      key: 'location',      val: pd.location || '—',      type: 'text', suggest: 'locations' },
@@ -5884,7 +6040,7 @@ function showItemPanel(idx, pdKey, mode) {
     if (pd._newEntry || pd._toOwn) return true;
     if (editingKey) {
       const _oi = document.getElementById('panel-inp-' + editingKey);
-      if (_oi && String(_oi.value) !== String(pd[editingKey] == null ? '' : pd[editingKey])) return true;
+      if (_oi && String(_oi.value) !== String(_panelInputVal(editingKey))) return true;
     }
     const _keys = {};
     Object.keys(pd).concat(Object.keys(_openSnap)).forEach(function (k) { _keys[k] = 1; });
@@ -5944,6 +6100,7 @@ function showItemPanel(idx, pdKey, mode) {
     fieldsContainer.innerHTML = '';
     fields.forEach(function(f) {
       if (typeof f.when === 'function' && !f.when()) return;   // 2026-11-27 (scaleunlink): shown only while it applies
+      if (f.own) f.val = (_ownCan() ? _ownPlain(f.key) + rrOwnStar(pd, f.key) : (pd[f.key] || '')) || '—';   // ownwords
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:0.75rem;padding:0.65rem 0;border-bottom:1px solid var(--border);min-height:44px';
 
@@ -5990,7 +6147,7 @@ function showItemPanel(idx, pdKey, mode) {
         // under this copy's number and the ones under a number the collector types.
         const _entryCard = function (r, fromDoor) {
           // 2026-11-08 (notsure): a copy with no variation is not "current" on a variation's card
-          const isSaved = cur && (r === cur || (curId && String(r.rowId || '').trim() === curId)) && (typeof rrCopyRowView !== 'function' || !!pd._newEntry || (function (_v) { return _v === r || !!(_v && _v._kwOver === r); })(rrCopyRowView(r, pd)));   // kwbook: the book's words laid over the copy's OWN row still count as that row
+          const isSaved = cur && (r === cur || (curId && String(r.rowId || '').trim() === curId)) && (typeof rrCopyRowView !== 'function' || !!pd._newEntry || (function (_v) { _v = (_v && _v._ownOf) || _v; return _v === r || !!(_v && _v._kwOver === r); })(rrCopyRowView(r, pd)));   // kwbook: the book's words laid over the copy's OWN row still count as that row
           const isCur = isSaved && !pd._toOwn;   // scaleunlink: not marked "current" while "keep it as my own" is staged
           const card = document.createElement('div');
           card.setAttribute('data-rr-entry', String(r.rowId || ''));
@@ -6146,13 +6303,13 @@ function showItemPanel(idx, pdKey, mode) {
           // v0.9.696 (Brad): long text needs a BIG box — full width, tall,
           // grows with the phone screen (45% of viewport height).
           inp = document.createElement('textarea');
-          inp.value = pd[f.key] || '';
+          inp.value = _panelInputVal(f.key);
           inp.rows = 6;
           inp.style.cssText = 'width:100%;background:var(--bg);border:1px solid #2980b9;border-radius:6px;padding:0.6rem 0.7rem;color:var(--text);font-family:var(--font-body);font-size:0.95rem;box-sizing:border-box;resize:vertical;min-height:min(45vh, 320px);line-height:1.45';
         } else {
           inp = document.createElement('input');
           inp.type = f.type === 'text' ? 'text' : f.type;
-          inp.value = pd[f.key] || '';
+          inp.value = _panelInputVal(f.key);
           if (f.min !== undefined) inp.min = f.min;
           if (f.max !== undefined) inp.max = f.max;
           if (f.hint) inp.placeholder = f.hint;   // 2026-12-04 (bulkedittypes): a field's hint, as on the Add steps
@@ -6200,7 +6357,7 @@ function showItemPanel(idx, pdKey, mode) {
           // review 2026-11-13: "Add someone new…" is a door, never a seller — it is put
           // back by the box itself (rrBoughtFromWire); this is the second lock.
           if (typeof PV_SELLER_NEW !== 'undefined' && inp.value === PV_SELLER_NEW) { editingKey = null; renderFields(null); return; }
-          pd[f.key] = inp.value;
+          _panelCommit(f.key, inp.value);
           f.val = (typeof f.words === 'function') ? f.words(inp.value)   // 2026-11-13 (boughtfrom): a Contact ID reads as the person
             : ((f.key === 'variation' ? 'Var ' + inp.value : inp.value) || '—');   // v0.9.1315
           editingKey = null;
@@ -6233,6 +6390,13 @@ function showItemPanel(idx, pdKey, mode) {
           inpRow.appendChild(cancelInp);
         }
         valWrap.appendChild(inpRow);
+        if (f.own && _ownCan()) {   // ownwords: what a change here does, in one line
+          const _oh = document.createElement('div');
+          _oh.className = 'rr-own-hint';
+          _oh.style.cssText = 'font-size:0.75rem;color:var(--text-mid);margin-top:0.35rem;line-height:1.4';
+          _oh.textContent = RR_OWN_WORDS.hint;
+          valWrap.appendChild(_oh);
+        }
         // (v0.9.1318's select-side COTT link moved INTO the variation cards
         // above in v0.9.1319 — one link per card, full text visible.)
 
@@ -6385,10 +6549,30 @@ function showItemPanel(idx, pdKey, mode) {
       // open editor first, so Save All means ALL, no ✓ required.
       if (editingKey) {
         var _openInp = document.getElementById('panel-inp-' + editingKey);
-        if (_openInp && !(typeof PV_SELLER_NEW !== 'undefined' && _openInp.value === PV_SELLER_NEW)) pd[editingKey] = _openInp.value;   // review 2026-11-13: "Add someone new…" is never a seller
+        if (_openInp && !(typeof PV_SELLER_NEW !== 'undefined' && _openInp.value === PV_SELLER_NEW)) _panelCommit(editingKey, _openInp.value);   // review 2026-11-13: "Add someone new…" is never a seller
         editingKey = null;
       }
       saveBtn.textContent = 'Saving…'; saveBtn.disabled = true;
+      // 2026-12-28 (ownwords; [stated] Brad: "it maybe the customer picked the wrong number
+      // or missed a -1"): a NEW road name that a close entry of the same maker carries →
+      // ask first. Yes = the ordinary move to that entry (no *); No = his wording, marked.
+      if (_ownCan() && rrOwnMarks(pd).roadName) {
+        const _rk = rrOwnRoadKey(pd.roadName), _cr = _ownCatRow();
+        const _was = rrOwnMarks(_base).roadName ? rrOwnRoadKey(_base.roadName) : null;
+        const _hits = (_rk && _rk !== _was && _rk !== rrOwnRoadKey(_cr.roadName))
+          ? rrOwnRoadHits(pd.itemNum || item.itemNum, rrMakerOf({ row: _cr, copy: _base }), pd.roadName, _cr) : [];
+        if (_hits.length) {
+          const _ans = await rrOwnAsk(pd.roadName, _cr, _hits);
+          if (_ans === null || !document.body.contains(overlay)) {   // Back / Escape: nothing is saved, the box stays as it was
+            saveBtn.textContent = '💾 Save All Changes'; saveBtn.disabled = false; renderFields(null);
+            return;
+          }
+          if (_ans) {
+            pd._newEntry = _ans; _stagedTyped = _otherNum(_ans) ? _entryNum(_ans) : '';
+            const _cf = fields.find(function (x) { return x.type === 'catalog'; }); if (_cf) _cf.val = _panelEntryVal();
+          }
+        }
+      }
       // Collect all current pd values (updated in-place during edits)
       const priceItem = pd.priceItem || '';
       const priceBox = pd.priceBox || '';
@@ -6447,9 +6631,9 @@ function showItemPanel(idx, pdKey, mode) {
       // 2026-11-27 (scaleunlink): off the catalog — Era Manual, and the catalog link and
       // its two auto-descriptions emptied (also NAMED below, so the save says so outright).
       const _ownWas = _toOwn ? { era: pd.era, masterKey: pd.masterKey, masterRowId: pd.masterRowId, masterDescription: pd.masterDescription,
-        variationDescription: pd.variationDescription, variation: pd.variation, stockPhotoLink: pd.stockPhotoLink } : null;
+        variationDescription: pd.variationDescription, variation: pd.variation, stockPhotoLink: pd.stockPhotoLink, changedFields: pd.changedFields } : null;
       const _ownPutBack = function () { if (_ownWas) Object.keys(_ownWas).forEach(function (k) { if (_ownWas[k] === undefined) delete pd[k]; else pd[k] = _ownWas[k]; }); };   // review 2026-11-27 (5)
-      if (_toOwn) { pd.era = 'Manual'; pd.masterKey = ''; pd.masterRowId = ''; pd.masterDescription = ''; pd.variationDescription = ''; pd.variation = ''; pd.stockPhotoLink = ''; }
+      if (_toOwn) { pd.era = 'Manual'; pd.masterKey = ''; pd.masterRowId = ''; pd.masterDescription = ''; pd.variationDescription = ''; pd.variation = ''; pd.stockPhotoLink = ''; pd.changedFields = ''; }
       // v0.9.1919: through rrPersonalUpdateRow — every column this list does not
       // name is CARRIED from the record. Before, the 17 columns missing here
       // (Purchased From, Your Grade, Custom 1–5, Era override …) were blanked on
@@ -6486,6 +6670,7 @@ function showItemPanel(idx, pdKey, mode) {
         roadName: pd.roadName || '',
         roadNumber: pd.roadNumber || '',
         description: pd.description || '',
+        changedFields: pd.changedFields || '',   // ownwords
         customName: pd.customName || '',
         // v0.9.1880: a full-row update must CARRY the saved Row ID or it is wiped
         // (the v0.9.989 subType lesson) — re-guessing it here could re-point the
@@ -6551,6 +6736,8 @@ function showItemPanel(idx, pdKey, mode) {
         if (_move && _move.change && typeof rrApplyNumberMove === 'function') {
           _moveLeft = await rrApplyNumberMove(_move, state.personalData[pdKey], _base);
         }
+        // ownwords: a tender / B-unit wearing this engine's road name follows the change
+        if (!_toOwn) { try { await rrOwnFollow(state.personalData[pdKey], _base); } catch (eFo) { console.warn('[own words] partners:', eFo && eFo.message); } }
         let _ownLeft = null;   // scaleunlink: its box / sheet / carton follow it off the catalog
         // Review 2026-11-27: ANY save of a hand-entered item brings along a piece still tied to the
         // catalog — so a piece left behind (a refused write) is fixed by saving the item again.
@@ -6600,6 +6787,10 @@ function showItemPanel(idx, pdKey, mode) {
         if (_toOwn && pd.era === 'Manual' && typeof rrApplyOwnPieces === 'function'
             && ((typeof _rrOfflineNow === 'function') ? _rrOfflineNow() : (typeof navigator !== 'undefined' && navigator.onLine === false))) {
           try { await rrApplyOwnPieces(Object.assign({}, _live, pd), _base); } catch (eOw) { console.warn('[keep own] pieces after a dropped save:', eOw && eOw.message); }
+        }
+        // ownwords: a change made offline is queued — its tender / units queue behind it
+        if (!_toOwn && !(_move && _move.change) && (typeof _rrOfflineNow === 'function') && _rrOfflineNow()) {
+          try { await rrOwnFollow(Object.assign({}, _live, pd), _base); } catch (eFo) { console.warn('[own words] partners after a dropped save:', eFo && eFo.message); }
         }
         _ownPutBack();   // scaleunlink
         saveBtn.textContent = '💾 Save All Changes'; saveBtn.disabled = false;
@@ -7205,7 +7396,13 @@ function rrDuplicateData(pd, hand) {
       manualBoxCond: s(pd.hasBox) === 'Yes' ? s(pd.boxCond) : '', manualNotes: cleaned.notes,
     });
   }
-  return Object.assign(common, {
+  // ownwords: words he changed come along WITH their mark (wizard-save.js rrDupOwnFields)
+  var own = rrOwnMarks(pd), dupOwn = null;
+  if (Object.keys(own).length) {
+    dupOwn = { changedFields: rrOwnMarksCell(own) };
+    Object.keys(own).forEach(function (k) { dupOwn[k] = s(pd[k]); });
+  }
+  return Object.assign(common, dupOwn ? { _dupOwn: dupOwn } : {}, {
     condition: s(pd.condition), allOriginal: s(pd.allOriginal), hasBox: s(pd.hasBox), boxCond: s(pd.boxCond),
     priceBox: s(pd.priceBox), notes: cleaned.notes, notOriginalDesc: cleaned.mods, yearMade: s(pd.yearMade),
   });
@@ -7267,6 +7464,7 @@ async function rrDuplicateStart(inv) {
       var addNum = ((typeof rrCustomRunNumber === 'function') && rrCustomRunNumber(row)) || row.itemNum;
       Object.assign(wizard.data, { itemNum: addNum, variation: row.variation || '', itemCategory: 'lionel' }, data,
         { _dupFromNum: fromNum, _dupFromInv: String(pd.inventoryId || '') });
+      if (wizard.data._dupOwn) wizard.data._dupOwn._key = rrMasterKeyOf(row);   // ownwords: his words belong to THIS entry only
       wizard.matchedItem = row;
       wizard.steps = getSteps('collection');
       wizard.step = 0;

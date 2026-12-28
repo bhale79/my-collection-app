@@ -457,7 +457,7 @@ async function foundRun(browser, served) {
     T('P10 PLANTED the old "Found" line → F1 goes red (6017-200 promises a step that never comes)', f10.c6017.promise && !f10.c6017.asks, f10.c6017);
     // P11–P13 the share card, the report builder and the For Sale sheet read the drawn row
     const SH = rd('share.js'), RP = rd('reports.js'), SL = rd('sell.js');
-    const p11 = plant(SH, '    if (_ownCopy) master = rrCopyRowView(master, pd) || master;\n', '', 'P11a');
+    const p11 = plant(SH, '    if (_ownCopy) master = rrOwnShown(rrCopyRowView(master, pd) || master, pd);   // ownwords: his words, with their *\n    else if (fs && fs.inventoryId) master = rrOwnShown(master, fs);\n', '', 'P11a');
     const p11b = plant(p11, "var varNum  = _ownCopy ? String(pd.variation == null ? '' : pd.variation).trim() : (it.variation || '');", "var varNum  = it.variation || '';", 'P11b');
     const s11 = await sendRun(browser, { 'share.js': p11b });
     T('P11 PLANTED the share card reading the drawn row → it prints "Var. 1" and Var 1\'s description', /Var\. ?1(?!\d)/.test(s11.share1) && /VARONE-DESC/.test(s11.share1), s11.share1.slice(0, 300));

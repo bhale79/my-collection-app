@@ -76,7 +76,7 @@
     try { return (typeof findMaster === 'function') ? findMaster(pd.itemNum, pd.variation || '', pd) : null; } catch (e) { return null; }
   }
   function _label(pd) {
-    var m = _master(pd);
+    var m = rrOwnShown(_master(pd), pd);
     return String(pd.itemNum || '') + (m && m.roadName ? ' — ' + m.roadName : (pd.roadName ? ' — ' + pd.roadName : ''));
   }
   // every address worth trying for this copy, in order — rule first (free), catalog row second
@@ -278,7 +278,7 @@
       return '<tr>'
         + '<td style="padding:0.4rem 0.5rem;text-align:center"><input type="checkbox" id="stk-' + i + '" data-i="' + i + '" onchange="_stockCount()"></td>'
         + '<td style="padding:0.3rem 0.5rem"><div style="position:relative;width:96px;height:64px;border-radius:6px;overflow:hidden;background:#fff"><img src="' + _esc(f.url) + '" alt="" style="width:96px;height:64px;object-fit:contain;display:block"><span style="' + _bannerCss + ';font-size:0.5rem;padding:0.15rem 0.3rem">STOCK</span></div></td>'
-        + '<td style="padding:0.4rem 0.5rem;font-size:0.85rem;color:var(--text)"><b>' + _esc(f.pd.itemNum) + '</b>' + (function () { var m = _master(f.pd); var d = m ? [m.roadName, m.description].filter(Boolean).join(' — ') : (f.pd.roadName || ''); return d ? '<div style="font-size:0.76rem;color:var(--text-dim)">' + _esc(d).slice(0, 90) + '</div>' : ''; })() + '</td>'
+        + '<td style="padding:0.4rem 0.5rem;font-size:0.85rem;color:var(--text)"><b>' + _esc(f.pd.itemNum) + '</b>' + (function () { var m = rrOwnShown(_master(f.pd), f.pd); var d = m ? [m.roadName, m.description].filter(Boolean).join(' — ') : (f.pd.roadName || ''); return d ? '<div style="font-size:0.76rem;color:var(--text-dim)">' + _esc(d).slice(0, 90) + '</div>' : ''; })() + '</td>'
         + '<td style="padding:0.4rem 0.5rem;font-size:0.76rem;color:var(--text-dim);white-space:nowrap">' + (f.state === 'box-only' ? 'box photo only' : 'no photo') + '</td>'
         + '<td style="padding:0.4rem 0.5rem;font-size:0.76rem;color:var(--text-dim);white-space:nowrap">' + _esc(_domain(f.url)) + '</td>'
         + '</tr>';

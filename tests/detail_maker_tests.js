@@ -112,7 +112,7 @@ function checksS(ac, br, cf) {
     ['S1 the item page header draws the maker line above the number', /<div style="flex:1;min-width:0">\s*\$\{_hdrMakerHtml\}\s*<div style="display:flex;align-items:center;gap:0\.75rem/.test(ac)
       && /var _hdrMakerHtml = rrDetailMakerLine\(item, \(!_wantMode && pd\) \? pd : null\);/.test(ac)],
     ['S2 the item page header draws the road line with the copy\'s Road Number', /var _hdrRoadDiv = '<div class="rr-detail-road"[^']*>' \+ _hdrRoadHtml \+ '<\/div>';/.test(ac)
-      && /var _hdrRoadHtml = rrDetailRoadLine\(it\.roadName, \(!_wantMode && pd\) \? pd\.roadNumber : ''\);/.test(ac)],
+      && /var _hdrRoadHtml = rrDetailRoadLine\(it\.roadName, _ownPd \? pd\.roadNumber : '', rrOwnMarkHtml\(_ownPd, 'roadName'\)\);/.test(ac) && /const _ownPd = \(!_wantMode && pd\) \? pd : null;/.test(ac)],
     // 2026-12-04 (roadwrap): wide screen — in the left column as before; narrow screen — under the
     // header at full width (beside the In Collection badge it had half a phone and wrapped).
     ['S5 wide screen: the road line stays in the header\'s left column', /\$\{_isPhoneDetail \? '' : _hdrRoadDiv\}\s*\$\{_isPhoneDetail \? '' : _descBlock/.test(ac)],
@@ -123,7 +123,7 @@ function checksS(ac, br, cf) {
 }
 
 const SRC = {
-  maker: grab(AC, 'function rrDetailMakerLine(row, pd)'), road: grab(AC, 'function rrDetailRoadLine(roadName, roadNumber)'),
+  maker: grab(AC, 'function rrDetailMakerLine(row, pd)'), road: grab(AC, 'function rrDetailRoadLine(roadName, roadNumber, markHtml)'),
   val: grab(BR, 'function _collSortCardValue(col, item, pd)'), line: grab(BR, 'function _collSortCardLine(item, pd)'),
 };
 ok('found rrDetailMakerLine, rrDetailRoadLine, _collSortCardValue and _collSortCardLine', !!(SRC.maker && SRC.road && SRC.val && SRC.line));
@@ -135,7 +135,7 @@ if (!plantsOn()) { plantsSkipped(7); }
 else {
   const P1 = Object.assign({}, SRC, { maker: SRC.maker.replace("if (!m) return '';", "if (!m) m = 'Lionel';") });
   ok('P1 planted: M3 goes red when an unknown maker is filled in', P1.maker !== SRC.maker && checksM(P1)[2][1] === false);
-  const P2 = Object.assign({}, SRC, { road: SRC.road.replace(/return nm \? rrEsc\(nm\) \+ ' <span class="rr-detail-roadtail"[^\n]*/, 'return rrEsc(nm);') });
+  const P2 = Object.assign({}, SRC, { road: SRC.road.replace(/return nm \? rrEsc\(nm\) \+ \(markHtml \|\| ''\) \+ ' <span class="rr-detail-roadtail"[^\n]*/, 'return rrEsc(nm);') });
   ok('P2 planted: M5 goes red when the road number is dropped', P2.road !== SRC.road && checksM(P2)[4][1] === false);
   const P3 = Object.assign({}, SRC, { line: SRC.line.replace("if (L.every(function (l) { return on.indexOf(l.col) >= 0; })) return '';", '') });
   ok('P3 planted: C2 goes red when a sort the card already shows still adds a line', P3.line !== SRC.line && checksC(P3)[1][1] === false);

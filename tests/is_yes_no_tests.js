@@ -324,7 +324,7 @@ const RULES = {
   // the schema: the new column is the LAST one (column rule) — never inserted
   const sch = src('app.js');
   const iHas = sch.indexOf("{ field: 'hasIS',"), iEnd = sch.indexOf('];', iHas);
-  ok('S1 "Has Instruction Sheet" is the LAST column of the collection sheet (added at the END)', iHas > 0 && sch.slice(iHas, iEnd).split('{ field:').length === 2 && sch.indexOf("{ field: 'custom10'") < iHas);
+  ok('S1 "Has Instruction Sheet" was added at the END; only Changed Fields (ownwords, 2026-12-28) follows it', iHas > 0 && sch.slice(iHas, iEnd).split('{ field:').length === 3 && sch.indexOf("{ field: 'changedFields'") > iHas && sch.indexOf("{ field: 'custom10'") < iHas);
   const ex = '/opt/pw-browsers/chromium';
   const browser = await chromium.launch(fs.existsSync(ex) ? { executablePath: ex } : {});
   const o = await openApp(browser, null);

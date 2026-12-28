@@ -54,6 +54,8 @@ function _rrLoadImg(src) {
 function _rrCardData(it, source) {
   var master = it.master || {};
   var pd = it.pd || {}, fs = it.fs || {}, want = it.want || {};
+  var _oRec = pd.itemNum ? pd : fs;   // ownwords: the copy (or the listing that names it)
+  master = rrOwnShown(master, _oRec);
   var chips = [];
   var price = '';
   if (source === 'forsale') {
@@ -71,6 +73,7 @@ function _rrCardData(it, source) {
     if (pd.hasBox === 'Yes') chips.push('Has box');
     if (pd.allOriginal === 'Yes') chips.push('All original');
   }
+  if (rrOwnStar(_oRec, 'roadName')) chips.push(RR_OWN_WORDS.printed);
   return {
     num: it.itemNum || '',
     name: (master.roadName ? master.roadName + ' · ' : '') + (master.itemType || ''),
@@ -653,12 +656,14 @@ async function _sellSync() {
     pad([]),
     pad(['Item #', 'Era', 'Description', 'Condition & Notes', 'Box', 'Asking Price', wantLinks ? 'Photo' : '']),
   ];
+  var _anyOwn = false;
   for (var i = 0; i < fs.length; i++) {
     var e = fs[i];
     var pd = (e.inventoryId && state.personalData[e.inventoryId]) || {};
     var num = pd.itemNum || e.itemNum || '';
     var vr = pd.itemNum ? (pd.variation || '') : (e.variation || '');
     var m = findMaster(num, vr, { era: pd.era || '', manufacturer: pd.manufacturer || e.manufacturer || '', masterKey: pd.masterKey || '', masterRowId: pd.masterRowId || '' }) || {};   // v0.9.1880: + Row ID
+    m = rrOwnShown(m, pd); if (Object.keys(rrOwnMarks(pd)).length) _anyOwn = true;   // ownwords
     var eraLabel = (typeof ERAS !== 'undefined' && pd.era && ERAS[pd.era]) ? ERAS[pd.era].label
       : (pd.manufacturer || e.manufacturer || '');
     var descBits = [];
@@ -692,6 +697,7 @@ async function _sellSync() {
       link,
     ]));
   }
+  if (_anyOwn) { rows.push(pad([])); rows.push(pad([RR_OWN_WORDS.printed])); }
   // v0.9.1274 (audit 2026-08-02 round 2, finding R14): this was a raw fetch
   // inside a bare `catch (e) {}`. When it failed — and it never checked res.ok,
   // so a 403 did not even reach the catch — the update below wrote a shorter

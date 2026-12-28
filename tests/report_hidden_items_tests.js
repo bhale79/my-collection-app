@@ -162,7 +162,7 @@ const KINDS = function () {
     ['state.filters.wantList && !isWanted', 'clear:wantList'], ['owned && !isOwned', 'ownership'],
     ['_boxish || (typeof _grpFoldActive', 'rule:the companion rule'], ["_collSec === 'trains'", 'clear:section'], ['_sr !== _collSec', 'clear:section'],
     ['unowned && (isOwned || isWanted)', 'ownership'], ['boxed && !hasBox', 'clear:boxed'], ['!_cps.some(_copyPasses)', 'copy'],
-    ['!rrChipRowPasses(item, pd, _stp3b, type', 'clear:type,chipEra,chipMaker,chipScale,catalogEra'], ['road && item.roadName !== road', 'clear:road'],
+    ['!rrChipRowPasses(item, pd, _stp3b, type', 'clear:type,chipEra,chipMaker,chipScale,catalogEra'], ['road && !_ownViews(item, pd, isOwned)', 'clear:road'],
     ['!_aliasSearch(haystack, search)', 'clear:search'],
     ['if (!pd) ', 'ownership'],
     // v0.9.2091 (Command IDs): an ID search ("ID 12", "DCS 12" …) is the search box read per copy — clearing the search clears it

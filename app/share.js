@@ -707,6 +707,7 @@ async function _buildPDF(items, fields, message) {
   }
 
   // ── Items ──
+  var _anyOwn = false;   // ownwords
   for (var i = 0; i < items.length; i++) {
     var it = items[i];
     var master = it.master || {};
@@ -717,7 +718,9 @@ async function _buildPDF(items, fields, message) {
     // app-data.js) — a copy saved "not sure" sits on its item's Var 1 row, and every road into
     // the builder (the item page, the list's share mode) hands that row over as `master`
     var _ownCopy = !!(pd && pd.itemNum && typeof rrCopyRowView === 'function');
-    if (_ownCopy) master = rrCopyRowView(master, pd) || master;
+    if (rrOwnStar(_ownCopy ? pd : fs, 'roadName')) _anyOwn = true;
+    if (_ownCopy) master = rrOwnShown(rrCopyRowView(master, pd) || master, pd);   // ownwords: his words, with their *
+    else if (fs && fs.inventoryId) master = rrOwnShown(master, fs);
 
     // Gather field values
     var itemNum = it.itemNum || '';
@@ -855,6 +858,7 @@ async function _buildPDF(items, fields, message) {
     doc.setFontSize(8);
     doc.setTextColor(106, 94, 72);
     doc.text('Page ' + p + ' of ' + pageCount, pageW / 2, doc.internal.pageSize.getHeight() - 18, { align: 'center' });
+    if (_anyOwn) doc.text(RR_OWN_WORDS.printed, margin, doc.internal.pageSize.getHeight() - 18);   // ownwords
   }
 
   return doc.output('blob');
