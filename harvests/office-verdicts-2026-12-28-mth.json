@@ -1,0 +1,1278 @@
+{
+ "title": "Office verdicts — MTH weekly crawl of 2026-12-14 (101 rows), Command Center chat 2026-12-28",
+ "said": "[stated] Brad 2026-12-28 21:01 AST \"Yes\" (asked: \"Do you approve adding all 101 to the master catalog with those fixes?\")",
+ "rule": "status approved/edited + decided date in P:Q; set = crawl_deltas cells by header; before = value the cell must hold now. All 101 mthtrains.com pages re-read 2026-12-29 UTC = the batch; none already on MTH O / MTH G Scale; types and road spellings follow the tab; Notes keep delivery status + page date, as on the 2026-11-12 rows (the crawl's \"MTH product type\" words come off).",
+ "review": "_Claude_Work_Files/mth_review_1228/REVIEW.md",
+ "rows": [
+  {
+   "delta_id": "CB-MTH-20261214-00001",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22195-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-11-15"
+   },
+   "before": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-11-15; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00002",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22208-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00003",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22209-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00004",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22210-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00005",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22212-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00006",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22213-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00007",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22214-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00008",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22215-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00009",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22216-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00010",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22217-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00011",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22218-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00012",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22219-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00013",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22220-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00014",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22221-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00015",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22222-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00016",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22222-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00017",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22223-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00018",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22223-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00019",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22224-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00020",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22224-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00021",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22225-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00022",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22225-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00023",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22226-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00024",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22226-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00025",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22227-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00026",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22227-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00027",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22228-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00028",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22228-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00029",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22229-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00030",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22229-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00031",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22230-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00032",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22230-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00033",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22231-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00034",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22231-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00035",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22232-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00036",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22232-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00037",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22233-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00038",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22233-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00039",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22255-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00040",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22255-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00041",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22256-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00042",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-22256-3",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Locomotive",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: MAY 2027; MTH page last changed 2026-12-01; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00043",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-30158-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18; MTH product type: Steam Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00044",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-30160-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-12-03"
+   },
+   "before": {
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-12-03; MTH product type: Steam Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00045",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-30170",
+   "status": "edited",
+   "set": {
+    "item_type": "Tender",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00046",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-30173",
+   "status": "edited",
+   "set": {
+    "item_type": "Tender",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-11-18; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00047",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-30175",
+   "status": "edited",
+   "set": {
+    "item_type": "Tender",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-12-03"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: FEB. 2027; MTH page last changed 2026-12-03; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00048",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-92460",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-11-15"
+   },
+   "before": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-11-15; MTH product type: R-T-R/Speciality Set"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00049",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94974",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00050",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94975",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00051",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94976",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00052",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94977",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00053",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94978",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00054",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-94979",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10"
+   },
+   "before": {
+    "notes": "MTH delivery status: JUN 2027; MTH page last changed 2026-11-10; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00055",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-95890",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-02"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-02; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00056",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-95891",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-02"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-02; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00057",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-95892",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-05"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-05; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00058",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-95893",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-05"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-05; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00059",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99513",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-18; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00060",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99514",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-18; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00061",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99517",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-07"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-07; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00062",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99518",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-07"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-07; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00063",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99519",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00064",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99520",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00065",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99527",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-11"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-11; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00066",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99528",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-11"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-11; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00067",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99531",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-15"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-15; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00068",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99532",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-15"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-15; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00069",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99535",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-09"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-09; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00070",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99536",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-09"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-09; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00071",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99537",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-03"
+   },
+   "before": {
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-03; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00072",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99538",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-03"
+   },
+   "before": {
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-03; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00073",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99543",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-17; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00074",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99544",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-17; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00075",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99545",
+   "status": "edited",
+   "set": {
+    "road_name": "Maryland & Pennsylvania",
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-04"
+   },
+   "before": {
+    "road_name": "Maryland and Pennsylvania",
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-04; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00076",
+   "batch": "CB-MTH-20261214",
+   "item_num": "20-99546",
+   "status": "edited",
+   "set": {
+    "road_name": "Maryland & Pennsylvania",
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-04"
+   },
+   "before": {
+    "road_name": "Maryland and Pennsylvania",
+    "notes": "MTH delivery status: OCT 2026; MTH page last changed 2026-12-04; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00077",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21442-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00078",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21442-3",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00079",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21443-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00080",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21443-3",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00081",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21444-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "road_name": "Chicago & North Western",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "road_name": "Chicago North Western",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00082",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21444-3",
+   "status": "edited",
+   "set": {
+    "road_name": "Chicago & North Western",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "road_name": "Chicago North Western",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00083",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21445-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00084",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21445-3",
+   "status": "edited",
+   "set": {
+    "var_desc": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "var_desc": "Car name: N/A",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00085",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21446-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00086",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21446-3",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00087",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21447-1",
+   "status": "edited",
+   "set": {
+    "item_type": "Diesel Set",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18"
+   },
+   "before": {
+    "item_type": "",
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-18; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00088",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-21447-3",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17"
+   },
+   "before": {
+    "notes": "MTH delivery status: APR 2027; MTH page last changed 2026-11-17; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00089",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-5270",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: Delivered:  SEP 2026; MTH page last changed 2026-12-03"
+   },
+   "before": {
+    "notes": "MTH delivery status: Delivered:  SEP 2026; MTH page last changed 2026-12-03; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00090",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-5271",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: Delivered:  NOV 2026; MTH page last changed 2026-12-08; MTH product type: Diesel/Electric Locomotive"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00091",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-70173",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: Delivered OCT. 2026; MTH page last changed 2026-11-12"
+   },
+   "before": {
+    "notes": "MTH delivery status: Delivered OCT. 2026; MTH page last changed 2026-11-12; MTH product type: R-T-R/Speciality Set"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00092",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77428",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00093",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77429",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00094",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77430",
+   "status": "edited",
+   "set": {
+    "var_desc": "",
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-26"
+   },
+   "before": {
+    "var_desc": "Car name: N/A",
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-26; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00095",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77431",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00096",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77432",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-29; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00097",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77433",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00098",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77434",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-08; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00099",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77435",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-06"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-06; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00100",
+   "batch": "CB-MTH-20261214",
+   "item_num": "30-77436",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-06"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-12-06; MTH product type: Rolling Stock"
+   }
+  },
+  {
+   "delta_id": "CB-MTH-20261214-00101",
+   "batch": "CB-MTH-20261214",
+   "item_num": "70-3056-1",
+   "status": "edited",
+   "set": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-13"
+   },
+   "before": {
+    "notes": "MTH delivery status: JAN 2027; MTH page last changed 2026-11-13; MTH product type: Steam Locomotive"
+   }
+  }
+ ]
+}
