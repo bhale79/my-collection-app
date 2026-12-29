@@ -571,6 +571,13 @@ function updateItemSuggestions(query) {
 
     // Session 157: primary pass — scoped to the current era (unchanged).
     _scanRows(state.masterData, true);
+    // 2026-12-28 (addcollect2): the rows the collector asked the complete
+    // Master Catalog for (the "search-the-whole-catalog" button) join the
+    // same scan — the same filters, the same tags — for that number only.
+    if (startsWithDigit && typeof _wizWholeRowsFor === 'function') {
+      var _whRows = _wizWholeRowsFor(numPart);
+      if (_whRows && _whRows.length) _scanRows(_whRows, false);
+    }
 
     // Session 157: "current era, fall back to all". If the era-scoped pass
     // found nothing AND we're inside a specific era (not the 'all' meta-era),
@@ -926,6 +933,7 @@ function updateItemSuggestions(query) {
     // 2026-11-01: the tapped row rides along — it IS the add's one row
     // 2026-11-01: a Postwar SET row opens the set flow on that set (Lars)
     var _pick = c._setNum ? function () { _wizPickSetRow(c._setNum, c._row && c._row._era); }
+      : (c._row && c._row._rrWhole) ? function () { _wizPickWholeRow(c); }   // addcollect2: load its line, then pick it
       : function () { selectSuggestion(c.num, c.roadName || '', c.itemType || '', c._row ? { row: c._row } : undefined); };
     row.onclick = _pick;
     row.onkeydown = function(e) {
@@ -1077,6 +1085,17 @@ function updateItemSuggestions(query) {
     el.appendChild(row);
     if (_typedRow && i === _ulLead - 1) { el.appendChild(_typedRow); _typedRow = null; }   // unknownline: after the leading rows
   });
+  // 2026-12-28 (addcollect2): under a list of the collector's own lines, a
+  // small ""not it" link search-the-whole-catalog" (a number shared across scales)
+  try {
+    if (tab !== 'sold' && tab !== 'forsale' && typeof _wizWholeLineHtml === 'function') {
+      var _whNum = String((typeof _extractSearchItemNum === 'function' ? _extractSearchItemNum(q) : q) || '').trim();
+      // review #9: only once a listed row IS the typed number (not on "6", "64", "gp9" while typing)
+      var _whExact = _whNum && candidates.some(function (c) { return c && !c._setNum && rrNumSameAsTyped(c.num, _whNum); });
+      var _whHtml = _whExact ? _wizWholeLineHtml(_whNum, true) : '';
+      if (_whHtml) el.insertAdjacentHTML('beforeend', _whHtml);
+    }
+  } catch (eWH) {}
   el.style.display = 'flex';
 }
 
@@ -1486,6 +1505,8 @@ function _wizNumberInCatalog(num) {
   if ((state.masterData || []).some(hit)) return true;
   var _all = (typeof _allErasSearchCache !== 'undefined') ? _allErasSearchCache : null;
   if (_all && _all.some && _all.some(hit)) return true;
+  var _wh = (typeof _wizWholeRowsFor === 'function') ? _wizWholeRowsFor(lc) : null;   // addcollect2: what the complete-catalog search found
+  if (_wh && _wh.some(hit)) return true;
   // 2026-11-05: only then its leading-zero twin (01511 ↔ 1511)
   var twin = function (r) { return r && ((typeof rrNumZeroTwin === 'function' && rrNumZeroTwin(r.itemNum, lc)) || (typeof rrNumLooseTwin === 'function' && rrNumLooseTwin(r, lc))); };   // dashmaker: + the dash twin (the row itself: the ending rule is per catalog)
   if ((state.masterData || []).some(twin) || (_all && _all.some && _all.some(twin))) return true;
@@ -1648,6 +1669,166 @@ function _wizFoundAsStop(num) {
   } catch (e) { return false; }
 }
 if (typeof window !== 'undefined') { window._wizHiddenBy = _wizHiddenBy; window._wizShowFoundAs = _wizShowFoundAs; window._wizFoundAsStop = _wizFoundAsStop; window._wizWhereWords = _wizWhereWords; window._wizFoundAsOption = _wizFoundAsOption; }
+// ═══════════════════════════════════════════════════════════════
+// 2026-12-28 (addcollect2) — "SEARCH THE COMPLETE CATALOG" ON THE ADD SCREEN.
+// [stated] Brad 2026-12-28 17:38 AST "item not found in the scales you collect,
+// search the complete master catalog?" → "Yes" (it replaces the 17:35 AST
+// pop-up idea); the plan → 18:22 AST "Yes". The number box searches the lines
+// the app loaded (What I Collect + lines owned). When the app has NOT loaded
+// every line (_wizWholeOffered), the box offers:
+//   - nothing found → "Not in the scales you collect — search the complete
+//     Master Catalog?" + a button
+//   - something found → a small ""not it" link search-the-whole-catalog" link
+//     under the list (makers reuse numbers: 1001 is a Lionel set AND an HO car)
+// The button asks rrWholeCatalogLookup (app-data.js) for that ONE number; its
+// rows are kept here per number (_wizWhole) and join the list's own scan
+// (_wizWholeRowsFor), each tagged with its maker and scale as usual. Picking
+// one loads its line first (_wizPickWholeRow → _ensureEraLoaded), so step 2,
+// the save, the item page and its photos work as for any catalog row.
+// Words: RR_ADD_FILTERS whole* (config.js).
+// ═══════════════════════════════════════════════════════════════
+var _wizWhole = Object.create(null);   // lower-case number → { busy, failed, rows }
+function _wizWholeKey(num) { return String(num == null ? '' : num).trim().toLowerCase(); }
+function _wizWholeOffered(num) {
+  try {
+    if (!_wizLooksLikeNumber(num)) return false;
+    if (typeof _currentEra !== 'undefined' && _currentEra !== 'all') return false;   // one-era mode already widens (_allErasSearchCache)
+    if (typeof wizard !== 'undefined' && wizard && (wizard.tab === 'sold' || wizard.tab === 'forsale')) return false;
+    if (typeof rrWholeCatalogLookup !== 'function' || typeof rrWholeCatalogTabs !== 'function') return false;
+    return rrWholeCatalogTabs().length > 0;
+  } catch (e) { return false; }
+}
+function _wizWholeRowsFor(num) {
+  var e = _wizWhole[_wizWholeKey(num)];
+  return (e && (e.rows || e.keep)) || null;
+}
+async function _wizWholeSearch(num) {
+  var k = _wizWholeKey(num);
+  if (!k) return;
+  var e = _wizWhole[k];
+  if (e && (e.busy || (e.rows && !e.rows.partial))) return;   // one search per number at a time; a finished one stands (a partial one may be asked again)
+  var prev = (e && e.rows) || null;   // a partial answer asked again keeps its rows while it looks
+  _wizWhole[k] = { busy: true, failed: false, rows: null, keep: prev };
+  var _redraw = function () {
+    var i = document.getElementById('wiz-input');
+    if (i && typeof updateItemSuggestions === 'function') updateItemSuggestions(i.value);
+  };
+  _redraw();
+  try {
+    var rows = await rrWholeCatalogLookup(k);
+    _wizWhole[k] = { busy: false, failed: false, rows: Array.isArray(rows) ? rows : [] };
+  } catch (err) {
+    _wizWhole[k] = prev ? { busy: false, failed: false, rows: prev } : { busy: false, failed: true, rows: null };
+    try { console.warn('[addcollect2] complete-catalog search failed:', err && err.message); } catch (e2) {}
+  }
+  _redraw();
+}
+// A row from the complete catalog: load its line first, then pick the loaded
+// copy of the same row, so the add's one row lives in state.masterData like
+// every other. Review 2026-12-28:
+//   #1  one pick at a time (_wizWholePicking); the line can take seconds, so a
+//       toast says it is loading; when it lands, the pick goes on ONLY if the
+//       same add is still open, on the same step, with the same number typed
+//   #4  the loaded copy is found by Row ID (or a Row ID the dedupe folded into
+//       it, _altRowIds); with no Row ID only when exactly ONE loaded row has the
+//       same number, variation, description and road. A line that could not be
+//       loaded is SAID (toast) and nothing is picked. A loaded line that lacks the
+//       row (a dual-scale line holds only its dual rows; an old cache) gets the
+//       row itself, once, so the add still holds a row the app knows.
+var _wizWholePicking = false;
+async function _wizPickWholeRow(c) {
+  var row = c && c._row;
+  if (!row || _wizWholePicking) return;
+  var W = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
+  var wz = (typeof wizard !== 'undefined') ? wizard : null;
+  var stepAt = wz ? wz.step : -1, miAt = wz ? wz.matchedItem : null;
+  var inp0 = document.getElementById('wiz-input');
+  var keyAt = _wizWholeKey((typeof _extractSearchItemNum === 'function' ? _extractSearchItemNum(inp0 ? inp0.value : '') : (inp0 ? inp0.value : '')) || '');
+  _wizWholePicking = true;
+  var picked = null;
+  try {
+    if (typeof showToast === 'function') showToast(W.wholeLoading, 4000);
+    var hadEra = (state.masterData || []).some(function (m) { return m && m._era === row._era; });
+    if (row._era && typeof _ensureEraLoaded === 'function') await _ensureEraLoaded(row._era);
+    var nowEra = (state.masterData || []).some(function (m) { return m && m._era === row._era && !m._rrWhole; });
+    if (!nowEra && !hadEra) {
+      if (typeof showToast === 'function') showToast(W.wholeLoadFail, 6000);
+      return;
+    }
+    var md = state.masterData || [];
+    var same = md.filter(function (m) {
+      if (!m || m._rrWhole || m._tab !== row._tab) return false;
+      if (row.rowId) return String(m.rowId || '') === String(row.rowId) || (m._altRowIds || []).indexOf(row.rowId) >= 0;
+      return String(m.itemNum) === String(row.itemNum) && String(m.variation || '') === String(row.variation || '')
+        && String(m.description || '') === String(row.description || '') && String(m.roadName || '') === String(row.roadName || '');
+    });
+    if (same.length === 1 || (row.rowId && same.length)) picked = same[0];
+    else {
+      picked = Object.assign({}, row); delete picked._rrWhole;
+      state.masterData = md.concat([picked]);
+      if (typeof _rebuildMasterIndex === 'function') _rebuildMasterIndex();
+      try { console.warn('[addcollect2] ' + row._tab + ' ' + row.itemNum + ': the loaded catalog has no single copy of this row — added it on its own'); } catch (eW) {}
+    }
+  } catch (e) {
+    try { console.warn('[addcollect2] pick failed:', e && e.message); } catch (e2) {}
+    if (typeof showToast === 'function') showToast(W.wholeLoadFail, 6000);
+    return;
+  } finally { _wizWholePicking = false; }
+  // still the same add, the same step, the same number?
+  var inp1 = document.getElementById('wiz-input');
+  var keyNow = _wizWholeKey((typeof _extractSearchItemNum === 'function' ? _extractSearchItemNum(inp1 ? inp1.value : '') : (inp1 ? inp1.value : '')) || '');
+  if (!picked || typeof wizard === 'undefined' || wizard !== wz || wizard.step !== stepAt || keyNow !== keyAt || wizard.matchedItem !== miAt) return;
+  selectSuggestion(c.num, c.roadName || '', c.itemType || '', { row: picked });
+}
+// Is the typed number in the catalog the app has loaded? (review #2: then the
+// filters, not the lines, are hiding it — the box's own lines say so)
+function _wizNumLoaded(num) {
+  var lc = _wizWholeKey(num);
+  if (!lc) return false;
+  return (state.masterData || []).some(function (r) {
+    return r && !r._rrWhole && (rrNumSameAsTyped(r.itemNum, lc) || (typeof rrNumZeroTwin === 'function' && rrNumZeroTwin(r.itemNum, lc)));
+  });
+}
+// The one line drawn in the nothing-found box (and, smaller, under a list).
+function _wizWholeLineHtml(num, under) {
+  if (!_wizWholeOffered(num)) return '';
+  var W = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
+  var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var fill = function (t) { return String(t || '').replace('{num}', function () { return num; }).replace('{n}', function () { return String(W.wholeCap || 40); }); };
+  var e = _wizWhole[_wizWholeKey(num)];
+  // review #2 (round 2): when ONE filter is all that hides a loaded row ("Show it"),
+  // that line answers — no complete-catalog offer beside it. Any other case keeps it.
+  if (!under && !(e && (e.rows || e.busy || e.failed)) && typeof _wizHiddenBy === 'function' && (_wizHiddenBy(num) || {}).fix) return '';
+  var btn = 'padding:0.3rem 0.7rem;font-size:0.8rem;background:var(--surface2);color:var(--text);border:1px solid var(--border);'
+    + 'border-radius:7px;cursor:pointer;min-height:32px;font-family:var(--font-body);white-space:nowrap';
+  var line = 'display:flex;align-items:center;flex-wrap:wrap;gap:0.4rem 0.6rem;margin-top:0.4rem';
+  var go = ' data-nf-btn="whole" data-whole-num="' + esc(num) + '" onclick="_wizWholeSearch(this.getAttribute(\'data-whole-num\'))"';
+  if (e && e.rows && e.rows.partial) {   // some catalogs could not be searched: say so, offer it again
+    var again = ' data-nf-btn="whole" data-whole-num="' + esc(num) + '" onclick="_wizWholeSearch(this.getAttribute(\'data-whole-num\'))"';
+    return '<div data-nf-line="whole" style="' + (under ? 'padding:0.35rem 0.75rem;font-size:0.75rem;flex-shrink:0' : line) + '">'
+      + '<span data-nf-whole-fail="1" style="color:var(--t-danger);flex-basis:100%">' + esc(W.wholePartial) + '</span>'
+      + '<button type="button"' + again + ' style="' + btn + '">' + esc(W.wholeBtn) + '</button></div>';
+  }
+  if (e && e.rows && e.rows.more) {   // review #8: more than one search brings back
+    return '<div data-nf-line="whole-capped" style="' + (under ? 'padding:0.35rem 0.75rem;font-size:0.75rem;color:var(--text-dim)' : line + ';color:var(--text-mid)') + '">' + esc(fill(W.wholeCapped)) + '</div>';
+  }
+  if (e && e.rows) {
+    if (under) return e.rows.length ? '' : '<div data-nf-line="whole-done" style="padding:0.35rem 0.75rem;font-size:0.75rem;color:var(--text-dim)">' + esc(fill(W.wholeNoMore)) + '</div>';
+    return e.rows.length ? '' : '<div data-nf-line="whole-done" style="' + line + ';color:var(--text-mid)">' + esc(fill(W.wholeNone)) + '</div>';
+  }
+  if (e && e.busy) {
+    return '<div data-nf-line="whole" style="' + (under ? 'padding:0.35rem 0.75rem;font-size:0.75rem' : line) + '">'
+      + '<button type="button" data-nf-btn="whole" disabled style="' + btn + ';opacity:0.6;cursor:default">' + esc(W.wholeBusy) + '</button></div>';
+  }
+  var failed = e && e.failed ? '<span data-nf-whole-fail="1" style="color:var(--t-danger);flex-basis:100%">' + esc(W.wholeFail) + '</span>' : '';
+  if (under) {
+    return '<div data-nf-line="whole" style="padding:0.35rem 0.75rem;font-size:0.75rem;flex-shrink:0">' + failed
+      + '<button type="button"' + go + ' style="background:none;border:none;padding:0;color:var(--accent2);text-decoration:underline;cursor:pointer;font:inherit">' + esc(W.wholeMore) + '</button></div>';
+  }
+  return '<div data-nf-line="whole" style="' + line + '">' + failed + '<span>' + esc(W.wholeAsk) + '</span>'
+    + '<button type="button"' + go + ' style="' + btn + '">' + esc(W.wholeBtn) + '</button></div>';
+}
+if (typeof window !== 'undefined') { window._wizWholeSearch = _wizWholeSearch; window._wizWholeRowsFor = _wizWholeRowsFor; window._wizWholeOffered = _wizWholeOffered; window._wizPickWholeRow = _wizPickWholeRow; window._wizWholeLineHtml = _wizWholeLineHtml; window._wizWhole = _wizWhole; window._wizNumLoaded = _wizNumLoaded; }
 function _wizNothingFoundHtml(num) {
   var W = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
   var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -1658,6 +1839,7 @@ function _wizNothingFoundHtml(num) {
   var line = 'display:flex;align-items:center;flex-wrap:wrap;gap:0.4rem 0.6rem;margin-top:0.4rem';
   var h = '<div data-nothing-found="1" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.8rem;font-size:0.82rem;color:var(--text)">';
   h += '<div data-nf-line="none" style="font-weight:600">' + esc(fill(on ? W.noneFor : W.noneAtAll)) + '</div>';
+  h += _wizWholeLineHtml(num, false);   // 2026-12-28 (addcollect2): search the WHOLE Master Catalog
   // 2026-11-01: the number IS a Lionel Postwar set the filters hide (Lars's
   // 1467W under Lionel · Pre-War) — say so, and offer the set (same carry)
   var setHit = (typeof _wizSetCheckOn === 'function' && _wizSetCheckOn())

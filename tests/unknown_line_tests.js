@@ -68,7 +68,8 @@ async function scenario(pg) {
     document.getElementById('app').classList.add('active');
     const sugg = () => document.getElementById('wiz-suggestions');
     // what is drawn, top to bottom, under the count bar: 'TYPED' or a row's number
-    const drawn = () => Array.from(sugg().children).slice(1).map(c => c.hasAttribute('data-typed-num') ? 'TYPED' : ((c.querySelector('span') || {}).textContent || '?'));
+    // 2026-12-28 (addcollect2): the "Not it? Search the complete catalog" line under a list is not a row
+    const drawn = () => Array.from(sugg().children).slice(1).filter(c => !c.hasAttribute('data-nf-line')).map(c => c.hasAttribute('data-typed-num') ? 'TYPED' : ((c.querySelector('span') || {}).textContent || '?'));
     const idx = () => Array.from(sugg().querySelectorAll('[data-idx]')).map(r => r.dataset.idx + ':' + (r.querySelector('span') || {}).textContent);
     const type = async (v) => { const i = document.getElementById('wiz-input'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); updateItemSuggestions(v); await new Promise(r => setTimeout(r, 50)); };
     const fresh = async () => { await openWizard('collection'); wizard.data._era = 'all'; await new Promise(r => setTimeout(r, 120)); };

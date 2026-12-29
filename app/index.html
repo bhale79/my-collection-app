@@ -722,8 +722,8 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <!-- identify-modal is built dynamically by wizard.js -->
 </div>
 
-<script src="./version.js?v=2241"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
-<script src="./config.js?v=bdcdf2e2bd24"></script>
+<script src="./version.js?v=2242"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
+<script src="./config.js?v=8d84e4fa2647"></script>
 <script src="./store-links.js?v=f440841321ad"></script>   <!-- v0.9.2039: the last stop for every outgoing link (store codes) -->
 <script src="./cott-anchors.js?v=4f5139ad71e2"></script>
 <script src="./type-groups.js?v=fb5684d7a356"></script>
@@ -745,20 +745,20 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./sheet-builder.js?v=c9b707633409"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="./wizard-pdlookup.js?v=278032c12c37"></script>
-<script src="./wizard-suggestions.js?v=e03271a7da93"></script>
-<script src="./wizard-steps.js?v=7e0259f819c7"></script>
-<script src="./wizard.js?v=54a149e867d2"></script>
+<script src="./wizard-suggestions.js?v=f417c6cd025f"></script>
+<script src="./wizard-steps.js?v=2d5f94c3ee66"></script>
+<script src="./wizard.js?v=b99f9b24d8b4"></script>
 <script src="./wizard-photos.js?v=f22bc661b450"></script>
 <script src="./photo-crop.js?v=5e441f0abe87"></script>
 <script src="./variation-picker.js?v=84d1ef742fd9"></script>
 <script src="./wizard-pickers.js?v=14eb76633b16"></script>
 <script src="./wizard-handlers.js?v=d4608932e9f9"></script>
 <script src="./wizard-quickentry.js?v=d1d944d36219"></script>
-<script src="./wizard-save.js?v=395e5dd2013c"></script>
+<script src="./wizard-save.js?v=7b2ee3ad03ea"></script>
 <script src="./app-misc.js?v=4f915edbe47d"></script>
 <script src="./app-auth.js?v=c586ecb9e046"></script>
 <script src="./app-setup.js?v=f265c8886201"></script>
-<script src="./app-data.js?v=b4a4fd684301"></script>
+<script src="./app-data.js?v=fbf838c7c3df"></script>
 <script src="./app-pages.js?v=91bc61bf9c08"></script>
 <script src="./app-collection.js?v=efd8244b2c39"></script>
 <script src="./command-ids.js?v=bde48fc233b1"></script>   <!-- 2026-10-31: Command IDs — the item page card, the Add button, search, the report -->
@@ -790,7 +790,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./look-sync.js?v=1f13603041d3"></script>
 <script src="./detail-nav.js?v=c1c91b5da9e7"></script>
 <script src="./tools.js?v=c9c3afab1f72"></script>
-    <script src="./contacts.js?v=6bebf17b0314"></script>  <!-- contacts hook -->
+    <script src="./contacts.js?v=438ea2617bbf"></script>  <!-- contacts hook -->
 <script src="./collections-ui.js?v=21b609d17c55"></script>   <!-- v0.9.2071: TRR Pro collections — the drop-down, details card, client header -->
 <script src="./collections-move.js?v=8f7a185852c5"></script>   <!-- v0.9.2077: TRR Pro — moving items between collections -->
 <script src="./collections-archive.js?v=cf2bf3638c23"></script>   <!-- TRR Pro release 7A — archive, un-archive, delete, recently deleted -->
@@ -839,7 +839,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 // The _swReloaded flag prevents reload loops.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2241').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=2242').then((reg) => {
       // ── v0.9.1758: a waiting worker is OFFERED, never forced ────────────
       // This block used to post SKIP_WAITING the moment a new worker reached
       // "installed", and sw.js called skipWaiting() in its own install on top

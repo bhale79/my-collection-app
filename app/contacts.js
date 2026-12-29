@@ -819,6 +819,15 @@
   function _ctIsoDay(v) {
     var s = String(v == null ? '' : v).trim();
     if (!s) return '';
+    // 2026-12-28 (contactsort2; hand-test T-2026-12-04-04 step 3 FAILED, HOLD
+    // contactsort; [stated] Brad 2026-12-28 20:33 / 20:34 AST): the Contacts sheet
+    // hands back Date Added as a spreadsheet DAY NUMBER (46333), which this read
+    // as "no date" — so "Newest added" sorted nothing. The app's ONE date reader
+    // (rrDateTs, app.js) knows day numbers; its day is a UTC midnight.
+    if (/^\d{4,5}(\.\d+)?$/.test(s) && parseFloat(s) > 25000 && typeof rrDateTs === 'function') {   // review: a bare year ("2026") is not a day
+      var ts = rrDateTs(s);
+      return ts ? new Date(ts).toISOString().slice(0, 10) : '';
+    }
     var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (!m) { m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) m = [m[0], (m[3].length === 2 ? '20' + m[3] : m[3]), m[1], m[2]]; }
     if (!m) return '';

@@ -356,6 +356,189 @@ async function _fetchMasterTabs(era) {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════
+// 2026-12-28 (addcollect2) — ONE NUMBER, THE WHOLE CATALOG, ON DEMAND.
+// [stated] Brad 2026-12-28 17:38 AST "item not found in the scales you collect,
+// search the complete master catalog?" → "Yes"; the plan → 18:22 AST "Yes".
+// Hand-test T-2026-12-21-02 step 6: with What I Collect = O only, Atlas HO
+// 10005152 said "No item found" — the app loads only the collected lines (plus
+// the lines a collector owns, _erasToLoad), and that must stay so for start-up.
+// So, only when the collector presses the button on the Add screen:
+//   1  rrWholeCatalogTabs() — every master tab of a loadable line that has NO
+//      row in state.masterData, less any tab a loaded line already reads
+//   2  read each such tab's header row → its Item Number column
+//      (buildMasterColMap, the one header reader), then that ONE column
+//   3  match the typed number with the app's own number rules
+//      (rrNumSameAsTyped / rrNumZeroTwin / rrNumPlusLetter — never a
+//      "contains" match, which would flood 60,000 rows), then read ONLY the
+//      matching rows, parsed by parseMasterRow like every catalog row.
+// Steps 2's answers are kept for this session (_rrWholeCols), so a second
+// number is one read. Nothing is cached on the device and nothing joins
+// state.masterData here — picking a row loads that one line through
+// _ensureEraLoaded (the way an owned line loads), wizard-suggestions.js.
+// Returns the rows (each with _era, _tab and _rrWhole), [] when none; a read
+// that fails THROWS (the caller says so — never "not found").
+// ═══════════════════════════════════════════════════════════════
+var _rrWholeCols = Object.create(null);   // tab name → { cm, nums } — this session only
+var _rrWholeTabsMemo = { sig: '', out: null };   // asked on every keystroke — answer once per catalog (a signature, never a hold on the old array)
+function _rrWholeSig(md) {
+  var a = md[0] || {}, z = md[md.length - 1] || {};
+  return md.length + '|' + (a._era || '') + (a.rowId || a.itemNum || '') + '|' + (z._era || '') + (z.rowId || z.itemNum || '');
+}
+function rrWholeCatalogTabs() {
+  var md = state.masterData || [], sig = _rrWholeSig(md);
+  if (_rrWholeTabsMemo.sig === sig && _rrWholeTabsMemo.out) return _rrWholeTabsMemo.out.slice();
+  var out = _rrWholeCatalogTabsNow();
+  _rrWholeTabsMemo = { sig: sig, out: out };
+  return out.slice();
+}
+function _rrWholeCatalogTabsNow() {
+  var loaded = Object.create(null);
+  (state.masterData || []).forEach(function (m) { if (m && m._era) loaded[m._era] = 1; });
+  // review #3: a dual-scale sibling line (Kato N for a Kato HO collector) holds
+  // only its dual-scale rows (rrDualScaleTrim) — the rest of it is NOT loaded,
+  // so it is searched; rows the app already holds are left out by Row ID below.
+  try {
+    var dual = (typeof _dualSiblingWants === 'function') ? _dualSiblingWants() : {};
+    var owned = (typeof _ownedEraKeys === 'function') ? _ownedEraKeys() : [];
+    Object.keys(dual).forEach(function (e) { if (owned.indexOf(e) < 0) delete loaded[e]; });
+  } catch (eD) {}
+  var keys = (typeof MASTER_TAB_KEYS !== 'undefined' && Array.isArray(MASTER_TAB_KEYS)) ? MASTER_TAB_KEYS : ['items'];
+  var eras = (typeof REAL_ERA_IDS !== 'undefined' && Array.isArray(REAL_ERA_IDS)) ? REAL_ERA_IDS : [];
+  var tabs = (typeof ERA_TABS !== 'undefined' && ERA_TABS) ? ERA_TABS : {};
+  var byTab = Object.create(null), taken = Object.create(null), order = [];
+  eras.forEach(function (e) {
+    var t = tabs[e]; if (!t || typeof t !== 'object') return;
+    var loadable = (typeof _isLoadableEra === 'function') ? _isLoadableEra(e) : true;
+    keys.forEach(function (k) {
+      var name = t[k]; if (typeof name !== 'string' || !name.trim()) return;
+      name = name.trim();
+      if (loaded[e]) { taken[name] = 1; return; }
+      if (!loadable || byTab[name]) return;
+      byTab[name] = e; order.push(name);
+    });
+  });
+  return order.filter(function (n) { return !taken[n]; }).map(function (n) { return { tab: n, era: byTab[n] }; });
+}
+function _rrColLetter(i) {   // 0 → A, 25 → Z, 26 → AA
+  var s = ''; i = Number(i);
+  do { s = String.fromCharCode(65 + (i % 26)) + s; i = Math.floor(i / 26) - 1; } while (i >= 0);
+  return s;
+}
+function _rrWholeNumHit(v, lc) {
+  v = String(v == null ? '' : v).trim();
+  if (!v) return false;
+  return (typeof rrNumSameAsTyped === 'function' && rrNumSameAsTyped(v, lc))
+    || (typeof rrNumZeroTwin === 'function' && rrNumZeroTwin(v, lc))
+    || (typeof rrNumPlusLetter === 'function' && rrNumPlusLetter(v, lc));
+}
+// review #6: the dash twin (K-675402 ↔ K675402) — asked only when nothing above answers
+function _rrWholeDashHit(v, lc) {
+  v = String(v == null ? '' : v).trim();
+  if (!v || typeof rrNumDashKey !== 'function') return false;
+  var a = rrNumDashKey(v).toLowerCase(), b = rrNumDashKey(lc).toLowerCase();
+  return !!a && a === b && v.toLowerCase() !== lc;
+}
+// review #5 (round 2): one batch for every tab — but one tab the master no
+// longer has must not stop the rest. A refused batch is split in halves until
+// the refused range is found. A range the master cannot parse (400 "Unable to
+// parse range") is a tab that is not there → {missing:true}; any other refusal
+// (no signal, 5xx, 429) → {failed:true}, which is NEVER remembered as "no
+// numbers" — the result is marked partial and the box says so. Everything
+// refused → throw.
+async function _rrWholeBatch(ranges) {
+  var anyOk = false;
+  var rec = async function (rg) {
+    try { var v = ((await sheetsBatchGet(state.masterSheetId, rg)) || {}).valueRanges || []; anyOk = true; return rg.map(function (r, i) { return v[i] || { values: [] }; }); }
+    catch (err) {
+      var msg = String((err && err.message) || '');
+      var is400 = /\b400\b/.test(msg);   // only a 400 can be one bad tab name — no signal, 429 or 5xx fail the whole batch at once
+      if (rg.length > 1 && is400) { var h = Math.ceil(rg.length / 2); return (await rec(rg.slice(0, h))).concat(await rec(rg.slice(h))); }
+      if (rg.length > 1) { try { console.warn('[addcollect2] could not read ' + rg.length + ' tabs — ' + msg.slice(0, 120)); } catch (e3) {} return rg.map(function () { return { values: [], missing: false, failed: true, err: err }; }); }
+      var missing = is400 && /parse range/i.test(msg);
+      if (missing) anyOk = true;
+      try { console.warn('[addcollect2] ' + (missing ? 'no such tab: ' : 'could not read ') + rg[0] + ' — ' + msg.slice(0, 120)); } catch (e2) {}
+      return [{ values: [], missing: missing, failed: !missing, err: err }];
+    }
+  };
+  var out = await rec(ranges);
+  if (!anyOk) { var f = out.filter(function (x) { return x && x.err; })[0]; throw (f && f.err) || new Error('complete-catalog read failed'); }
+  return out;
+}
+var _rrWholeColsBusy = null;   // review #7: one header + column read at a time, shared
+async function _rrWholeReadCols(need, last) {
+  var hv = await _rrWholeBatch(need.map(function (x) { return x.tab + '!A1:' + last + '1'; }));
+  var cms = {}, answered = {};
+  hv.forEach(function (vr, i) {
+    if (!need[i] || (vr && vr.failed)) return;   // not answered — asked again next time
+    answered[need[i].tab] = 1;
+    var cm = buildMasterColMap(((vr && vr.values) || [])[0]);
+    if (cm) cms[need[i].tab] = cm;
+  });
+  var withCol = need.filter(function (x) { return cms[x.tab]; });
+  if (withCol.length) {
+    var nv = await _rrWholeBatch(withCol.map(function (x) {
+      var L = _rrColLetter(cms[x.tab].itemNum); return x.tab + '!' + L + '2:' + L;
+    }));
+    nv.forEach(function (vr, i) {
+      var x = withCol[i]; if (!x) return;
+      if (vr && vr.failed) { delete answered[x.tab]; return; }   // the column did not come — asked again next time
+      _rrWholeCols[x.tab] = { cm: cms[x.tab], nums: ((vr && vr.values) || []).map(function (r) { return (r && r[0] != null) ? String(r[0]) : ''; }) };
+    });
+  }
+  // a tab that ANSWERED with no items header (or is not there) holds no item numbers — remembered as empty
+  need.forEach(function (x) { if (!_rrWholeCols[x.tab] && answered[x.tab]) _rrWholeCols[x.tab] = { cm: null, nums: [] }; });
+}
+async function rrWholeCatalogLookup(num) {
+  var lc = String(num == null ? '' : num).trim().toLowerCase();
+  if (!lc || !state.masterSheetId) return [];
+  var list = rrWholeCatalogTabs();
+  if (!list.length) return [];
+  var last = (typeof MASTER_READ_LAST_COL !== 'undefined' && MASTER_READ_LAST_COL) ? MASTER_READ_LAST_COL : 'AD';
+  var need = list.filter(function (x) { return !_rrWholeCols[x.tab]; });
+  if (need.length) {
+    if (!_rrWholeColsBusy) _rrWholeColsBusy = _rrWholeReadCols(need, last).then(function () { _rrWholeColsBusy = null; }, function (e) { _rrWholeColsBusy = null; throw e; });
+    await _rrWholeColsBusy;
+  }
+  var partial = list.some(function (x) { return !_rrWholeCols[x.tab]; });   // a tab that could not be read this time
+  var W = (typeof RR_ADD_FILTERS !== 'undefined' && RR_ADD_FILTERS) || {};
+  var cap = Number(W.wholeCap) > 0 ? Number(W.wholeCap) : 40;
+  var find = function (test) {
+    var hits = [], more = false;
+    list.forEach(function (x) {
+      var c = _rrWholeCols[x.tab]; if (!c || !c.cm) return;
+      for (var i = 0; i < c.nums.length; i++) {
+        if (!test(c.nums[i], lc)) continue;
+        if (hits.length >= cap) { more = true; return; }
+        hits.push({ tab: x.tab, era: x.era, row: i + 2, cm: c.cm, test: test });
+      }
+    });
+    hits.more = more;
+    return hits;
+  };
+  var hits = find(_rrWholeNumHit);
+  if (!hits.length) hits = find(_rrWholeDashHit);
+  if (!hits.length) { var none = []; if (partial) none.partial = true; return none; }
+  var rv = await _rrWholeBatch(hits.map(function (h) { return h.tab + '!A' + h.row + ':' + last + h.row; }));
+  var held = Object.create(null);   // rows the app already holds (a dual-scale line's N/HO rows) are not offered twice
+  (state.masterData || []).forEach(function (m) { if (m && m.rowId) held[String(m.rowId)] = 1; (m && m._altRowIds || []).forEach(function (a) { held[String(a)] = 1; }); });
+  var out = [];
+  rv.forEach(function (vr, i) {
+    var h = hits[i], vals = (vr && vr.values) || [];
+    if (vr && vr.failed) { partial = true; return; }
+    if (!h || !vals[0]) return;
+    var m = parseMasterRow(vals[0], h.tab, h.cm);
+    if (!h.test(m.itemNum, lc)) return;   // the row moved since the column was read — not this number
+    if (m.rowId && held[String(m.rowId)]) return;
+    m._era = h.era; m._rrWhole = true;
+    out.push(m);
+  });
+  if (hits.more) out.more = true;   // review #8: more than the cap — the list says so
+  if (partial) out.partial = true;  // review round 2: some catalogs could not be searched — never "not found"
+  return out;
+}
+if (typeof window !== 'undefined') { window.rrWholeCatalogTabs = rrWholeCatalogTabs; window.rrWholeCatalogLookup = rrWholeCatalogLookup; window._rrColLetter = _rrColLetter; }
+
 // v0.9.658 — Atlas (and some MPC) Year Produced cells hold real DATES
 // ("2022-04-01 00:00:00" — accurate release dates, month distinguishes waves).
 // Display wants just the year; the dedupe key needs the FULL date so rows that

@@ -326,6 +326,7 @@ function getSteps(tab) {
     // ── Manual Entry path — no catalog lookup ──
     if (wizard.data.itemCategory === 'manual') {
       wizard.data._manualEntry = true;
+      _wizManualStartValues();   // isyesno2: the sheet + Error Item start on the starting values
       return [
         { id: 'manualManufacturer', title: 'Who made this item?', type: 'manualManufacturer' },
         { id: 'manualItemNum', title: 'Do you know the item number?', type: 'text', placeholder: 'e.g. 726, S321, 999 (or leave blank and tap Next)', optional: true },
@@ -338,6 +339,9 @@ function getSteps(tab) {
           skipIf: d => d._boxAutoKnown === true && d.manualHasBox === 'Yes' },
         { id: 'manualBoxCond', title: 'Box condition (1\u201310)', type: 'slider', min: 1, max: 10,
           skipIf: d => d.manualHasBox !== 'Yes' },
+        // isyesno2: starts on the starting value (highlighted); one tap answers it
+        { id: 'manualHasIS', title: 'Does it have its instruction sheet?', type: 'choice2', choices: ['Yes', 'No'],
+          skipIf: d => _wizManualNoSheet(d) },   // review: never for a catalog / paper / science set (as the catalog step)
         { id: 'manualPurchaseValue', title: 'Purchase & Value', type: 'manualPurchaseValue' },
         { id: 'manualPhotos', title: 'Add photos', type: 'drivePhotos', label: 'Item',
           views: [
@@ -686,3 +690,29 @@ function getSteps(tab) {
     ];
   }
 }
+
+// 2026-12-28 (isyesno2; hand-test T-2026-12-01-08 step 3 FAILED, HOLD isyesno;
+// [stated] Brad 2026-12-28 20:33 AST "Build both together" → 20:34 AST "Yes"):
+// a hand-typed add never asked about an instruction sheet and always saved
+// Instruction Sheet No / Error Item No, whatever the collector's starting
+// values said. Both now START on the starting values (Preferences → Starting
+// values for new items — the same lv_def_* the catalog's Condition step reads);
+// the sheet is asked (step manualHasIS) and both show on the save screen.
+function _wizManualStartValues() {
+  var d = (typeof wizard !== 'undefined' && wizard) ? wizard.data : null;
+  if (!d) return;
+  var pref = function (k) { return (typeof _prefGet === 'function' && _prefGet(k, 'No') === 'Yes') ? 'Yes' : 'No'; };
+  if (d.manualHasIS == null) d.manualHasIS = pref('lv_def_hasIS');
+  if (d.manualIsError == null) d.manualIsError = pref('lv_def_isError');
+}
+// The hand-typed twin of the catalog Condition step's rule (wizard.js _cdHideToggles:
+// _cdIsSimplified / _cdIsPaperLike): a catalog, an instruction sheet, a paper item
+// or a Science / Construction set has no sheet and no error question — the step is
+// skipped and the save writes No for both (never a starting value nobody saw).
+function _wizManualNoSheet(d) {
+  var t = String((d && d.manualItemType) || '').trim();
+  var lc = t.toLowerCase();
+  return ['Catalog', 'Instruction Sheet', 'Science Set', 'Construction Set'].indexOf(t) >= 0
+    || lc.indexOf('paper') >= 0 || lc.indexOf('catalog') >= 0;
+}
+if (typeof window !== 'undefined') { window._wizManualStartValues = _wizManualStartValues; window._wizManualNoSheet = _wizManualNoSheet; }

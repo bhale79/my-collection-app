@@ -7092,6 +7092,25 @@ const RR_ADD_FILTERS = {
   showAllMakers: 'Show all makers…',
   showAllScales: 'Show all scales…',
   showAllValue:  '__rr_show_all__',
+  // 2026-12-28 (addcollect2; hand-test T-2026-12-21-02 step 6; [stated] Brad
+  // 17:38 AST "item not found in the scales you collect, search the complete
+  // master catalog?" → "Yes", plan → 18:22 AST "Yes"): the app loads only the
+  // lines What I Collect keeps, so a number from another line was "not found".
+  // Now the box offers to look that ONE number up across every other line
+  // (rrWholeCatalogLookup, app-data.js) — never loaded at start-up. {num} = the
+  // typed number.
+  wholeAsk:    'Not in the scales you collect — search the complete Master Catalog?',
+  wholeBtn:    'Search the complete catalog',
+  wholeBusy:   'Searching…',
+  wholeNone:   '{num} is not in the complete Master Catalog either',
+  wholeFail:   'Could not search the complete catalog — check your connection and try again',
+  wholeMore:   'Not it? Search the complete catalog',
+  wholeNoMore: 'Nothing more for {num} in the complete Master Catalog',
+  wholeCap:    40,   // the most rows one search brings back
+  wholeCapped: 'More than {n} in the complete Master Catalog — pick a Manufacturer to narrow it',
+  wholePartial: 'Some catalogs could not be searched just now — try again',
+  wholeLoading: 'Loading that catalog…',
+  wholeLoadFail: 'Could not load that catalog — check your connection and try again',
   manualAsk:   'Add manually?',
   manualBtn:   'Add manually',
   // 2026-11-15 (unknownnum; problem report #34): a number the catalog does not

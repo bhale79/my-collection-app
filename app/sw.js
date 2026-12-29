@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2251';
+const CACHE_NAME = 'mca-v2252';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,8 +43,8 @@ const STAMPS = {
   './app.css': '207b0dbb426f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2241',
-  './config.js': 'bdcdf2e2bd24',
+  './version.js': '2242',
+  './config.js': '8d84e4fa2647',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': '4f5139ad71e2',
   './type-groups.js': 'fb5684d7a356',
@@ -65,20 +65,20 @@ const STAMPS = {
   './dashboard.js': '7020a7981ad7',
   './sheet-builder.js': 'c9b707633409',
   './wizard-pdlookup.js': '278032c12c37',
-  './wizard-suggestions.js': 'e03271a7da93',
-  './wizard-steps.js': '7e0259f819c7',
-  './wizard.js': '54a149e867d2',
+  './wizard-suggestions.js': 'f417c6cd025f',
+  './wizard-steps.js': '2d5f94c3ee66',
+  './wizard.js': 'b99f9b24d8b4',
   './wizard-photos.js': 'f22bc661b450',
   './photo-crop.js': '5e441f0abe87',
   './variation-picker.js': '84d1ef742fd9',
   './wizard-pickers.js': '14eb76633b16',
   './wizard-handlers.js': 'd4608932e9f9',
   './wizard-quickentry.js': 'd1d944d36219',
-  './wizard-save.js': '395e5dd2013c',
+  './wizard-save.js': '7b2ee3ad03ea',
   './app-misc.js': '4f915edbe47d',
   './app-auth.js': 'c586ecb9e046',
   './app-setup.js': 'f265c8886201',
-  './app-data.js': 'b4a4fd684301',
+  './app-data.js': 'fbf838c7c3df',
   './app-pages.js': '91bc61bf9c08',
   './app-collection.js': 'efd8244b2c39',
   './command-ids.js': 'bde48fc233b1',
@@ -110,7 +110,7 @@ const STAMPS = {
   './look-sync.js': '1f13603041d3',
   './detail-nav.js': 'c1c91b5da9e7',
   './tools.js': 'c9c3afab1f72',
-  './contacts.js': '6bebf17b0314',
+  './contacts.js': '438ea2617bbf',
   './collections-ui.js': '21b609d17c55',
   './collections-move.js': '8f7a185852c5',
   './collections-archive.js': 'cf2bf3638c23',

@@ -8075,6 +8075,7 @@ function renderWizardStep() {
       manualRoadName:'Road Name', manualRoadNumber:'Road Number', manualCustomName:'Name',
       manualDesc:'Description', manualYear:'Year Made', manualCondition:'Condition',
       manualHasBox:'Has Box', manualBoxCond:'Box Condition', manualNotes:'Notes',
+      manualHasIS:'Has Instruction Sheet', manualIsError:'Error Item',   // isyesno2: a hand-typed add shows both
       isError:'Error Item', errorDesc:'Error Description',
       tenderIsError:'Tender Error', tenderErrorDesc:'Tender Error Desc',
       unit2IsError:'Unit 2 Error', unit2ErrorDesc:'Unit 2 Error Desc',
@@ -8130,7 +8131,9 @@ function renderWizardStep() {
     // copy being finished shows its OWN answer (rrCopyHasIS), and the fallback
     // No is shown but never saved (_hasISDefaulted → wizard-save carries the
     // column) — it must not overwrite an answer the copy already holds.
-    if (wizard.tab === 'collection' && !_isEph && !wizard.data.boxOnly
+    // isyesno2: a hand-typed add asks its OWN sheet question (manualHasIS) — this catalog fallback row
+    // would show a second, contradicting "Has Instruction Sheet"; _saveManualEntry never reads it
+    if (wizard.tab === 'collection' && !_isEph && !wizard.data.boxOnly && !wizard.data._manualEntry
         && !wizard.data._photoOnly && !wizard.data._setMode && !wizard.data.hasIS) {
       var _rvPd = wizard.data._existingInventoryId ? (state.personalData || {})[wizard.data._existingInventoryId] : null;
       if (_rvPd && typeof rrCopyHasIS === 'function' && rrCopyHasIS(_rvPd)) {
@@ -8148,6 +8151,10 @@ function renderWizardStep() {
     if (wizard.data._resolvedSet || wizard.data.set_num) _skipKeys.add('set_num');
     // Skip notes from summary for tabs that have inline notes on confirm step
     if (['want','forsale','sold'].includes(wizard.tab)) _skipKeys.add('notes');
+    // isyesno2 (review r2): a hand-typed catalog / paper / science set saves No for both and is
+    // never asked — so its save screen does not show the starting values either (_wizManualNoSheet)
+    if (typeof _wizManualNoSheet === 'function' && _wizManualNoSheet(wizard.data)) { _skipKeys.add('manualHasIS'); _skipKeys.add('manualIsError'); }
+    if (wizard.data._manualEntry) { _skipKeys.add('hasIS'); _skipKeys.add('isError'); }   // the manual answers are manualHasIS / manualIsError
     // In set mode, hide tender/unit/masterBox/error fields from confirm (each set item is standalone)
     if (wizard.data._setMode) {
       ['tenderAllOriginal','tenderHasBox','tenderCondition','tenderBoxCond','tenderIsError','tenderErrorDesc','tenderNotOriginalDesc',
@@ -8229,7 +8236,7 @@ function renderWizardStep() {
       return !_skipKeys.has(e[0]) && !e[0].startsWith('_') && e[1] && e[1] !== '' && !e[0].startsWith('photos') && !Array.isArray(e[1]) && typeof e[1] !== 'object';
     });
 
-    const _yesNoKeys = ['hasIS','hasMasterBox','hasBox','tenderHasBox','unit2HasBox','unit3HasBox','isError','tenderIsError','unit2IsError','unit3IsError','cat_hasMailer','manualHasBox'];
+    const _yesNoKeys = ['hasIS','hasMasterBox','hasBox','tenderHasBox','unit2HasBox','unit3HasBox','isError','tenderIsError','unit2IsError','unit3IsError','cat_hasMailer','manualHasBox','manualHasIS','manualIsError'];
     const _yesNoUnkKeys = ['allOriginal','tenderAllOriginal','unit2AllOriginal','unit3AllOriginal'];
     const _sliderKeys = ['condition','tenderCondition','unit2Condition','unit3Condition','boxCond','tenderBoxCond','unit2BoxCond','unit3BoxCond','is_condition','cat_condition','eph_condition','masterBoxCond','manualCondition','manualBoxCond'];
     const _moneyKeys = ['pricePaid','priceItem','userEstWorth','cat_pricePaid','cat_estValue','eph_pricePaid','eph_estValue','is_estValue','is_pricePaid','expectedPrice','salePrice'];

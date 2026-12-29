@@ -1933,6 +1933,13 @@ async function _saveManualEntry() {
   const condition = d.manualCondition || '';
   const hasBox = d.manualHasBox || 'No';
   const boxCond = hasBox === 'Yes' ? (d.manualBoxCond || '') : '';
+  // 2026-12-28 (isyesno2): the answers the add asked / started on (wizard-steps.js
+  // manual path) — never a hard-coded No. A Yes sheet becomes the same grouped
+  // {item}-IS piece a catalog add makes (saveWizardItem), unless one is recorded.
+  const _noSheetM = (typeof _wizManualNoSheet === 'function') && _wizManualNoSheet(d);   // review: catalog / paper / science sets — No for both
+  const hasIS = (!_noSheetM && d.manualHasIS === 'Yes') ? 'Yes' : 'No';
+  const isError = (!_noSheetM && d.manualIsError === 'Yes') ? 'Yes' : 'No';
+  const _isPieceComingM = hasIS === 'Yes' && !d._hasISExisting;
   const notes = (d.manualNotes || '').trim();
   const priceItem = d.priceItem || '';
   const userEstWorth = d.userEstWorth || '';
@@ -1952,6 +1959,9 @@ async function _saveManualEntry() {
   // 307 with its photos in "306"; RMT-92499-402, 30-9107, Pittman and 6-24177
   // the same. Same order as the catalog save (_engineInvId below).
   const invId = String(d._existingInventoryId || d._photoInventoryId || nextInventoryId());
+  // review: "Add Another Item" — the new item joins the copy's group (the catalog save's order, rrAddToGroupId)
+  const _atgM = (typeof rrAddToGroupId === 'function') ? rrAddToGroupId(d) : '';
+  const groupIdM = _atgM || d._existingGroupId || (_isPieceComingM ? ('GRP-' + String(itemNum || 'MAN').replace(/\s+/g, '') + '-' + Date.now()) : '');
 
   // Photos: the manualPhotos drivePhotos step uploads LIVE and stores links on
   // d.manualPhotos — read those first (v0.9.694: they were being thrown away;
@@ -1998,8 +2008,10 @@ async function _saveManualEntry() {
     purchasedFrom: d.purchasedFrom || '',
     userEstWorth: userEstWorth,
     yearMade: year,
-    isError: 'No',
+    isError: isError,
+    hasIS: hasIS,
     inventoryId: invId,
+    groupId: groupIdM,
     location: location,
     ..._rrUserFieldValues(d),
     ...((typeof rrCmdIdSaveValues === 'function') ? rrCmdIdSaveValues(d) : {}),   // 2026-10-31: Command IDs (command-ids.js) — this item's own row only
@@ -2028,9 +2040,9 @@ async function _saveManualEntry() {
     notes: row[PERSONAL_FIELD_INDEX.notes],
     datePurchased, userEstWorth, purchasedFrom: d.purchasedFrom || '',
     matchedTo: '', setId: '',
-    yearMade: year, isError: 'No', errorDesc: '',
+    yearMade: year, isError: isError, errorDesc: '', hasIS: hasIS,
     quickEntry: false,
-    inventoryId: invId, groupId: '',
+    inventoryId: invId, groupId: groupIdM,
     location,
     ..._rrUserFieldValues(d),
     ...((typeof rrCmdIdSaveValues === 'function') ? rrCmdIdSaveValues(d) : {}),
@@ -2038,6 +2050,35 @@ async function _saveManualEntry() {
     era: 'Manual', manufacturer,
   });
   _stampSaved(state.personalData[invId]);
+
+  // isyesno2: the instruction sheet as its own grouped piece, as the catalog add does
+  if (_isPieceComingM) {
+    try {
+      const isInvIdM = nextInventoryId();
+      const _isNumM = displayId + '-IS';
+      const _isNotesM = 'Instruction Sheet for ' + displayId;
+      const isRowM = buildPersonalRow({
+        itemNum: _isNumM,
+        notes: _isNotesM,
+        datePurchased: datePurchased, purchasedFrom: d.purchasedFrom || '',
+        matchedTo: displayId,
+        inventoryId: isInvIdM,
+        groupId: groupIdM,
+        era: 'Manual',
+        manufacturer: manufacturer,
+      });
+      const _isApRowM = await sheetsAppend(state.personalSheetId, PERSONAL_TAB + '!A:A', [isRowM]);
+      state.personalData[isInvIdM] = rrSavedRecord(isRowM, _isApRowM || 0, {
+        row: _isApRowM || 0, itemNum: _isNumM, variation: '',
+        status: 'Owned', owned: true,
+        notes: _isNotesM, matchedTo: displayId,
+        inventoryId: isInvIdM, groupId: groupIdM,
+        era: 'Manual', manufacturer,
+      });
+      _stampSaved(state.personalData[isInvIdM]);
+    } catch (e) { rrSaveMissed(e, 'the instruction sheet'); }
+  }
+  if (_atgM && typeof _rrAddToGroupRepaint === 'function') { try { _rrAddToGroupRepaint(d); } catch (eRG) {} }   // as the catalog save (v0.9.2029)
 
   // v0.9.2053 (Mike's audit — the likeliest root of his first report, "Photos
   // get uploaded but I get message that the app hasn't finished saving them"):
