@@ -40,6 +40,7 @@ let chromium;
 try { chromium = require('playwright').chromium; }
 catch (e) { console.log('FAILED  —  photo_id_marx666_tests needs playwright and it is not installed.'); process.exit(1); }
 const APP = path.join(__dirname, '..', 'app');
+const { ocrFulfill } = require('./lib/ocr-local');
 const FIX = path.join(__dirname, 'fixtures');
 const DATA = JSON.parse(fs.readFileSync(path.join(FIX, 'marx666_rows_2026-11-12.json'), 'utf8'));
 const PIC = fs.readFileSync(path.join(FIX, 'marx666_cab.jpg')).toString('base64');
@@ -76,7 +77,7 @@ async function boot(browser, o) {
     if (/cropper(\.min)?\.js$/.test(base) && /cropperjs/.test(u)) return r.fulfill({ body: CROPPER_JS, contentType: 'application/javascript' });
     if (/cropper(\.min)?\.css$/.test(base) && /cropperjs/.test(u)) return r.fulfill({ body: CROPPER_CSS, contentType: 'text/css' });
     if (u.startsWith('file://')) return r.continue();
-    if (o.ocr && (u.startsWith('https://cdn.jsdelivr.net/') || u.startsWith('https://tessdata.projectnaptha.com/'))) return r.continue();
+    if (o.ocr && ocrFulfill(r)) return;   // the real reader, from tests/fixtures (never the outside site)
     return r.abort();
   });
   await pg.goto('file://' + path.join(APP, 'index.html'), { waitUntil: 'domcontentloaded' });

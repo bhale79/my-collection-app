@@ -40,6 +40,7 @@ let chromium;
 try { chromium = require('playwright').chromium; }
 catch (e) { console.log('FAILED  —  picture_box_1955_tests needs playwright and it is not installed.'); process.exit(1); }
 const APP = path.join(__dirname, '..', 'app');
+const { ocrFulfill } = require('./lib/ocr-local');
 const FIX = path.join(__dirname, 'fixtures');
 const PIC = path.join(FIX, 'woodruff_1927690.jpg');
 const SCREEN = path.join(FIX, 'woodruff_screen_1927690.jpg');
@@ -65,7 +66,7 @@ async function boot(browser, o) {
     if (/cropperjs/.test(u) && /\.js$/.test(base)) return r.fulfill({ body: CROPPER_JS, contentType: 'application/javascript' });
     if (/cropperjs/.test(u) && /\.css$/.test(base)) return r.fulfill({ body: CROPPER_CSS, contentType: 'text/css' });
     if (u.startsWith('file://')) return r.continue();
-    if (o.ocr && (u.startsWith('https://cdn.jsdelivr.net/') || u.startsWith('https://tessdata.projectnaptha.com/'))) return r.continue();
+    if (o.ocr && ocrFulfill(r)) return;   // the real reader, from tests/fixtures (never the outside site)
     return r.abort();
   });
   await pg.goto('file://' + path.join(APP, 'index.html'), { waitUntil: 'domcontentloaded' });

@@ -5,6 +5,7 @@
 // Chromium suite runs past 180 s (the closer look alone takes ~80 s in the cloud).
 'use strict';
 const fs = require('fs'), path = require('path');
+const { ocrFulfill } = require('./ocr-local');
 const APP = path.join(__dirname, '..', '..', 'app');
 const FIX = path.join(__dirname, '..', 'fixtures');
 const PIC = path.join(FIX, 'mike_sd90mac_label.jpg');
@@ -27,7 +28,7 @@ async function boot(browser, files) {
     if (/cropper(\.min)?\.js$/.test(base) && /cropperjs/.test(u)) return r.fulfill({ body: CROPPER_JS, contentType: 'application/javascript' });
     if (/cropper(\.min)?\.css$/.test(base) && /cropperjs/.test(u)) return r.fulfill({ body: CROPPER_CSS, contentType: 'text/css' });
     if (u.startsWith('file://')) return r.continue();
-    if (u.startsWith('https://cdn.jsdelivr.net/') || u.startsWith('https://tessdata.projectnaptha.com/')) return r.continue();
+    if (ocrFulfill(r)) return;   // the real reader, from tests/fixtures (never the outside site)
     return r.abort();
   });
   await pg.goto('file://' + path.join(APP, 'index.html'), { waitUntil: 'domcontentloaded' });
