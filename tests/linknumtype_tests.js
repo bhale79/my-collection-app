@@ -145,8 +145,8 @@ async function scenario(browser, plants) {
     section('A — the Add window');
     ok('A1 the window has an Item # box filled 4024 and a Type box set to Steam', o.add.num === '4024' && o.add.type === 'Steam Locomotive', o.add);
     ok('A2 the Type box offers no type plus THE Type list (My Collection\'s type groups)', JSON.stringify(o.add.typeOpts) === JSON.stringify([''].concat(o.cfgTypes)), o.add.typeOpts);
-    ok('A3 Save writes his corrected number and the type to Store Item # and Item Type (one row, A:M)',
-      o.add.saved.range === 'Want-Upgrade List!A:M' && o.add.saved.num === '4024-UP' && o.add.saved.type === 'Steam Locomotive' && o.add.saved.name === BIGBOY, o.add.saved);
+    ok('A3 Save writes his corrected number and the type to Store Item # and Item Type (one row, A:N — wantline added Era at the end)',
+      o.add.saved.range === 'Want-Upgrade List!A:N' && o.add.saved.num === '4024-UP' && o.add.saved.type === 'Steam Locomotive' && o.add.saved.name === BIGBOY, o.add.saved);
     ok('A4 the list has them at once', o.add.entry && o.add.entry.storeNum === '4024-UP' && o.add.entry.itemType === 'Steam Locomotive', o.add.entry);
 
     section('L — the Want list');
@@ -161,7 +161,7 @@ async function scenario(browser, plants) {
 
     section('E — Edit');
     ok('E1 the Edit box shows its Item # and Type ("Steam Engine" read as the Steam group)', o.edit.num === '3902' && o.edit.type === 'Steam Locomotive', o.edit);
-    ok('E2 Save writes the new number and Type to their columns; the list follows', o.edit.saved.num === '3902B' && o.edit.saved.type === 'Set' && o.edit.saved.range === 'Want-Upgrade List!A9:M9'
+    ok('E2 Save writes the new number and Type to their columns; the list follows', o.edit.saved.num === '3902B' && o.edit.saved.type === 'Set' && o.edit.saved.range === 'Want-Upgrade List!A9:N9'
       && o.edit.entry.storeNum === '3902B' && o.edit.entry.itemType === 'Set', o.edit);
 
     section('S — one list of Types, both loaders read the columns');

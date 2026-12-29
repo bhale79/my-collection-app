@@ -201,13 +201,14 @@ async function main() {
     const H = w.WISHLIST_HEADERS;
     ok('S1 the nine columns that were there are unchanged, in order', H.slice(0, 9).join('|') === 'Item Number|Variation|List Type|Priority|Target Price|Target Condition|Upgrading Inventory ID|Notes|Manufacturer', H.join('|'));
     // 2026-12-03 (linknumtype): Store Item # and Item Type follow Name and Link at the END
-    ok('S2 Name and Link are added at the END (then Store Item #, Item Type)', H.length === 13 && H[9] === 'Name' && H[10] === 'Link' && H[11] === 'Store Item #' && H[12] === 'Item Type', H.join('|'));
-    ok('S3 every range comes from the headers: row, append, data, header', w.rrWuRowRange(5) === 'Want-Upgrade List!A5:M5' && w.rrWuAppendRange() === 'Want-Upgrade List!A:M'
-      && w.rrWuDataRange() === 'Want-Upgrade List!A3:M' && w.rrWuHeaderRange() === 'Want-Upgrade List!A2:M2', [w.rrWuRowRange(5), w.rrWuAppendRange(), w.rrWuDataRange(), w.rrWuHeaderRange()]);
-    ok('S4 a blanked row is the whole width (13 blanks)', w.rrWuBlankRow().length === 13 && w.rrWuBlankRow().every(x => x === ''));
+    // 2026-12-29 (wantline): Era follows Item Type at the END
+    ok('S2 Name and Link are added at the END (then Store Item #, Item Type, Era)', H.length === 14 && H[9] === 'Name' && H[10] === 'Link' && H[11] === 'Store Item #' && H[12] === 'Item Type' && H[13] === 'Era', H.join('|'));
+    ok('S3 every range comes from the headers: row, append, data, header', w.rrWuRowRange(5) === 'Want-Upgrade List!A5:N5' && w.rrWuAppendRange() === 'Want-Upgrade List!A:N'
+      && w.rrWuDataRange() === 'Want-Upgrade List!A3:N' && w.rrWuHeaderRange() === 'Want-Upgrade List!A2:N2', [w.rrWuRowRange(5), w.rrWuAppendRange(), w.rrWuDataRange(), w.rrWuHeaderRange()]);
+    ok('S4 a blanked row is the whole width (14 blanks)', w.rrWuBlankRow().length === 14 && w.rrWuBlankRow().every(x => x === ''));
     ok('S5 one more header → every range and the blank row follow', (function () {
-      const w2 = page({ wu: WU_BLOCK().replace("'Store Item #','Item Type'", "'Store Item #','Item Type','Extra'") });
-      return w2.rrWuRowRange(9) === 'Want-Upgrade List!A9:N9' && w2.rrWuBlankRow().length === 14;
+      const w2 = page({ wu: WU_BLOCK().replace("'Item Type','Era'", "'Item Type','Era','Extra'") });
+      return w2.rrWuRowRange(9) === 'Want-Upgrade List!A9:O9' && w2.rrWuBlankRow().length === 15;
     })());
   }
   // the scan: no typed range or nine-blank row for this tab anywhere in app/
@@ -289,7 +290,7 @@ async function main() {
     await add(w);
     const ap = w._appends[0] || { values: [[]] };
     const row = ap.values[0];
-    ok('A6 ONE Want row, the whole width (A:M)', w._appends.length === 1 && ap.range === 'Want-Upgrade List!A:M' && row.length === 13, ap);
+    ok('A6 ONE Want row, the whole width (A:N)', w._appends.length === 1 && ap.range === 'Want-Upgrade List!A:N' && row.length === 14, ap);
     ok('A7 the row: number, Want, Medium, his price, the maker, NO name, the link without tracking codes',
       row[0] === '2343' && row[1] === '' && row[2] === 'Want' && row[3] === 'Medium' && row[4] === '895' && row[8] === 'Lionel' && row[9] === '' && row[10] === TZ, row);
     const e = w.state.wantData['2343|'];
@@ -513,7 +514,7 @@ async function main() {
     w.eval(off);
     w._wsTakeOffWant('LINK-Q|'); await tick(w, 10);
     const wr = w._writes.find(x => x.kind === 'rowupdate');
-    ok('W11 run: row 12 blanked A:M (13 blanks) and gone from the list', wr && wr.range === 'Want-Upgrade List!A12:M12' && wr.values[0].length === 13 && !w.state.wantData['LINK-Q|'], wr);
+    ok('W11 run: row 12 blanked A:N (14 blanks) and gone from the list', wr && wr.range === 'Want-Upgrade List!A12:N12' && wr.values[0].length === 14 && !w.state.wantData['LINK-Q|'], wr);
   }
   {
     // the fold never pairs an own item by its made-up number
@@ -643,7 +644,7 @@ async function main() {
     ov.querySelector('[data-addlink-edit="priority"]').value = 'High';
     await w.rrAddLinkEditSave($(w, '[data-addlink-edit-save]')); await tick(w, 30);
     const wr = w._writes.filter(x => x.kind === 'rowupdate').pop() || {};
-    ok('R15 Save writes the WHOLE row back (A:M) — the new name, price, priority; the link and the code kept', wr.range === 'Want-Upgrade List!A12:M12' && wr.values[0][0] === 'LINK-Q' && wr.values[0][3] === 'High' && wr.values[0][4] === '75' && wr.values[0][9] === 'Niagara kit' && wr.values[0][10] === HB, wr);
+    ok('R15 Save writes the WHOLE row back (A:N) — the new name, price, priority; the link and the code kept', wr.range === 'Want-Upgrade List!A12:N12' && wr.values[0][0] === 'LINK-Q' && wr.values[0][3] === 'High' && wr.values[0][4] === '75' && wr.values[0][9] === 'Niagara kit' && wr.values[0][10] === HB, wr);
     ok('R16 the list shows the change at once, and the edit box closes', own.name === 'Niagara kit' && own.expectedPrice === '75' && !$(w, '#addlink-edit-ov'));
   }
   {
@@ -720,11 +721,11 @@ async function main() {
   {
     const WU = require('./lib/wu-helpers');
     const H = WU.api.WISHLIST_HEADERS;
-    ok('T1 it lifts the app\'s real column list (13 wide: Name, Link, Store Item #, Item Type at the end)', H.length === 13 && H[9] === 'Name' && H[10] === 'Link' && H[12] === 'Item Type', H);
-    ok('T2 its ranges follow that list (A5:M5, A:M, A3:M, A2:M2, 13 blanks)',
-      WU.api.rrWuRowRange(5) === 'Want-Upgrade List!A5:M5' && WU.api.rrWuAppendRange() === 'Want-Upgrade List!A:M' &&
-      WU.api.rrWuDataRange() === 'Want-Upgrade List!A3:M' && WU.api.rrWuHeaderRange() === 'Want-Upgrade List!A2:M2' &&
-      WU.api.rrWuBlankRow().length === 13);
+    ok('T1 it lifts the app\'s real column list (14 wide: Name, Link, Store Item #, Item Type, Era at the end)', H.length === 14 && H[9] === 'Name' && H[10] === 'Link' && H[12] === 'Item Type' && H[13] === 'Era', H);
+    ok('T2 its ranges follow that list (A5:N5, A:N, A3:N, A2:N2, 14 blanks)',
+      WU.api.rrWuRowRange(5) === 'Want-Upgrade List!A5:N5' && WU.api.rrWuAppendRange() === 'Want-Upgrade List!A:N' &&
+      WU.api.rrWuDataRange() === 'Want-Upgrade List!A3:N' && WU.api.rrWuHeaderRange() === 'Want-Upgrade List!A2:N2' &&
+      WU.api.rrWuBlankRow().length === 14);
     ok('T3 the helpers-only text declares no column list (a harness keeps its own)', !/WISHLIST_HEADERS\s*=/.test(WU.helpersSrc) && /WISHLIST_HEADERS\s*=/.test(WU.src));
     let threw = '';
     try { WU._lift.braceBlock('function colLetter(i) { return i; }', 'function rrWuBlankRow()'); } catch (e) { threw = e.message; }

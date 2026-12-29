@@ -9153,14 +9153,18 @@ async function _wizardNextCore() {
   if (s.type === 'itemNumGrouping') {
     const _rawInput = (wizard.data.itemNum || '').trim();
     const _inputParts = _rawInput.toLowerCase().split(/\s+/);
-    const _numPart = _inputParts[0];
-    const _keyParts = _inputParts.slice(1).filter(p => p.length > 0);
+    // numspace (2026-12-29, review R2 #1): a number typed in parts is ONE number
+    // here too ("10 004 627"), and none of its parts is a description word
+    const _nsRun = (typeof _rrSpacedRun === 'function') ? _rrSpacedRun(_inputParts) : null;
+    const _numPart = _nsRun ? String(_nsRun.num).toLowerCase() : _inputParts[0];
+    const _nsTyped = _nsRun ? _nsRun.parts.join(' ') : _numPart;   // the number as typed
+    const _keyParts = (_nsRun ? _inputParts.filter(p => _nsRun.parts.indexOf(p) < 0) : _inputParts.slice(1)).filter(p => p.length > 0);
     // 2026-11-11 (hand-test T-2026-11-01-08; [stated] Brad 06:42 CT "yes"): a
     // Lionel Postwar SET number typed and Next pressed without a tap — the set,
     // never its box row (2503WS was added as a paper box). Not when the number
     // was chosen "as typed", and not when another catalog row has the number.
     const _setTok = (typeof _extractSearchItemNum === 'function') ? String(_extractSearchItemNum(_rawInput) || '').toLowerCase() : _numPart;
-    if (wizard.data._typedAsIs !== _setTok && wizard.data._typedAsIs !== _numPart
+    if (wizard.data._typedAsIs !== _setTok && wizard.data._typedAsIs !== _numPart && wizard.data._typedAsIs !== _nsTyped
         && typeof _wizTypedPostwarSet === 'function' && typeof _wizPickSetRow === 'function') {
       const _setG = _wizTypedPostwarSet(_setTok);
       if (_setG) { _wizPickSetRow(_setG.setNum, _setG.era); return; }
@@ -9239,7 +9243,7 @@ async function _wizardNextCore() {
       // never the typed number; the collector decides. One or many, they go to
       // the picker, whose first row keeps the number as typed. And once the
       // typed row was chosen (_typedAsIs, selectSuggestion), the number stands.
-      var _asTyped = !!(wizard.data._typedAsIs && wizard.data._typedAsIs === _numPart);
+      var _asTyped = !!(wizard.data._typedAsIs && (wizard.data._typedAsIs === _numPart || wizard.data._typedAsIs === _nsTyped));
       if (_asTyped) {
         wizard.data._partialMatches = [];
         wizard.matchedItem = null;
@@ -9247,7 +9251,7 @@ async function _wizardNextCore() {
         // Contains-matches only — store them for the itemPicker step
         wizard.data._partialMatches = _partials;
         wizard.data._partialQuery = _rawInput;
-        wizard.data._partialNum = _numPart;
+        wizard.data._partialNum = _nsTyped;   // numspace: the picker's "use it as typed" keeps the spaces
         wizard.matchedItem = null;   // 2026-11-01: the picker decides; no stale row rides on
       } else {
         // 2026-11-23 (foundas; customer Bob, MTH + Flatcar + 30-72264 = an MTH

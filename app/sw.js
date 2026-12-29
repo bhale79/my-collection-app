@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2252';
+const CACHE_NAME = 'mca-v2253';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,7 +43,7 @@ const STAMPS = {
   './app.css': '207b0dbb426f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2242',
+  './version.js': '2243',
   './config.js': '8d84e4fa2647',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': '4f5139ad71e2',
@@ -53,7 +53,7 @@ const STAMPS = {
   './a11y-config.js': '8a0411d39944',
   './a11y.js': '420742bacd28',
   './wizard-utils.js': '964490edd514',
-  './app.js': '790c4d39e274',
+  './app.js': 'af8738b63fd6',
   './collections.js': '5909caa57010',
   './write-outbox.js': '74b4a5886114',
   './sheets.js': '9de80d730369',
@@ -65,22 +65,22 @@ const STAMPS = {
   './dashboard.js': '7020a7981ad7',
   './sheet-builder.js': 'c9b707633409',
   './wizard-pdlookup.js': '278032c12c37',
-  './wizard-suggestions.js': 'f417c6cd025f',
+  './wizard-suggestions.js': '220d30fff92e',
   './wizard-steps.js': '2d5f94c3ee66',
-  './wizard.js': 'b99f9b24d8b4',
+  './wizard.js': 'e7a370895bf3',
   './wizard-photos.js': 'f22bc661b450',
   './photo-crop.js': '5e441f0abe87',
   './variation-picker.js': '84d1ef742fd9',
   './wizard-pickers.js': '14eb76633b16',
   './wizard-handlers.js': 'd4608932e9f9',
   './wizard-quickentry.js': 'd1d944d36219',
-  './wizard-save.js': '7b2ee3ad03ea',
+  './wizard-save.js': '54b5f0c5f659',
   './app-misc.js': '4f915edbe47d',
   './app-auth.js': 'c586ecb9e046',
   './app-setup.js': 'f265c8886201',
-  './app-data.js': 'fbf838c7c3df',
-  './app-pages.js': '91bc61bf9c08',
-  './app-collection.js': 'efd8244b2c39',
+  './app-data.js': '50de7a94b416',
+  './app-pages.js': '66cb638e6b56',
+  './app-collection.js': 'b7b11edf7d8f',
   './command-ids.js': 'bde48fc233b1',
   './barcode.js': 'c83ee3397649',
   './tutorial.js': 'ca49b302b79d',
@@ -109,7 +109,7 @@ const STAMPS = {
   './logo-cards.js': 'cde83b79e6a8',
   './look-sync.js': '1f13603041d3',
   './detail-nav.js': 'c1c91b5da9e7',
-  './tools.js': 'c9c3afab1f72',
+  './tools.js': 'e51bb4551d8b',
   './contacts.js': '438ea2617bbf',
   './collections-ui.js': '21b609d17c55',
   './collections-move.js': '8f7a185852c5',

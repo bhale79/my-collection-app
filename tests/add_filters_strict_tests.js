@@ -254,7 +254,7 @@ ok('S6 exact wording Brad agreed', W.noneFor === 'No {num} found for {filters} i
   && W.clearAsk === 'Clear filters?' && W.manualAsk === 'Add manually?' && W.elsewhere === '{num} is in the Master Catalog under other makers or eras');
 function s6(texts) { return texts.every(t => !/in our Master Catalog|under other makers or eras|Add manually\?/.test(t.replace(/\/\/[^\n]*/g, ''))); }
 ok('S6 no Add file types those words itself', s6([WIZ, SUG, STEPS, HAND]));
-ok('S6 PLANTED: the words typed into wizard-suggestions.js → caught', !s6([plant(SUG, 'function _wizNothingFoundHtml(num) {', "function _wizNothingFoundHtml(num) {\n  var _t = 'No item found in our Master Catalog';", 'typed words')]));
+ok('S6 PLANTED: the words typed into wizard-suggestions.js → caught', !s6([plant(SUG, 'function _wizNothingFoundHtml(num, shown) {', "function _wizNothingFoundHtml(num, shown) {\n  var _t = 'No item found in our Master Catalog';", 'typed words')]));
 const noAI = (o) => JSON.stringify(o).split(/[^A-Za-z]+/).indexOf('AI') < 0;
 ok('S6 no word "AI" in anything the collector sees here', noAI(W));
 ok('S6 PLANTED: an "AI" word → caught', !noAI(Object.assign({}, W, { x: 'AI suggestion' })));

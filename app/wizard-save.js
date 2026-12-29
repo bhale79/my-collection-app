@@ -1819,11 +1819,11 @@ if (typeof window !== 'undefined') window._composeItemName = _composeItemName;
 // List", app-collection.js): the row built from WISHLIST_HEADERS (never typed
 // positions), appended, then put in memory as the loader reads it back.
 // entry: { itemNum, variation, manufacturer, name, storeNum, itemType, priority,
-// expectedPrice, targetCondition, notes }. Returns the entry (with its row) or throws.
+// expectedPrice, targetCondition, notes, era }. Returns the entry (with its row) or throws.
 async function rrWantAddRow(entry) {
   if (!state.personalSheetId) throw new Error('not signed in');
   var e = Object.assign({ variation: '', manufacturer: '', name: '', link: '', storeNum: '', itemType: '',
-    priority: 'Medium', expectedPrice: '', targetCondition: '', notes: '', listType: 'Want', groupId: '' }, entry || {});
+    priority: 'Medium', expectedPrice: '', targetCondition: '', notes: '', listType: 'Want', groupId: '', era: '' }, entry || {});
   e.itemNum = String(e.itemNum || '').trim();
   if (!e.itemNum) throw new Error('no item number');
   var row = rrWuBlankRow(), put = function (h, v) { var i = rrWuCol(h); if (i >= 0) row[i] = (v == null ? '' : String(v)); };
@@ -1831,6 +1831,9 @@ async function rrWantAddRow(entry) {
   put('Target Price', e.expectedPrice); put('Target Condition', e.targetCondition); put('Notes', e.notes);
   put('Manufacturer', e.manufacturer); put('Name', e.name); put('Link', e.link);
   put('Store Item #', e.storeNum); put('Item Type', e.itemType);
+  // wantline: the catalog line it came from — never on an own item (no catalog row)
+  if (typeof rrWantIsOwn === 'function' && rrWantIsOwn(e)) e.era = '';
+  put('Era', e.era);
   var ap = await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [row]);
   e.row = ap || 0;
   state.wantData[e.itemNum + '|' + (e.variation || '')] = e;
@@ -2237,10 +2240,34 @@ function _normalizeEnteredItemNum(raw) {
     if (words[i] === tok || (typeof rrNumBare === 'function' && rrNumBare(words[i]) === tok)) {
       return [tok].concat(words.slice(i + 1)).join(' ');
     }
+    // numspace (2026-12-29): a number typed in parts reads as ONE number
+    // ("Atlas 10 004 627" → 10004627, "101 00 821") — what is saved is still
+    // what was typed, spaces and all, from that number on
+    // (review R4: only for a number the reader took as one — never for loose single digits)
+    for (var j = i + 2; typeof _rrSpacedNumOf === 'function' && _rrSpacedNumOf(words) === tok && j <= words.length; j++) {
+      var part = words.slice(i, j);
+      if (part.join('') === tok || part.join(' ') === tok) return words.slice(i).join(' ');
+    }
   }
   return tok;
 }
 
+// wantline (2026-12-29): is this catalog row the number being saved? Every
+// spelling the catalog lookup itself accepts (2343-P / 2343P, 01511 / 1511,
+// 18319 / 6-18319, K-675402 / K675402, a Weaver car's own number).
+function _rrRowIsNum(row, num) {
+  try {
+    var a = String((row && row.itemNum) || '').trim(), b = String(num || '').trim();
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (typeof baseItemNum === 'function' && baseItemNum(a) === baseItemNum(b)) return true;
+    if (typeof rrNumSame === 'function' && rrNumSame(a, b)) return true;
+    if (typeof rrNumZeroTwin === 'function' && rrNumZeroTwin(a, b)) return true;
+    if (typeof rrNumLooseTwin === 'function' && rrNumLooseTwin(row, b)) return true;
+    if (typeof rrNumCarTwin === 'function' && rrNumCarTwin(row, b)) return true;
+  } catch (e) {}
+  return false;
+}
 async function saveWizardItem() {
   const d = wizard.data;
   var _rrSaleKeptNum = '';   // FIND BY ID: set when a sale is saved but its copy could not be taken off My Collection
@@ -3267,6 +3294,12 @@ async function saveWizardItem() {
       const _wPrice = d.expectedPrice || '';
       const _wNotes = (d.notes || '').trim();
       const _wTargetCond = (d.targetCondition != null && d.targetCondition !== '') ? String(d.targetCondition) : '';
+      // wantline (2026-12-29): the catalog line of the row he picked — recorded on the
+      // Want row (Era column) so it shows its item after the app reopens, even in a
+      // line he does not collect. Only when that row IS this number. The partners
+      // (tender, B unit, second A) are filed in the same line as the lead.
+      const _wLeadRow = (typeof _wizAddRow === 'function') ? _wizAddRow() : null;
+      const _wEra = (_wLeadRow && typeof rrWantEraOf === 'function' && (_rrRowIsNum(_wLeadRow, itemNum) || _rrRowIsNum(_wLeadRow, _rawItemNum))) ? rrWantEraOf(_wLeadRow) : '';
 
       // Brad (Session 161+): if the user picked a grouping in the wizard
       // (engine+tender / AA / AB / ABA), build a list of partner item#s and
@@ -3306,9 +3339,26 @@ async function saveWizardItem() {
         var _notesWithGrp = _wGroupId ? ('[grp:' + _wGroupId + '] ' + _wNotes).trim() : _wNotes;
         if (existing && existing.row) {
           const wuRow = [row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]];
-          await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', existing.row, rrWuRowRange(existing.row), [wuRow], { num: existing.itemNum || '', invId: existing.inventoryId || '' }, 'Want list');
+          const _wExp = { num: existing.itemNum || '', invId: existing.inventoryId || '' };
+          const _wOk = await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List', existing.row, rrWuRowRange(existing.row), [wuRow], _wExp, 'Want list');
+          // wantline: its line, in its own cell (the rest of the row untouched)
+          if (_wOk) {
+            // review #1: the entry in memory says what the sheet now says (the later
+            // optimistic write keeps this entry, so it must be current)
+            Object.assign(existing, { priority: _wPriority, expectedPrice: _wPrice, targetCondition: _wTargetCond,
+              notes: _wNotes, manufacturer: _wMfr, groupId: _wGroupId });   // as the sheet now says (review R2)
+            if (_wExp.foundRow) existing.row = _wExp.foundRow;
+          }
+          if (_wOk && _wEra && String(existing.era || '') !== _wEra && typeof rrWuSaveEra === 'function') {
+            // in memory either way (review R2): a write queued offline still goes up,
+            // and this session loads the line now
+            await rrWuSaveEra(_wExp.foundRow || existing.row, _wEra, existing.itemNum || _w.num, existing.inventoryId || '');
+            existing.era = _wEra;
+          }
         } else {
-          const wuAppendRow = [row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]];
+          const wuAppendRow = (typeof rrWuFullRow === 'function')
+            ? rrWuFullRow([row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]], _wEra)   // wantline
+            : [row[0], row[1], 'Want', row[2], row[3], _wTargetCond, '', _notesWithGrp, row[5]];
           var _wuApRow = await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [wuAppendRow]);   // v0.9.1196
           _wuLastApRow = _wuApRow || 0;
           // Optimistic state mirror — store CLEAN notes (without [grp:xxx])
@@ -3319,6 +3369,7 @@ async function saveWizardItem() {
             priority: _wPriority, expectedPrice: _wPrice,
             targetCondition: _wTargetCond, notes: _wNotes,
             manufacturer: _wMfr, listType: 'Want', groupId: _wGroupId,
+            era: _wEra,   // wantline
           };
         }
       }
@@ -3788,12 +3839,17 @@ async function saveWizardItem() {
         inventoryId: (typeof _soldInvIdForState !== 'undefined' && _soldInvIdForState) || '',
       };
     } else if (tab === 'want') {
-      state.wantData[`${itemNum}|${variation}`] = {
-        row: _wuLastApRow || 0, itemNum, variation,   // v0.9.1196
+      // wantline (2026-12-29): the entry the Want branch above just wrote (its own
+      // row, maker, group, target and Era) is KEPT — this used to replace it
+      // whole, so the Want lost its line (and maker, group) until a reload, and a
+      // lead saved with partners took the LAST partner's row number.
+      var _wOptKey = `${itemNum}|${variation}`, _wOptPrev = state.wantData[_wOptKey] || {};
+      state.wantData[_wOptKey] = Object.assign({}, _wOptPrev, {
+        row: _wOptPrev.row || _wuLastApRow || 0, itemNum, variation,   // v0.9.1196
         priority: d.priority || 'Medium',
         expectedPrice: d.expectedPrice || '',
-        notes: d.notes || '',
-      };
+        notes: _wOptPrev.notes != null ? _wOptPrev.notes : (d.notes || ''),
+      });
     }
 
     // Rebuild UI immediately with the optimistic data

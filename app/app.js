@@ -772,8 +772,16 @@ const UPGRADE_HEADERS = [
 const WISHLIST_HEADERS = [
   'Item Number','Variation','List Type','Priority','Target Price',
   'Target Condition','Upgrading Inventory ID','Notes','Manufacturer',
-  'Name','Link','Store Item #','Item Type'
+  'Name','Link','Store Item #','Item Type','Era'
 ];
+// 2026-12-29 (wantline, [stated] Brad 23:58 ET "Yes"): Era added at the END — the
+// catalog line a Want came from (an ERA_TABS key, e.g. atlas_ho). A Want for an
+// item in a line he does not collect showed only its maker after the app was
+// reopened: the app loads only the lines he collects or owns, and the Want row
+// never said which line it was. With Era the app loads that line at start-up
+// (_ownedEraKeys, app.js) and findMaster prefers it (_preferEraOf reads .era) —
+// so a number several makers share (1001) shows THIS maker's item. Blank on an
+// own item (a store link with no catalog row) and on rows saved before this.
 // ══ THE Want-Upgrade List's shape — ONE place (2026-12-02 addlink) ══════════
 // The tab's width used to be typed as "A:I" in about thirty places across nine
 // files, and a blanked row was nine typed ''. A column added at the end would
@@ -795,7 +803,43 @@ function rrWuBlankRow() { return WISHLIST_HEADERS.map(function () { return ''; }
 // made (RR_ADD_LINK.ownCode, never shown) — so it is never looked up in the
 // catalog, and every screen shows its Name instead of a number.
 function rrWantIsOwn(e) { return !!(e && String(e.name == null ? '' : e.name).trim()); }
+// wantline: THE catalog line to record on a Want row — the line of the catalog row
+// it was picked from (row._era), else the line a collection copy names
+// (_preferEraOf: its Row ID / key / Era). '' when nothing names a real line.
+function rrWantEraOf(src) {
+  try {
+    if (!src) return '';
+    var e = String(src._era == null ? '' : src._era).trim();
+    if (!e && typeof _preferEraOf === 'function') e = _preferEraOf(src) || '';
+    if (e && typeof ERA_TABS !== 'undefined' && ERA_TABS && ERA_TABS[e]) return e;
+  } catch (x) {}
+  return '';
+}
+// wantline: a row typed by position (the older 9-column writers) made full width
+// for an APPEND, with its Era — a new row, so the blanks overwrite nothing.
+function rrWuFullRow(cells, era) {
+  var row = rrWuBlankRow();
+  for (var i = 0; i < row.length && i < (cells || []).length; i++) row[i] = (cells[i] == null ? '' : cells[i]);
+  var ix = rrWuCol('Era'); if (ix >= 0) row[ix] = String(era || '');
+  return row;
+}
+// wantline: the Era cell of an EXISTING row, written on its own after the row
+// update found the row (expect.foundRow) — so the rest of that row (an own item's
+// Name, Link, …) is never touched. Through THE guarded row writer
+// (rrVerifiedRowUpdate, sheets.js): the row is found again by its number first, and
+// a write queued offline is checked again before it is sent. Best effort: the Want
+// itself is saved either way.
+async function rrWuSaveEra(rowNum, era, num, invId) {
+  var ix = rrWuCol('Era');
+  if (!(rowNum > 0) || ix < 0 || !era || typeof state === 'undefined' || !state.personalSheetId || typeof rrVerifiedRowUpdate !== 'function') return false;
+  try {
+    return !!(await rrVerifiedRowUpdate(state.personalSheetId, RR_WU_TAB, rowNum, RR_WU_TAB + '!' + colLetter(ix) + rowNum, [[String(era)]],
+      { num: String(num || ''), invId: String(invId || '') }, 'Want list'));
+  }
+  catch (e) { console.warn('[wantline] Era not saved on row ' + rowNum + ':', e && e.message); return false; }
+}
 if (typeof window !== 'undefined') {
+  window.rrWantEraOf = rrWantEraOf; window.rrWuFullRow = rrWuFullRow; window.rrWuSaveEra = rrWuSaveEra;
   window.RR_WU_TAB = RR_WU_TAB; window.rrWuLast = rrWuLast; window.rrWuCol = rrWuCol;
   window.rrWuRowRange = rrWuRowRange; window.rrWuAppendRange = rrWuAppendRange; window.rrWuDataRange = rrWuDataRange;
   window.rrWuHeaderRange = rrWuHeaderRange; window.rrWuBlankRow = rrWuBlankRow;
@@ -3151,8 +3195,21 @@ async function _ensureEraLoaded(era) {
     if (typeof buildPartnerMap === 'function') { try { buildPartnerMap(); } catch(e) {} }
     if (typeof buildDashboard === 'function') buildDashboard();
     if (typeof renderBrowse === 'function') renderBrowse();
+    rrRedrawWantIfShown();   // wantline: a Want's line just arrived
   } catch (e) { console.warn('[ensureEraLoaded] ' + era + ' failed:', e); }
 }
+// wantline (2026-12-29): the Want page drawn before a catalog arrived kept its
+// rows blank (only the maker) until he left the page and came back — Brad's
+// Atlas HO Want, test T-2026-12-29-01 step 7. When a line loads, or the full
+// catalog finishes in the background, the Want page is drawn again IF it is
+// the page on screen (nothing is drawn for a page he is not looking at).
+function rrRedrawWantIfShown() {
+  try {
+    var pg = (typeof document !== 'undefined') ? document.getElementById('page-upgrade') : null;
+    if (pg && pg.classList && pg.classList.contains('active') && typeof buildUpgradePage === 'function') buildUpgradePage();
+  } catch (e) { console.warn('[wantline] Want page redraw failed:', e && e.message); }
+}
+if (typeof window !== 'undefined') window.rrRedrawWantIfShown = rrRedrawWantIfShown;
 function _ensureEnabledErasLoaded() {
   try {
     if (typeof _currentEra !== 'undefined' && _currentEra !== 'all') return;
@@ -3196,9 +3253,13 @@ if (typeof window !== 'undefined') window.rrCollectChanged = rrCollectChanged;
 // in the first pass, before the personal sheet has even been read. It is a
 // cache of a fact the sheet owns — never synced, rebuilt on every load.
 var RR_OWNED_ERAS_KEY = 'lv_owned_eras';
+// wantline (2026-12-29): the lines his Wants name (the Want-Upgrade List's Era
+// column) count too — a Want's line loads at start-up exactly like an owned
+// one's (all its rows kept, off the browse shelf), so the Want shows its item.
 function _ownedEraKeys() {
   var rows = (typeof state !== 'undefined' && state.personalData) ? Object.values(state.personalData) : [];
-  if (!rows.length) {
+  var wants = (typeof state !== 'undefined' && state.wantData) ? Object.values(state.wantData) : [];
+  if (!rows.length && !wants.length) {
     try { var st = JSON.parse(localStorage.getItem(RR_OWNED_ERAS_KEY) || '[]'); return Array.isArray(st) ? st.filter(_isLoadableEra) : []; }
     catch (e) { return []; }
   }
@@ -3206,6 +3267,11 @@ function _ownedEraKeys() {
   rows.forEach(function (pd) {
     if (!pd || !pd.owned) return;
     var e = (typeof _preferEraOf === 'function') ? _preferEraOf(pd) : '';
+    if (e && _isLoadableEra(e)) set[e] = 1;
+  });
+  wants.forEach(function (w) {
+    if (!w || (typeof rrWantIsOwn === 'function' && rrWantIsOwn(w))) return;
+    var e = String(w.era == null ? '' : w.era).trim();
     if (e && _isLoadableEra(e)) set[e] = 1;
   });
   var out = Object.keys(set).sort();

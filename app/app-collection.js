@@ -7563,7 +7563,8 @@ async function rrMoveToWant(inv) {
     if (!already) {
       try {
         await rrWantAddRow({ itemNum: ent.itemNum, variation: ent.variation, manufacturer: ent.manufacturer,
-          name: ent.own ? ent.name : '', storeNum: ent.own ? ent.storeNum : '', itemType: ent.own ? ent.itemType : '', notes: ent.notes || '', priority: 'Medium' });
+          name: ent.own ? ent.name : '', storeNum: ent.own ? ent.storeNum : '', itemType: ent.own ? ent.itemType : '', notes: ent.notes || '', priority: 'Medium',
+          era: (!ent.own && typeof rrWantEraOf === 'function') ? rrWantEraOf(pd) : '' });   // wantline: the copy's catalog line
       } catch (eW) {
         showToast(W.moveFailed, 6000, true);
         return;   // nothing moved: the Want row is not there, so the copy stays
@@ -7686,7 +7687,11 @@ function _checkWantPartners(itemNum, variation, priority, maxPrice, notes, mfr) 
   // the maker the want was saved with is the lookup hint for its partners'
   // catalog rows (their words on the pop-up, their brand on the sheet) — never
   // a number-only lookup, which is how a 20-2050-3 could land on another maker
-  const _hint = mfr ? { manufacturer: mfr } : null;
+  // wantline (2026-12-29): and the lead Want's catalog line, when it names one —
+  // its partners are looked up in that line and recorded in it
+  const _wpLead = (state.wantData || {})[String(itemNum || '') + '|' + String(variation || '')] || null;
+  const _wpLeadEra = String((_wpLead && _wpLead.era) || '');
+  const _hint = (mfr || _wpLeadEra) ? Object.assign(mfr ? { manufacturer: mfr } : {}, _wpLeadEra ? { era: _wpLeadEra } : {}) : null;
   const _rowOf = (n) => { try { return (typeof findMaster === 'function') ? findMaster(n, '', _hint) : null; } catch (e) { return null; } };
   const _words = (n) => {
     const r = _rowOf(n);
@@ -7827,7 +7832,17 @@ function _checkWantPartners(itemNum, variation, priority, maxPrice, notes, mfr) 
         const _pRow = _rowOf(c.itemNum);
         const row = [c.itemNum, '', priority || 'Medium', maxPrice || '', notes || '', rrMakerOf({ row: _pRow, chosen: mfr })];
         // Want-Upgrade combined: append partner 9-col row with List Type='Want'.
-        const _wuPartnerRow = [row[0], row[1], 'Want', row[2], row[3], '', '', row[4], row[5]];
+        // wantline: the partner's own catalog line, else the lead's
+        // review #4: the partner's row counts only when it is this number in the lead's
+        // line or by the want's maker — a fallback to another maker's row records nothing of it
+        const _wpRowEra = (typeof rrWantEraOf === 'function') ? rrWantEraOf(_pRow) : '';
+        const _wpRowOk = !!(_pRow && _wpRowEra && (_wpRowEra === _wpLeadEra
+          || (mfr && typeof rrMakerSame === 'function' && typeof rrMakerOf === 'function'
+              && String(rrMakerOf({ row: _pRow }) || '').trim() && rrMakerSame(rrMakerOf({ row: _pRow }), mfr))));   // review R2: a blank maker never counts as a match
+        const _wpEra = (_wpRowOk ? _wpRowEra : '') || _wpLeadEra;
+        const _wuPartnerRow = (typeof rrWuFullRow === 'function')
+          ? rrWuFullRow([row[0], row[1], 'Want', row[2], row[3], '', '', row[4], row[5]], _wpEra)
+          : [row[0], row[1], 'Want', row[2], row[3], '', '', row[4], row[5]];
         const _wuPartnerApRow = (await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuPartnerRow])) || 0;   // v0.9.1196
         // Bugfix 2026-04-14: optimistically add partner to state.wantData so the
         // Want List table shows the new partners immediately instead of waiting
@@ -7841,6 +7856,7 @@ function _checkWantPartners(itemNum, variation, priority, maxPrice, notes, mfr) 
             priority: priority || 'Medium',
             expectedPrice: maxPrice || '',
             notes: notes || '',
+            era: _wpEra,   // wantline
           };
         }
         added++;

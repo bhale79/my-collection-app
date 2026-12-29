@@ -292,6 +292,57 @@ function rrRowRailWord(c) {
 }
 if (typeof window !== 'undefined') window.rrRowRailWord = rrRowRailWord;
 
+// ══ 2026-12-29 (numspace, [stated] Brad 00:25 CT "Yes") — A NUMBER TYPED IN PARTS ══
+// A run of 3 or more plain-digit words that STARTS at the query's first word
+// holding a digit (maker words may come before it, other words after it) is
+// ONE number:
+//   1. the catalog holds it spelled WITH its spaces (Micro-Trains
+//      "101 00 821") → that spelling;
+//   2. else the catalog holds it with the spaces taken out → that;
+//   3. else grouped like a big number — 1 to 3 digits, then groups of exactly
+//      3 ("10 004 627"; the last group may still be being typed) → the spaces
+//      taken out (Atlas writes its numbers so);
+//   4. else → the old rule (its first number, the rest as words).
+// Never its first part: Atlas 10 004 627 was looked up as "10" — Lionel
+// Postwar's Microscope Set ("✓ Found: Science"). Two-word queries keep the old
+// rule — "140 58" (item + variation) must not become another maker's 14058
+// (review: 1,598 Lionel item+variation pairs would have). The catalog asked is
+// every row the app has (the loaded lines AND the full background index).
+// What is SAVED keeps the spaces (numsave, _normalizeEnteredItemNum).
+function _rrSpacedRun(toks) {
+  try {
+    toks = (toks || []).map(function (t) { return String(t || ''); });
+    // the first word with a digit (a KW word, a wheel arrangement "4-6-4" and a
+    // scale "1:160" are search words, never the number — review R2 #5)…
+    var _skip = function (t) {
+      return !/\d/.test(t) || (typeof rrKwFromQuery === 'function' && !!rrKwFromQuery(t))
+        || (typeof _rrIsWheelArrangement === 'function' && _rrIsWheelArrangement(t)) || /^\d+:\d+$/.test(t);
+    };
+    var i = 0;
+    while (i < toks.length && _skip(toks[i])) i++;
+    var j = i;
+    while (j < toks.length && /^\d+$/.test(toks[j])) j++;  // …must start the run
+    if (j - i < 3) return null;
+    var run = toks.slice(i, j), spaced = run.join(' '), joined = run.join('');
+    var has = function (n) {
+      if (typeof state === 'undefined' || !state) return false;
+      return !!((state.masterByItem && state.masterByItem.has && state.masterByItem.has(n))
+        || (state.masterByItemAll && state.masterByItemAll.has && state.masterByItemAll.has(n)));
+    };
+    // grouped like a big number: 1-3 digits, groups of exactly 3, the LAST group
+    // 1-3 digits (still being typed: "10 004 6" must not flash "Found: Science")
+    var big = /^\d{1,3}$/.test(run[0]) && run.slice(1, -1).every(function (t) { return /^\d{3}$/.test(t); }) && /^\d{1,3}$/.test(run[run.length - 1]);
+    // rule 2 only for a long number (6+ digits): "4 6 4 hudson" (a wheel
+    // arrangement typed with spaces) must never become Lionel 464 (review R4)
+    var num = has(spaced) ? spaced : (joined.length >= 6 && has(joined)) ? joined : big ? joined : '';
+    // rule 4 (review R3): in no catalog either way and not grouped like a big
+    // number ("6464 425 1956", "2343 1950 1952") — the old rule (the first number,
+    // the rest as words)
+    if (!num) return null;
+    return { num: num, parts: run };
+  } catch (e) { return null; }
+}
+function _rrSpacedNumOf(toks) { var r = _rrSpacedRun(toks); return r ? r.num : ''; }
 function _extractSearchItemNum(query) {
   if (!query) return '';
   var toks = String(query).trim().split(/\s+/);
@@ -305,6 +356,11 @@ function _extractSearchItemNum(query) {
   // 2026-12-10 (kwnumbers): a KW number ("KW15", Show KW numbers on) is a
   // search WORD, never the item number — "kw15 425" is item 425's KW15.
   var _kwTok = function (t) { return typeof rrKwFromQuery === 'function' && !!rrKwFromQuery(t); };
+  // 2026-12-29 (numspace): a number typed in PARTS ("10 004 627", Micro-Trains
+  // "101 00 821") is ONE number — not its first part (Atlas 10 004 627 was
+  // looked up as "10", Lionel Postwar's Microscope Set: "✓ Found: Science").
+  var _sp = (typeof _rrSpacedNumOf === 'function') ? _rrSpacedNumOf(toks) : '';
+  if (_sp) return _sp;
   for (var i = 0; i < toks.length; i++) {
     var t = toks[i];
     if (_rrIsWheelArrangement(t)) continue;
@@ -389,7 +445,9 @@ function updateItemSuggestions(query) {
     const _rossBesideNum = startsWithDigit && (function () { var o = qParts.filter(function (p) { return p && p !== _searchNum && !(rrNumLinePrefixOff(p) === _searchNum); }); return o.length === 1 && o[0] === 'ross'; })();   // (written apart from keyParts' test below, which line_prefix_number_tests plants by its exact text)
     const _rossAsMaker = (_rossBesideNum || _rossPhrase) && qParts.indexOf('ross') >= 0;
     const _rossWords = _rossAsMaker ? (_rossPhrase ? ['ross', 'custom', 'switch', 'switches'] : ['ross']) : [];
-    const keyParts = qParts.filter(p => p && p !== _searchNum && rrNumLinePrefixOff(p) !== _searchNum && !_stopWords.has(p) && _rossWords.indexOf(p) < 0);
+    // numspace (2026-12-29): a number typed in parts — none of its parts is a description word
+    const _runParts = (typeof _rrSpacedRun === 'function') ? ((_rrSpacedRun(qParts) || {}).parts || []) : [];
+    const keyParts = qParts.filter(p => p && p !== _searchNum && rrNumLinePrefixOff(p) !== _searchNum && !_stopWords.has(p) && _rossWords.indexOf(p) < 0 && _runParts.indexOf(p) < 0);
     // Session 157: for a pure-text search, strip ONLY stop words (maker /
     // line / filler words like "weaver", "lionel", "gauge") and keep every
     // real description word, including the first one. keyParts must NOT be
@@ -782,8 +840,12 @@ function updateItemSuggestions(query) {
     if (tab !== 'sold' && tab !== 'forsale' && _wizLooksLikeNumber(_nfNum)
         && !(typeof _catalogReady === 'function' && !_catalogReady())) {
       var _nfShown = String(query || '').trim().split(/\s+/).filter(function (t) { return t.toLowerCase() === _nfNum.toLowerCase(); })[0] || _nfNum;
+      // numspace: a number typed in parts is SHOWN as typed ("10 004 627"); the
+      // searches the box offers still use the number those parts make
+      var _nfSay = '';
+      try { var _nfRun = (typeof _rrSpacedRun === 'function') ? _rrSpacedRun(String(query || '').trim().split(/\s+/)) : null; if (_nfRun && _nfRun.num.toLowerCase() === _nfNum.toLowerCase()) _nfSay = _nfRun.parts.join(' '); } catch (eNR) {}
       _suggestionIndex = -1;
-      el.innerHTML = _wizNothingFoundHtml(_nfShown);
+      el.innerHTML = _wizNothingFoundHtml(_nfShown, _nfSay);
       el.style.display = 'flex';
       el.style.flexDirection = 'column';
       return;
@@ -863,6 +925,8 @@ function updateItemSuggestions(query) {
   try {
     if (tab !== 'sold' && tab !== 'forsale' && /^\d/.test(_hlNum) && !_rrIsWheelArrangement(_hlNum) && candidates.length) {
       _numQ = String(query || '').trim().split(/\s+/).filter(function (t) { return t.toLowerCase() === _hlNum; })[0] || _hlNum;
+      // numspace (review R2 #3): a number typed in parts is shown — and "Use it as typed" saves it — with its spaces
+      try { var _qRun = (typeof _rrSpacedRun === 'function') ? _rrSpacedRun(String(query || '').trim().split(/\s+/)) : null; if (_qRun && String(_qRun.num).toLowerCase() === _hlNum) _numQ = _qRun.parts.join(' '); } catch (eQR) {}
       if (!candidates.some(function (c) { return rrNumSameAsTyped(c.num, _hlNum) || c._zeroTwin; })) _typedNum = _numQ;   // 2026-11-05: a zero twin IS the number
     }
   } catch (eTN) {}
@@ -1092,7 +1156,8 @@ function updateItemSuggestions(query) {
       var _whNum = String((typeof _extractSearchItemNum === 'function' ? _extractSearchItemNum(q) : q) || '').trim();
       // review #9: only once a listed row IS the typed number (not on "6", "64", "gp9" while typing)
       var _whExact = _whNum && candidates.some(function (c) { return c && !c._setNum && rrNumSameAsTyped(c.num, _whNum); });
-      var _whHtml = _whExact ? _wizWholeLineHtml(_whNum, true) : '';
+      var _whRun = (typeof _rrSpacedRun === 'function') ? _rrSpacedRun(String(q || '').trim().split(/\s+/)) : null;   // numspace: shown as typed
+      var _whHtml = _whExact ? _wizWholeLineHtml(_whNum, true, (_whRun && String(_whRun.num).toLowerCase() === _whNum.toLowerCase()) ? _whRun.parts.join(' ') : '') : '';
       if (_whHtml) el.insertAdjacentHTML('beforeend', _whHtml);
     }
   } catch (eWH) {}
@@ -1790,11 +1855,11 @@ function _wizNumLoaded(num) {
   });
 }
 // The one line drawn in the nothing-found box (and, smaller, under a list).
-function _wizWholeLineHtml(num, under) {
+function _wizWholeLineHtml(num, under, shown) {   // shown (numspace): the number's words as typed, else num
   if (!_wizWholeOffered(num)) return '';
   var W = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
   var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
-  var fill = function (t) { return String(t || '').replace('{num}', function () { return num; }).replace('{n}', function () { return String(W.wholeCap || 40); }); };
+  var fill = function (t) { return String(t || '').replace('{num}', function () { return shown || num; }).replace('{n}', function () { return String(W.wholeCap || 40); }); };
   var e = _wizWhole[_wizWholeKey(num)];
   // review #2 (round 2): when ONE filter is all that hides a loaded row ("Show it"),
   // that line answers — no complete-catalog offer beside it. Any other case keeps it.
@@ -1829,17 +1894,18 @@ function _wizWholeLineHtml(num, under) {
     + '<button type="button"' + go + ' style="' + btn + '">' + esc(W.wholeBtn) + '</button></div>';
 }
 if (typeof window !== 'undefined') { window._wizWholeSearch = _wizWholeSearch; window._wizWholeRowsFor = _wizWholeRowsFor; window._wizWholeOffered = _wizWholeOffered; window._wizPickWholeRow = _wizPickWholeRow; window._wizWholeLineHtml = _wizWholeLineHtml; window._wizWhole = _wizWhole; window._wizNumLoaded = _wizNumLoaded; }
-function _wizNothingFoundHtml(num) {
+// shown (numspace): the words to show for num — a number typed in parts, as typed; else num
+function _wizNothingFoundHtml(num, shown) {
   var W = (typeof window !== 'undefined' && window.RR_ADD_FILTERS) || {};
   var esc = function (v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
-  var fill = function (t) { return String(t || '').replace('{num}', num).replace('{filters}', _wizFiltersLabel()); };
+  var fill = function (t) { return String(t || '').replace('{num}', shown || num).replace('{filters}', _wizFiltersLabel()); };
   var on = (typeof _wizAnyAddFilter === 'function') && _wizAnyAddFilter();
   var btn = 'padding:0.3rem 0.7rem;font-size:0.8rem;background:var(--surface2);color:var(--text);border:1px solid var(--border);'
     + 'border-radius:7px;cursor:pointer;min-height:32px;font-family:var(--font-body);white-space:nowrap';
   var line = 'display:flex;align-items:center;flex-wrap:wrap;gap:0.4rem 0.6rem;margin-top:0.4rem';
   var h = '<div data-nothing-found="1" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.8rem;font-size:0.82rem;color:var(--text)">';
   h += '<div data-nf-line="none" style="font-weight:600">' + esc(fill(on ? W.noneFor : W.noneAtAll)) + '</div>';
-  h += _wizWholeLineHtml(num, false);   // 2026-12-28 (addcollect2): search the WHOLE Master Catalog
+  h += _wizWholeLineHtml(num, false, shown);   // 2026-12-28 (addcollect2): search the WHOLE Master Catalog
   // 2026-11-01: the number IS a Lionel Postwar set the filters hide (Lars's
   // 1467W under Lionel · Pre-War) — say so, and offer the set (same carry)
   var setHit = (typeof _wizSetCheckOn === 'function' && _wizSetCheckOn())
@@ -2051,6 +2117,13 @@ function _wizResolveAddRow(numText, opts) {
   var prefRoad = d._suggestedRoadName ? String(d._suggestedRoadName).trim() : '';
   var fset = (typeof _wizAddFilters === 'function') ? _wizAddFilters() : null;
   var fits = function (i) { return (typeof _wizRowFitsFilters === 'function') ? _wizRowFitsFilters(i, fset) : true; };
+  // numspace (2026-12-29): Next asks with the box AS TYPED ("10 005 152"); no row
+  // is spelled so → the number those parts make (10005152), as the banner found it
+  if (opts && opts.raw && /\s/.test(numLC) && typeof _rrSpacedNumOf === 'function') {
+    var _spR = String(_rrSpacedNumOf(numLC.split(/\s+/)) || '').toLowerCase();
+    var _asTypedRow = ((typeof state !== 'undefined' && state.masterData) || []).some(function (i) { return !!i && fits(i) && rrNumSameAsTyped(i.itemNum, numLC); });
+    if (_spR && _spR !== numLC && !_asTypedRow) numLC = _spR;
+  }
   var rows = ((typeof state !== 'undefined' && state.masterData) || []).filter(function (i) {
     return rrNumSameAsTyped(i.itemNum, numLC) && fits(i);   // 2026-11-02: 6-31705 = 31705
   });

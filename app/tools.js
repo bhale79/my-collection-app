@@ -1349,10 +1349,13 @@ async function _toolAddToWantListNow(itemNum, setIdx) {
   try {
     // Want-Upgrade combined: append 9-col row with List Type='Want'.
     var _wuRow = [wantRow[0], wantRow[1], 'Want', wantRow[2], wantRow[3], '', '', wantRow[4], wantRow[5]];
-    await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuRow]);
-    // Update in-memory want data
+    // wantline (2026-12-29): the catalog line of the row this tool showed
+    var _sbEra = (master && typeof rrWantEraOf === 'function') ? rrWantEraOf(master) : '';
+    if (typeof rrWuFullRow === 'function') _wuRow = rrWuFullRow(_wuRow, _sbEra);
+    var _sbRow = (await sheetsAppend(state.personalSheetId, rrWuAppendRange(), [_wuRow])) || 0;
+    // Update in-memory want data (review R2: with its row, so a later edit finds it)
     var wantKey = itemNum + '|' + variation;
-    state.wantData[wantKey] = { itemNum: itemNum, variation: variation, notes: wantRow[4] };
+    state.wantData[wantKey] = { row: _sbRow, itemNum: itemNum, variation: variation, notes: wantRow[4], era: _sbEra };
     showToast('★ ' + itemNum + ' added to Want List', 2500);
     // Refresh just this set row body
     var r = window._toolSetResults && window._toolSetResults[setIdx];

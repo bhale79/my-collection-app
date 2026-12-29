@@ -2586,9 +2586,20 @@ async function _convertUpgradeToWantOnSell(soldInventoryId) {
   // the guard costs nothing to supply: it identifies the one copy, not the
   // model. rrVerifiedRowUpdate refuses and warns if the row moved.
   try {
+    // wantline (2026-12-29): the Want keeps the sold copy's catalog line (Era
+    // column) — once the copy is gone, nothing else he owns may load that line
+    var _ugCopy = (typeof _rrPdByInv === 'function') ? _rrPdByInv(soldInventoryId) : null;
+    var _ugEra = '';
+    try {
+      if (_ugCopy && typeof rrWantEraOf === 'function') {
+        _ugEra = rrWantEraOf(_ugCopy)
+          || rrWantEraOf((typeof findMaster === 'function') ? findMaster(ugEntry.itemNum || '', ugEntry.variation || '', _ugCopy) : null);
+      }
+    } catch (eUE) { _ugEra = ''; }
+    var _ugExp = { num: ugEntry.itemNum, invId: soldInventoryId };
     if (!(await rrVerifiedRowUpdate(state.personalSheetId, 'Want-Upgrade List',
           ugEntry.row, rrWuRowRange(ugEntry.row),
-          [wuRow], { num: ugEntry.itemNum, invId: soldInventoryId },
+          [wuRow], _ugExp,
           'upgrade list'))) {
       // Refused: the row is somebody else's now, nothing was written, and the
       // user has already been told. Leave state alone — the entry stays an
@@ -2601,7 +2612,7 @@ async function _convertUpgradeToWantOnSell(soldInventoryId) {
     if (!state.wantData) state.wantData = {};
     var wantKey = (ugEntry.itemNum || '') + '|' + (ugEntry.variation || '');
     state.wantData[wantKey] = {
-      row: ugEntry.row,
+      row: _ugExp.foundRow || ugEntry.row,   // review R2: where the guarded write found it
       itemNum: ugEntry.itemNum || '',
       variation: ugEntry.variation || '',
       priority: ugEntry.priority || 'Medium',
@@ -2610,7 +2621,13 @@ async function _convertUpgradeToWantOnSell(soldInventoryId) {
       notes: ugEntry.notes || '',
       manufacturer: rrMakerOf({ copy: ugEntry }),
       listType: 'Want',
+      era: '',
     };
+    if (_ugEra && typeof rrWuSaveEra === 'function') {   // wantline
+      await rrWuSaveEra(_ugExp.foundRow || ugEntry.row, _ugEra, ugEntry.itemNum || '', '');
+      var _ugNow = (state.wantData || {})[wantKey];   // review #6: the list may have been reloaded meanwhile
+      if (_ugNow) _ugNow.era = _ugEra;   // in memory either way (review R2): a queued write still goes up
+    }
     if (typeof showToast === 'function') {
       showToast('Upgrade entry moved to Want list', 2500);
     }
@@ -5107,7 +5124,8 @@ async function _alSaveNow() {
       }
       return _alAlready(have, gift, url, price, 'alreadyWant');
     }
-    entry = { itemNum: c.num, variation: '', manufacturer: mk, name: '', storeNum: '', itemType: '' };
+    entry = { itemNum: c.num, variation: '', manufacturer: mk, name: '', storeNum: '', itemType: '',
+              era: (typeof rrWantEraOf === 'function') ? rrWantEraOf(c.row) : '' };   // wantline: its catalog line
   } else {
     var code = _alNewCode();
     key = code + '|';
@@ -5137,6 +5155,9 @@ async function _alSaveNow() {
     put('Target Price', price); put('Notes', grp ? '[grp:' + grp + ']' : ''); put('Manufacturer', pc.manufacturer);
     put('Name', pc.name); put('Link', pc.link);
     put('Store Item #', pc.storeNum || ''); put('Item Type', pc.itemType || '');   // linknumtype
+    // wantline: a set's pieces are filed in the lead's catalog line; an own item has none
+    if (!pc.name) pc.era = String(entry.era || ''); else pc.era = '';
+    put('Era', pc.era);
     try {
       var ap = await sheetsAppend(sid, rrWuAppendRange(), [row]);
       pc.row = ap || 0;
@@ -5218,6 +5239,7 @@ async function _alEditSaveNow() {
   put('Target Price', price); put('Target Condition', e.targetCondition || ''); put('Notes', notes);
   put('Manufacturer', maker); put('Name', name); put('Link', e.link || '');
   put('Store Item #', storeNum); put('Item Type', itemType);   // linknumtype
+  put('Era', e.era || '');   // wantline: the whole row is written — its Era kept as it is
   var ok = false;
   try {
     ok = await rrVerifiedRowUpdate(sid, 'Want-Upgrade List', e.row, rrWuRowRange(e.row), [row], { num: e.itemNum || '' }, 'Want list');
