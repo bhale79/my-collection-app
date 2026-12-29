@@ -1,0 +1,106 @@
+{
+ "title": "Office verdicts — American Models 2, USA Trains 2, COTT 252 x3, Menards HO 1 (8 rows), Command Center chat 2026-12-29",
+ "said": "[stated] Brad 2026-12-29 00:51 ET \"Yes\" (asked: \"Do you approve adding all 8 items to the master catalog with those fixes?\")",
+ "rule": "status approved/edited + decided date in P:Q; set = crawl_deltas cells by header; before = value the cell must hold now. Each row re-read on its own source page 2026-12-29; none already in the master. The three 252 rows take the next free variation letters (N, O, P) at Commit.",
+ "review": "_Claude_Work_Files/seven_review_1229/REVIEW.md",
+ "rows": [
+  {
+   "delta_id": "CB-AMERICANMODELS-20261214-00001",
+   "batch": "CB-AMERICANMODELS-20261214",
+   "item_num": "VDUP03",
+   "status": "edited",
+   "set": {
+    "road_name": "UP",
+    "notes": "store product id 6814511792189; also sold hi-rail, $109.95"
+   },
+   "before": {
+    "road_name": "",
+    "notes": "store product id 6814511792189"
+   }
+  },
+  {
+   "delta_id": "CB-AMERICANMODELS-20261214-00002",
+   "batch": "CB-AMERICANMODELS-20261214",
+   "item_num": "RS315",
+   "status": "edited",
+   "set": {
+    "road_name": "LV",
+    "notes": "store product id 6814633066557; also sold DC scale and DC hi-rail, $262.95 each"
+   },
+   "before": {
+    "road_name": "",
+    "notes": "store product id 6814633066557"
+   }
+  },
+  {
+   "delta_id": "CB-USATRAINS-20261214-00001",
+   "batch": "CB-USATRAINS-20261214",
+   "item_num": "R19165C",
+   "status": "edited",
+   "set": {
+    "item_type": "Freight Car",
+    "gauge": "G Scale",
+    "description": "Patriotic Semiquincentennial Steel Boxcar #1776-2026 Silver/Blue/Red",
+    "flag": ""
+   },
+   "before": {
+    "item_type": "Accessory",
+    "gauge": "G",
+    "description": "Patriotic Semiquincentennial Steel Bc #1776-2026 Sil/Ble/Red"
+   }
+  },
+  {
+   "delta_id": "CB-USATRAINS-20261214-00002",
+   "batch": "CB-USATRAINS-20261214",
+   "item_num": "R19165D",
+   "status": "edited",
+   "set": {
+    "item_type": "Freight Car",
+    "gauge": "G Scale",
+    "description": "Patriotic Semiquincentennial Steel Boxcar #4547 Silver/Blue/Red",
+    "flag": ""
+   },
+   "before": {
+    "item_type": "Accessory",
+    "gauge": "G",
+    "description": "Patriotic Semiquincentennial Steel Bc #4547 Silver/Blue/Red"
+   }
+  },
+  {
+   "delta_id": "CB-COTT-20261207-00001",
+   "batch": "CB-COTT-20261207",
+   "item_num": "252",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-COTT-20261207-00002",
+   "batch": "CB-COTT-20261207",
+   "item_num": "252",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-COTT-20261229-00001",
+   "batch": "CB-COTT-20261229",
+   "item_num": "252",
+   "status": "approved",
+   "set": {},
+   "before": {}
+  },
+  {
+   "delta_id": "CB-MENARDS-20261207-00001",
+   "batch": "CB-MENARDS-20261207",
+   "item_num": "279-5021",
+   "status": "edited",
+   "set": {
+    "msrp": "69.99"
+   },
+   "before": {
+    "msrp": ""
+   }
+  }
+ ]
+}
