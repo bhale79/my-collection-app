@@ -1,0 +1,464 @@
+{
+ "title": "Office verdicts — LGB 1, Märklin 7, Bachmann 13 (21 rows) + 7 older Bachmann UPCs, Command Center chat 2026-12-29",
+ "said": "[stated] Brad 2026-12-29 00:25 CT \"Yes\" (asked: \"Do you approve adding these 21 items with those fixes, and moving the 7 older UPCs?\")",
+ "rule": "status approved/edited + decided date in P:Q; set = crawl_deltas cells by header; before = value the cell must hold now. Each row re-read on its maker's page 2026-12-29; none already in the master. LGB G has no Image URL column, so 41027's picture link stays out rather than adding a column.",
+ "review": "_Claude_Work_Files/crawl21_review_1229/REVIEW.md",
+ "rows": [
+  {
+   "delta_id": "CB-LGB-20261228-00001",
+   "batch": "CB-LGB-20261228",
+   "item_num": "41027",
+   "status": "edited",
+   "set": {
+    "years": "2027",
+    "image_url": ""
+   },
+   "before": {
+    "years": "",
+    "image_url": "https://static.maerklin.de/damcontent/38/51/3851f63fb686b570a217da46c2fa9c1a1797252305.jpg"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00001",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "38850",
+   "status": "edited",
+   "set": {
+    "flag": ""
+   },
+   "before": {
+    "flag": "type from Märklin’s Kind \"Steam Locomotives\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00002",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "43354",
+   "status": "edited",
+   "set": {
+    "flag": ""
+   },
+   "before": {
+    "flag": "type from Märklin’s Kind \"Passenger Car Sets\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00003",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "48127",
+   "status": "edited",
+   "set": {
+    "years": "2027",
+    "flag": ""
+   },
+   "before": {
+    "years": "",
+    "flag": "type from Märklin’s Kind \"Freight Cars\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00004",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "48326",
+   "status": "edited",
+   "set": {
+    "item_type": "Freight Car",
+    "years": "2026",
+    "flag": ""
+   },
+   "before": {
+    "item_type": "Accessory",
+    "years": "",
+    "flag": "type from Märklin’s Kind \"Güterwagen\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00005",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "58001",
+   "status": "edited",
+   "set": {
+    "years": "2027",
+    "flag": ""
+   },
+   "before": {
+    "years": "",
+    "flag": "type from Märklin’s Kind \"Freight Cars\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00006",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "80043",
+   "status": "edited",
+   "set": {
+    "years": "2027",
+    "flag": ""
+   },
+   "before": {
+    "years": "",
+    "flag": "type from Märklin’s Kind \"Freight Cars\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-MARKLIN-20261228-00007",
+   "batch": "CB-MARKLIN-20261228",
+   "item_num": "83178",
+   "status": "edited",
+   "set": {
+    "flag": ""
+   },
+   "before": {
+    "flag": "type from Märklin’s Kind \"Powered Rail Cars\" — check"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00001",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "58799",
+   "status": "edited",
+   "set": {
+    "msrp": "",
+    "flag": "",
+    "item_type": "Steam Locomotive",
+    "notes": "store product id 9417"
+   },
+   "before": {
+    "msrp": "0.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Accessory",
+    "notes": "UPC 022899587998; store product id 9417"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00002",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "17260",
+   "status": "edited",
+   "set": {
+    "msrp": "$35.00",
+    "flag": "",
+    "item_type": "Gondola",
+    "notes": "store product id 9481; store title says #40230, the car in the store's picture reads 40320",
+    "description": "40' Gondola - Christmas NP&S® #40320 (with Snowball Load)"
+   },
+   "before": {
+    "msrp": "35.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Freight Car",
+    "notes": "UPC 022899172608; store product id 9481",
+    "description": "40' Gondola - Christmas NP&S® #40230 (with Snowball Load)"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00003",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "77423",
+   "status": "edited",
+   "set": {
+    "msrp": "$40.00",
+    "flag": "",
+    "item_type": "Gondola",
+    "notes": "store product id 9485"
+   },
+   "before": {
+    "msrp": "40.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Accessory",
+    "notes": "UPC 022899774237; store product id 9485"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00004",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "66314",
+   "status": "edited",
+   "set": {
+    "msrp": "$340.00",
+    "flag": "",
+    "notes": "store product id 9492"
+   },
+   "before": {
+    "msrp": "340.00",
+    "flag": "type guessed from the name — check",
+    "notes": "UPC 022899663142; store product id 9492"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00005",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "70625",
+   "status": "edited",
+   "set": {
+    "msrp": "$65.00",
+    "flag": "",
+    "item_type": "Hopper",
+    "notes": "store product id 9512"
+   },
+   "before": {
+    "msrp": "65.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Freight Car",
+    "notes": "UPC 022899706252; store product id 9512"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00006",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "70626",
+   "status": "edited",
+   "set": {
+    "msrp": "$65.00",
+    "flag": "",
+    "item_type": "Hopper",
+    "notes": "store product id 9513"
+   },
+   "before": {
+    "msrp": "65.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Freight Car",
+    "notes": "UPC 022899706269; store product id 9513"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00007",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "77083",
+   "status": "edited",
+   "set": {
+    "msrp": "$33.00",
+    "flag": "",
+    "item_type": "Gondola",
+    "notes": "store product id 9524",
+    "description": "Open Wagon - Blue"
+   },
+   "before": {
+    "msrp": "33.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Accessory",
+    "notes": "UPC 022899770833; store product id 9524",
+    "description": "Open Wagon - Box Van - Open Wagon - Blue"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00008",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "66364",
+   "status": "edited",
+   "set": {
+    "msrp": "$329.00",
+    "flag": "",
+    "notes": "store product id 9530"
+   },
+   "before": {
+    "msrp": "329.00",
+    "flag": "type guessed from the name — check",
+    "notes": "UPC 022899663647; store product id 9530"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00009",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "14358",
+   "status": "edited",
+   "set": {
+    "msrp": "$69.00",
+    "flag": "",
+    "notes": "store product id 9536"
+   },
+   "before": {
+    "msrp": "69.00",
+    "flag": "type guessed from the name — check",
+    "notes": "UPC 022899143583; store product id 9536"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00010",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "14359",
+   "status": "edited",
+   "set": {
+    "msrp": "$69.00",
+    "flag": "",
+    "notes": "store product id 9537"
+   },
+   "before": {
+    "msrp": "69.00",
+    "flag": "type guessed from the name — check",
+    "notes": "UPC 022899143590; store product id 9537"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00011",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "44810",
+   "status": "edited",
+   "set": {
+    "msrp": "",
+    "flag": ""
+   },
+   "before": {
+    "msrp": "0.00",
+    "flag": "type guessed from the name — check"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00012",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "17164",
+   "status": "edited",
+   "set": {
+    "msrp": "$40.00",
+    "flag": "",
+    "item_type": "Tank Car",
+    "notes": "store product id 9705"
+   },
+   "before": {
+    "msrp": "40.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Passenger Car",
+    "notes": "UPC 022899171647; store product id 9705"
+   }
+  },
+  {
+   "delta_id": "CB-BACHMANN-20261228-00013",
+   "batch": "CB-BACHMANN-20261228",
+   "item_num": "19674",
+   "status": "edited",
+   "set": {
+    "msrp": "$47.00",
+    "flag": "",
+    "item_type": "Boxcar",
+    "notes": "store product id 9706"
+   },
+   "before": {
+    "msrp": "47.00",
+    "flag": "type guessed from the name — check",
+    "item_type": "Freight Car",
+    "notes": "UPC 022899196749; store product id 9706"
+   }
+  }
+ ],
+ "after_commit": {
+  "upc_new": [
+   {
+    "tab": "Bachmann N",
+    "item_num": "58799",
+    "upc": "022899587998"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "17260",
+    "upc": "022899172608"
+   },
+   {
+    "tab": "Bachmann HO",
+    "item_num": "77423",
+    "upc": "022899774237"
+   },
+   {
+    "tab": "Bachmann HO",
+    "item_num": "66314",
+    "upc": "022899663142"
+   },
+   {
+    "tab": "Bachmann HO",
+    "item_num": "70625",
+    "upc": "022899706252"
+   },
+   {
+    "tab": "Bachmann HO",
+    "item_num": "70626",
+    "upc": "022899706269"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "77083",
+    "upc": "022899770833"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "66364",
+    "upc": "022899663647"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "14358",
+    "upc": "022899143583"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "14359",
+    "upc": "022899143590"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "17164",
+    "upc": "022899171647"
+   },
+   {
+    "tab": "Bachmann N",
+    "item_num": "19674",
+    "upc": "022899196749"
+   }
+  ],
+  "upc_old": [
+   {
+    "tab": "Bachmann N",
+    "row_id": "CN5WQ4XVWV",
+    "item_num": "50557",
+    "upc": "022899505572",
+    "notes_before": "UPC 022899505572; store product id 9527",
+    "notes_after": "store product id 9527"
+   },
+   {
+    "tab": "Bachmann N",
+    "row_id": "38ZU4TDGX6",
+    "item_num": "63573",
+    "upc": "022899635736",
+    "notes_before": "UPC 022899635736; store product id 9531",
+    "notes_after": "store product id 9531"
+   },
+   {
+    "tab": "Bachmann N",
+    "row_id": "6UNCZPS294",
+    "item_num": "44889",
+    "upc": "022899448893",
+    "notes_before": "UPC 022899448893; store product id 9696",
+    "notes_after": "store product id 9696"
+   },
+   {
+    "tab": "Bachmann N",
+    "row_id": "U6DHJBP9C8",
+    "item_num": "16873",
+    "upc": "022899168739",
+    "notes_before": "UPC 022899168739; store product id 9701",
+    "notes_after": "store product id 9701"
+   },
+   {
+    "tab": "Bachmann HO",
+    "row_id": "QDPQMRMQFQ",
+    "item_num": "77422",
+    "upc": "022899774220",
+    "notes_before": "UPC 022899774220; store product id 9484",
+    "notes_after": "store product id 9484"
+   },
+   {
+    "tab": "Bachmann HO",
+    "row_id": "BX89QJ7A8G",
+    "item_num": "60907",
+    "upc": "022899609071",
+    "notes_before": "UPC 022899609071; store product id 9491",
+    "notes_after": "store product id 9491"
+   },
+   {
+    "tab": "Bachmann HO",
+    "row_id": "6N4P9JQWWT",
+    "item_num": "44515",
+    "upc": "022899445151",
+    "notes_before": "UPC 022899445151; store product id 9519",
+    "notes_after": "store product id 9519"
+   }
+  ]
+ }
+}
