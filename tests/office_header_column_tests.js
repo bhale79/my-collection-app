@@ -147,7 +147,8 @@ const HEADS = ['Item Number', 'Item Type', 'Road Name', 'Description', 'Row ID']
   section('C · both call sites go through the helper');
   {
     T('C1 the Image URL add calls _ymAddHeaderColumn', /plan\[t4\]\.heads = await _ymAddHeaderColumn\(MID, H, t4, plan\[t4\]\.heads, 'Image URL'\)/.test(YM));
-    T('C2 the UPC / Barcode add calls _ymAddHeaderColumn', /p\.heads = await _ymAddHeaderColumn\(MID, H, t4, p\.heads, 'UPC \/ Barcode'\)/.test(YM));
+    // officeupc (2026-12-29): the name is one constant, and a plain add can need the column too
+    T('C2 both UPC adds (barcode commit, plain commit) call _ymAddHeaderColumn', /[^\]]p\.heads = await _ymAddHeaderColumn\(MID, H, t4, p\.heads, YM_UPC_HEADER\)/.test(YM) && /plan\[t4\]\.heads = await _ymAddHeaderColumn\(MID, H, t4, plan\[t4\]\.heads, YM_UPC_HEADER\)/.test(YM) && /var YM_UPC_HEADER = 'UPC \/ Barcode';/.test(YM));
     const headerWrites = (YM.match(/sheetsUpdate\(MID, "'" \+ [a-z0-9]+ \+ "'!" \+ _ymColLetter\([^)]*\) \+ '1'/g) || []);
     T('C3 no other header-cell write remains in the Office (only the helper\'s)', headerWrites.length === 1, headerWrites);
     T('C4 the helper is exposed nowhere else — one definition', (YM.match(/async function _ymAddHeaderColumn/g) || []).length === 1);

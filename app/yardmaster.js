@@ -228,6 +228,21 @@
     return null;
   }
 
+  // officeupc: THE one place that finds a tab's UPC column — by meaning, so "UPC" (the Bachmann tabs)
+  // and "UPC / Barcode" (the rest) are the same column. The barcode Commit used to look for the long
+  // spelling only, and would have added a second UPC column to a Bachmann tab. YM_UPC_HEADER is the
+  // name a NEW column gets on a tab that has none.
+  var YM_UPC_HEADER = 'UPC / Barcode';
+  function _ymUpcCol(heads) {
+    for (var i = 0; i < (heads || []).length; i++) if (_ymHeaderField(heads[i]) === 'upc') return i;
+    return -1;
+  }
+  // 8 to 14 digits, or nothing: what a crawl or a person typed is never written as a UPC otherwise.
+  function _ymUpcOf(dd) {
+    var u = String((dd && dd.upc) == null ? '' : dd.upc).trim();
+    return /^\d{8,14}$/.test(u) ? u : '';
+  }
+
   // v0.9.1713: "2026-09-10:2;2026-09-11:1" → opens in the last N days (today
   // included). Pure: (ledger string, N, now) → number. Bad parts are ignored.
   function _ymLedgerSum(ledger, days, now) {
@@ -348,7 +363,10 @@
           // officemaker (2026-12-02, [stated] Brad "Yes, build it"; PLAN_2026-12-01_OFFICE_COMMIT_BY_MAKER):
           // the row's maker, from ONE place — the 'manufacturer' column at the END of crawl_deltas
           // (W). The Commit keys on number + maker on a tab with a Manufacturer column and writes it there.
-          manufacturer: g(r, 'manufacturer')
+          manufacturer: g(r, 'manufacturer'),
+          // officeupc (2026-12-29, [stated] Brad 15:08 CT "yes"): the row's UPC, from the 'upc' column at the
+          // END of crawl_deltas (X). _ymMasterCell writes it into the tab's own UPC column. No column = blank.
+          upc: g(r, 'upc').trim()
         };
       });
     }
@@ -1600,6 +1618,7 @@
       case 'notes': return dd.notes || '';
       case 'category': return dd.category || '';
       case 'manufacturer': return dd.manufacturer || '';   // officemaker: no more filling it by hand after the Commit
+      case 'upc': return numText(_ymUpcOf(dd));   // officeupc: text, so a leading zero stays
       case 'source': return trail;
       default: return '';
     }
@@ -1734,6 +1753,20 @@
     }
     return '';
   }
+  // officeupc: what the Commit window says about UPCs — nothing at all when the batch carries none.
+  function _ymUpcLine(tabs, plan) {
+    var n = 0, bad = 0, gets = [];
+    tabs.forEach(function (t) {
+      if (plan[t].shape) return;   // a Sets / Catalogs tab has no UPC column
+      var here = 0;
+      plan[t].fresh.forEach(function (dd) { if (_ymUpcOf(dd)) here++; else if (dd.upc) bad++; });
+      n += here;
+      if (here && _ymUpcCol(plan[t].heads) < 0) gets.push(t);
+    });
+    return (n ? ' ' + n + ' with a UPC.' : '')
+      + (gets.length ? ' ' + gets.join(', ') + (gets.length === 1 ? ' gets' : ' get') + ' a new ' + YM_UPC_HEADER + ' column at the end.' : '')
+      + (bad ? ' ' + bad + ' UPC' + (bad === 1 ? '' : 's') + ' left out \u2014 not 8 to 14 digits.' : '');
+  }
   window._ymCommit = async function () {
     if (!_isOwner() || !_ymData) return;
     var b = null;
@@ -1855,6 +1888,7 @@
         + (heldTwice.length ? ' ' + heldTwice.length + ' held \u2014 same item twice in this batch.' : '')
         + (heldNoTab.length ? ' ' + heldNoTab.length + ' held \u2014 no tab picked.' : '')
         + (heldNoNum.length ? ' ' + heldNoNum.length + ' held \u2014 no item number.' : '')
+        + _ymUpcLine(tabs, plan)   // officeupc
         + ' Dated backups of both tabs are written first.';
       var yes = await appConfirm(lines, { title: 'Commit to the master catalog', ok: 'Back up, then commit' });
       if (!yes) return;
@@ -1890,6 +1924,10 @@
         if (_hasImg && plan[t4].heads.map(String).indexOf('Image URL') < 0) {
           // v0.9.1889: through the one header-column helper (widens the tab first)
           plan[t4].heads = await _ymAddHeaderColumn(MID, H, t4, plan[t4].heads, 'Image URL');
+        }
+        // officeupc: the same for a UPC on a tab that has no UPC column yet.
+        if (!plan[t4].shape && plan[t4].fresh.some(_ymUpcOf) && _ymUpcCol(plan[t4].heads) < 0) {
+          plan[t4].heads = await _ymAddHeaderColumn(MID, H, t4, plan[t4].heads, YM_UPC_HEADER);
         }
         var rows = _ymRowsFor(plan[t4], today);   // v0.9.1880: by header name, Row IDs minted (_ymRowsFor)
         // §224's census is right: raw :append belongs in sheets.js alone.
@@ -1941,7 +1979,7 @@
 
   // v0.9.1694: BARCODE COMMIT — the cockpit's first edit of a live master
   // row, and it is as narrow as it can be (Brad approved these guards):
-  // one cell, only the "UPC / Barcode" column, only when that cell is empty
+  // one cell, only the tab's UPC column (_ymUpcCol), only when that cell is empty
   // or already equal, the Item Number re-read at that row right before the
   // write, a dated backup of the tab first, and rows that cannot be placed
   // are HELD and said. The column is added at the END of the tab when it is
@@ -1965,7 +2003,7 @@
         var gotRes = await fetch('https://sheets.googleapis.com/v4/spreadsheets/' + MID + '/values/' + encodeURIComponent("'" + t + "'!A1:" + MASTER_READ_LAST_COL), { headers: H });
         if (!gotRes.ok) throw new Error('could not read ' + t + ' (HTTP ' + gotRes.status + ') \u2014 stopped before any write');
         var vals = (await gotRes.json()).values || [], heads = (vals[0] || []).map(String);
-        var numIdx = heads.indexOf('Item Number'), upcIdx = heads.indexOf('UPC / Barcode');
+        var numIdx = heads.indexOf('Item Number'), upcIdx = _ymUpcCol(heads);   // officeupc: "UPC" or "UPC / Barcode"
         if (numIdx < 0) throw new Error(t + ' has no Item Number column \u2014 stopped before any write');
         var byNum = {};
         vals.slice(1).forEach(function (r, i) { var n = String(r[numIdx] == null ? '' : r[numIdx]).trim(); if (n && byNum[n] == null) byNum[n] = i + 2; });
@@ -2016,7 +2054,7 @@
         // the column, at the END, if the tab never had one (header cell only)
         if (p.upcIdx < 0) {
           // v0.9.1889: through the one header-column helper (widens the tab first)
-          p.upcIdx = p.heads.length; p.heads = await _ymAddHeaderColumn(MID, H, t4, p.heads, 'UPC / Barcode');
+          p.upcIdx = p.heads.length; p.heads = await _ymAddHeaderColumn(MID, H, t4, p.heads, YM_UPC_HEADER);
         }
         // VERIFY: re-read the Item Number cell of every target row, right now
         var numCol = _ymColLetter(p.numIdx), upcCol = _ymColLetter(p.upcIdx);
@@ -2176,7 +2214,8 @@
           + '<div style="color:var(--text);font-size:1.05rem">' + _esc(dd.desc) + (dd.varDesc && dd.varDesc !== dd.desc && dd.varDesc !== 'no variation' ? ' <span style="color:var(--text-dim)">— var ' + _esc(dd.variation || '') + ': ' + _esc(dd.varDesc) + '</span>' : '') + '</div>'
           + '<div style="font-size:0.95rem;color:var(--text-dim)">'
             + _esc(dd.tab || 'no tab yet') + (dd.type ? ' \u00b7 ' + _esc(dd.type) : '') + (dd.years ? ' \u00b7 ' + _esc(dd.years) : '')
-            + (dd.msrp ? ' \u00b7 $' + _esc(dd.msrp) : '') + '</div>'
+            + (dd.msrp ? ' \u00b7 $' + _esc(String(dd.msrp).replace(/^\s*\$/, '')) : '')   // a crawl may write "$35.00" already
+            + (dd.upc ? ' \u00b7 UPC ' + _esc(dd.upc) : '') + '</div>'   // officeupc
           + _flagLine(dd, 'font-size:0.95rem;margin-top:0.15rem;')
         + '</div>'
         + '<div style="display:flex;flex-direction:column;gap:0.4rem;align-items:flex-end">'

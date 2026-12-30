@@ -722,7 +722,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <!-- identify-modal is built dynamically by wizard.js -->
 </div>
 
-<script src="./version.js?v=2243"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
+<script src="./version.js?v=2244"></script>  <!-- appfiles 2026-12-12: THE app version, alone in a tiny file; must stay before config.js -->
 <script src="./config.js?v=8d84e4fa2647"></script>
 <script src="./store-links.js?v=f440841321ad"></script>   <!-- v0.9.2039: the last stop for every outgoing link (store codes) -->
 <script src="./cott-anchors.js?v=4f5139ad71e2"></script>
@@ -819,7 +819,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 <script src="./collections-inbox.js?v=87821baa40d3"></script>  <!-- v0.9.2077: TRR Pro — the Photo Inbox's collection tag (after the inbox pieces: it guards their add doors) -->
 <script src="./dispatch-board.js?v=7e9a784988fd"></script>  <!-- The Dispatch Board (announcements) — delete this ONE line to remove the feature -->
 <script src="./kw-book.js?v=8785916ea4c8"></script>   <!-- KW numbers from the book — the book question, the first-6464 pop-up, the dashboard card, the combined list (kwbook) -->
-<script src="./yardmaster.js?v=8e52121705c4"></script>
+<script src="./yardmaster.js?v=ca1956348b17"></script>
 <script src="./trainz-diagrams-config.js?v=53e35770425c"></script>
 <script src="./marklin-parts-config.js?v=dd6974c31db3"></script>  <!-- v0.9.1690: Maerklin exploded diagrams + parts lists, links only -->  <!-- Trainz exploded-diagram index (links only) -->
 <script src="./atlas-diagrams-config.js?v=570b45ee5bc3"></script>  <!-- v0.9.1802: Atlas parts diagrams + matcher, shared by Maintenance and the parts lookup -->
@@ -839,7 +839,7 @@ document.addEventListener('touchmove', function(){}, {passive: true});
 // The _swReloaded flag prevents reload loops.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=2243').then((reg) => {
+    navigator.serviceWorker.register('./sw.js?v=2244').then((reg) => {
       // ── v0.9.1758: a waiting worker is OFFERED, never forced ────────────
       // This block used to post SKIP_WAITING the moment a new worker reached
       // "installed", and sw.js called skipWaiting() in its own install on top
