@@ -1,0 +1,303 @@
+{
+ "title": "35 older Bachmann fixes: 30 types, 3 names, 2 UPCs moved to the UPC column (37 cells), Command Center chat 2026-12-31",
+ "said": "[stated] Brad 2026-12-31 07:55 CT \"Yes\" (asked: \"Do you want me to make these 35 fixes in the master catalog as Master Version 3.69?\")",
+ "rule": "Rows matched by Row ID + Item Number; before = value the cell must hold now. Each item read on its store page 2026-12-30 (74902 and 74904 on Trainz, the rest on Bachmann's store).",
+ "cells": [
+  {
+   "tab": "Bachmann HO",
+   "num": "19808",
+   "rid": "CQ9UTYPR67",
+   "col": "Item Type",
+   "before": "Boxcar",
+   "after": "Reefer"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "19809",
+   "rid": "CXRCEJ9R6N",
+   "col": "Item Type",
+   "before": "Boxcar",
+   "after": "Reefer"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "19810",
+   "rid": "GVQZTCJNX9",
+   "col": "Item Type",
+   "before": "Boxcar",
+   "after": "Reefer"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "19811",
+   "rid": "9BAPA2AVRA",
+   "col": "Item Type",
+   "before": "Boxcar",
+   "after": "Reefer"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "44608",
+   "rid": "39V4EJ3KZ9",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Track"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "44609",
+   "rid": "4EAYQM5WUA",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Track"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77011",
+   "rid": "TTZBWZBJ39",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77012",
+   "rid": "3T2Z5Q5QJU",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77026",
+   "rid": "XF8FFHNW4V",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77408",
+   "rid": "VX5ASJ5367",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77409",
+   "rid": "BWUYB9PY34",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77411",
+   "rid": "75H8G64QNQ",
+   "col": "Item Type",
+   "before": "Gondola",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77412",
+   "rid": "R69N2A32MX",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77413",
+   "rid": "GRZ2FF8PYJ",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77414",
+   "rid": "HNJE9ECT5Q",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77415",
+   "rid": "NGB9J56C24",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77419",
+   "rid": "99QDTBWX26",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77420",
+   "rid": "H5MZ2X7QQH",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Boxcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77038",
+   "rid": "XJDWGUYSGT",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Tank Car"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77016",
+   "rid": "464WUZ7GZE",
+   "col": "Item Type",
+   "before": "Gondola",
+   "after": "Stock Car"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77004",
+   "rid": "E3TYKE8QS2",
+   "col": "Item Type",
+   "before": "Gondola",
+   "after": "Flatcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "77416",
+   "rid": "E6ATJJ2ZCJ",
+   "col": "Item Type",
+   "before": "Gondola",
+   "after": "Flatcar"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "74902",
+   "rid": "DAUWZQKQZS",
+   "col": "Item Type",
+   "before": "Track",
+   "after": "Caboose"
+  },
+  {
+   "tab": "Bachmann HO",
+   "num": "74904",
+   "rid": "RU6D255WP3",
+   "col": "Item Type",
+   "before": "Track",
+   "after": "Caboose"
+  },
+  {
+   "tab": "Bachmann N",
+   "num": "77093",
+   "rid": "DN357B742R",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Tank Car"
+  },
+  {
+   "tab": "Bachmann N",
+   "num": "77095",
+   "rid": "TJBFQAZ2TW",
+   "col": "Item Type",
+   "before": "Accessory",
+   "after": "Tank Car"
+  },
+  {
+   "tab": "Bachmann On30",
+   "num": "28175",
+   "rid": "2XU8SNFZVM",
+   "col": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Diesel Locomotive"
+  },
+  {
+   "tab": "Bachmann On30",
+   "num": "28176",
+   "rid": "QAT5YHSY7K",
+   "col": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Diesel Locomotive"
+  },
+  {
+   "tab": "Bachmann On30",
+   "num": "28177",
+   "rid": "BXRZ8VJAKB",
+   "col": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Diesel Locomotive"
+  },
+  {
+   "tab": "Bachmann On30",
+   "num": "28178",
+   "rid": "MHDKAYBYN7",
+   "col": "Item Type",
+   "before": "Steam Locomotive",
+   "after": "Diesel Locomotive"
+  },
+  {
+   "tab": "Bachmann N",
+   "num": "77084",
+   "rid": "ECZ7SFXMFK",
+   "col": "Description",
+   "before": "Open Wagon - Box Van - Mr. Jolly's Chocolate Factory",
+   "after": "Box Van - Mr. Jolly's Chocolate Factory"
+  },
+  {
+   "tab": "Bachmann N",
+   "num": "77098",
+   "rid": "GKKYXS68TF",
+   "col": "Description",
+   "before": "BOX VAN - FUNFAIR RED",
+   "after": "Box Van - Funfair Red"
+  },
+  {
+   "tab": "Bachmann N",
+   "num": "77099",
+   "rid": "FHYV2UNGEU",
+   "col": "Description",
+   "before": "COPY BOX VAN - FUNFAIR BLUE",
+   "after": "Box Van - Funfair Blue"
+  },
+  {
+   "tab": "Bachmann Large G",
+   "num": "98711",
+   "rid": "P76KJFUERN",
+   "col": "UPC",
+   "before": "",
+   "after": "022899987118"
+  },
+  {
+   "tab": "Bachmann Large G",
+   "num": "98711",
+   "rid": "P76KJFUERN",
+   "col": "Notes",
+   "before": "UPC 022899987118; store product id 9702",
+   "after": "store product id 9702"
+  },
+  {
+   "tab": "Bachmann Large G",
+   "num": "98032",
+   "rid": "6D88QZ6MWJ",
+   "col": "UPC",
+   "before": "",
+   "after": "022899980324"
+  },
+  {
+   "tab": "Bachmann Large G",
+   "num": "98032",
+   "rid": "6D88QZ6MWJ",
+   "col": "Notes",
+   "before": "UPC 022899980324; store product id 9703",
+   "after": "store product id 9703"
+  }
+ ]
+}
