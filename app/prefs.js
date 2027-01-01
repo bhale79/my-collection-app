@@ -1300,6 +1300,16 @@ function _openUserFieldsModal() {
     var lbl = (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label;
     var used = 0;
     try { used = Object.values(state.personalData || {}).filter(function (p) { return p && p[f.key]; }).length; } catch (e) {}
+    // 2026-12-31 (columndelete): a deleted column that still has something in it — its old name and the way back
+    var gone = f.custom ? rrFieldDeleted(f.key) : '';
+    if (gone && used) {
+      html += '<div class="uf-gone" data-uf="' + f.key + '" style="display:flex;align-items:center;gap:0.6rem;padding:0.55rem 0;border-bottom:1px solid var(--border)">' +
+        '<div style="flex:1"><strong style="font-size:0.88rem;color:var(--text-dim)">' + rrEsc(gone) + '</strong>' +
+        '<div class="uf-help" style="font-size:0.75rem;color:var(--text-dim);margin-top:0.15rem;line-height:1.4">' + RR_COLUMN_DELETE.gone(used) + '</div></div>' +
+        '<button type="button" class="pref-btn uf-back" onclick="_ufBringBack(\'' + f.key + '\')">' + RR_COLUMN_DELETE.back + '</button></div>';
+      return;
+    }
+    var named = f.custom && String(rrPrefRead('lv_label_' + f.key) || '').trim();
     html += '<div style="display:flex;align-items:center;gap:0.6rem;padding:0.55rem 0;border-bottom:1px solid var(--border)">' +
       '<input type="checkbox" id="uf-on-' + f.key + '" ' + (on ? 'checked' : '') +
         ' onchange="_ufToggle(\'' + f.key + '\',this.checked)" style="width:1.05rem;height:1.05rem;accent-color:var(--accent);cursor:pointer">' +
@@ -1315,6 +1325,7 @@ function _openUserFieldsModal() {
           var _h = (typeof rrFieldHelp === 'function') ? rrFieldHelp(f.key) : (f.hint || '');
           return _h ? '<div class="uf-help" style="font-size:0.75rem;color:var(--text-dim);margin-top:0.15rem;line-height:1.4">' + String(_h).replace(/</g, '&lt;') + '</div>' : '';
         })() +
+        (named ? '<button type="button" class="pref-btn uf-delete" onclick="_ufDelete(\'' + f.key + '\')" style="margin-top:0.4rem;font-size:0.8rem">' + RR_COLUMN_DELETE.button + '</button>' : '') +
       '</div>' +
       (used ? '<span style="font-size:0.72rem;color:var(--text-dim);white-space:nowrap">' + used.toLocaleString() + ' items</span>' : '') +
     '</div>';
@@ -1473,6 +1484,20 @@ function _ufRename(key, val) {
   if (cb && v) cb.checked = true;
   _prefsTrackRefresh();   // 2026-12-10 (prefstidy): a renamed column shows by its new name
 }
+// 2026-12-31 (columndelete): the two buttons of a custom column's row. The screen is
+// drawn again in place, where he was.
+function _ufRedraw() {
+  var ov = document.getElementById('uf-modal-overlay');
+  if (!ov) return;
+  var y = ov.firstChild ? ov.firstChild.scrollTop : 0;
+  _openUserFieldsModal();
+  ov = document.getElementById('uf-modal-overlay');
+  if (ov && ov.firstChild) ov.firstChild.scrollTop = y;
+  _prefsTrackRefresh();
+}
+function _ufDelete(key) { return rrFieldDeleteAsk(key).then(function (did) { if (did) _ufRedraw(); return did; }); }
+function _ufBringBack(key) { return rrFieldBringBack(key).then(function (did) { if (did) _ufRedraw(); return did; }); }
+if (typeof window !== 'undefined') { window._ufDelete = _ufDelete; window._ufBringBack = _ufBringBack; }
 if (typeof window !== 'undefined') {
   window._openUserFieldsModal = _openUserFieldsModal;
   window._ufToggle = _ufToggle;
@@ -1909,7 +1934,7 @@ if (typeof window !== 'undefined') { window._rrSubTypeMerge = _rrSubTypeMerge; w
 // The words are the Sub Type tidy-up's (RR_SUBTYPE_TIDY); the intro names the column (RR_COLUMN_CHOICES).
 var _rrColTidyBusy = false;
 function _ufTidyColumns() {
-  return (window.RR_USER_FIELDS || []).filter(function (f) { return f && f.custom; }).map(function (f) {
+  return (window.RR_USER_FIELDS || []).filter(function (f) { return f && f.custom && !rrFieldDeleted(f.key); }).map(function (f) {
     return { key: f.key, label: (typeof rrFieldLabel === 'function') ? rrFieldLabel(f) : f.label,
              groups: (typeof rrColumnNearGroups === 'function') ? rrColumnNearGroups(f.key) : [] };
   }).filter(function (c) { return c.groups.length; });

@@ -751,7 +751,19 @@ function _collThStyle(c) {
 // does not list mystery "Custom N" lines: a slot that is unnamed and
 // unused is folded into ONE "Spare column — name it…" entry that opens the
 // same naming step; a named slot shows under its name.
+// 2026-12-31 (columndelete): what this table remembers about a column besides its layout.
+function _collForgetCol(col) {
+  var L = _collSortLevels(), keep = L.filter(function (l) { return l.col !== col; });
+  if (keep.length !== L.length) {
+    state._collSort = keep.length ? { col: keep[0].col, dir: keep[0].dir, then: keep.slice(1) } : null;
+  }
+  try {
+    var seen = JSON.parse(rrPrefRead(_COLL_COLS_SEEN) || '[]') || [];
+    if (Array.isArray(seen) && seen.indexOf(col) >= 0) rrPrefWrite(_COLL_COLS_SEEN, JSON.stringify(seen.filter(function (c) { return c !== col; })));   // named again, it joins the table again
+  } catch (e) {}
+}
 function _collMenuFilter(c) {
+  if (c.userField && rrFieldDeleted(c.pdKey)) return false;   // 2026-12-31 (columndelete): Preferences brings it back
   return !(c.userField && typeof rrTagCustomIsFree === 'function' && rrTagCustomIsFree(c.pdKey));
 }
 function _collMenuExtra() {
@@ -798,6 +810,7 @@ rrTableDefine({
   leadTh: _collGutterTh,                                   // v0.9.1007: the selection gutter
   afterHeader: function () { setTimeout(rrStickyHScroll, 30); },   // v0.9.1544: column set changed → bar width changed
   visibleHook: _collAutoNewCols,                           // v1585 / v1862: a switched-on field joins once
+  onForget: _collForgetCol,                                // columndelete: a deleted column leaves the sort and the "already offered" list
   onAdd: _collSwitchOn,                                    // v1862: the column's Preferences switch comes on with it
   menuFilter: _collMenuFilter,
   menuExtra: _collMenuExtra,

@@ -574,6 +574,7 @@ function _rbColumns(rows, def) {
   const out = REPORT_COLS.map(c => Object.assign({}, c));
   const enabledIn = (def && def.colEnabled) || {};
   (window.RR_USER_FIELDS || []).forEach(f => {
+    if (typeof rrFieldDeleted === 'function' && rrFieldDeleted(f.key)) return;   // 2026-12-31 (columndelete)
     let show = false;
     try { show = (typeof rrFieldEnabled === 'function') && rrFieldEnabled(f); } catch (e) {}
     if (!show && enabledIn[f.key]) show = true;

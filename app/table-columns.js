@@ -27,6 +27,7 @@
 //     noSort(c)         true when the column cannot sort
 //     thStyle(c, edit)  extra inline style for its heading (widths, alignment)
 //     leadTh()          a heading before the first column (the share/tag gutter)
+//     onForget(col)     a custom column was DELETED: drop it from the sort and any list of its own
 //     afterHeader()     after the header is written (the sticky scrollbar)
 //     visibleHook(list, hasSaved)   adjust the visible list (v1585's auto-join)
 //     onAdd(col)        after a column is added (v1862: its Preferences switch)
@@ -232,6 +233,26 @@ function rrTableDrop(id, col) {
   rrTableSave(id, rrTableVisible(id).filter(function (c) { return c !== col && t.locked.indexOf(c) < 0; }));
   rrTableRepaint(id);
 }
+// 2026-12-31 (columndelete): a deleted custom column leaves EVERY table's saved
+// layout and sort (config.js rrFieldDeleteCustom calls this; the slot is its key).
+function rrTablesForget(key) {
+  Object.keys(RR_TABLES).forEach(function (id) {
+    var t = RR_TABLES[id];
+    t.extras.filter(function (c) { return c.userField && c.pdKey === key; }).forEach(function (c) {
+      var vis = rrTableVisible(id);
+      if (vis.indexOf(c.col) >= 0) rrTableSave(id, vis.filter(function (x) { return x !== c.col; }));
+      if (typeof t.onForget === 'function') t.onForget(c.col);
+    });
+  });
+}
+// …and the table on screen now follows (the others are drawn when they open).
+function rrTablesRepaintOpen() {
+  Object.keys(RR_TABLES).forEach(function (id) {
+    var th = document.querySelector(RR_TABLES[id].theadSel), pg = th && th.closest('.page');
+    if (pg && pg.classList.contains('active')) rrTableRepaint(id);
+  });
+}
+if (typeof window !== 'undefined') { window.rrTablesForget = rrTablesForget; window.rrTablesRepaintOpen = rrTablesRepaintOpen; }
 function rrTableSetOrder(id, ids) {
   rrTableSave(id, ids);
   rrTableRepaint(id);
@@ -313,6 +334,9 @@ function rrTableHeaderHtml(id) {
           : '<span>' + label + '</span>') +
         (locked ? '' : '<button type="button" title="Remove this column" onclick="event.stopPropagation();rrTableDrop(\'' + id + '\',\'' + col + '\')" ' +
           'style="border:none;background:none;color:var(--t-accent);font-size:0.95rem;line-height:1;cursor:pointer;padding:0 0.1rem">×</button>') +
+        // 2026-12-31 (columndelete): × takes a column off THIS table; a column the person made can also be deleted
+        (rrTableRenamable(id, col) ? '<button type="button" class="rr-th-delete" title="' + RR_COLUMN_DELETE.button + '" aria-label="' + RR_COLUMN_DELETE.button + '" ' +
+          'onclick="event.stopPropagation();rrFieldDeleteAsk(\'' + rrTableRenamable(id, col) + '\')" style="' + _RR_TH_BTN + ';margin-right:0">' + RR_COLUMN_DELETE.short + '</button>' : '') +
         '</span></th>';
     }
     if (noSort) return '<th data-col="' + col + '"' + helpAttr('') + ' style="white-space:nowrap;' + style + '">' + label + '</th>';

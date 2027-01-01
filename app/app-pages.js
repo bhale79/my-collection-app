@@ -2023,7 +2023,8 @@ rrTableDefine({
   // R7 (2026-11-08): a two-word heading may wrap to two lines — never cut — so the table fits a laptop
   thStyle: function (c) { return c.col === 'desc' ? 'white-space:normal;width:99%;' : (_FS_LOCKED.indexOf(c.col) < 0 ? 'white-space:normal;' : ''); },
   onAdd: function (col) { if (typeof _collSwitchOn === 'function') _collSwitchOn(col); },
-  menuFilter: function (c) { return !(c.userField && typeof rrTagCustomIsFree === 'function' && rrTagCustomIsFree(c.pdKey)); },
+  onForget: function (col) { if (state._fsSort && state._fsSort.col === col) state._fsSort = null; },   // columndelete
+  menuFilter: function (c) { return !(c.userField && rrFieldDeleted(c.pdKey)) && !(c.userField && typeof rrTagCustomIsFree === 'function' && rrTagCustomIsFree(c.pdKey)); },
 });
 
 // ── v0.9.1541: prices, all in one pass ──────────────────────────────────

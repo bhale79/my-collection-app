@@ -4124,10 +4124,112 @@ window.rrFieldClaimCustom = function (key, label, opts) {
   }
   var was = '';
   try { was = String(rrPrefRead('lv_label_' + key) || '').trim(); } catch (e) {}
+  if (v && !was) _rrFieldUndelete(key, v);   // 2026-12-31 (columndelete): a slot named again is no longer a deleted column
   rrPrefWrite('lv_label_' + key, v);
   if (v) rrPrefWrite(f.pref, 'true');
   if (v && !was && typeof rrDetailFieldsJoin === 'function') { try { rrDetailFieldsJoin('uf_' + key); } catch (e) {} }
   return v;
+};
+// ══ 2026-12-31 — DELETE A CUSTOM COLUMN (columndelete) ═══════════════════════
+// Customer Drew, report #90: "I want to delete custom colum I made cant see how
+// to do that". It took three steps on two screens (× on the table, then the
+// name and the switch in Preferences). [stated] Brad 2026-12-31 15:50 CT "Yes"
+// to one Delete this column button in both places.
+//   · rrFieldDeleteCustom(key) is the ONE writer; rrFieldDeleteAsk(key) asks
+//     first (how many items have something in it) and is what both buttons call.
+//   · Nothing is erased: what was typed stays in the member's Google Sheet. The
+//     column's old name is kept (lv_deleted_customN), so a deleted column that
+//     still has something in it (rrFieldDeleted) is shown nowhere — the item page,
+//     Update Info, reports, + Add — is never handed to a new column, and
+//     Preferences offers "Bring it back" (rrFieldBringBack).
+//   · A deleted column with nothing in it is simply a spare again.
+const RR_COLUMN_DELETE = {
+  button: 'Delete this column',
+  short: 'Delete',
+  title: 'Delete this column?',
+  ok: 'Delete column',
+  cancel: 'Keep it',
+  askEmpty: function (name) { return '“' + name + '” will be gone from My Collection, For Sale and your item pages. None of the items here have anything in it.'; },
+  askUsed: function (name, n) {
+    return '“' + name + '” has something in it on ' + n.toLocaleString() + (n === 1 ? ' item' : ' items') + '. The column will be gone from My Collection, For Sale, your item pages and reports.\n\nWhat you typed stays in your Google Sheet, and you can bring the column back in ' + RR_PREFS_TRACK.where + '.';
+  },
+  done: function (name) { return 'Column “' + name + '” deleted'; },
+  gone: function (n) { return 'Deleted. ' + n.toLocaleString() + (n === 1 ? ' item still has' : ' items still have') + ' something in it.'; },
+  back: 'Bring it back',
+  backDone: function (name) { return 'Column “' + name + '” is back'; },
+  backTaken: function (name) { return 'You already have a column called “' + name + '”. Type a name for the one you are bringing back.'; },
+};
+if (typeof window !== 'undefined') window.RR_COLUMN_DELETE = RR_COLUMN_DELETE;
+function _rrFieldCustomDef(key) {
+  return (window.RR_USER_FIELDS || []).filter(function (x) { return x.key === key && x.custom; })[0] || null;
+}
+// The name a deleted column had, or '' when this slot is not a deleted column.
+window.rrFieldDeleted = function (key) {
+  if (!window.rrIsCustomSlot(key)) return '';
+  try {
+    if (String(rrPrefRead('lv_label_' + key) || '').trim()) return '';
+    return String(rrPrefRead('lv_deleted_' + key) || '').trim();
+  } catch (e) { return ''; }
+};
+// How many items of the open collection have something in it.
+window.rrFieldUsedCount = function (key) {
+  try {
+    return Object.values((typeof state !== 'undefined' && state && state.personalData) || {}).filter(function (p) {
+      return p && p[key] != null && String(p[key]).trim() !== '';
+    }).length;
+  } catch (e) { return 0; }
+};
+window.rrFieldDeleteCustom = function (key) {
+  var f = _rrFieldCustomDef(key);
+  if (!f) return '';
+  var name = window.rrFieldLabel(f);
+  rrPrefWrite('lv_deleted_' + key, name);
+  rrPrefWrite('lv_label_' + key, '');
+  rrPrefWrite(f.pref, 'false');
+  // the two settings that point at ONE of his columns stop pointing at this one
+  [window.RR_NEXTINV_KEY_PREF, window.RR_DUPCOL_KEY_PREF].forEach(function (k) {
+    if (String(rrPrefRead(k) || '').trim() === key) rrPrefWrite(k, '');
+  });
+  if (typeof rrDetailFieldsLeave === 'function') rrDetailFieldsLeave('uf_' + key);
+  if (typeof rrTablesForget === 'function') rrTablesForget(key);
+  return name;
+};
+// A slot named while it is marked deleted. Under ANOTHER name it is a new column:
+// the old one's highest inventory number and "These are fine" marks are not its.
+function _rrFieldUndelete(key, name) {
+  var old = window.rrFieldDeleted(key);
+  if (!old) return;
+  if (old.toLowerCase() !== String(name).toLowerCase() && !window.rrFieldUsedCount(key)) {
+    rrPrefWrite(window.rrNextInvHighPref(key), '');
+    var fine = window.rrDupColFineList(), left = fine.filter(function (id) { return id.indexOf(key + '|') !== 0; });
+    if (left.length !== fine.length) rrPrefWrite(window.RR_DUPCOL_FINE_PREF, JSON.stringify(left));
+  }
+  rrPrefWrite('lv_deleted_' + key, '');
+}
+// What both buttons call. Resolves true when the column was deleted.
+window.rrFieldDeleteAsk = function (key) {
+  var f = _rrFieldCustomDef(key), W = RR_COLUMN_DELETE;
+  if (!f) return Promise.resolve(false);
+  var name = window.rrFieldLabel(f), n = window.rrFieldUsedCount(key);
+  return appConfirm(rrEsc(n ? W.askUsed(name, n) : W.askEmpty(name)), { title: W.title, ok: W.ok, cancel: W.cancel, danger: true }).then(function (yes) {
+    if (!yes) return false;
+    window.rrFieldDeleteCustom(key);
+    if (typeof rrTablesRepaintOpen === 'function') rrTablesRepaintOpen();
+    if (typeof showToast === 'function') showToast(W.done(name), 3000);
+    return true;
+  });
+};
+window.rrFieldBringBack = function (key) {
+  var name = window.rrFieldDeleted(key), W = RR_COLUMN_DELETE;
+  if (!name) return Promise.resolve(false);
+  var put = function (v) {
+    v = String(v == null ? '' : v).trim();
+    if (!v || !window.rrFieldClaimCustom(key, v)) return false;
+    if (typeof showToast === 'function') showToast(W.backDone(v), 3000);
+    return true;
+  };
+  if (!window.rrCustomNameTaken(name, key)) return Promise.resolve(put(name));
+  return appPrompt(rrEsc(W.backTaken(name)), name + ' 2', { title: W.back, ok: W.back }).then(put);
 };
 // Is this name already a column? Another custom column's name, a fixed extra
 // field's name (Sub-collection, Shipper …), or a built-in My Collection column
@@ -5850,6 +5952,7 @@ window.rrUserFieldsForItem = function (pd) {
   return (window.RR_USER_FIELDS || []).filter(function (f) {
     if (f.ownCard) return false;   // 2026-10-31: drawn by its own card (command-ids.js), never as a plain row
     if (window.rrFieldEnabled(f)) return true;
+    if (window.rrFieldDeleted(f.key)) return false;   // 2026-12-31 (columndelete): he deleted this column, having been told what is in it
     return !!(pd && pd[f.key] != null && String(pd[f.key]).trim() !== '');
   });
 };

@@ -4,7 +4,7 @@
 // fetches fresh copies in the background for next load.
 // NEVER caches Google API, OAuth, or Sheets calls.
 
-const CACHE_NAME = 'mca-v2254';
+const CACHE_NAME = 'mca-v2255';
 
 // ── v0.9.1214: the version stamp has to survive as far as the cache ──
 // Brad, on v1213: "im reset twice and it still looks the same." He was
@@ -43,8 +43,8 @@ const STAMPS = {
   './app.css': '207b0dbb426f',
   './tutorial.css': 'e46880ed2cf9',
   './vault-styles.css': 'cf135982fc61',
-  './version.js': '2244',
-  './config.js': '8d84e4fa2647',
+  './version.js': '2245',
+  './config.js': '392f866633b4',
   './store-links.js': 'f440841321ad',
   './cott-anchors.js': '4f5139ad71e2',
   './type-groups.js': 'fb5684d7a356',
@@ -59,8 +59,8 @@ const STAMPS = {
   './sheets.js': '9de80d730369',
   './drive.js': 'f04eee9639ee',
   './backup.js': '5204d11c2a58',
-  './table-columns.js': '1f4ef1957a41',
-  './browse.js': '4b7de6ff8076',
+  './table-columns.js': '4c41757a1663',
+  './browse.js': 'a1c5b7317994',
   './service-manual.js': '276413395402',
   './dashboard.js': '7020a7981ad7',
   './sheet-builder.js': 'c9b707633409',
@@ -79,8 +79,8 @@ const STAMPS = {
   './app-auth.js': 'c586ecb9e046',
   './app-setup.js': 'f265c8886201',
   './app-data.js': '50de7a94b416',
-  './app-pages.js': '66cb638e6b56',
-  './app-collection.js': 'b7b11edf7d8f',
+  './app-pages.js': 'd6604e29b1f0',
+  './app-collection.js': '089f1485aca9',
   './command-ids.js': 'bde48fc233b1',
   './barcode.js': 'c83ee3397649',
   './tutorial.js': 'ca49b302b79d',
@@ -99,12 +99,12 @@ const STAMPS = {
   './non-item-detail-config.js': '224825568e4f',
   './item-search-filters-config.js': '68e331691433',
   './insurance-config.js': '0047010ea66b',
-  './reports.js': '80acaaf6a220',
+  './reports.js': '50c44ca1331a',
   './report-export.js': '2a02f5491b10',
   './report-library.js': 'e9d9c0b2d43e',
-  './prefs.js': 'e3e9fa1fe2dc',
+  './prefs.js': '1d534c61e9fd',
   './import-core.js': '36b36479db2c',
-  './import-ui.js': '8cfafb69c3fe',
+  './import-ui.js': 'c38a61a7f184',
   './appearance.js': 'cd78ba77ef3f',
   './logo-cards.js': 'cde83b79e6a8',
   './look-sync.js': '1f13603041d3',
@@ -121,7 +121,7 @@ const STAMPS = {
   './drive-picker.js': '7d3712479762',
   './staff.js': '4724af8541d1',
   './share.js': '46bdc4d11ad3',
-  './bulk-tag.js': '666274475318',
+  './bulk-tag.js': '414855b85cc3',
   './swap-once.js': 'e2e865bd63e2',
   './scan-shelve.js': '583cb95ce80d',
   './sell.js': 'ebf240255536',

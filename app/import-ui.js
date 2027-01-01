@@ -739,7 +739,8 @@ function _impFreeCustomSlot() {
   });
   var slots = rrCustomSlotKeys();   // customcols: the one count (config.js)
   for (var i = 0; i < slots.length; i++) {
-    if (!used[slots[i]] && !_impCustomNamed(slots[i])) return slots[i];
+    // columndelete: a deleted column that still has something in it is never handed to a new one
+    if (!used[slots[i]] && !_impCustomNamed(slots[i]) && !(typeof rrFieldDeleted === 'function' && rrFieldDeleted(slots[i]) && rrFieldUsedCount(slots[i]))) return slots[i];
   }
   return '';
 }

@@ -327,7 +327,7 @@ function rrTagShowSeen() {
       var free = rrTagFreeCustomSlot();
       note.textContent = free
         ? 'Your columns are yours — this one appears on the item page, in the list, and can be imported into.'
-        : 'All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use. ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences') + ' can rename or clear one.';   // 2026-12-10 prefstidy
+        : 'All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use. ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences') + ' can rename or delete one.';   // 2026-12-10 prefstidy
       note.style.color = free ? 'var(--text-dim)' : 'var(--t-accent)';
       var nn = document.getElementById('rr-tag-newname');
       if (nn) setTimeout(function () { nn.focus(); }, 30);
@@ -426,7 +426,7 @@ function rrTagNext() {
     var slot = rrTagFreeCustomSlot();
     if (!slot) {
       if (typeof showToast === 'function') {
-        showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use — rename one in ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences'), 6000, true);   // 2026-12-10 prefstidy
+        showToast('All ' + RR_CUSTOM_SLOT_COUNT + ' spare columns are in use — rename or delete one in ' + ((typeof RR_PREFS_TRACK !== 'undefined') ? RR_PREFS_TRACK.where : 'Preferences'), 6000, true);   // 2026-12-10 prefstidy
       }
       return;
     }

@@ -3571,7 +3571,16 @@ function rrDetailFieldsJoin(id) {
     return true;
   } catch (e) { return false; }
 }
-if (typeof window !== 'undefined') window.rrDetailFieldsJoin = rrDetailFieldsJoin;
+// 2026-12-31 (columndelete): …and a deleted custom column leaves it.
+function rrDetailFieldsLeave(id) {
+  try {
+    var cfg = _rrDetailFieldCfg();
+    if (!cfg || cfg.indexOf(id) < 0) return false;
+    _rrDetailFieldsWrite(cfg.filter(function (x) { return x !== id; }));
+    return true;
+  } catch (e) { return false; }
+}
+if (typeof window !== 'undefined') { window.rrDetailFieldsJoin = rrDetailFieldsJoin; window.rrDetailFieldsLeave = rrDetailFieldsLeave; }
 function _rrDetailFieldsPicker() {
   var defs = window._rrDetailFieldDefs || [];
   if (!defs.length) return;
