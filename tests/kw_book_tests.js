@@ -115,9 +115,14 @@ catch (e) { console.log('FAILED  —  kw_book_tests needs playwright and it is n
     state.masterSheetId = 'MASTER';
 
     // ── a stand-in Vault with relay v5.14's rules (the real one is tested in relay_v514_tests.js)
-    const V = { state: 'open', wrong: 0, page: '', calls: [], down: false, delay: 0 };
+    const V = { state: 'open', wrong: 0, page: '', calls: [], other: [], down: false, delay: 0 };
     const BOOK = { '7': '300', '55': '900', '61': '175' };
     window.vaultPost = async function (p) {
+      // 2027-01-02 (kwflake): only the KW requests are counted. The app's own timers
+      // also call the Vault (vault.js sends a 'heartbeat' a moment after start); on a
+      // busy machine that landed inside B3 and made its list ["kw_status","kw_ask",
+      // "heartbeat"] — red in the full run, green alone. Those are answered, not counted.
+      if (!/^kw_/.test(String(p.action || ''))) { V.other.push(p.action); return { status: 200 }; }
       V.calls.push(p.action);
       if (V.delay) await wait(V.delay);
       if (V.down) return null;
@@ -138,7 +143,7 @@ catch (e) { console.log('FAILED  —  kw_book_tests needs playwright and it is n
       }
       return { status: 400 };
     };
-    const reset = (st) => { V.state = st || 'open'; V.wrong = 0; V.page = ''; V.calls = []; V.down = false; V.delay = 0;
+    const reset = (st) => { V.state = st || 'open'; V.wrong = 0; V.page = ''; V.calls = []; V.other = []; V.down = false; V.delay = 0;
       localStorage.removeItem(RR_KW_SHOW.passKey); localStorage.removeItem(RR_KW_SHOW.lockKey); localStorage.setItem('lv_show_kw', 'false');
       document.querySelectorAll('#rr-kw-ask,#rr-kw-offer').forEach(x => x.remove()); window._kwAsking = false; window._kwAnswering = false; };
     const boxText = id => { const b = document.getElementById(id); return b ? b.textContent.replace(/\s+/g, ' ').trim() : null; };
@@ -172,9 +177,11 @@ catch (e) { console.log('FAILED  —  kw_book_tests needs playwright and it is n
     cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
     // 2026-12-21 (wanthand gate): a fixed 80 ms lost the race on a loaded machine (red twice in
     // the full run, green alone 5/5) — wait for the book question itself, up to 3 s
-    for (let _w = 0; _w < 60 && !(boxText('rr-kw-ask') && V.calls.length >= 2); _w++) await wait(50);
+    // kwflake: an app request in the middle of the ask (what the heartbeat did by chance) — on purpose
+    await vaultPost({ action: 'heartbeat', v: 'test' });
+    for (let _w = 0; _w < 60 && !(/page \d+/.test(boxText('rr-kw-ask') || '') && V.calls.length >= 2); _w++) await wait(50);
     out.tickNoPass = { stored: localStorage.getItem('lv_show_kw'), checked: document.getElementById('ptog-kwshow').checked, shown: rrKwShown(),
-      box: boxText('rr-kw-ask'), calls: V.calls.slice() };
+      box: boxText('rr-kw-ask'), calls: V.calls.slice(), other: V.other.slice() };
     // a wrong answer: counted, another page, tries left
     await answer('300');
     out.wrong1 = { text: boxText('rr-kw-ask'), shown: rrKwShown(), calls: V.calls.slice() };
@@ -382,6 +389,8 @@ catch (e) { console.log('FAILED  —  kw_book_tests needs playwright and it is n
   T('B3 ticking the switch without the pass: it flips back off and the book question opens',
     r.offBefore === false && r.tickNoPass.stored === 'false' && r.tickNoPass.checked === false && r.tickNoPass.shown === false
     && /page 55/.test(r.tickNoPass.box || '') && JSON.stringify(r.tickNoPass.calls) === '["kw_status","kw_ask"]', r.tickNoPass);
+  T('B3b an app request in the middle (the heartbeat) is answered but not counted as a KW request',
+    JSON.stringify(r.tickNoPass.calls) === '["kw_status","kw_ask"]' && (r.tickNoPass.other || []).indexOf('heartbeat') >= 0, r.tickNoPass);
   T('B4 a wrong answer: another page, "2 tries left", KW still off',
     /isn’t the car on that page/.test(r.wrong1.text) && /page 61/.test(r.wrong1.text) && /2 tries left/.test(r.wrong1.text) && r.wrong1.shown === false, r.wrong1);
   T('B5 not a number is not counted (same page)', r.notNumber.wrong === 1 && /page 61/.test(r.notNumber.text), r.notNumber);
